@@ -3,7 +3,7 @@
  * collab prompts; the host must hand them to the session alongside the text, not just the text.
  */
 import { afterEach, expect, it } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-wire";
 import { cleanupCollab, hostFixture, startHost } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
 import { waitFor } from "./helpers/throttled-host";

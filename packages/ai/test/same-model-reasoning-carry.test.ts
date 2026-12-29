@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import { gunzipSync } from "node:zlib";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { stream } from "@oh-my-pi/pi-ai/stream";
-import type { Api, AssistantMessage, Message, Model, ModelSpec } from "@oh-my-pi/pi-ai/types";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { stream } from "@thesiclab/trailcam-ai/stream";
+import type { Api, AssistantMessage, Message, Model, ModelSpec } from "@thesiclab/trailcam-ai/types";
 import { testModel } from "./helpers/uai2";
 import { mockFetch } from "./helpers/fetch-mock";
 import { assistant } from "./helpers/tai7";
@@ -13,8 +13,8 @@ import {
 	GetChatMessageRequestSchema,
 	GetChatMessageResponseSchema,
 	GetUserJwtResponseSchema,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 const TRACE = "Earlier reasoning: read foo.ts, then patch bar().";
 const THINK = `<think>\n${TRACE}\n</think>`;

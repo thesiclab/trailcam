@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { cfgUsageRefreshInterval } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { SessionStatusLine } from "@oh-my-pi/pi-coding-agent/modes/interactive/status-line";
-import { cfgTuiCodexResetFireworks } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { CodexResetFireworksEvent } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/codex-reset-fireworks";
-import type { StatusLineSettings } from "@oh-my-pi/pi-coding-agent/modes/view-model/status-line/types";
-import type { AgentViewSession } from "@oh-my-pi/pi-coding-agent/session/agent-session-handle";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { createRoot, effect } from "@oh-my-pi/pi-tui";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { cfgUsageRefreshInterval } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { SessionStatusLine } from "@thesiclab/trailcam-coding-agent/modes/interactive/status-line";
+import { cfgTuiCodexResetFireworks } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { CodexResetFireworksEvent } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/codex-reset-fireworks";
+import type { StatusLineSettings } from "@thesiclab/trailcam-coding-agent/modes/view-model/status-line/types";
+import type { AgentViewSession } from "@thesiclab/trailcam-coding-agent/session/agent-session-handle";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { createRoot, effect } from "@thesiclab/trailcam-tui";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import {
 	disposeStatusLines,
 	flushStatus,

@@ -1,4 +1,4 @@
-import type { TspEditorDecoration } from "@oh-my-pi/pi-wire";
+import type { TspEditorDecoration } from "@thesiclab/trailcam-wire";
 import { type AtomSymbols, formatAtomChip } from "../../atoms";
 import type { PositionedAtom } from "./atom-doc";
 import { draftImageBlob } from "./attachments";

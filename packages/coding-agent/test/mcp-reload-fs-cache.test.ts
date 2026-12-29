@@ -2,10 +2,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "bu
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { clearCache, readFile } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import type { MCPServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { MCPCommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/mcp-command-controller";
-import { getMCPConfigPath, getProjectDir, removeWithRetries, setProjectDir } from "@oh-my-pi/pi-utils";
+import { clearCache, readFile } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import type { MCPServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { MCPCommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/mcp-command-controller";
+import { getMCPConfigPath, getProjectDir, removeWithRetries, setProjectDir } from "@thesiclab/trailcam-utils";
 import { createInteractiveModeContext, createMcpManagerStub } from "./helpers/interactive-mode-context";
 import { initTheme } from "../src/ui/theme/service";
 

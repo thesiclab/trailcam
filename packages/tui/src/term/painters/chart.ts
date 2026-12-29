@@ -13,7 +13,7 @@
  * mark); a value's `tone` colors its cell, else the chart's `token`. A
  * `summary` follows as a muted line.
  */
-import type { TspChartProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspChartProps, TspTone } from "@thesiclab/trailcam-wire";
 import { padTo, truncate, visibleWidth } from "../../text/width";
 import type { Theme } from "../../theme/contract";
 import { type Block, definePainter, EMPTY_BLOCK } from "../paint";

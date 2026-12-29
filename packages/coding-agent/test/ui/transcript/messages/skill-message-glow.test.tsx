@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A skill card's draft glows its magic keywords like a sent user bubble, in both layouts: the
  * callout (skill leading the draft) and the plain bubble (skill mid-prompt).
  */
 import { describe, expect, test } from "bun:test";
-import { createRoot, signal } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { createRoot, signal } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { MAGIC_KEYWORDS } from "../../../../src/modes/magic-keywords";
 import "../../../../src/ui/styles/messages";
 import { SkillMessage } from "../../../../src/ui/transcript/messages/skill-message";

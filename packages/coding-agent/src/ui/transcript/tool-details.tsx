@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { type Accessor, computed, type JSXNode, type KeyEvent, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { dropCutImages } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import type { FullscreenSidePane } from "@oh-my-pi/pi-tui/term/backend";
-import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo, truncate } from "@oh-my-pi/pi-tui/text/width";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { type Accessor, computed, type JSXNode, type KeyEvent, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { dropCutImages } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import type { FullscreenSidePane } from "@thesiclab/trailcam-tui/term/backend";
+import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo, truncate } from "@thesiclab/trailcam-tui/text/width";
 import { termOf } from "../styles/messages/fill";
 import { conciseLine, type ToolCall } from "./tool-block";
 

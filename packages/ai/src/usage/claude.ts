@@ -1,6 +1,6 @@
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import { isAnthropicOAuthToken, toNumber } from "@oh-my-pi/pi-catalog/utils";
-import { slugify } from "@oh-my-pi/pi-utils";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import { isAnthropicOAuthToken, toNumber } from "@thesiclab/trailcam-catalog/utils";
+import { slugify } from "@thesiclab/trailcam-utils";
 import * as AIError from "../error";
 import {
 	type CredentialRankingContext,

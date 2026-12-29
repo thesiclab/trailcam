@@ -1,15 +1,15 @@
 /** Shared builders for the event/btw controller tests. */
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "bun:test";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Usage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { AgentSession, type AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Usage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { AgentSession, type AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { initTheme } from "../../src/ui/theme/service";
 import { createInMemoryAuthStorage } from "./agent-session-setup";
 import { createModeTerminal } from "./mode-terminal";

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { BtwSpanMessage } from "@oh-my-pi/pi-coding-agent/modes/controllers/btw-controller";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { BtwSpanMessage } from "@thesiclab/trailcam-coding-agent/modes/controllers/btw-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
 import { createInputContext, submitDraft } from "../../helpers/tcodingagen16";
 
 /** An editor wired for Enter while main streams, with `steeringTarget` set and the /btw side taking `takes`. */

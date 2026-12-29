@@ -8,7 +8,7 @@ import {
 	sendDesktopNotification,
 	shouldDeliverDesktopNotification,
 } from "../../src/driver/desktop-notify";
-import * as utils from "@oh-my-pi/pi-utils";
+import * as utils from "@thesiclab/trailcam-utils";
 
 const LINUX_ENV = { DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus" };
 

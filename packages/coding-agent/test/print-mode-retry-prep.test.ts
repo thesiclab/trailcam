@@ -6,8 +6,8 @@
  * - `/stats` stays undispatched (its dashboard server cannot outlive a one-shot run).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
+import type { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import { runPrintMode } from "@thesiclab/trailcam-coding-agent/modes/print-mode";
 import { type CapturedStdio, captureStdio, fakePrintSession } from "./helpers/ucodingagen17";
 
 /** A session recording the order of prompt/retry/refreshMCPTools/waitForIdle calls. */

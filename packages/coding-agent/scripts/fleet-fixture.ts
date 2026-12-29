@@ -12,10 +12,10 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { createSurface, type JSXNode, jsx } from "@oh-my-pi/pi-tui";
-import { NativeBackend } from "@oh-my-pi/pi-tui/native/backend";
-import { TspConnection } from "@oh-my-pi/pi-tui/native/connection";
-import type { TspFrame, TspTapeCommand, TspTrayStatus } from "@oh-my-pi/pi-wire";
+import { createSurface, type JSXNode, jsx } from "@thesiclab/trailcam-tui";
+import { NativeBackend } from "@thesiclab/trailcam-tui/native/backend";
+import { TspConnection } from "@thesiclab/trailcam-tui/native/connection";
+import type { TspFrame, TspTapeCommand, TspTrayStatus } from "@thesiclab/trailcam-wire";
 import { FakeTern, ManualClock } from "../../tui/test/native/fake-tern";
 import type { AsyncJob } from "../src/async/job-manager";
 import { fleetMentions } from "../src/modes/fleet-threads";

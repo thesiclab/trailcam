@@ -6,9 +6,9 @@
  * untouched.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test";
-import { CollabGuestLink } from "@oh-my-pi/pi-coding-agent/collab/guest";
-import type { CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+import { CollabGuestLink } from "@thesiclab/trailcam-coding-agent/collab/guest";
+import type { CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 import {
 	guestContext,
 	hostContext,

@@ -1,7 +1,7 @@
 /** `legacy`: the rows a tool's render hooks draw (`term.parts`), padded inside the custom-tool box. */
-import { isUiNode, type UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
+import { isUiNode, type UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
 import { paintRows } from "../../extensions/render-output";
 import type { LegacyTerm, ToolRenderPart } from "../../tools/legacy";
 import { tint, tintRow } from "./default";

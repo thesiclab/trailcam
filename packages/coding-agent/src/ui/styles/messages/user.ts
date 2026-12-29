@@ -14,15 +14,21 @@
  *   (`B`..`C`) when it enters terminal history.
  * - An empty prompt draws nothing.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext, roleOf } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { renderMarkdownFrame } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { fgSgr } from "@oh-my-pi/pi-tui/theme/color";
-import type { TspCardProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import {
+	type Block,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	type PaintContext,
+	roleOf,
+} from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import type { TspCardProps } from "@thesiclab/trailcam-wire";
 import { type GlowingKeyword, MAGIC_KEYWORD_PERIOD_MS, magicKeywordLetters } from "../../composer/magic-keywords";
 import type { RichTextTermChip } from "../../../atoms";
 import { fileLink } from "../tools/file-common";

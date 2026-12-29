@@ -11,8 +11,8 @@
  *   and `?turns=-5|1,3` (one turn or an inclusive range).
  */
 import * as fs from "node:fs/promises";
-import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
-import { readerIncludesThinking } from "@oh-my-pi/snapcompact";
+import { getSessionsDir } from "@thesiclab/trailcam-utils/dirs";
+import { readerIncludesThinking } from "@thesiclab/trailcam-snapcompact";
 import sessionPromptDoc from "../prompts/internal-urls/session.md" with { type: "text" };
 import sessionReferenceDoc from "../prompts/internal-urls/session-reference.md" with { type: "text" };
 import {

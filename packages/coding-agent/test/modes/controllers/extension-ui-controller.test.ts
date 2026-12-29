@@ -1,11 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, spyOn, vi } from "bun:test";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { type KeyEvent, UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleEvent } from "@oh-my-pi/pi-tui/dispatch";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { APP_NAME, setTerminalHeadless } from "@oh-my-pi/pi-utils";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { type KeyEvent, UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleEvent } from "@thesiclab/trailcam-tui/dispatch";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { APP_NAME, setTerminalHeadless } from "@thesiclab/trailcam-utils";
 import { isSettingsInitialized, Settings } from "../../../src/config/settings";
 import type {
 	ExtensionAskDialogQuestion,

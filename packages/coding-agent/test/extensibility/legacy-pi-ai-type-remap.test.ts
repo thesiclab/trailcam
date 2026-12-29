@@ -1,24 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
 import * as url from "node:url";
-import type { Api, AssistantMessage, Context, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import { registerCustomApi, unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { networkFailureMessage } from "@oh-my-pi/pi-ai/error";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import type { Api, AssistantMessage, Context, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import { registerCustomApi, unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { networkFailureMessage } from "@thesiclab/trailcam-ai/error";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import {
 	calculateCost,
 	getBundledModel,
 	getBundledModels,
 	getBundledProviders,
 	modelsAreEqual,
-} from "@oh-my-pi/pi-catalog/models";
-import { isRetryableAssistantError } from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-ai-shim";
-import { Type as TypeBoxShimType } from "@oh-my-pi/pi-coding-agent/extensibility/legacy-typebox";
+} from "@thesiclab/trailcam-catalog/models";
+import { isRetryableAssistantError } from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-ai-shim";
+import { Type as TypeBoxShimType } from "@thesiclab/trailcam-coding-agent/extensibility/legacy-typebox";
 import {
 	__resetLegacyPiResolutionCache,
 	installLegacyPiSpecifierShim,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
 import { assistant } from "../helpers/t-coding-agen-1";
 import { loadLegacy, src, useFixtureDirs } from "../helpers/tcodingagen27";
 
@@ -67,8 +67,8 @@ describe("legacy-pi @(scope)/pi-ai root `Type` remap (issue #1437)", () => {
 	it("redirects canonical-scope `Type` imports and leaves subpaths on the real package", async () => {
 		// `arkToWireSchema` is only exported from the subpath, proving it resolves past the shim.
 		const loaded = await loadSource(
-			'import { Type } from "@oh-my-pi/pi-ai";',
-			'import { arkToWireSchema } from "@oh-my-pi/pi-ai/utils/schema";',
+			'import { Type } from "@thesiclab/trailcam-ai";',
+			'import { arkToWireSchema } from "@thesiclab/trailcam-ai/utils/schema";',
 			"export const probe = Type;",
 			"export const fn = arkToWireSchema;",
 		);
@@ -108,7 +108,9 @@ describe("legacy-pi @(scope)/pi-ai root `Type` remap (issue #1437)", () => {
 
 describe("legacy pi package root remaps (issue #1474)", () => {
 	it("loads @earendil-works/pi-coding-agent root imports when host package resolution is unavailable", async () => {
-		failResolve("@oh-my-pi/pi-coding-agent", from => from.endsWith(path.join("src", "extensibility", "plugins")));
+		failResolve("@thesiclab/trailcam-coding-agent", from =>
+			from.endsWith(path.join("src", "extensibility", "plugins")),
+		);
 		const loaded = await loadSource(
 			'import { VERSION } from "@earendil-works/pi-coding-agent";',
 			"export const loadedVersion = VERSION;",
@@ -155,7 +157,7 @@ describe("legacy pi package root remaps (issue #1474)", () => {
 	});
 
 	it("falls back to legacy-scoped subpath peers for direct plugin imports", async () => {
-		failResolve("@oh-my-pi/pi-ai/oauth");
+		failResolve("@thesiclab/trailcam-ai/oauth");
 		const dir = await writeDir({
 			"node_modules/@mariozechner/pi-ai/package.json": JSON.stringify({
 				type: "module",
@@ -168,14 +170,14 @@ describe("legacy pi package root remaps (issue #1474)", () => {
 		expect(loaded.loadedMarker).toBe("legacy-oauth");
 	});
 
-	// Regression: node_modules installs keep bundled packages under `node_modules/@oh-my-pi/pi-*`,
+	// Regression: node_modules installs keep bundled packages under `node_modules/@thesiclab/trailcam-*`,
 	// so the non-compiled branch must delegate to `Bun.resolveSync` with the canonical specifier.
 	it("routes @earendil-works/pi-utils through canonical Bun.resolveSync in non-compiled mode", async () => {
 		__resetLegacyPiResolutionCache();
 		const realResolveSync = Bun.resolveSync.bind(Bun);
 		let canonicalLookupSeen = false;
 		vi.spyOn(Bun, "resolveSync").mockImplementation((specifier: string, from: string) => {
-			if (specifier === "@oh-my-pi/pi-utils") canonicalLookupSeen = true;
+			if (specifier === "@thesiclab/trailcam-utils") canonicalLookupSeen = true;
 			return realResolveSync(specifier, from);
 		});
 		const loaded = await loadSource(

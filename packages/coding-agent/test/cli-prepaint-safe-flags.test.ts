@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { scanPrepaintArgv } from "../src/cli/prepaint";
 import { overlaysKeepPrepaint } from "../src/modes/startup-composer";
 import { restoreEnvValue } from "./helpers/settings-test-state";

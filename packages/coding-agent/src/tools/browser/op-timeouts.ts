@@ -14,7 +14,7 @@
  * `goto` and `evaluate` stay uncapped: navigation and user code legitimately use the full
  * cell budget.
  */
-import { untilAborted } from "@oh-my-pi/pi-utils";
+import { untilAborted } from "@thesiclab/trailcam-utils";
 import { CELL_BUDGET_SLACK_MS } from "../run-scope";
 import { ToolError } from "../tool-errors";
 

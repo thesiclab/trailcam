@@ -2,15 +2,15 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { spyOn } from "bun:test";
-import { DapClient } from "@oh-my-pi/pi-coding-agent/dap/client";
+import { DapClient } from "@thesiclab/trailcam-coding-agent/dap/client";
 import type {
 	DapCapabilities,
 	DapClientState,
 	DapEventMessage,
 	DapResolvedAdapter,
 	DapThread,
-} from "@oh-my-pi/pi-coding-agent/dap/types";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/dap/types";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const tempDirs: string[] = [];
 

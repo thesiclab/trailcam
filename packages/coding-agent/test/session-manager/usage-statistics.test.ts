@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import type { Usage } from "@oh-my-pi/pi-catalog/types";
-import { buildSessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { resolveSessionLeafId } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { Usage } from "@thesiclab/trailcam-catalog/types";
+import { buildSessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { resolveSessionLeafId } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { assistantMsg, userMsg } from "../utilities";
 
 const usage = (fields: Partial<Usage> & { total?: number }): Usage => {

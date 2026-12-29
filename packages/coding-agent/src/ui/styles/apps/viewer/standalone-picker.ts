@@ -1,7 +1,7 @@
 /** `omp.standalone`: the standalone select prompt, the bare list rows plus the search line when it scrolls. */
-import { definePickerLook, paintPickerList, pickerTerm } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
+import { definePickerLook, paintPickerList, pickerTerm } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
 
 /** The look id of the standalone select prompt. */
 export const STANDALONE_LOOK = "omp.standalone";

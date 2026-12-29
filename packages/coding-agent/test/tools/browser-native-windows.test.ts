@@ -1,22 +1,22 @@
 import { describe, expect, test, vi } from "bun:test";
-import type { DesktopRosterWindow } from "@oh-my-pi/pi-natives";
+import type { DesktopRosterWindow } from "@thesiclab/trailcam-natives";
 import {
 	FrontTab,
 	type NativeCallOptions,
 	NativeWindowWatch,
 	readTabFrame,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/native-windows";
-import * as nativeWindows from "@oh-my-pi/pi-coding-agent/tools/browser/native-windows";
-import { WorkerCore } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-worker";
-import type { WorkerInbound, WorkerOutbound } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
-import { getPuppeteerDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/native-windows";
+import * as nativeWindows from "@thesiclab/trailcam-coding-agent/tools/browser/native-windows";
+import { WorkerCore } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-worker";
+import type { WorkerInbound, WorkerOutbound } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
+import { getPuppeteerDir } from "@thesiclab/trailcam-utils";
 import {
 	closeLaunchedBrowser,
 	launchHeadlessBrowser,
 	removeUserDataDir,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { acquireBrowser, releaseBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { frontTabSource } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import { acquireBrowser, releaseBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { frontTabSource } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import { chromiumAvailable } from "./chromium-probe";
 
 const CHROMIUM_AVAILABLE = await chromiumAvailable();

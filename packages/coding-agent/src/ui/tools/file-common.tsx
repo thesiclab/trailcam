@@ -1,15 +1,15 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Pieces the file-changing tools (write, edit) share: display paths and file
  * links, LSP diagnostics (section and head chip) and line counts.
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { shortenHome } from "@oh-my-pi/pi-tui/text/sanitize";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { parseArchivePathCandidates } from "@oh-my-pi/pi-utils/ar";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { shortenHome } from "@thesiclab/trailcam-tui/text/sanitize";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { parseArchivePathCandidates } from "@thesiclab/trailcam-utils/ar";
 import { tryFileUri } from "../../utils/file-links";
 import { cleanText } from "./agent-common";
 

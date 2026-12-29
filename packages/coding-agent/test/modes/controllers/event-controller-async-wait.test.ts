@@ -4,23 +4,23 @@
  * afterwards lands in context without starting a model turn.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { AgentSession, type AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AsyncJobSnapshot } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as runStatus from "@oh-my-pi/pi-coding-agent/utils/run-status";
-import * as titleGenerator from "@oh-my-pi/pi-coding-agent/utils/title-generator";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { AgentSession, type AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AsyncJobSnapshot } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as runStatus from "@thesiclab/trailcam-coding-agent/utils/run-status";
+import * as titleGenerator from "@thesiclab/trailcam-coding-agent/utils/title-generator";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import {
 	AGENT_START,

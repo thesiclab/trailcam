@@ -1,4 +1,4 @@
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
 import { sanitizeStatusText } from "../chrome/shared";
 import type { PromptCacheColdReason, PromptCacheStatus, PromptCacheWarming } from "./host";
 

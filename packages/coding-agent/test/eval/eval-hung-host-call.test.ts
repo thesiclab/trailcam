@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { executeJs } from "@oh-my-pi/pi-coding-agent/eval/js/executor";
-import type { EvalPreludeCallInfo, EvalPreludeDefinition } from "@oh-my-pi/pi-coding-agent/eval/preludes";
-import { disposeAllKernelSessions, executePython } from "@oh-my-pi/pi-coding-agent/eval/py/executor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { executeJs } from "@thesiclab/trailcam-coding-agent/eval/js/executor";
+import type { EvalPreludeCallInfo, EvalPreludeDefinition } from "@thesiclab/trailcam-coding-agent/eval/preludes";
+import { disposeAllKernelSessions, executePython } from "@thesiclab/trailcam-coding-agent/eval/py/executor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
 
 const STALL_ERROR =
 	'tab.waitForDownload() on tab "main" got no answer within its 200ms budget plus 100ms for cleanup, so Trailcam stopped waiting and cancelled it';

@@ -4,12 +4,12 @@
  * (welcome card, composer) shows at once and typing lands in the composer.
  * Submitting waits for the interactive mode, which adopts the started frame.
  */
-import { untrack } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import type { InputEvent, TerminalDriverOptions } from "@oh-my-pi/pi-tui/driver/index";
-import { getProjectDir } from "@oh-my-pi/pi-utils/dirs";
-import { exitProcess } from "@oh-my-pi/pi-utils/postmortem";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { untrack } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import type { InputEvent, TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
+import { getProjectDir } from "@thesiclab/trailcam-utils/dirs";
+import { exitProcess } from "@thesiclab/trailcam-utils/postmortem";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { configOverlayPaths, readConfigOverlay } from "../config/config-overlays";
 import { initTheme } from "../ui/theme/service";
 import { composerBorderColor } from "./interactive/border-color";

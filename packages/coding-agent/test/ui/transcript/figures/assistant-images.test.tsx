@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { createRoot, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import "../../../../src/ui/styles/messages";
 import { KITTY } from "./harness";
 

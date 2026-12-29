@@ -11,13 +11,13 @@
  * `/usage reset`, `/jobs kill`, `/session delete`) still require returning to main.
  */
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { buildTuiBuiltinSlashCommands } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import * as clipboard from "@oh-my-pi/pi-coding-agent/utils/clipboard";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { buildTuiBuiltinSlashCommands } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import * as clipboard from "@thesiclab/trailcam-coding-agent/utils/clipboard";
 import { printRows } from "../src/ui/print-rows";
 import { beginSettingsTest, restoreSettingsTestState } from "./helpers/settings-test-state";
 import { createInputContext } from "./helpers/tcodingagen16";

@@ -1,5 +1,5 @@
-import type { Model } from "@oh-my-pi/pi-ai";
-import type { SessionState } from "@oh-my-pi/pi-wire";
+import type { Model } from "@thesiclab/trailcam-ai";
+import type { SessionState } from "@thesiclab/trailcam-wire";
 import type {
 	ContextLineMode,
 	StatusLinePreset,

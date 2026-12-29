@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { Context, Model } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Context, Model } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { Agent, type AgentOptions } from "../src/agent";
 import type { AgentTool } from "../src/types";
 import { textReply } from "./helpers/tagent2";

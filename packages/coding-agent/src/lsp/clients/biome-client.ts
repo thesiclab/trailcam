@@ -3,8 +3,8 @@
  * Uses Biome's CLI with JSON output instead of LSP (which has stale diagnostics issues).
  */
 import * as path from "node:path";
-import { logger } from "@oh-my-pi/pi-utils";
-import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
+import { logger } from "@thesiclab/trailcam-utils";
+import { launchCommandEnv } from "@thesiclab/trailcam-utils/env";
 import type { Diagnostic, DiagnosticSeverity, LinterClient, ServerConfig } from "../../lsp/types";
 
 /**

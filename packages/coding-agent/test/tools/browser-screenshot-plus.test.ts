@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { releaseAllTabs } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import type { ScreenshotResult } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-protocol";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { releaseAllTabs } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import type { ScreenshotResult } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-protocol";
 import { browserHarness, browserSession, resultText, browserValue, htmlUrl } from "../helpers/Ucodingagen5";
 import { chromiumAvailable } from "./chromium-probe";
 

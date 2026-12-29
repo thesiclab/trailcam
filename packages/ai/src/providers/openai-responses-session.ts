@@ -1,4 +1,4 @@
-import { cloneJsonTree, extractHttpStatusFromError } from "@oh-my-pi/pi-utils";
+import { cloneJsonTree, extractHttpStatusFromError } from "@thesiclab/trailcam-utils";
 import type { RawSseEvent } from "../types";
 import { sanitizeOpenAIResponsesAssistantHistoryItemsForReplay } from "../utils";
 import { toWebSocketUrl } from "../utils/websocket";

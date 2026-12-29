@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { BUN_STUB_MESSAGE, bunStubPathEntry, jsKernelEnv } from "../../src/eval/js/kernel-env";
 

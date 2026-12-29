@@ -1,6 +1,6 @@
 import { expect, it, setSystemTime } from "bun:test";
 import { setImmediate } from "node:timers/promises";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { rejectionOf } from "../helpers/rejection";
 import type { ModuleClient, ModuleContext, ModuleTunnel } from "../../src/daemon/module";
 import { SessionLeasesModule } from "../../src/daemon/modules/session-leases";

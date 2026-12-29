@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { createRoot, isUiNode } from "@oh-my-pi/pi-tui";
-import { getBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { type PaintImages, paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, isUiNode } from "@thesiclab/trailcam-tui";
+import { getBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { type PaintImages, paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import "../../../src/ui/styles/tools/ask";
 import { askPresenter } from "../../../src/ui/tools/ask";
 import { figureWorkSettled } from "../../../src/ui/transcript/figures/svg";

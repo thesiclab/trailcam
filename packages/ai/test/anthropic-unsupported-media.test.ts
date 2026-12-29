@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { convertAnthropicMessages, streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { AssistantMessage, DeveloperMessage, Message } from "@oh-my-pi/pi-ai/types";
+import { convertAnthropicMessages, streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { AssistantMessage, DeveloperMessage, Message } from "@thesiclab/trailcam-ai/types";
 import { testModel, userMessage } from "./helpers/uai7";
 import { assistantTurn } from "./helpers/uai8";
 

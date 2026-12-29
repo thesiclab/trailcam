@@ -7,40 +7,40 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Agent, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
+import { Agent, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import {
 	isSettingsInitialized,
 	resetSettingsForTest,
 	Settings,
 	settings,
-} from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { cfgDisplayPinnedAgents, cfgDisplaySubagentLivePreview } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+} from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { cfgDisplayPinnedAgents, cfgDisplaySubagentLivePreview } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	type SubagentLifecyclePayload,
 	type SubagentProgressPayload,
 	TASK_SUBAGENT_LIFECYCLE_CHANNEL,
 	TASK_SUBAGENT_PROGRESS_CHANNEL,
-} from "@oh-my-pi/pi-coding-agent/task";
+} from "@thesiclab/trailcam-coding-agent/task";
 import {
 	type ObservableSession,
 	SessionObserverRegistry,
-} from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import { cfgTaskShowResolvedModelBadge } from "@oh-my-pi/pi-coding-agent/task/settings";
-import type { AgentProgress } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { TodoPhase } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import { cfgTasksTodoClearDelay } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { createRoot, resolveChildren, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { createTestTerminal, type TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import { cfgTaskShowResolvedModelBadge } from "@thesiclab/trailcam-coding-agent/task/settings";
+import type { AgentProgress } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { TodoPhase } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import { cfgTasksTodoClearDelay } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { createRoot, resolveChildren, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { StatusHud, SubagentHud, SubagentHudModel, subagentEntries, subagentLayout, TodoHud } from "../src/ui/dock";
 import { thinkingLevelGlyph } from "../src/ui/tools/agent-common";
 import { setActiveTodoDescriptions } from "../src/ui/tools/todo";

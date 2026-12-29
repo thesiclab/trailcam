@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { BRIDGE_PREFIX, BridgeServer, parseListen } from "../../src/trailcam/bridge";
 
 const token = "secret-token";

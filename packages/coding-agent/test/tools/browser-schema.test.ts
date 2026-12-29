@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
 import { createContext, runInContext } from "node:vm";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { resolveWaitTimeout } from "@oh-my-pi/pi-coding-agent/tools/browser/op-timeouts";
-import { cfgBrowserEnabled } from "@oh-my-pi/pi-coding-agent/tools/browser/settings";
-import { renderTabCall } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-call";
-import * as supervisor from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { resolveWaitTimeout } from "@thesiclab/trailcam-coding-agent/tools/browser/op-timeouts";
+import { cfgBrowserEnabled } from "@thesiclab/trailcam-coding-agent/tools/browser/settings";
+import { renderTabCall } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-call";
+import * as supervisor from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 
 afterEach(() => {
 	vi.restoreAllMocks();

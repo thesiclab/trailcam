@@ -5,13 +5,13 @@
  * when expanded), hover as the highlighted signature with its docs (collapsed:
  * the first line and `… N more lines`), other answers as a tree of lines.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { highlightCode, supportsLanguage } from "@oh-my-pi/pi-tui/text/highlight";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { replaceTabs, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { countNewlines } from "@oh-my-pi/pi-utils";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { highlightCode, supportsLanguage } from "@thesiclab/trailcam-tui/text/highlight";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { replaceTabs, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { countNewlines } from "@thesiclab/trailcam-utils";
 import type { LspDiagnostic, LspLocationFile, LspTerm } from "../../tools/lsp";
 import { expandHint, hangingWrap, spinnerGlyph } from "./frame";
 import { defineToolLook, toolProps } from "./look";

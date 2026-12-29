@@ -10,18 +10,21 @@ import type {
 	ToolResultProviderMetadata,
 	UserContentBlock,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { reachesBudgetedHost } from "@oh-my-pi/pi-ai";
-import { formatProviderImageOmission, PROVIDER_IMAGE_OMISSION_TEXT } from "@oh-my-pi/pi-ai/images/shared";
-import { adoptFactoryReplay, toGeminiTools } from "@oh-my-pi/pi-ai/providers/factory-droid/gemini";
-import { decodeDataUri } from "@oh-my-pi/pi-ai/providers/openai-data-uri";
-import { resolveFactoryDroidPolicy } from "@oh-my-pi/pi-catalog/compat/factory-droid";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { resolveInlineImageByteBudget, resolveRequestBodyByteLimit } from "@oh-my-pi/pi-catalog/compat/request-size";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import { isUnresolvedBlobRef } from "@oh-my-pi/pi-ai/utils/blob-ref";
-import { capFrameDataBytes, frameDataBytesBudget, providerImageBudget } from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-ai";
+import { reachesBudgetedHost } from "@thesiclab/trailcam-ai";
+import { formatProviderImageOmission, PROVIDER_IMAGE_OMISSION_TEXT } from "@thesiclab/trailcam-ai/images/shared";
+import { adoptFactoryReplay, toGeminiTools } from "@thesiclab/trailcam-ai/providers/factory-droid/gemini";
+import { decodeDataUri } from "@thesiclab/trailcam-ai/providers/openai-data-uri";
+import { resolveFactoryDroidPolicy } from "@thesiclab/trailcam-catalog/compat/factory-droid";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import {
+	resolveInlineImageByteBudget,
+	resolveRequestBodyByteLimit,
+} from "@thesiclab/trailcam-catalog/compat/request-size";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import { isUnresolvedBlobRef } from "@thesiclab/trailcam-ai/utils/blob-ref";
+import { capFrameDataBytes, frameDataBytesBudget, providerImageBudget } from "@thesiclab/trailcam-snapcompact";
 import { supportsRemoteImageUrls } from "../blob-broker/context-images";
 import { declaredTools } from "../utils/tool-declarations";
 import { imageDecodeFailureReason } from "../utils/image-input";

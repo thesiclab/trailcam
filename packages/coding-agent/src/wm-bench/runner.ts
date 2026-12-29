@@ -5,8 +5,8 @@
  * the first non-pass (or `max`), then bisecting up to `refine` steps between
  * the largest passing size and first task failure to tighten the span estimate.
  */
-import type { ResolvedThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import type { ResolvedThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import {
 	type BenchRuntime,
 	type BenchTarget,

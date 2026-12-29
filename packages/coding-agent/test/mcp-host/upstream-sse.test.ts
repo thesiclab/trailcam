@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { MCPTransportError } from "@oh-my-pi/pi-coding-agent/mcp/errors";
-import type { McpRemoteSpec } from "@oh-my-pi/pi-coding-agent/mcp/host/contract";
-import type { McpPeer } from "@oh-my-pi/pi-coding-agent/mcp/host/peer";
-import { mcpUpstreams } from "@oh-my-pi/pi-coding-agent/mcp/host/peers";
-import { SseUpstream } from "@oh-my-pi/pi-coding-agent/mcp/host/sse-upstream";
-import { MCP_LEGACY_TTL_MS } from "@oh-my-pi/pi-coding-agent/mcp/host/store";
-import { requestMeta } from "@oh-my-pi/pi-coding-agent/mcp/protocol";
-import { isRetriableConnectionError } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+import { MCPTransportError } from "@thesiclab/trailcam-coding-agent/mcp/errors";
+import type { McpRemoteSpec } from "@thesiclab/trailcam-coding-agent/mcp/host/contract";
+import type { McpPeer } from "@thesiclab/trailcam-coding-agent/mcp/host/peer";
+import { mcpUpstreams } from "@thesiclab/trailcam-coding-agent/mcp/host/peers";
+import { SseUpstream } from "@thesiclab/trailcam-coding-agent/mcp/host/sse-upstream";
+import { MCP_LEGACY_TTL_MS } from "@thesiclab/trailcam-coding-agent/mcp/host/store";
+import { requestMeta } from "@thesiclab/trailcam-coding-agent/mcp/protocol";
+import { isRetriableConnectionError } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import { rejectionOf } from "../helpers/rejection";
 import { httpSpec, realDeps } from "./upstream-support";
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { applyPatchShellInput } from "@oh-my-pi/pi-coding-agent/tools/bash-apply-patch";
-import { canUseInteractiveBashPty } from "@oh-my-pi/pi-coding-agent/tools/bash-pty-selection";
-import { rewriteGitWorktreeAdd } from "@oh-my-pi/pi-coding-agent/tools/bash-worktree-rewrite";
+import { applyPatchShellInput } from "@thesiclab/trailcam-coding-agent/tools/bash-apply-patch";
+import { canUseInteractiveBashPty } from "@thesiclab/trailcam-coding-agent/tools/bash-pty-selection";
+import { rewriteGitWorktreeAdd } from "@thesiclab/trailcam-coding-agent/tools/bash-worktree-rewrite";
 
 const originalPlatform = process.platform;
 const originalNoPty = Bun.env.PI_NO_PTY;

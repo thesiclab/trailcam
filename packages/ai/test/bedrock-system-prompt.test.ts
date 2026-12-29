@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
 import { inspectPayload, modelFixture, userContext } from "./helpers/uai9";
 
 test("normalizes a legacy bare-string systemPrompt before encoding Bedrock blocks (#7037)", async () => {

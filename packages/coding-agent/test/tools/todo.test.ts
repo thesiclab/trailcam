@@ -1,16 +1,16 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { validateToolArguments } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { validateToolArguments } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import {
 	markdownToPhases,
 	nextActionableTask,
 	resolveTodoMarkdownPath,
 	TodoTool,
-} from "@oh-my-pi/pi-coding-agent/tools";
+} from "@thesiclab/trailcam-coding-agent/tools";
 import {
 	selectCollapsedTodos,
 	TODO_STRIKE_FRAME_MS,
@@ -21,10 +21,10 @@ import {
 	type TodoStatus,
 	type TodoToolDetails,
 	todoMatchesAnyDescription,
-} from "@oh-my-pi/pi-coding-agent/tools/details/todo";
-import { createTestTerminal, type TestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/tools/details/todo";
+import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { ToolBlock, ToolCall, type ToolCallResult } from "../../src/ui/transcript/tool-block";
 import { toolCall } from "../helpers/tool-text";
 

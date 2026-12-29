@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { YieldItem } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { assembleYieldResult, endsRunOnYield } from "@oh-my-pi/pi-coding-agent/task/yield-sections";
+import type { YieldItem } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { assembleYieldResult, endsRunOnYield } from "@thesiclab/trailcam-coding-agent/task/yield-sections";
 
 const complete = (data: unknown, schemaOverridden?: boolean): YieldItem => ({
 	status: "success",

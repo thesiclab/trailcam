@@ -1,7 +1,7 @@
 /**
  * Shared command execution utilities for extensions, custom tools, and custom commands.
  */
-import { ptree } from "@oh-my-pi/pi-utils";
+import { ptree } from "@thesiclab/trailcam-utils";
 
 /**
  * Options for executing shell commands.

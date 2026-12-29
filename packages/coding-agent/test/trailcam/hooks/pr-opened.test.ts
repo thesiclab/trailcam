@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, type Mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import * as subagent from "@oh-my-pi/pi-coding-agent/task/structured-subagent";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import * as subagent from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { hooksFilePath, readUserHooks } from "../../../src/trailcam/hooks/file";
 import { registerHooksMenu } from "../../../src/trailcam/hooks/menu";

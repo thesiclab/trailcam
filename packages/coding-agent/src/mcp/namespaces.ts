@@ -1,4 +1,4 @@
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import { mcpToolNameParts } from "./tool-names";
 
 /** Python keywords: never usable as a method or group name as-is. */

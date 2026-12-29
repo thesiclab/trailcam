@@ -7,10 +7,10 @@ import {
 	BLOB_PREFIX,
 	isBlobRef,
 	parseBlobRef as parseCanonicalBlobRef,
-} from "@oh-my-pi/pi-ai/utils/blob-ref";
-import { isEexist, isEnoent, logger, Snowflake } from "@oh-my-pi/pi-utils";
-import type { BlobFiles } from "@oh-my-pi/pi-tui/native/blobs";
-import type { LazyFrameData } from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-ai/utils/blob-ref";
+import { isEexist, isEnoent, logger, Snowflake } from "@thesiclab/trailcam-utils";
+import type { BlobFiles } from "@thesiclab/trailcam-tui/native/blobs";
+import type { LazyFrameData } from "@thesiclab/trailcam-snapcompact";
 
 export { BLOB_HASH_RE, isBlobRef };
 
@@ -364,7 +364,7 @@ export function terminalBlobFiles(store: BlobStore): BlobFiles {
  * single choke point that keeps every resolution path confined to the blob dir:
  * `get`/`getSync` feed this value into `path.join(this.dir, hash)`, so an
  * unvalidated `../` suffix would otherwise escape the store and read arbitrary files.
- * The prefix and hash grammar come from `@oh-my-pi/pi-ai/utils/blob-ref`.
+ * The prefix and hash grammar come from `@thesiclab/trailcam-ai/utils/blob-ref`.
  */
 export function parseBlobRef(data: string): string | null {
 	if (!isBlobRef(data)) return null;

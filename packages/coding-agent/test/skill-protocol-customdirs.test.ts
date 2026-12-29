@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildSkillPromptMessage,
 	loadSkills,
 	resetActiveSkillsForTests,
 	type Skill,
 	setActiveSkills,
-} from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
-import { SkillProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/skill-protocol";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
+import { SkillProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/skill-protocol";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { toolText } from "./helpers/tool-text";
 
 function makeSkillMd(name: string, dir: string) {

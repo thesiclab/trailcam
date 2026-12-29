@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The attachment band: one card per chip in the draft (`row` with role
  * `omp.composer.chips`, hidden while there is none). A card is titled with
@@ -13,9 +13,9 @@
  * In Tern, clicking a card opens a popover above it (clicking it again closes it) with the whole
  * attachment in its type's viewer: a paste in an editable doc, a picture, a playable audio or video file.
  */
-import { computed, effect, For, type JSXNode, onCleanup, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import { errorMessage, logger } from "@oh-my-pi/pi-utils";
+import { computed, effect, For, type JSXNode, onCleanup, signal, type UiNode, untrack } from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import { errorMessage, logger } from "@thesiclab/trailcam-utils";
 import { chipColor, richTextToSpans } from "../../atoms";
 import { FALLBACK_AUDIO_WAVEFORM, formatAudioDuration } from "../../utils/audio";
 import type { ChipCardTerm } from "../styles/composer/chips";

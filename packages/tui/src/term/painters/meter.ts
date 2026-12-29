@@ -3,7 +3,7 @@
  * glyph or a block row, then `label / total`. Thresholds turn the fill to
  * warning or error.
  */
-import type { TspMeterProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspMeterProps, TspTone } from "@thesiclab/trailcam-wire";
 import { definePainter, type PaintContext } from "../paint";
 import { lineBlock } from "./badge";
 import { styledText } from "./layout";

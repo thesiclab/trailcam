@@ -1,5 +1,5 @@
-import type { Model } from "@oh-my-pi/pi-catalog/types";
-import { prompt, readSseJson } from "@oh-my-pi/pi-utils";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
+import { prompt, readSseJson } from "@thesiclab/trailcam-utils";
 import { type ApiKey, isApiKeyResolver, resolvedApiKeyBearer, withAuth } from "../auth-retry";
 import type { OAuthRequestIdentity } from "../auth/types";
 import * as AIError from "../error";

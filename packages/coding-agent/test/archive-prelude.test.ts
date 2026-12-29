@@ -7,8 +7,8 @@ import type {
 	ArchiveGrepHit,
 	ArchiveMessage,
 	ArchiveStat,
-} from "@oh-my-pi/pi-coding-agent/archive/activity";
-import type { ArchiveTranscript } from "@oh-my-pi/pi-coding-agent/archive/transcript";
+} from "@thesiclab/trailcam-coding-agent/archive/activity";
+import type { ArchiveTranscript } from "@thesiclab/trailcam-coding-agent/archive/transcript";
 import type {
 	ArchiveProject,
 	ArchivePrompt,
@@ -16,22 +16,22 @@ import type {
 	ArchiveSearchHit,
 	ArchiveSession,
 	ArchiveSessionDetail,
-} from "@oh-my-pi/pi-coding-agent/archive/archive";
-import { createArchivePrelude } from "@oh-my-pi/pi-coding-agent/archive/prelude-definition";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+} from "@thesiclab/trailcam-coding-agent/archive/archive";
+import { createArchivePrelude } from "@thesiclab/trailcam-coding-agent/archive/prelude-definition";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { fileToolSession } from "./helpers/Ucodingagen26";
 import { restoreEnvValue } from "./helpers/settings-test-state";
-import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
+import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
 import {
 	closeSessionIndex,
 	recordSessionRecap,
 	recordSessionTitle,
-} from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { sessionDirForCwd } from "@oh-my-pi/pi-coding-agent/session/session-paths";
-import { syncTranscripts } from "@oh-my-pi/pi-coding-agent/daemon/modules/transcripts";
-import { getConfigRootDir, removeSyncWithRetries, setAgentDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { sessionDirForCwd } from "@thesiclab/trailcam-coding-agent/session/session-paths";
+import { syncTranscripts } from "@thesiclab/trailcam-coding-agent/daemon/modules/transcripts";
+import { getConfigRootDir, removeSyncWithRetries, setAgentDir } from "@thesiclab/trailcam-utils";
 
 const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
 let root: string;

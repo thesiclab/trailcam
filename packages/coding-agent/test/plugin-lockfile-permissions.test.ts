@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
-import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace/manager";
-import * as utils from "@oh-my-pi/pi-utils";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
+import { MarketplaceManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace/manager";
+import * as utils from "@thesiclab/trailcam-utils";
 
 let dir: utils.TempDir;
 let lockfile: string;

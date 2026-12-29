@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { addWorktree } from "@oh-my-pi/pi-coding-agent/cli/worktree-cli";
+import { addWorktree } from "@thesiclab/trailcam-coding-agent/cli/worktree-cli";
 import { $ } from "bun";
 
 let root: string;

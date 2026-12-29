@@ -1,17 +1,20 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { scheduler } from "node:timers/promises";
-import { Agent, AgentBusyError, type AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { CompactionCancelledError } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ExtensionRuntime, loadExtensionFromFactory } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { MAIN_AGENT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import { Agent, AgentBusyError, type AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { CompactionCancelledError } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	ExtensionRuntime,
+	loadExtensionFromFactory,
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { MAIN_AGENT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	cfgCompactionAutoContinue,
 	cfgCompactionDropUseless,
@@ -22,10 +25,10 @@ import {
 	cfgCompactionThresholdPercent,
 	cfgCompactionThresholdTokens,
 	cfgContextPromotionEnabled,
-} from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { SessionMaintenance } from "@oh-my-pi/pi-coding-agent/session/session-maintenance";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { LAUNCH_COMPLETION_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
+} from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { SessionMaintenance } from "@thesiclab/trailcam-coding-agent/session/session-maintenance";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { LAUNCH_COMPLETION_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/transcript/messages";
 import {
 	cfgFeaturesUnexpectedStopDetection,
 	cfgRetryBaseDelayMs,
@@ -34,12 +37,12 @@ import {
 	cfgRetryMaxDelayMs,
 	cfgRetryMaxRetries,
 	cfgRetryModelFallback,
-} from "@oh-my-pi/pi-coding-agent/session/settings";
-import * as unexpectedStopClassifier from "@oh-my-pi/pi-coding-agent/session/unexpected-stop-classifier";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import * as imageLoading from "@oh-my-pi/pi-coding-agent/utils/image-loading";
-import { TempDir, withTimeout } from "@oh-my-pi/pi-utils";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+} from "@thesiclab/trailcam-coding-agent/session/settings";
+import * as unexpectedStopClassifier from "@thesiclab/trailcam-coding-agent/session/unexpected-stop-classifier";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import * as imageLoading from "@thesiclab/trailcam-coding-agent/utils/image-loading";
+import { TempDir, withTimeout } from "@thesiclab/trailcam-utils";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import { activateTodoTool } from "./helpers/agent-session-setup";
 import { flush as flushEventLoop, until } from "./helpers/fake-clock";
 import { mockSchedulerWaitWithClock } from "./helpers/mock-scheduler-clock";

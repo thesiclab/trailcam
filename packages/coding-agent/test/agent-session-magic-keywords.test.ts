@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { Effort } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import * as autoThinkingClassifier from "@oh-my-pi/pi-coding-agent/auto-thinking/classifier";
-import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgMagicKeyword, cfgMagicKeywordsEnabled } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { cfgTaskDisabledAgents } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { AUTO_THINKING } from "@oh-my-pi/pi-coding-agent/thinking/levels";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { Effort } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import * as autoThinkingClassifier from "@thesiclab/trailcam-coding-agent/auto-thinking/classifier";
+import type { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgMagicKeyword, cfgMagicKeywordsEnabled } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { cfgTaskDisabledAgents } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { AUTO_THINKING } from "@thesiclab/trailcam-coding-agent/thinking/levels";
 import { useSessionHarness } from "./helpers/agent-session-8";
 
 describe("AgentSession magic keyword settings", () => {

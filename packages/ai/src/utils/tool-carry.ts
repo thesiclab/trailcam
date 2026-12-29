@@ -1,4 +1,4 @@
-import { isCatalogEndpointUrl } from "@oh-my-pi/pi-catalog/compat/catalog-endpoint";
+import { isCatalogEndpointUrl } from "@thesiclab/trailcam-catalog/compat/catalog-endpoint";
 import type { Model } from "../types";
 
 /**

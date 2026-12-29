@@ -4,8 +4,8 @@ import {
 	closeLaunchedBrowser,
 	launchHeadlessBrowser,
 	removeUserDataDir,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { CmuxTab } from "@oh-my-pi/pi-coding-agent/tools/browser/cmux/cmux-tab";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import { CmuxTab } from "@thesiclab/trailcam-coding-agent/tools/browser/cmux/cmux-tab";
 import type { Browser, Page } from "puppeteer-core";
 import {
 	getSourcePuppeteerURLIfAvailable,

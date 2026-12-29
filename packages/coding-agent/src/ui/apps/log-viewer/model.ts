@@ -4,12 +4,12 @@
  * terminal frame the list scrolls in. Every key, pointer and native event
  * runs through here; `version` changes whenever anything shown changes.
  */
-import { type Accessor, type Reactive, signal } from "@oh-my-pi/pi-tui";
-import type { MouseEvent } from "@oh-my-pi/pi-tui/driver/contract";
-import { stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { type Accessor, type Reactive, signal } from "@thesiclab/trailcam-tui";
+import type { MouseEvent } from "@thesiclab/trailcam-tui/driver/contract";
+import { stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import { formatKeyHint, formatKeyHints } from "../../keys/hints";
 import { ViewerFrameModel } from "../viewer-frame";
 import { LOG_CHUNK, LogEntries, logCopyPayload } from "./entries";

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 
 test.each([
 	["google-ai-ultra", "Google AI Ultra"],

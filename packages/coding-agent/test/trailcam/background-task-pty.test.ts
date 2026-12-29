@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import { expect, test } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const launcher = path.resolve(import.meta.dir, "../../../../trailcam");
 

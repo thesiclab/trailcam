@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import { CORPUS_DIR, hasCorpus } from "@oh-my-pi/pi-tui/testing/corpus";
-import { latexToBlock } from "@oh-my-pi/pi-tui/text/latex-block";
+import { CORPUS_DIR, hasCorpus } from "@thesiclab/trailcam-tui/testing/corpus";
+import { latexToBlock } from "@thesiclab/trailcam-tui/text/latex-block";
 
 describe("latexToBlock (stacked display fractions)", () => {
 	it.each([

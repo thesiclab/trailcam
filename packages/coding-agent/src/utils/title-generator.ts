@@ -12,10 +12,10 @@ import {
 	type Message,
 	type Model,
 	retryTransientCompletion,
-} from "@oh-my-pi/pi-ai";
-import { MarkupHealingScanner } from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
+} from "@thesiclab/trailcam-ai";
+import { MarkupHealingScanner } from "@thesiclab/trailcam-ai/utils/stream-markup-healing";
 import { SPINNER_FRAMES } from "../modes/view-model/theme/symbols";
-import { $env, APP_NAME, isTerminalHeadless, isWsl, logger, prompt } from "@oh-my-pi/pi-utils";
+import { $env, APP_NAME, isTerminalHeadless, isWsl, logger, prompt } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { roleCandidatePool } from "../config/model-roles";
@@ -28,11 +28,11 @@ import { cfgRetryModelFallback } from "../session/settings";
 import { isLowSignalTitleInput, isNoTitleSentinel, normalizeGeneratedTitle } from "../tiny/text";
 import { tinyTitleClient } from "../tiny/title-client";
 import { DEFAULT_TITLE_SPINNER_INTERVAL_MS, SPINNER_INTERVAL_STATIC } from "../config/spinner-interval";
-import { createRoot, effect, nativeRendering, untrack } from "@oh-my-pi/pi-tui";
-import { detectTerminalId } from "@oh-my-pi/pi-tui/driver/caps/identity";
-import { writeTerminalSequence } from "@oh-my-pi/pi-tui/driver/session";
+import { createRoot, effect, nativeRendering, untrack } from "@thesiclab/trailcam-tui";
+import { detectTerminalId } from "@thesiclab/trailcam-tui/driver/caps/identity";
+import { writeTerminalSequence } from "@thesiclab/trailcam-tui/driver/session";
 import { reportProgramResume } from "./program-resume";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { formatTitleUserMessage } from "../tiny/message-preproc";
 
 const TITLE_SYSTEM_PROMPT = prompt.render(titleSystemPrompt);

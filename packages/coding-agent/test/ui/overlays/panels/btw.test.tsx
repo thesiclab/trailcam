@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { createRoot, resolveChildren, signal } from "@oh-my-pi/pi-tui";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { createRoot, resolveChildren, signal } from "@thesiclab/trailcam-tui";
 import type { BtwInjectState } from "../../../../src/modes/view-model/overlays/btw-inject";
 import type { BtwNoteHost } from "../../../../src/modes/view-model/overlays/btw-note";
 import type { BtwHistoryRecord } from "../../../../src/session/btw-history-model";

@@ -17,15 +17,21 @@
  *   (while images are on), each after a blank row; the look leaves their
  *   placeholders out.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { anchoredRise } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import { coveredCells, hasGraphics } from "@oh-my-pi/pi-tui/driver/output/ansi";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import { spinnerIndex } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { imageLabel, paintImage } from "@oh-my-pi/pi-tui/term/painters/image";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { anchoredRise } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { coveredCells, hasGraphics } from "@thesiclab/trailcam-tui/driver/output/ansi";
+import {
+	type Block,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	type Hit,
+	type PaintContext,
+} from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { imageLabel, paintImage } from "@thesiclab/trailcam-tui/term/painters/image";
 import { terminalPaddingX } from "../terminal-padding";
 import { tint, tintRow } from "./default";
 import { imageLink, resultPictures } from "./file-common";

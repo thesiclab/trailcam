@@ -2,7 +2,7 @@
  * Type-only contract of `remoteClass` (`src/thread/rpc.ts`). Checked by `bun check`: an
  * `@ts-expect-error` that stops erroring, or a member type that drifts, fails the check.
  */
-import { type RemoteObject, remoteClass, type RpcMethod } from "@oh-my-pi/pi-coding-agent/thread/rpc";
+import { type RemoteObject, remoteClass, type RpcMethod } from "@thesiclab/trailcam-coding-agent/thread/rpc";
 
 type Protocol = {
 	"ns.read": RpcMethod<[id: string], number>;

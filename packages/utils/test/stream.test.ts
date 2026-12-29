@@ -9,7 +9,7 @@ import {
 	readSseJson,
 	readSseJsonOrText,
 	type ServerSentEvent,
-} from "@oh-my-pi/pi-utils/stream";
+} from "@thesiclab/trailcam-utils/stream";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();

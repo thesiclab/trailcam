@@ -1,10 +1,10 @@
 /** `omp.irc.*` cards: a head line, then the message lines behind a dim quote rail, capped while collapsed. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { elapsedAt } from "@oh-my-pi/pi-tui/term/painters/elapsed";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import { formatAge } from "@oh-my-pi/pi-utils";
-import type { TspElapsedProps, TspSpan } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { elapsedAt } from "@thesiclab/trailcam-tui/term/painters/elapsed";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import { formatAge } from "@thesiclab/trailcam-utils";
+import type { TspElapsedProps, TspSpan } from "@thesiclab/trailcam-wire";
 import { type IrcMessage, ircTitle } from "../../tools/irc";
 import { expandHint } from "./frame";
 

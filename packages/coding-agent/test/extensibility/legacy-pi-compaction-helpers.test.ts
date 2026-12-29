@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	calculateContextTokens,
 	estimateTokens,
@@ -7,7 +7,7 @@ import {
 	type SessionEntry,
 	sessionEntryToContextMessages,
 	serializeConversation,
-} from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+} from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
 
 // Legacy package-root compaction exports pi extensions import: estimateTokens (#6583),
 // serializeConversation (#7403), calculateContextTokens (#10278), findCutPoint and

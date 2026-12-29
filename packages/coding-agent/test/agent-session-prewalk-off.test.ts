@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { Effort, type Message } from "@oh-my-pi/pi-ai";
-import type { MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { cfgPrewalkEnabled } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { executeBuiltinSlashCommand } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-registry";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { Effort, type Message } from "@thesiclab/trailcam-ai";
+import type { MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { cfgPrewalkEnabled } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { executeBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { sonnet, toolCallResponse, useSessionHarness } from "./helpers/agent-session-8";
 
 const isCustom = (customType: string) => (message: AgentMessage) =>

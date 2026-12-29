@@ -4,9 +4,9 @@
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import type { SymbolSet } from "@oh-my-pi/pi-tui/theme/contract";
-import { formatNumber, normalizePremiumRequests } from "@oh-my-pi/pi-utils";
-import type { TspTone } from "@oh-my-pi/pi-wire";
+import type { SymbolSet } from "@thesiclab/trailcam-tui/theme/contract";
+import { formatNumber, normalizePremiumRequests } from "@thesiclab/trailcam-utils";
+import type { TspTone } from "@thesiclab/trailcam-wire";
 import { shortenPath } from "../../utils/render-utils";
 import { type AiuTotals, formatAiuCredits } from "../../session/aiu-billing";
 import type { SessionSpend } from "../../session/session-entries";

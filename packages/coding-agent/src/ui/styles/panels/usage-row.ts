@@ -4,9 +4,9 @@
  * A step caption (`› Ran the tests`, accent marker and muted italics) takes its
  * own line between the blank row and the metrics.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { terminalPaddingX } from "../terminal-padding";
 import { STEP_CAPTION_MAX_WIDTH, STEP_SUMMARY_MARKER } from "../../../utils/caption";
 import type { UsageMetric } from "../../overlays/panels/usage-row";

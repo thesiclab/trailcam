@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import { tuiSlash } from "../helpers/codingagen-29";
 
 describe("/tan slash command", () => {

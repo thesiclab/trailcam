@@ -8,10 +8,10 @@
  *
  * argv: <isolated root> <timestamps as JSON array>
  */
-import { initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
-import { getCostTimeSeries, getTimeSeries, refreshRollups } from "@oh-my-pi/omp-stats/rollup";
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
-import { getStatsDbPath } from "@oh-my-pi/pi-utils";
+import { initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
+import { getCostTimeSeries, getTimeSeries, refreshRollups } from "@thesiclab/trailcam-stats/rollup";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
+import { getStatsDbPath } from "@thesiclab/trailcam-utils";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const [isolatedRoot, timestampsJson] = process.argv.slice(2);

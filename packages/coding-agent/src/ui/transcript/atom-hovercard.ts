@@ -1,6 +1,6 @@
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { RichTextAtom, TspPropNode } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { RichTextAtom, TspPropNode } from "@thesiclab/trailcam-wire";
 import { modelAgentRefNumber, richTextToSpans, type WireReferenceResolver } from "../../atoms";
 import { FALLBACK_AUDIO_WAVEFORM, formatAudioDuration } from "../../utils/audio";
 import { shortenPath } from "../../utils/render-utils";

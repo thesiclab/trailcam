@@ -3,9 +3,9 @@
  * “Ran `bun test`”. Browser steps are read out of the eval/browser code the agent wrote, since omp drives tabs
  * through `tab.click(…)`-style helpers rather than one tool per action.
  */
-import { INTENT_FIELD, toolIntentLabel } from "@oh-my-pi/pi-wire";
-import { patchInputPaths } from "@oh-my-pi/pi-utils/edit-input-paths";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { INTENT_FIELD, toolIntentLabel } from "@thesiclab/trailcam-wire";
+import { patchInputPaths } from "@thesiclab/trailcam-utils/edit-input-paths";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { hostOf } from "./tab-context";
 
 /** Which glyph a step row shows. */

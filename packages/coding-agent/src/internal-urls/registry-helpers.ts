@@ -6,7 +6,7 @@
 import type { Dirent } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
+import { isEnoent } from "@thesiclab/trailcam-utils";
 import { type AgentRef, AgentRegistry, agentTranscriptStorage } from "../registry/agent-registry";
 import { ensurePersistedRoster, isSessionTreeRef } from "../registry/persisted-agents";
 import { CHANGE_JOURNAL_FILE } from "../session/artifacts-dir-entries";

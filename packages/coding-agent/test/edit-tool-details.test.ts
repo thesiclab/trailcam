@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import { fileToolSession } from "./helpers/Ucodingagen24";
-import { EditTool, getEditStore } from "@oh-my-pi/pi-coding-agent/edit";
-import { type EditToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/edit";
-import type { EditMode } from "@oh-my-pi/pi-coding-agent/tools/details/edit";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { EditTool, getEditStore } from "@thesiclab/trailcam-coding-agent/edit";
+import { type EditToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/edit";
+import type { EditMode } from "@thesiclab/trailcam-coding-agent/tools/details/edit";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 
 function makeSession(cwd: string, settings: Record<string, unknown> = {}): ToolSession {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { createRoot } from "@oh-my-pi/pi-tui";
-import { bubbleEvent, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import type { RichTextAtom, RichTextPart } from "@oh-my-pi/pi-wire";
+import { createRoot } from "@thesiclab/trailcam-tui";
+import { bubbleEvent, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import type { RichTextAtom, RichTextPart } from "@thesiclab/trailcam-wire";
 import { Composer } from "../src/ui/composer";
 import { key, sendKey, settle } from "./ui/composer/harness";
 

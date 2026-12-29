@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgRatchetEnabled } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgRatchetEnabled } from "@thesiclab/trailcam-coding-agent/tools/settings";
 import { acpSlash } from "../helpers/codingagen-29";
 
 function ratchet(tools = ["read", "eval", "task", "ask"], available = true) {

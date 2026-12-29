@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool, AgentToolUpdateCallback } from "@oh-my-pi/pi-agent-core";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { callSessionTool } from "@oh-my-pi/pi-coding-agent/eval/js/tool-bridge";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import type { EvalStatusEvent, EvalToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/eval";
-import type { MCPProgress } from "@oh-my-pi/pi-coding-agent/tools/mcp-progress";
-import { setAgentDir, TempDir, untilAborted } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool, AgentToolUpdateCallback } from "@thesiclab/trailcam-agent-core";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { callSessionTool } from "@thesiclab/trailcam-coding-agent/eval/js/tool-bridge";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import type { EvalStatusEvent, EvalToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/eval";
+import type { MCPProgress } from "@thesiclab/trailcam-coding-agent/tools/mcp-progress";
+import { setAgentDir, TempDir, untilAborted } from "@thesiclab/trailcam-utils";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "../helpers/settings-test-state";
 
 let temp: TempDir;

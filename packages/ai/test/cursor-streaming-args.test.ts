@@ -8,11 +8,11 @@ import {
 	synthesizeCursorExecToolCall,
 	type ToolCallState,
 	type UsageState,
-} from "@oh-my-pi/pi-ai/providers/cursor";
-import type { AssistantMessageEvent } from "@oh-my-pi/pi-ai/types";
-import { getStreamingPartialJson, kCursorExecResolved } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import type { AssistantMessageEvent } from "@thesiclab/trailcam-ai/types";
+import { getStreamingPartialJson, kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
 
 function newHarness() {
 	const output = replayedAssistant([], { api: "cursor-agent", provider: "cursor", model: "cursor-composer-2.5" });

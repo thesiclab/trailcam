@@ -6,9 +6,9 @@ import {
 	type AuthStorageOptions,
 	type CredentialDisabledEvent,
 	SqliteAuthCredentialStore,
-} from "@oh-my-pi/pi-ai/auth-storage";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-storage";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import { logger } from "@thesiclab/trailcam-utils";
 import { oauthCredential } from "./helpers/uai1";
 
 const CAUSE = "oauth refresh failed: invalid_grant";

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { __resetVertexTokenCache } from "@oh-my-pi/pi-ai/providers/google-auth";
-import { streamGoogleVertex } from "@oh-my-pi/pi-ai/providers/google-vertex";
-import type { Model } from "@oh-my-pi/pi-ai/types";
+import { __resetVertexTokenCache } from "@thesiclab/trailcam-ai/providers/google-auth";
+import { streamGoogleVertex } from "@thesiclab/trailcam-ai/providers/google-vertex";
+import type { Model } from "@thesiclab/trailcam-ai/types";
 import { modelFixture } from "./helpers/uai9";
 
 const OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";

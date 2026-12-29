@@ -21,8 +21,8 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { PresentedFrame } from "@oh-my-pi/pi-tui";
-import { isEnoent } from "@oh-my-pi/pi-utils";
+import type { PresentedFrame } from "@thesiclab/trailcam-tui";
+import { isEnoent } from "@thesiclab/trailcam-utils";
 import { STREAM_FLUSH_INTERVAL_MS, type StreamFrameSource, StreamPaintEncoder, seedFrame } from "./paint-encoder";
 import { isDimension, isScreenFrame, type StreamScreenFrame } from "./protocol";
 import type { StreamRedactor } from "./redactor";

@@ -4,8 +4,8 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getCustomThemesDir } from "@oh-my-pi/pi-utils/dirs";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
+import { getCustomThemesDir } from "@thesiclab/trailcam-utils/dirs";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
 import CAST_PLASTER from "./data/cast-plaster.json" with { type: "json" };
 import CAST_SILT from "./data/cast-silt.json" with { type: "json" };
 import DARK from "./data/dark.json" with { type: "json" };

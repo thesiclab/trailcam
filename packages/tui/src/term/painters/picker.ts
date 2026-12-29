@@ -25,7 +25,7 @@ import type {
 	TspPickerProps,
 	TspSpan,
 	TspText,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { flattenLine } from "../../text/sanitize";
 import type { UiNode } from "../../node";
 import type { Theme } from "../../theme/contract";

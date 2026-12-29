@@ -1,4 +1,4 @@
-import { classifyModel } from "@oh-my-pi/pi-catalog/identity";
+import { classifyModel } from "@thesiclab/trailcam-catalog/identity";
 
 /**
  * Resolves whether full tool descriptors should be inlined into the system

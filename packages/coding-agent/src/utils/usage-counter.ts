@@ -13,7 +13,7 @@
  * headless paths and tests that never load a counter never open agent.db.
  */
 
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { ComposerHintId } from "../modes/view-model/prompt/composer-hints";
 import { AgentStorage, decayFrecency, type UsageKind, type UsageStat } from "../session/agent-storage";
 

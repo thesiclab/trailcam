@@ -74,13 +74,13 @@ import type {
 	UsageProvider,
 	UsageReport,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import type {
 	ImageGenerationOptions,
 	ImageGenerationRequest,
 	ImageGenerationResult,
-} from "@oh-my-pi/pi-ai/images/types";
-import type { ModelRefreshStrategy } from "@oh-my-pi/pi-catalog/model-manager";
+} from "@thesiclab/trailcam-ai/images/types";
+import type { ModelRefreshStrategy } from "@thesiclab/trailcam-catalog/model-manager";
 import type {
 	ModelRegistryMirrorBatch,
 	ModelRegistryMirrorChange,

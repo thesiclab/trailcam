@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The dock as a text terminal stacks it, for corpus comparison: the HUD slots
  * this suite covers in terminal order (queued messages, todo, subagents,
  * model cycle, status, editor gap, widgets above), and the widgets below the
  * composer.
  */
-import { type JSXNode, signal } from "@oh-my-pi/pi-tui";
+import { type JSXNode, signal } from "@thesiclab/trailcam-tui";
 import {
 	EditorGap,
 	HookWidgets,

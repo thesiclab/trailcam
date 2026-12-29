@@ -3,24 +3,24 @@
  * `CollabGuestLink` can join, a guest-side interactive context; suites register
  * {@link cleanupCollab} as their `afterEach`), and session-tree node builders.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { generateRoomKey, importRoomKey } from "@oh-my-pi/pi-coding-agent/collab/crypto";
-import { CollabHost } from "@oh-my-pi/pi-coding-agent/collab/host";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { generateRoomKey, importRoomKey } from "@thesiclab/trailcam-coding-agent/collab/crypto";
+import { CollabHost } from "@thesiclab/trailcam-coding-agent/collab/host";
 import {
 	type AgentSnapshot,
 	COLLAB_PROTO,
 	type CollabFrame,
 	formatCollabLink,
 	parseCollabLink,
-} from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import { CollabSocket } from "@oh-my-pi/pi-coding-agent/collab/relay-client";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+} from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import { CollabSocket } from "@thesiclab/trailcam-coding-agent/collab/relay-client";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 import type {
 	AgentSessionEvent,
 	AgentSessionEventListener,
-} from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import type { SessionEntry, SessionTreeNode } from "@oh-my-pi/pi-coding-agent/session/session-entries";
+} from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import type { SessionEntry, SessionTreeNode } from "@thesiclab/trailcam-coding-agent/session/session-entries";
 import { type FakeWebSocket, uninstallInMemoryRelay } from "../collab/helpers/in-memory-relay";
 import { type HostObservations, makeHostContext, type Snapshot } from "../collab/helpers/throttled-host";
 import { type ContextOverrides, createInteractiveModeContext } from "./interactive-mode-context";

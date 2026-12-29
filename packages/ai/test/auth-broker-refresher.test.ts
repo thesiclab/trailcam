@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { AuthBrokerRefresher } from "@oh-my-pi/pi-ai/auth-broker";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import { logger, TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { AuthBrokerRefresher } from "@thesiclab/trailcam-ai/auth-broker";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import { logger, TempDir } from "@thesiclab/trailcam-utils";
 
 const NOW = 1_700_000_000_000;
 const SKEW = 5 * 60_000;

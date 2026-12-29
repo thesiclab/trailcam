@@ -1,7 +1,7 @@
 import { expect, it, mock } from "bun:test";
 import { complete } from "../src/stream";
 import { privateChatFetch } from "../src/utils/private-chat-fetch";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import type { Message } from "../src/types";
 import { textEvents } from "./helpers/tai10-anthropic";
 

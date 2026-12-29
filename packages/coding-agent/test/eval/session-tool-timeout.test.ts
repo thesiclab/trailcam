@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool, AgentToolResult } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool, AgentToolResult } from "@thesiclab/trailcam-agent-core";
 import { EvalTool } from "../../src/tools/eval";
 import { evalToolSandbox, PYTHON_INTEGRATION } from "../helpers/codingagen-11";
 

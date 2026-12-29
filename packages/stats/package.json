@@ -1,5 +1,5 @@
 {
-	"name": "@oh-my-pi/omp-stats",
+	"name": "@thesiclab/trailcam-stats",
 	"version": "19.8.2",
 	"description": "Local observability dashboard for Trailcam AI usage statistics",
 	"keywords": [
@@ -83,9 +83,9 @@
 		"fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
 	},
 	"dependencies": {
-		"@oh-my-pi/pi-ai": "catalog:",
-		"@oh-my-pi/pi-catalog": "catalog:",
-		"@oh-my-pi/pi-utils": "catalog:",
+		"@thesiclab/trailcam-ai": "catalog:",
+		"@thesiclab/trailcam-catalog": "catalog:",
+		"@thesiclab/trailcam-utils": "catalog:",
 		"lucide-react": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:"

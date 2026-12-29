@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Move the session to another directory: a path field over filtered directory suggestions. ↑/↓ choose, Tab
  * accepts the highlighted one into the field, Enter confirms it (the typed path when none match), ctrl+g cancels.
  */
-import { type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
+import { type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
 import type {
 	MoveDirectoryEntry,
 	MoveDirectorySource,

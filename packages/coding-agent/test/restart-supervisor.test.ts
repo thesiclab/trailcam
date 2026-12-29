@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as path from "node:path";
-import { Process, ProcessStatus, PtySession } from "@oh-my-pi/pi-natives";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Process, ProcessStatus, PtySession } from "@thesiclab/trailcam-natives";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { SessionManager } from "../src/session/session-manager";
 
 const answer = "Saved answer for the restart regression";

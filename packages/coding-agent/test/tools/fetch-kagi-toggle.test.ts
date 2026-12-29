@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import * as imageResize from "@oh-my-pi/pi-coding-agent/utils/image-resize";
-import * as scraperUtils from "@oh-my-pi/pi-coding-agent/web/scrapers/utils";
-import { removeSyncWithRetries, Snowflake, spillIdOfFileName } from "@oh-my-pi/pi-utils";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import * as imageResize from "@thesiclab/trailcam-coding-agent/utils/image-resize";
+import * as scraperUtils from "@thesiclab/trailcam-coding-agent/web/scrapers/utils";
+import { removeSyncWithRetries, Snowflake, spillIdOfFileName } from "@thesiclab/trailcam-utils";
 import { artifactSession, resultText } from "../helpers/Ucodingagen5";
 import { mockFetch } from "../helpers/fetch-mock";
 

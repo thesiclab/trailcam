@@ -11,14 +11,17 @@
  *   and every wire value fits the server field.
  * - Open unions (messages, assistant events) are pinned by discriminator set.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantMessageEvent, ImageContent, Model, Usage } from "@oh-my-pi/pi-ai";
-import type { BashResult } from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import type { GoalModeState } from "@oh-my-pi/pi-coding-agent/goals/state";
-import type { RpcGoalResult } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-goal";
-import type { RpcMessagesPage } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-messages";
-import type { RpcModelPickerRole, RpcModelPickerRow } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-model-picker";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantMessageEvent, ImageContent, Model, Usage } from "@thesiclab/trailcam-ai";
+import type { BashResult } from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import type { GoalModeState } from "@thesiclab/trailcam-coding-agent/goals/state";
+import type { RpcGoalResult } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-goal";
+import type { RpcMessagesPage } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-messages";
+import type {
+	RpcModelPickerRole,
+	RpcModelPickerRow,
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-model-picker";
 import type {
 	RpcAbortAndRestoreQueueResult,
 	RpcAgentSessionEventFrame,
@@ -52,16 +55,16 @@ import type {
 	RpcSubagentMessagesResult,
 	RpcSubagentProgressFrame,
 	RpcSubagentSnapshot,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import type * as Wire from "@oh-my-pi/pi-coding-agent/modes/rpc/wire/rpc-wire.generated";
-import type { RestoredQueuedMessage } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import type { SessionStats } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { BtwHistoryTurn } from "@oh-my-pi/pi-coding-agent/session/btw-history";
-import type { UsageLimitState } from "@oh-my-pi/pi-coding-agent/session/usage-limit";
-import type { ContextUsage } from "@oh-my-pi/pi-coding-agent/modes/view-model/status-line/types";
-import type { LogoutAccount } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/logout-account-selector";
-import type { Goal } from "@oh-my-pi/pi-coding-agent/tools/details/goal";
-import type { TodoItem, TodoPhase } from "@oh-my-pi/pi-coding-agent/tools/details/todo";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import type * as Wire from "@thesiclab/trailcam-coding-agent/modes/rpc/wire/rpc-wire.generated";
+import type { RestoredQueuedMessage } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import type { SessionStats } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { BtwHistoryTurn } from "@thesiclab/trailcam-coding-agent/session/btw-history";
+import type { UsageLimitState } from "@thesiclab/trailcam-coding-agent/session/usage-limit";
+import type { ContextUsage } from "@thesiclab/trailcam-coding-agent/modes/view-model/status-line/types";
+import type { LogoutAccount } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/logout-account-selector";
+import type { Goal } from "@thesiclab/trailcam-coding-agent/tools/details/goal";
+import type { TodoItem, TodoPhase } from "@thesiclab/trailcam-coding-agent/tools/details/todo";
 
 type Assert<T extends true> = T;
 type Leaf = string | number | boolean | null;

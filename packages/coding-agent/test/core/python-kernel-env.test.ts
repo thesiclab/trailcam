@@ -7,8 +7,8 @@ import {
 	filterEnv,
 	resolveExplicitPythonRuntime,
 	resolvePythonRuntime,
-} from "@oh-my-pi/pi-coding-agent/eval/py/runtime";
-import * as piUtils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/eval/py/runtime";
+import * as piUtils from "@thesiclab/trailcam-utils";
 
 describe("Python gateway environment filtering", () => {
 	it("keeps allowlisted and XDG/LC/PI-prefixed variables, drops secrets and unknowns", () => {

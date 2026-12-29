@@ -2,27 +2,27 @@ import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { rasterizeSvg } from "@oh-my-pi/pi-natives";
-import { type Accessor, computed, createRoot, type Signal, signal } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import { anchoredRows, RESERVED_ROW } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import { itermImage } from "@oh-my-pi/pi-tui/driver/images/iterm";
+import { rasterizeSvg } from "@thesiclab/trailcam-natives";
+import { type Accessor, computed, createRoot, type Signal, signal } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import { anchoredRows, RESERVED_ROW } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { itermImage } from "@thesiclab/trailcam-tui/driver/images/iterm";
 import {
 	kittyDelete,
 	kittyDeleteAll,
 	kittyTransmit,
 	kittyTransmitFile,
 	kittyVirtualPlace,
-} from "@oh-my-pi/pi-tui/driver/images/kitty";
+} from "@thesiclab/trailcam-tui/driver/images/kitty";
 import {
 	type ImageRequest,
 	type ImageRows,
 	type ImageSource,
 	TerminalImages,
 	type TerminalImagesOptions,
-} from "@oh-my-pi/pi-tui/driver/images/store";
+} from "@thesiclab/trailcam-tui/driver/images/store";
 
-import { type BlobFiles, blobId, registerBlob, setBlobFiles } from "@oh-my-pi/pi-tui/native/blobs";
+import { type BlobFiles, blobId, registerBlob, setBlobFiles } from "@thesiclab/trailcam-tui/native/blobs";
 import { PNG_1PX, terminalCapabilities } from "../helpers/Utui1";
 
 const capabilities = (overrides: Partial<TerminalCapabilities> = {}) =>

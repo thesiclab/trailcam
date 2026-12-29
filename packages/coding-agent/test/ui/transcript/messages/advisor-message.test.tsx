@@ -1,5 +1,5 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal } from "@thesiclab/trailcam-tui";
 import type { AdvisorMessageDetails } from "../../../../src/session/transcript/messages";
 import { AdvisorMessage } from "../../../../src/ui/transcript/messages/advisor-message";
 import { screenSuite, single } from "./harness";

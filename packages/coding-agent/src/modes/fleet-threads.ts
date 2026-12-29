@@ -24,9 +24,9 @@ import {
 	type Signal,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { TspSpan, TspTrayStatus } from "@oh-my-pi/pi-wire";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-tui";
+import type { TspSpan, TspTrayStatus } from "@thesiclab/trailcam-wire";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type { AsyncJob, AsyncJobManagerApi } from "../async/job-manager";
 import { MAIN_AGENT_ID } from "../registry/agent-hub-types";
 import type { TanResultDetails } from "../session/transcript/messages";

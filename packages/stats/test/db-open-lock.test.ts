@@ -1,9 +1,9 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import * as db from "@oh-my-pi/omp-stats/db";
-import { refreshRollups } from "@oh-my-pi/omp-stats/rollup";
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
-import { getStatsDbPath } from "@oh-my-pi/pi-utils";
+import * as db from "@thesiclab/trailcam-stats/db";
+import { refreshRollups } from "@thesiclab/trailcam-stats/rollup";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
+import { getStatsDbPath } from "@thesiclab/trailcam-utils";
 import { whileLocked, withBusyTimeout } from "./helpers/open-lock";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 

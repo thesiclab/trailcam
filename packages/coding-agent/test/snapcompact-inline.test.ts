@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
-import { Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { Tokenizer } from "@thesiclab/trailcam-agent-core";
 import type {
 	AssistantMessage,
 	Context,
@@ -8,11 +8,11 @@ import type {
 	Model,
 	TextContent,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai";
-import { getProviderHooks, setProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai";
+import { getProviderHooks, setProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import toolResultNote from "../src/prompts/system/snapcompact-toolresult-note.md" with { type: "text" };
 import {
 	estimateInlineSavings,
@@ -20,9 +20,9 @@ import {
 	type SnapcompactInlineOptions,
 	SnapcompactInlineTransformer,
 	type SnapcompactSavingsSink,
-} from "@oh-my-pi/pi-coding-agent/session/snapcompact-inline";
-import type { ReadToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/read";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-coding-agent/session/snapcompact-inline";
+import type { ReadToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/read";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 /**

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { streamOpenAICodexResponses } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { resetRequestCompressionForTesting } from "@oh-my-pi/pi-ai/utils/request-compression";
+import { streamOpenAICodexResponses } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { resetRequestCompressionForTesting } from "@thesiclab/trailcam-ai/utils/request-compression";
 import { withEnv } from "./helpers";
 import {
 	createCodexTestContext,

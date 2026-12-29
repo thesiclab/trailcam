@@ -9,10 +9,10 @@ import {
 	readCwdIdentity,
 	sessionDirForCwd,
 	writeTerminalBreadcrumb,
-} from "@oh-my-pi/pi-coding-agent/session/session-paths";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage, MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { getTerminalId } from "@oh-my-pi/pi-coding-agent/utils/ttyid";
+} from "@thesiclab/trailcam-coding-agent/session/session-paths";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage, MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { getTerminalId } from "@thesiclab/trailcam-coding-agent/utils/ttyid";
 import {
 	getAgentDir,
 	getCustomSessionFilesDir,
@@ -20,9 +20,9 @@ import {
 	getTerminalSessionsDir,
 	hashPath,
 	setAgentDir,
-} from "@oh-my-pi/pi-utils";
-import * as nativePath from "@oh-my-pi/pi-natives/path";
-import { resolveEquivalentPath } from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-utils";
+import * as nativePath from "@thesiclab/trailcam-natives/path";
+import { resolveEquivalentPath } from "@thesiclab/trailcam-utils/dirs";
 
 const cleanup: string[] = [];
 const originalAgentDir = getAgentDir();

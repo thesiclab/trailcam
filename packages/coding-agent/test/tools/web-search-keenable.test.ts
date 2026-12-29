@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-ai";
-import { getSearchProvider } from "@oh-my-pi/pi-coding-agent/web/search/provider";
-import { searchKeenable } from "@oh-my-pi/pi-coding-agent/web/search/providers/keenable";
+import type { FetchImpl } from "@thesiclab/trailcam-ai";
+import { getSearchProvider } from "@thesiclab/trailcam-coding-agent/web/search/provider";
+import { searchKeenable } from "@thesiclab/trailcam-coding-agent/web/search/providers/keenable";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { captureJson, searchFixture, type SearchRequest } from "../helpers/ucodingagen7";
 

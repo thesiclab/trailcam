@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { convertAnthropicMessages } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { convertAnthropicMessages } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { runAnonymizeCommand } from "../src/cli/anonymize-cli";
 import { CliUsageError } from "../src/cli/usage-error";

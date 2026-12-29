@@ -3,7 +3,7 @@ import {
 	THINKING_SPEED_MAX,
 	ThinkingRateMeter,
 	ThinkingSpeedTracker,
-} from "@oh-my-pi/pi-coding-agent/session/transcript/thinking-speed";
+} from "@thesiclab/trailcam-coding-agent/session/transcript/thinking-speed";
 
 it("derives the windowed token speed from usage deltas, clamped, and zero once readings age out", () => {
 	const meter = new ThinkingRateMeter(new ThinkingSpeedTracker());

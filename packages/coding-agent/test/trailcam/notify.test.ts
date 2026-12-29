@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext, RegisteredCommand } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, RegisteredCommand } from "@thesiclab/trailcam-coding-agent";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../../src/task/session-observer-registry";
 import { signalLearningFailed, signalNeedsYou } from "../../src/trailcam/needs-you";
 import {

@@ -6,7 +6,7 @@
  * State objects are built with alphabetically ordered keys, so the wire bytes
  * are deterministic.
  */
-import { type JsonValue, judgeQuestions, type NoulQuestion, renderQuestion } from "@oh-my-pi/pi-ai";
+import { type JsonValue, judgeQuestions, type NoulQuestion, renderQuestion } from "@thesiclab/trailcam-ai";
 import questionFile from "../../prompts/judge/find.json" with { type: "json" };
 import { type Passage, plainContent } from "./passages";
 import { type FileEntry, renderTree } from "./tree";

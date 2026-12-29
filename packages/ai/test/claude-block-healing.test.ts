@@ -4,11 +4,11 @@ import {
 	type AuthCredentialStore,
 	AuthStorage,
 	type StoredAuthCredential,
-} from "@oh-my-pi/pi-ai/auth-storage";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import type { UsageLimit, UsageProvider, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { claudeRankingStrategy, parseClaudeUsagePayload } from "@oh-my-pi/pi-ai/usage/claude";
-import { claudeResetClearedBlockScopes } from "@oh-my-pi/pi-ai/usage/claude-reset";
+} from "@thesiclab/trailcam-ai/auth-storage";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import type { UsageLimit, UsageProvider, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { claudeRankingStrategy, parseClaudeUsagePayload } from "@thesiclab/trailcam-ai/usage/claude";
+import { claudeResetClearedBlockScopes } from "@thesiclab/trailcam-ai/usage/claude-reset";
 
 function limit(id: string, windowId: string, usedFraction: number, resetsAt: number, tier?: string): UsageLimit {
 	return {

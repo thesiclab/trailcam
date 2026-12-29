@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
 import type { SessionHeader, SessionEntry } from "../../src/session/session-entries";
 import { EssenceClient, type Operation } from "../../src/trailcam/essence/client";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildAvailableSlashCommands } from "@oh-my-pi/pi-coding-agent/slash-commands/available-commands";
+import { buildAvailableSlashCommands } from "@thesiclab/trailcam-coding-agent/slash-commands/available-commands";
 
 type FileCommand = { name: string; description: string; content: string; source: string; argumentHint?: string };
 const custom = (name: string, description: string, path?: string, source = "project") => ({

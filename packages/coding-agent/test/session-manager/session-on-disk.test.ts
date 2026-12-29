@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 
 // The JSONL path is allocated up front but materialized only at the persistence gate; resume hints must gate on isSessionOnDisk().
 it("reports the session on disk only once materialized, and never for in-memory sessions", async () => {

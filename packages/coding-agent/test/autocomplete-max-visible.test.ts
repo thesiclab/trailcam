@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgAutocompleteMaxVisible } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgAutocompleteMaxVisible } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { beginSettingsTest, restoreSettingsTestState } from "./helpers/settings-test-state";
 
 it("reads the autocomplete limit from config.yml", async () => {

@@ -1,7 +1,7 @@
 /** Children layout the frameless overlays (`omp.app.screen`, `omp.sheet.bare`) share. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, Hit, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { padTo } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, Hit, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { padTo } from "@thesiclab/trailcam-tui/text/width";
 
 /** Painted children stacked top to bottom, hits and cursor in the stack's coordinates. */
 export interface StackedChildren {

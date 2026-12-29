@@ -184,19 +184,19 @@ mkdir -p "$TARBALL_APP_DIR"
    node -e "
 		const pkg = JSON.parse(require('fs').readFileSync('package.json', 'utf8'));
 		pkg.overrides = {
-			'@oh-my-pi/pi-utils': '$utils_tgz',
-			'@oh-my-pi/pi-wire': '$wire_tgz',
-			'@oh-my-pi/omptype': '$omptype_tgz',
-			'@oh-my-pi/pi-natives': '$natives_tgz',
-			'@oh-my-pi/pi-natives-$host_tag': '$natives_leaf_tgz',
-			'@oh-my-pi/pi-ai': '$ai_tgz',
-			'@oh-my-pi/pi-catalog': '$catalog_tgz',
-			'@oh-my-pi/snapcompact': '$snapcompact_tgz',
-			'@oh-my-pi/pi-agent-core': '$agent_tgz',
-			'@oh-my-pi/pi-tui': '$tui_tgz',
-			'@oh-my-pi/omp-stats': '$stats_tgz',
-			'@oh-my-pi/pi-coding-agent': '$coding_agent_tgz',
-			'@oh-my-pi/collab-web': '$collab_web_tgz'
+			'@thesiclab/trailcam-utils': '$utils_tgz',
+			'@thesiclab/trailcam-wire': '$wire_tgz',
+			'@thesiclab/trailcam-omptype': '$omptype_tgz',
+			'@thesiclab/trailcam-natives': '$natives_tgz',
+			'@thesiclab/trailcam-natives-$host_tag': '$natives_leaf_tgz',
+			'@thesiclab/trailcam-ai': '$ai_tgz',
+			'@thesiclab/trailcam-catalog': '$catalog_tgz',
+			'@thesiclab/trailcam-snapcompact': '$snapcompact_tgz',
+			'@thesiclab/trailcam-agent-core': '$agent_tgz',
+			'@thesiclab/trailcam-tui': '$tui_tgz',
+			'@thesiclab/trailcam-stats': '$stats_tgz',
+			'@thesiclab/trailcam-coding-agent': '$coding_agent_tgz',
+			'@thesiclab/trailcam-collab-web': '$collab_web_tgz'
 		};
 		require('fs').writeFileSync('package.json', JSON.stringify(pkg, null, 2));
 	"
@@ -205,34 +205,34 @@ mkdir -p "$TARBALL_APP_DIR"
    # The platform leaf must arrive through the core's optionalDependencies +
    # override, not as a direct dependency — assert it landed before smoking so a
    # resolution regression is distinguishable from a runtime loader bug.
-   leaf_dir="node_modules/@oh-my-pi/pi-natives-$host_tag"
+   leaf_dir="node_modules/@thesiclab/trailcam-natives-$host_tag"
    [ -d "$leaf_dir" ] || {
       echo "Platform leaf package not installed: $leaf_dir"
       exit 1
    }
-   wire_proto="$(bun -e 'import { COLLAB_PROTO } from "@oh-my-pi/pi-wire"; process.stdout.write(String(COLLAB_PROTO));')"
+   wire_proto="$(bun -e 'import { COLLAB_PROTO } from "@thesiclab/trailcam-wire"; process.stdout.write(String(COLLAB_PROTO));')"
    [ "$wire_proto" = "3" ] || {
-      echo "Unexpected @oh-my-pi/pi-wire COLLAB_PROTO: $wire_proto"
+      echo "Unexpected @thesiclab/trailcam-wire COLLAB_PROTO: $wire_proto"
       exit 1
    }
    omptype_probe="$(bun -e '
-      import { type } from "@oh-my-pi/omptype";
-      import { Type } from "@oh-my-pi/omptype/typebox";
+      import { type } from "@thesiclab/trailcam-omptype";
+      import { Type } from "@thesiclab/trailcam-omptype/typebox";
       const root = type({ name: "string", enabled: "boolean = false" }).assert({ name: "omp" });
       const typebox = Type.Object({ name: Type.String() }).assert({ name: "tb" });
       process.stdout.write(`${root.name}:${root.enabled}:${typebox.name}`);
    ')"
    [ "$omptype_probe" = "omp:false:tb" ] || {
-      echo "Unexpected @oh-my-pi/omptype probe result: $omptype_probe"
+      echo "Unexpected @thesiclab/trailcam-omptype probe result: $omptype_probe"
       exit 1
    }
    # SDK consumers import the package root from the published `src`; any import escaping the tarball fails here.
-   sdk_probe="$(bun -e 'import { z } from "@oh-my-pi/pi-coding-agent"; process.stdout.write(typeof z);')"
+   sdk_probe="$(bun -e 'import { z } from "@thesiclab/trailcam-coding-agent"; process.stdout.write(typeof z);')"
    [ "$sdk_probe" = "object" ] || {
-      echo "Unexpected @oh-my-pi/pi-coding-agent root import probe result: $sdk_probe"
+      echo "Unexpected @thesiclab/trailcam-coding-agent root import probe result: $sdk_probe"
       exit 1
    }
-   [ -f "node_modules/@oh-my-pi/collab-web/dist/index.html" ] || {
+   [ -f "node_modules/@thesiclab/trailcam-collab-web/dist/index.html" ] || {
       echo "Collab web tarball did not install built dist/index.html"
       exit 1
    }

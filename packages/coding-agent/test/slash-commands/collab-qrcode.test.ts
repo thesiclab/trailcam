@@ -1,13 +1,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
-import { CollabController } from "@oh-my-pi/pi-coding-agent/collab/controller";
-import { CollabHost } from "@oh-my-pi/pi-coding-agent/collab/host";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { CollabController } from "@thesiclab/trailcam-coding-agent/collab/controller";
+import { CollabHost } from "@thesiclab/trailcam-coding-agent/collab/host";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import "../../src/ui/styles/figures";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { tuiSlash } from "../helpers/codingagen-29";
 
 type Host = NonNullable<InteractiveModeContext["collabHost"]>;

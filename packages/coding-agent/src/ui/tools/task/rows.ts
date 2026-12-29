@@ -9,10 +9,10 @@
  * sends them as spans (identity colours are terminal-only). Widths are
  * cells; `Infinity` leaves rows whole.
  */
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { formatDuration, formatNumber, pluralize, sanitizeText } from "@oh-my-pi/pi-utils";
-import { toolIntentLabel, type TspSpan, type TspText } from "@oh-my-pi/pi-wire";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { formatDuration, formatNumber, pluralize, sanitizeText } from "@thesiclab/trailcam-utils";
+import { toolIntentLabel, type TspSpan, type TspText } from "@thesiclab/trailcam-wire";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type {
 	AgentProgress,
 	FindingDetails,

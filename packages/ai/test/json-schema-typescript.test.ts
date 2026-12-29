@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { jsonSchemaToTypeScript, toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
+import { type } from "@thesiclab/trailcam-omptype";
+import { jsonSchemaToTypeScript, toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
 
 describe("jsonSchemaToTypeScript", () => {
 	it("renders field descriptions, optionality, literals, collections and nullable values", () => {

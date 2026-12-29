@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { IncomingDoc, IncomingJsonError, rescannedMembers } from "@oh-my-pi/pi-utils/incoming-json";
-import { parseJsonWithRepair } from "@oh-my-pi/pi-utils/json-parse";
+import { IncomingDoc, IncomingJsonError, rescannedMembers } from "@thesiclab/trailcam-utils/incoming-json";
+import { parseJsonWithRepair } from "@thesiclab/trailcam-utils/json-parse";
 
 function start(input: string) {
 	const { doc, feed } = IncomingDoc.channel();

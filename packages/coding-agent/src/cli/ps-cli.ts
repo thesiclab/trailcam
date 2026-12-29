@@ -22,8 +22,8 @@ import {
 import { PsTop, PsTopModel } from "../ui/apps/ps-top";
 import { runStandalone } from "../ui/apps/fullscreen";
 import { type PsTopHost } from "../modes/view-model/apps/ps-top";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { closeDaemonClient, daemonClient, probeDaemon } from "../daemon/client";
 import type { DaemonClient, DaemonSignal, UnitSnapshot } from "../daemon/protocol";
 import { isSharedBrowserUnit, restartSharedBrowser } from "../tools/browser/shared-daemon";

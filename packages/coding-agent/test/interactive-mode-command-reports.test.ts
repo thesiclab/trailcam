@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { cfgSnapcompactSystemPrompt } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
-import { jsx, type UiNode } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { withTimeout } from "@oh-my-pi/pi-utils";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { cfgSnapcompactSystemPrompt } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
+import { jsx, type UiNode } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { withTimeout } from "@thesiclab/trailcam-utils";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 /** Whether `node` is `root` or inside it. */

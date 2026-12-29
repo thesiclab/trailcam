@@ -12,9 +12,9 @@ import {
 	type BeforeToolCallContext,
 	type BeforeToolCallResult,
 	createToolScopedAbortReason,
-} from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Judge, ToolCall } from "@oh-my-pi/pi-ai";
-import { logger, prompt, relativePathWithinRoot, withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Judge, ToolCall } from "@thesiclab/trailcam-ai";
+import { logger, prompt, relativePathWithinRoot, withTimeout } from "@thesiclab/trailcam-utils";
 import { BUILTIN_DEFAULTS_PROVIDER_ID, type Rule } from "../capability/rule";
 import type { Settings } from "../config/settings";
 import {

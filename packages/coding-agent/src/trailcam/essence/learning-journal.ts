@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isRecord, untilAborted } from "@oh-my-pi/pi-utils";
+import { isRecord, untilAborted } from "@thesiclab/trailcam-utils";
 import {
 	SESSION_TITLE_SLOT_ENTRY_TYPE,
 	sessionEntryLeafId,

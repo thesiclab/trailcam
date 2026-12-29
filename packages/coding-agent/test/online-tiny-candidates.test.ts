@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { getRoleInfo } from "@oh-my-pi/pi-coding-agent/config/model-roles";
-import { formatModelStringWithRouting } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { getRoleInfo } from "@thesiclab/trailcam-coding-agent/config/model-roles";
+import { formatModelStringWithRouting } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	collectOnlineTinyCandidates,
 	expandOnlineTinyModelFallbacks,
-} from "@oh-my-pi/pi-coding-agent/tiny/online-candidates";
+} from "@thesiclab/trailcam-coding-agent/tiny/online-candidates";
 
 const localTiny = getBundledModel("local", "lfm2.5-230m")!;
 const primary = getBundledModel("google", "gemini-3.5-flash")!;

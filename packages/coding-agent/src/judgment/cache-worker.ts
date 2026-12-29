@@ -3,7 +3,7 @@
  * path it receives and replies `null` on success or the error text.
  */
 import { parentPort } from "node:worker_threads";
-import { consumeWorkerInbox } from "@oh-my-pi/pi-utils/worker-host";
+import { consumeWorkerInbox } from "@thesiclab/trailcam-utils/worker-host";
 import { migrateJudgmentCache } from "./cache-migration";
 
 if (!parentPort) throw new Error("judgment cache worker: missing parent port");

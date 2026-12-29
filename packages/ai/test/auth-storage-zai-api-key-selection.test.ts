@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import type { UsageLimit, UsageReport } from "@oh-my-pi/pi-ai/usage";
+import type { UsageLimit, UsageReport } from "@thesiclab/trailcam-ai/usage";
 import { diskAuthFixture } from "./helpers/uai1";
 
 const HOUR = 3_600_000;

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The todo HUD: the session's plan, docked above the composer.
  *
@@ -16,8 +16,8 @@
  *   {@link TodoChecklist}, a `checklist` HUD pill holding the whole plan, or
  *   on a host without `checklist` {@link TodoHud}'s tree with a progress bar.
  */
-import { type Accessor, computed, type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import type { TspChecklistItem, TspChecklistPhase, TspSpan, TspTreeNode } from "@oh-my-pi/pi-wire";
+import { type Accessor, computed, type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import type { TspChecklistItem, TspChecklistPhase, TspSpan, TspTreeNode } from "@thesiclab/trailcam-wire";
 import {
 	formatPhaseDisplayName,
 	isClosedTodo,

@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import { convertCodexResponsesMessages } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import type { ResponseInput } from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { buildResponsesInput } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { Context, Model } from "@oh-my-pi/pi-ai/types";
+import { convertCodexResponsesMessages } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import type { ResponseInput } from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { buildResponsesInput } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { Context, Model } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, responsesModel, toolResult } from "./helpers/tai4";
 
 function makeContext(model: Model): Context {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
 import { TempDir } from "../../utils/src/temp";
 import { withEnv } from "./helpers";
 

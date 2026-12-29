@@ -8,12 +8,12 @@ import { beforeEach, expect, test, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { contextFileCapability } from "@oh-my-pi/pi-coding-agent/capability/context-file";
-import { type Rule, ruleCapability } from "@oh-my-pi/pi-coding-agent/capability/rule";
-import { skillCapability } from "@oh-my-pi/pi-coding-agent/capability/skill";
-import { type SystemPrompt, systemPromptCapability } from "@oh-my-pi/pi-coding-agent/capability/system-prompt";
-import type { LoadContext } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { setAgentDir } from "@oh-my-pi/pi-utils";
+import { contextFileCapability } from "@thesiclab/trailcam-coding-agent/capability/context-file";
+import { type Rule, ruleCapability } from "@thesiclab/trailcam-coding-agent/capability/rule";
+import { skillCapability } from "@thesiclab/trailcam-coding-agent/capability/skill";
+import { type SystemPrompt, systemPromptCapability } from "@thesiclab/trailcam-coding-agent/capability/system-prompt";
+import type { LoadContext } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { setAgentDir } from "@thesiclab/trailcam-utils";
 import { loadProvider, useDiscoveryDirs, writeFile } from "../helpers/tcodingagen30-discovery-builtin";
 
 // Explicit LoadContexts only: HOME stays real (tests spy on os.homedir() as needed) and no settings are bound.

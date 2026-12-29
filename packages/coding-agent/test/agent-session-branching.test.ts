@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ImageContent, UserMessage } from "@oh-my-pi/pi-ai";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { imageAttachmentSource, tagImageAttachmentSource } from "@oh-my-pi/pi-coding-agent/utils/image-source";
+import type { ImageContent, UserMessage } from "@thesiclab/trailcam-ai";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { imageAttachmentSource, tagImageAttachmentSource } from "@thesiclab/trailcam-coding-agent/utils/image-source";
 import {
 	assistantMessage,
 	inlineExtensionRunner,

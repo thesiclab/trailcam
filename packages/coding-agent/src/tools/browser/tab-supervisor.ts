@@ -9,9 +9,9 @@ import {
 	untilAborted,
 	withTimeout,
 	workerHostEntry,
-} from "@oh-my-pi/pi-utils";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { resolveImageMaxEdge, resolveImageTokenization } from "@oh-my-pi/pi-catalog/compat/image-tokenization";
+} from "@thesiclab/trailcam-utils";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { resolveImageMaxEdge, resolveImageTokenization } from "@thesiclab/trailcam-catalog/compat/image-tokenization";
 import type { CDPSession, Target, Viewport } from "puppeteer-core";
 import { listenWorkerErrors, logWorkerMessage } from "../../subprocess/worker-client";
 import { TOOL_TIMEOUTS } from "../tool-timeouts";

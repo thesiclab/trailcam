@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	applyDirenvPreflight,
 	type BashExecutorOptions,
@@ -12,24 +12,24 @@ import {
 	executeBash,
 	isPersistentShellCdCommand,
 	releaseShellSessions,
-} from "@oh-my-pi/pi-coding-agent/exec/bash-executor";
-import * as direnvModule from "@oh-my-pi/pi-coding-agent/exec/direnv";
-import { cfgBashDirenvLoadTimeoutMs, cfgShellPath } from "@oh-my-pi/pi-coding-agent/exec/settings";
-import { evaluateLoopCondition } from "@oh-my-pi/pi-coding-agent/modes/loop-condition";
+} from "@thesiclab/trailcam-coding-agent/exec/bash-executor";
+import * as direnvModule from "@thesiclab/trailcam-coding-agent/exec/direnv";
+import { cfgBashDirenvLoadTimeoutMs, cfgShellPath } from "@thesiclab/trailcam-coding-agent/exec/settings";
+import { evaluateLoopCondition } from "@thesiclab/trailcam-coding-agent/modes/loop-condition";
 import {
 	attachedShellVisualization,
 	defaultShellVizPreferences,
 	persistedShellTrace,
 	readShellPresentation,
-} from "@oh-my-pi/pi-coding-agent/tools/shell-viz";
-import { DEFAULT_MAX_BYTES } from "@oh-my-pi/pi-coding-agent/tools/streaming-output";
-import { saveImagesToTemp } from "@oh-my-pi/pi-coding-agent/utils/image-temp";
-import * as shellSnapshot from "@oh-my-pi/pi-coding-agent/utils/shell-snapshot";
-import { encodeTerminalImage } from "@oh-my-pi/pi-coding-agent/utils/terminal-graphics";
-import type { Shell, ShellRunResult } from "@oh-my-pi/pi-natives";
-import * as piNatives from "@oh-my-pi/pi-natives";
-import { $which, removeSyncWithRetries } from "@oh-my-pi/pi-utils";
-import { isShellTrace, type ShellTrace } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/tools/shell-viz";
+import { DEFAULT_MAX_BYTES } from "@thesiclab/trailcam-coding-agent/tools/streaming-output";
+import { saveImagesToTemp } from "@thesiclab/trailcam-coding-agent/utils/image-temp";
+import * as shellSnapshot from "@thesiclab/trailcam-coding-agent/utils/shell-snapshot";
+import { encodeTerminalImage } from "@thesiclab/trailcam-coding-agent/utils/terminal-graphics";
+import type { Shell, ShellRunResult } from "@thesiclab/trailcam-natives";
+import * as piNatives from "@thesiclab/trailcam-natives";
+import { $which, removeSyncWithRetries } from "@thesiclab/trailcam-utils";
+import { isShellTrace, type ShellTrace } from "@thesiclab/trailcam-wire";
 
 // Schema default for `tools.artifactHeadBytes` (20 KB) used by the output sink.
 const ARTIFACT_HEAD_BYTES_DEFAULT = 20 * 1024;

@@ -10,8 +10,15 @@ function workerThreads(): typeof WorkerThreads {
 	if (!workerThreadsCache) workerThreadsCache = require("node:worker_threads") as typeof WorkerThreads;
 	return workerThreadsCache;
 }
-import { isCompiledBinary, isRecord, logger, raiseOomScore, Snowflake, workerHostEntry } from "@oh-my-pi/pi-utils";
-import { protectedCmd } from "@oh-my-pi/pi-utils/bun-options";
+import {
+	isCompiledBinary,
+	isRecord,
+	logger,
+	raiseOomScore,
+	Snowflake,
+	workerHostEntry,
+} from "@thesiclab/trailcam-utils";
+import { protectedCmd } from "@thesiclab/trailcam-utils/bun-options";
 import {
 	createWorkerHandle,
 	createWorkerSubprocess,

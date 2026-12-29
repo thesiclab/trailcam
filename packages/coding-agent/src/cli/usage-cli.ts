@@ -23,16 +23,16 @@ import {
 	type UsageReport,
 	type UsageUnit,
 	usageSubscriptionPlan,
-} from "@oh-my-pi/pi-ai";
-import { AuthBrokerClient } from "@oh-my-pi/pi-ai/auth-broker";
-import { AuthBrokerError } from "@oh-my-pi/pi-ai/error";
-import { OAUTH_ORG_POLICY_BLOCK_SCOPE } from "@oh-my-pi/pi-ai/auth-storage";
-import type { ClientUsageClientSummary } from "@oh-my-pi/pi-ai/usage";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { peakBuckets, sparkline } from "@oh-my-pi/pi-tui/term/painters/chart";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { errorMessage, formatDuration, formatNumber, getProjectDir, sanitizeText } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+} from "@thesiclab/trailcam-ai";
+import { AuthBrokerClient } from "@thesiclab/trailcam-ai/auth-broker";
+import { AuthBrokerError } from "@thesiclab/trailcam-ai/error";
+import { OAUTH_ORG_POLICY_BLOCK_SCOPE } from "@thesiclab/trailcam-ai/auth-storage";
+import type { ClientUsageClientSummary } from "@thesiclab/trailcam-ai/usage";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { peakBuckets, sparkline } from "@thesiclab/trailcam-tui/term/painters/chart";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { errorMessage, formatDuration, formatNumber, getProjectDir, sanitizeText } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { ModelRegistry } from "../config/model-registry";
 import { isManagedMCPOAuthCredentialId } from "../mcp/oauth-flow";
 import { Settings } from "../config/settings";

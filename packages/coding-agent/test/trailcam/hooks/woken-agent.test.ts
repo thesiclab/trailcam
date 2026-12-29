@@ -1,11 +1,11 @@
 import { expect, test, vi } from "bun:test";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { createPersistedSubagentReviverFactory } from "@oh-my-pi/pi-coding-agent/task/persisted-revive";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { createPersistedSubagentReviverFactory } from "@thesiclab/trailcam-coding-agent/task/persisted-revive";
 import { enableHooks } from "../../../src/trailcam/hooks";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { createInMemoryAuthStorage } from "../../helpers/agent-session-setup";

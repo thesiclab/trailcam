@@ -2,7 +2,7 @@ import {
 	type ProcessDriverTest,
 	type ProcessDriverTestOptions,
 	startProcessDriver,
-} from "@oh-my-pi/pi-tui/testing/process-driver";
+} from "@thesiclab/trailcam-tui/testing/process-driver";
 
 export interface ActiveTerminalHarness {
 	/** Chunks that took the running driver's ordered output path. */

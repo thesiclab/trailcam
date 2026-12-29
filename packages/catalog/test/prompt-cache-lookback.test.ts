@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { resolvePromptCacheLookback } from "@oh-my-pi/pi-catalog/compat/prompt-cache-lookback";
-import type { Api } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { resolvePromptCacheLookback } from "@thesiclab/trailcam-catalog/compat/prompt-cache-lookback";
+import type { Api } from "@thesiclab/trailcam-catalog/types";
 import { spec } from "./helpers/ucatalog2";
 
 // Claude carries its 20-position lookback on every host; other lines have no bound.

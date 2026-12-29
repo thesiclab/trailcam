@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { AgentOutputManager } from "@oh-my-pi/pi-coding-agent/task/output-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { AgentOutputManager } from "@thesiclab/trailcam-coding-agent/task/output-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 // Contract: subagent output ids are the requested name, cleaned to `A-Za-z0-9_-`,
 // then used as is the first time and suffixed (`-2`, `-3`, …) only when the same

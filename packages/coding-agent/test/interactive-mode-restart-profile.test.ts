@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 async function runRestart(scenario: "profile" | "deleted-cwd"): Promise<string> {
 	using tempDir = TempDir.createSync("omp-restart-profile-");

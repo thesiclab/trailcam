@@ -4,18 +4,18 @@
  * the stored session onto a model with no effort at or below the live ceiling fails, as the spawn does.
  */
 import { expect, it, vi } from "bun:test";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { createPersistedSubagentReviverFactory } from "@oh-my-pi/pi-coding-agent/task/persisted-revive";
-import { cfgTaskMaxEffort } from "@oh-my-pi/pi-coding-agent/task/settings";
-import type { TaskEffort } from "@oh-my-pi/pi-coding-agent/thinking/levels";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { createPersistedSubagentReviverFactory } from "@thesiclab/trailcam-coding-agent/task/persisted-revive";
+import { cfgTaskMaxEffort } from "@thesiclab/trailcam-coding-agent/task/settings";
+import type { TaskEffort } from "@thesiclab/trailcam-coding-agent/thinking/levels";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { localSession } from "../helpers/local-session";
 import { quietWorkerSettings, useMockWorkspace } from "../helpers/Ucodingagen10";

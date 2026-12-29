@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 const fixture = path.join(import.meta.dir, "../fixtures/tutorial-session.ts");

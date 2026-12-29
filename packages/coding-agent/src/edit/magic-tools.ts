@@ -1,5 +1,5 @@
-import { type } from "@oh-my-pi/omptype";
-import type { Tool } from "@oh-my-pi/pi-ai";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Tool } from "@thesiclab/trailcam-ai";
 import { fileLines, numberedLines } from "./magic-view";
 import { normalizeToLF } from "./normalize";
 

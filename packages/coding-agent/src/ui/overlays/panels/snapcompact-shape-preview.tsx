@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `snapcompact.shape` preview: what the highlighted variant resolves to (for `auto`, per the active model), the
  * full-frame geometry and cost, and a zoomed sample page rendered once per variant (the terminal draws a notice).
  */
-import { type Accessor, type JSXNode, type Signal, signal } from "@oh-my-pi/pi-tui";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import { type Accessor, type JSXNode, type Signal, signal } from "@thesiclab/trailcam-tui";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import "../../styles/panels/snapcompact-shape-preview";
 import sampleDoc from "./snapcompact-sample.md" with { type: "text" };
 

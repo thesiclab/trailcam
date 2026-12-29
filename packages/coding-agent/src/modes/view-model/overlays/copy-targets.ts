@@ -1,7 +1,7 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { ToolCall } from "@oh-my-pi/pi-ai";
-import { isDirective, lexMarkdown } from "@oh-my-pi/pi-tui/text/markdown/lexer";
-import type { Token, Tokens } from "@oh-my-pi/pi-utils/marked";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { ToolCall } from "@thesiclab/trailcam-ai";
+import { isDirective, lexMarkdown } from "@thesiclab/trailcam-tui/text/markdown/lexer";
+import type { Token, Tokens } from "@thesiclab/trailcam-utils/marked";
 
 /** A runnable command found in the transcript. */
 export interface LastCommand {

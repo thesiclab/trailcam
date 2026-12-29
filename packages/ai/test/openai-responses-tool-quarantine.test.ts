@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { buildParams, convertTools } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { Context, Tool, ToolChoice } from "@oh-my-pi/pi-ai/types";
-import { findStrictToolSchemaViolation } from "@oh-my-pi/pi-ai/utils/schema";
+import { type } from "@thesiclab/trailcam-omptype";
+import { buildParams, convertTools } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { Context, Tool, ToolChoice } from "@thesiclab/trailcam-ai/types";
+import { findStrictToolSchemaViolation } from "@thesiclab/trailcam-ai/utils/schema";
 import { responsesModel } from "./helpers/tai4";
 
 const openai = responsesModel();

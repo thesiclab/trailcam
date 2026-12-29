@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { GreenCommand } from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/bundled/ci-green";
+import { GreenCommand } from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/bundled/ci-green";
 import type {
 	CustomCommandAPI,
 	CustomCommandContext,
-} from "@oh-my-pi/pi-coding-agent/extensibility/custom-commands/types";
-import type { VcsGitRepo } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+} from "@thesiclab/trailcam-coding-agent/extensibility/custom-commands/types";
+import type { VcsGitRepo } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 
 afterEach(() => {
 	vi.restoreAllMocks();

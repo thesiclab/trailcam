@@ -3,8 +3,8 @@
  * an InMemorySpanExporter.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { agentLoop } from "@oh-my-pi/pi-agent-core/agent-loop";
+import { type } from "@thesiclab/trailcam-omptype";
+import { agentLoop } from "@thesiclab/trailcam-agent-core/agent-loop";
 import {
 	type ChatUsageEvent,
 	type CostEstimatorContext,
@@ -19,16 +19,16 @@ import {
 	recordManualChatTelemetry,
 	resolveTelemetry,
 	type TelemetryHookContext,
-} from "@oh-my-pi/pi-agent-core/telemetry";
-import type { AgentLoopConfig, AgentMessage, AgentTool, StreamFn } from "@oh-my-pi/pi-agent-core/types";
-import type { AssistantMessageEvent, Message, Usage } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core/telemetry";
+import type { AgentLoopConfig, AgentMessage, AgentTool, StreamFn } from "@thesiclab/trailcam-agent-core/types";
+import type { AssistantMessageEvent, Message, Usage } from "@thesiclab/trailcam-ai";
 import {
 	createMockModel,
 	type MockModel,
 	type MockModelOptions,
 	type MockResponse,
-} from "@oh-my-pi/pi-ai/providers/mock";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+} from "@thesiclab/trailcam-ai/providers/mock";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import { context, SpanStatusCode, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";

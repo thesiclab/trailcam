@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `read` tool's view of an http(s) URL: the head links `domain /path`;
  * the result previews the page's non-empty lines over one quiet stats line
@@ -6,10 +6,10 @@
  *
  * Terminal look: `read-url` (`src/ui/styles/tools/read-url.ts`), fed by {@link ReadUrlTerm}.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { TspText } from "@oh-my-pi/pi-wire";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { TspText } from "@thesiclab/trailcam-wire";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { parseLineRanges } from "../../tools/line-ranges";
 import { formatFullOutputReference, type OutputMeta } from "../../tools/output-meta-format";
 import type { ToolHead, ToolPresenter, ToolView } from "./contract";

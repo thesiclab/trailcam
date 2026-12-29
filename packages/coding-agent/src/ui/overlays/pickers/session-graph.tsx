@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * An unfolded session family drawn in Tern as a git-style commit graph: `el`
  * rows styled by `session-graph.css`, one lane per branch in Tern's git graph
@@ -6,8 +6,8 @@
  * fork's curve out of its parent's node into the lane it opens. Needs the
  * terminal to draw `el` and take program stylesheets (`styles`).
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { installNativeStylesheet } from "@oh-my-pi/pi-tui/native/stylesheets";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { installNativeStylesheet } from "@thesiclab/trailcam-tui/native/stylesheets";
 import {
 	type LaneWindow,
 	laneWindow,

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { toolWireSchema } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { pythonBackend } from "@oh-my-pi/pi-coding-agent/eval";
-import * as probe from "@oh-my-pi/pi-coding-agent/eval/probe";
-import * as pyKernel from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
-import * as pyRuntime from "@oh-my-pi/pi-coding-agent/eval/py/runtime";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { toolWireSchema } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { pythonBackend } from "@thesiclab/trailcam-coding-agent/eval";
+import * as probe from "@thesiclab/trailcam-coding-agent/eval/probe";
+import * as pyKernel from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
+import * as pyRuntime from "@thesiclab/trailcam-coding-agent/eval/py/runtime";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "../helpers/settings-test-state";
 import { toolSession } from "../helpers/ucodingagen7";
 

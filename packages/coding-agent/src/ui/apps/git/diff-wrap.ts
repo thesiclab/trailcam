@@ -1,5 +1,5 @@
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 
 /** A half-open interval of display columns in the original line. */
 export interface WrapSpan {

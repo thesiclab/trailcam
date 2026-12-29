@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Vibe (worker CLI sessions the director drives): spawn and send show a mini
  * composer (the message being typed, then the delivery outcome); wait and
@@ -9,9 +9,9 @@
  * frame (`term.frame`: `composer`, `line`, `wall`) and the line look's text
  * (`term.line`, `term.meta`); wall card texts name their part (`term.part`).
  */
-import type { TspCardStatus, TspSpan, TspTone } from "@oh-my-pi/pi-wire";
-import { toolIntentLabel } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import type { TspCardStatus, TspSpan, TspTone } from "@thesiclab/trailcam-wire";
+import { toolIntentLabel } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import type { VibeCli, VibeOp, VibeScreenSnapshot, VibeSessionState, VibeToolDetails } from "../../tools/details/vibe";
 import type { ToolPresenter, ToolResult, ToolView, ToolViewState } from "./contract";
 import { cleanText, ErrorText, NoteText, oneLine } from "./agent-common";

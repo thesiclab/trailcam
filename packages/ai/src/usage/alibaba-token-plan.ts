@@ -1,9 +1,9 @@
-import { toNumber } from "@oh-my-pi/pi-catalog/utils";
-import { chromeUserAgent } from "@oh-my-pi/pi-utils/headers";
+import { toNumber } from "@thesiclab/trailcam-catalog/utils";
+import { chromeUserAgent } from "@thesiclab/trailcam-utils/headers";
 import {
 	ALIBABA_TOKEN_PLAN_CN_BASE_URL,
 	parseAlibabaTokenPlanCredential,
-} from "@oh-my-pi/pi-catalog/wire/alibaba-token-plan";
+} from "@thesiclab/trailcam-catalog/wire/alibaba-token-plan";
 import type {
 	CredentialRankingStrategy,
 	UsageFetchContext,

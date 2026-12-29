@@ -11,10 +11,10 @@
  * geometry at the terminal's size ({@link AnnotationReviewModel.reference})
  * is what paging and the cursor's scrolling act on.
  */
-import type { Accessor, TextEdit } from "@oh-my-pi/pi-tui";
-import { signal } from "@oh-my-pi/pi-tui";
-import type { HighlightedLine } from "@oh-my-pi/pi-tui/text/highlight";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { Accessor, TextEdit } from "@thesiclab/trailcam-tui";
+import { signal } from "@thesiclab/trailcam-tui";
+import type { HighlightedLine } from "@thesiclab/trailcam-tui/text/highlight";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import type {
 	AnnotationOverlayDraft,
 	CodeReviewAnnotation,

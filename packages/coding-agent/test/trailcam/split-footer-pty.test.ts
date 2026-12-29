@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { chmod } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 const fixture = join(import.meta.dir, "../fixtures/split-footer-session.ts");

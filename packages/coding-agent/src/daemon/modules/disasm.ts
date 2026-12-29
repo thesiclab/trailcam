@@ -11,8 +11,14 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { ipcEndpoint } from "@oh-my-pi/pi-natives";
-import { acquireFileLock, errorMessage, type FileLockHandle, logger, tryAcquireFileLock } from "@oh-my-pi/pi-utils";
+import { ipcEndpoint } from "@thesiclab/trailcam-natives";
+import {
+	acquireFileLock,
+	errorMessage,
+	type FileLockHandle,
+	logger,
+	tryAcquireFileLock,
+} from "@thesiclab/trailcam-utils";
 import { ToolError } from "../../tools/tool-errors";
 import { DISASM_BACKENDS, type DisasmBackend } from "../../disasm/backend";
 import {

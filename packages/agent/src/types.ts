@@ -20,8 +20,8 @@ import type {
 	ToolResultProviderMetadata,
 	TSchema,
 	UserContentBlock,
-} from "@oh-my-pi/pi-ai";
-import type { Dialect } from "@oh-my-pi/pi-ai/dialect";
+} from "@thesiclab/trailcam-ai";
+import type { Dialect } from "@thesiclab/trailcam-ai/dialect";
 
 /** The request an assistant message answers, for a hook that turns something the model wrote into an action. */
 export interface AssistantMessageRequest {
@@ -30,7 +30,7 @@ export interface AssistantMessageRequest {
 	/** The in-band dialect the request was rewritten into, if any. */
 	readonly dialect?: Dialect;
 }
-import type { HarmonyAuditEvent } from "@oh-my-pi/pi-ai/utils/harmony-leak";
+import type { HarmonyAuditEvent } from "@thesiclab/trailcam-ai/utils/harmony-leak";
 import type { AgentRunCoverage, AgentRunSummary } from "./run-collector";
 import type { SentToolDefinitions } from "./sent-tool-definitions";
 import type { WireTools } from "./wire-tools";
@@ -780,7 +780,7 @@ export interface ToolCallContext {
 	 * Settles once every earlier call of this batch that `matches` has finished; `undefined` when none does, so a
 	 * tool with nothing to wait for stays synchronous. The calls of one message start together, so a tool whose
 	 * result depends on an earlier call's effect waits here, e.g. a read for the shell commands before it
-	 * (`effectWaitsFor` in `@oh-my-pi/pi-ai` is the shared rule). Never rejects; race it against the call's abort
+	 * (`effectWaitsFor` in `@thesiclab/trailcam-ai` is the shared rule). Never rejects; race it against the call's abort
 	 * signal.
 	 */
 	earlierSettled?(matches: (call: EarlierToolCall) => boolean): Promise<void> | undefined;
@@ -988,7 +988,7 @@ export interface AfterToolCallContext {
  *
  * @example
  * ```typescript
- * declare module "@oh-my-pi/agent" {
+ * declare module "@thesiclab/trailcam-agent-core" {
  *   interface CustomAgentMessages {
  *     artifact: ArtifactMessage;
  *     notification: NotificationMessage;

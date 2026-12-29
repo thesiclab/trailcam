@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
 import { withEnv } from "./helpers";
 import { captureFetch, expectBearerProbe, withAuthStorage } from "./helpers/uai9";
 

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * History-collapse points: compaction, handoff and branch summaries, and the
  * shared context a subagent was spawned with. Each is a collapsible `section`
@@ -9,11 +9,11 @@
  * Terminal look: `omp.compaction` / `omp.handoff` / `omp.branch` / `omp.task.context`
  * (`src/ui/styles/messages/summary.ts`).
  */
-import type { IdleCompactionInfo } from "@oh-my-pi/pi-agent-core/compaction/idle";
-import { computed, type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { IdleCompactionInfo } from "@thesiclab/trailcam-agent-core/compaction/idle";
+import { computed, type JSXNode, type Reactive, read } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { compactionLabel, compactionSummaryLabel } from "../../../session/compaction/labels";
 import { cardExpansion } from "../expansion";
 import { Notice } from "./notices";

@@ -62,7 +62,7 @@ cp -r safety-hook ~/.trailcam/agent/extensions/
 See [docs/extensions.md](../../docs/extensions.md) for full documentation.
 
 ```typescript
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
 
 export default function (pi: ExtensionAPI) {
 	const z = pi.zod;

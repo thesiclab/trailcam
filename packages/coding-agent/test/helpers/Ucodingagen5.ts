@@ -1,7 +1,7 @@
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 
 export function toolSession(cwd: string, overrides: Partial<ToolSession> = {}): ToolSession {
 	return {

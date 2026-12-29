@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { resetSettingsForTest } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { InteractiveMode } from "@oh-my-pi/pi-coding-agent/modes/interactive-mode";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createModeHarness, type ModeHarness } from "./helpers/tcodingagen19";
 

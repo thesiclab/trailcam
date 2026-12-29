@@ -1,16 +1,16 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { wrapToolWithMetaNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { wrapToolWithMetaNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
 import {
 	demangleSymbol,
 	parseSampleProfile,
 	renderSampleProfile,
-} from "@oh-my-pi/pi-coding-agent/utils/sample-profile";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/utils/sample-profile";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { profileSession, resultText, testProfileReads } from "./helpers/Ucodingagen27";
 
 const BOX_MEASURE = "_RNvNtCsfMEenOU8j5j_11slab_kernel6layout11box_measure";

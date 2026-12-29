@@ -11,8 +11,8 @@ import {
 import { effect, register } from "../config/registry";
 import type { Settings } from "../config/settings";
 import { type ServiceTierInheritSettingValue, validateAgentServiceTierOverrides } from "../config/service-tier";
-import { Effort, STANDARD_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
-import { $which, isRecord, logger, setWorktreesDir } from "@oh-my-pi/pi-utils";
+import { Effort, STANDARD_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
+import { $which, isRecord, logger, setWorktreesDir } from "@thesiclab/trailcam-utils";
 import { getThinkingLevelMetadata, parseEffort, type ThinkingLevelCeiling } from "../thinking/levels";
 import { compileModelPatterns, matchModelPattern } from "../utils/model-patterns";
 import { setFeedModelBadgeEnabled } from "../utils/render-utils";

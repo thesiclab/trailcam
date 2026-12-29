@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createSpeculativeToolExecutionConfig } from "@oh-my-pi/pi-coding-agent/speculation/host";
-import { cfgTaskSpeculativeLaunch } from "@oh-my-pi/pi-coding-agent/task/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { createSpeculativeToolExecutionConfig } from "@thesiclab/trailcam-coding-agent/speculation/host";
+import { cfgTaskSpeculativeLaunch } from "@thesiclab/trailcam-coding-agent/task/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 
 // NOTE: `Settings.isolated` seeds the `overrides` layer, which shadows later
 // `set` (global layer) in merge order. Keys under test are therefore left at

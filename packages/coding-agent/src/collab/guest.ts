@@ -20,10 +20,10 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, AssistantMessageEvent, ImageContent } from "@oh-my-pi/pi-ai";
-import { getConfigRootDir, logger, toError } from "@oh-my-pi/pi-utils";
-import { takeAutoRejoin } from "@oh-my-pi/pi-wire";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, AssistantMessageEvent, ImageContent } from "@thesiclab/trailcam-ai";
+import { getConfigRootDir, logger, toError } from "@thesiclab/trailcam-utils";
+import { takeAutoRejoin } from "@thesiclab/trailcam-wire";
 import type { AgentHubRemote, AgentHubRemoteTranscript } from "../modes/view-model/overlays/agent-hub";
 import type { GuestHostActivity } from "../modes/controllers/event-controller";
 import type { InteractiveModeContext } from "../modes/types";

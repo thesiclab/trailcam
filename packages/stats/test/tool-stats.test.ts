@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { getToolDashboardStats, syncAllSessions } from "@oh-my-pi/omp-stats/aggregator";
-import { closeDb, getFrustrationByModel, getRecentRequests, initDb, setFileOffset } from "@oh-my-pi/omp-stats/db";
-import { parseSessionFile } from "@oh-my-pi/omp-stats/parser";
-import { getToolStats, getToolStatsByModel } from "@oh-my-pi/omp-stats/rollup";
-import type { ToolUsageStats } from "@oh-my-pi/omp-stats/types";
-import { getSessionsDir } from "@oh-my-pi/pi-utils";
+import { getToolDashboardStats, syncAllSessions } from "@thesiclab/trailcam-stats/aggregator";
+import { closeDb, getFrustrationByModel, getRecentRequests, initDb, setFileOffset } from "@thesiclab/trailcam-stats/db";
+import { parseSessionFile } from "@thesiclab/trailcam-stats/parser";
+import { getToolStats, getToolStatsByModel } from "@thesiclab/trailcam-stats/rollup";
+import type { ToolUsageStats } from "@thesiclab/trailcam-stats/types";
+import { getSessionsDir } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-tool-stats-");

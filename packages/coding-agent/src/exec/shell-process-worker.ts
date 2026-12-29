@@ -14,8 +14,8 @@
  * defines the functions and aliases of the session it was started from.
  */
 import * as fs from "node:fs";
-import { Shell } from "@oh-my-pi/pi-natives";
-import { isPidAlive } from "@oh-my-pi/pi-utils";
+import { Shell } from "@thesiclab/trailcam-natives";
+import { isPidAlive } from "@thesiclab/trailcam-utils";
 import { parseShellProcessArgs } from "./shell-process-protocol";
 
 /**

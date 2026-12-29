@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { sanitizeCodexCallId, transformRequestBody } from "@oh-my-pi/pi-ai/providers/openai-codex/request-transformer";
-import { buildTransformedCodexRequestBody } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { normalizeResponsesToolCallIdForTransform } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { Context } from "@oh-my-pi/pi-ai/types";
+import {
+	sanitizeCodexCallId,
+	transformRequestBody,
+} from "@thesiclab/trailcam-ai/providers/openai-codex/request-transformer";
+import { buildTransformedCodexRequestBody } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { normalizeResponsesToolCallIdForTransform } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { Context } from "@thesiclab/trailcam-ai/types";
 import { createCodexModel } from "./helpers";
 
 const WIRE_ID = /^[a-zA-Z0-9_-]{1,64}$/;

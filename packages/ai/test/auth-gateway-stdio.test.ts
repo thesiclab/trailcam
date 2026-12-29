@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { clearCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { createAuthGatewayRouter, serveAuthGatewayStdio } from "@oh-my-pi/pi-ai/auth-gateway";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import type { Api, Model } from "@oh-my-pi/pi-ai/types";
+import { clearCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { createAuthGatewayRouter, serveAuthGatewayStdio } from "@thesiclab/trailcam-ai/auth-gateway";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import type { Api, Model } from "@thesiclab/trailcam-ai/types";
 
 /** Serves `lines` through `route`; the parsed output lines. */
 async function serve(lines: string[], route: (req: Request) => Promise<Response>): Promise<unknown[]> {

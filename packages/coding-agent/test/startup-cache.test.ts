@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { getProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+import { getProjectDir, TempDir } from "@thesiclab/trailcam-utils";
 import * as startupCache from "../src/modes/interactive/startup-cache";
 import { beginStartupComposer } from "../src/modes/startup-composer";
 import { stopPendingStartupComposer, takeStartupComposerLease } from "../src/modes/startup-frame";

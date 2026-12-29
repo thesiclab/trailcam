@@ -1,9 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { isRecord, logger } from "@thesiclab/trailcam-utils";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
 import type { ThreadId } from "../../thread/identity";

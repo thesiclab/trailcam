@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A conversation's branches drawn in Tern as `/resume`'s fork graph ({@link SessionGraph}): one row per split
  * and branch end of {@link conversationRows}, the current branch filled. `/tree` and `/rewind` show it as soon as
  * they open; every row is a point to go to (a click picks it, a double click goes there). Needs `el` and
  * program stylesheets: see {@link conversationGraphShown}.
  */
-import { type JSXNode, nativeFeature, nativeSupports } from "@oh-my-pi/pi-tui";
+import { type JSXNode, nativeFeature, nativeSupports } from "@thesiclab/trailcam-tui";
 import type { ConversationRow } from "../../../modes/view-model/overlays/conversation-rows";
 import { SessionGraph, type SessionGraphRow } from "./session-graph";
 

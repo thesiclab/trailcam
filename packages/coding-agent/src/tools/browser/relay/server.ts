@@ -6,9 +6,9 @@
  * - `WS /cdp` → CDP clients (`?claim=<targetId>` from an omp tab worker); `WS /ext` → other browsers' native hosts.
  * - `POST /omp/extensions/recheck`, `POST /omp/relay/restart` → install-sync and upgrade hooks for the omp CLI.
  */
-import { macOSFrontApp } from "@oh-my-pi/pi-natives";
-import { parseFlag } from "@oh-my-pi/pi-utils";
-import { VERSION } from "@oh-my-pi/pi-utils/dirs";
+import { macOSFrontApp } from "@thesiclab/trailcam-natives";
+import { parseFlag } from "@thesiclab/trailcam-utils";
+import { VERSION } from "@thesiclab/trailcam-utils/dirs";
 import { RelayBridge } from "./bridge";
 import { extensionIdForPath, installedRelayExtensionStamp } from "./extension-files";
 import { readRelayInstalls, registeredRelayExtensionIds, syncRelayInstalls } from "./installs";

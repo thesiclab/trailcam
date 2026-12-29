@@ -1,16 +1,16 @@
 /** Regression: the agent-hub chat transcript must not render SILENT_ABORT_MARKER, or any error line, for a silent abort. */
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
 import { afterEach, beforeEach, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { agentTranscriptSource } from "@oh-my-pi/pi-coding-agent/modes/agent-hub-runtime";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { SILENT_ABORT_MARKER } from "@oh-my-pi/pi-coding-agent/session/messages";
-import type { SessionObserverRegistry } from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { agentTranscriptSource } from "@thesiclab/trailcam-coding-agent/modes/agent-hub-runtime";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { SILENT_ABORT_MARKER } from "@thesiclab/trailcam-coding-agent/session/messages";
+import type { SessionObserverRegistry } from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 import { AgentTranscriptViewer } from "../src/ui/overlays/panels/agent-transcript-viewer";
 import { AgentTranscriptViewerModel } from "../src/ui/overlays/panels/agent-transcript-viewer-model";
 import { createAssistantMessage } from "./helpers/agent-session-setup";

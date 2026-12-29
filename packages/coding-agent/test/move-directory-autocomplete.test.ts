@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
-import { buildDirectoryArgumentCompletions } from "@oh-my-pi/pi-coding-agent/slash-commands/builtin-completions";
-import { getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+import { buildDirectoryArgumentCompletions } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-completions";
+import { getProjectDir, setProjectDir, TempDir } from "@thesiclab/trailcam-utils";
 
 describe("/move directory autocomplete", () => {
 	let dir: TempDir;

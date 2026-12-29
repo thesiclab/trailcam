@@ -2,9 +2,9 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { TERMINAL_STATES } from "../cli/ps-model";
-import { formatDuration } from "@oh-my-pi/pi-utils";
+import { formatDuration } from "@thesiclab/trailcam-utils";
 import { ToolError } from "../tools/tool-errors";
-import { logger, untilAborted } from "@oh-my-pi/pi-utils";
+import { logger, untilAborted } from "@thesiclab/trailcam-utils";
 import { compileNotifyPattern } from "../async/notify";
 import { canonicalProjectDir, DaemonTimeoutError, daemonClient } from "../daemon/client";
 import { daemonDir, unitLogDir } from "../daemon/paths";

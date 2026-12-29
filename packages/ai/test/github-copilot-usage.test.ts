@@ -4,9 +4,9 @@
  */
 
 import { describe, expect, it } from "bun:test";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import type { UsageCredential } from "@oh-my-pi/pi-ai/usage";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import type { UsageCredential } from "@thesiclab/trailcam-ai/usage";
 import { githubCopilotUsageProvider } from "../src/usage/github-copilot";
 
 interface BillingItem {

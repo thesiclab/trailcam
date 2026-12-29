@@ -4,8 +4,8 @@
  * the person keeps every reply.
  */
 import { describe, expect, it, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, UserMessage } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, UserMessage } from "@thesiclab/trailcam-ai";
 import type { CustomMessage } from "../../../src/session/messages";
 import type { SessionContext } from "../../../src/session/session-context";
 import { transcriptText } from "../../helpers/mode-terminal";

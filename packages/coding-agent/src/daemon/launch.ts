@@ -4,7 +4,14 @@
  * launch claim that admits one client's spawn at a time.
  */
 import * as fs from "node:fs/promises";
-import { errorMessage, type FileLockHandle, isEnoent, isRecord, logger, tryAcquireFileLock } from "@oh-my-pi/pi-utils";
+import {
+	errorMessage,
+	type FileLockHandle,
+	isEnoent,
+	isRecord,
+	logger,
+	tryAcquireFileLock,
+} from "@thesiclab/trailcam-utils";
 import { isSameProcess } from "./children";
 import { daemonHandoverPath, daemonLaunchClaimPath } from "./paths";
 

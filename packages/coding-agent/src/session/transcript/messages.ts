@@ -1,4 +1,4 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import type {
 	AssistantMessage,
 	AudioContent,
@@ -6,14 +6,17 @@ import type {
 	MessageAttribution,
 	TextContent,
 	VideoReferenceContent,
-} from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { COLLAB_PROMPT_MESSAGE_TYPE, type RichTextPart } from "@oh-my-pi/pi-wire";
-import type { BranchSummaryMessage, CompactionSummaryMessage } from "@oh-my-pi/pi-agent-core/compaction/messages";
+} from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { COLLAB_PROMPT_MESSAGE_TYPE, type RichTextPart } from "@thesiclab/trailcam-wire";
+import type {
+	BranchSummaryMessage,
+	CompactionSummaryMessage,
+} from "@thesiclab/trailcam-agent-core/compaction/messages";
 import type { OutputMeta } from "../../tools/output-meta-format";
 
 // The transcript's own message roles, known to every AgentMessage switch.
-declare module "@oh-my-pi/pi-agent-core" {
+declare module "@thesiclab/trailcam-agent-core" {
 	interface CustomAgentMessages {
 		bashExecution: BashExecutionMessage;
 		pythonExecution: PythonExecutionMessage;

@@ -1,6 +1,6 @@
-import { isOfficialAnthropicApiUrl, resolveAnthropicApiVersion } from "@oh-my-pi/pi-catalog/compat/anthropic";
-import { isAnthropicOAuthToken } from "@oh-my-pi/pi-catalog/utils";
-import { $env, logger } from "@oh-my-pi/pi-utils";
+import { isOfficialAnthropicApiUrl, resolveAnthropicApiVersion } from "@thesiclab/trailcam-catalog/compat/anthropic";
+import { isAnthropicOAuthToken } from "@thesiclab/trailcam-catalog/utils";
+import { $env, logger } from "@thesiclab/trailcam-utils";
 import { NO_AUTH_SENTINEL } from "../auth-retry";
 import * as AIError from "../error";
 import { getHeaderCaseInsensitive } from "../utils";

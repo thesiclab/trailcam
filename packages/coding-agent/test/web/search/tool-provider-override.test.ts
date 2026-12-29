@@ -5,19 +5,19 @@
  * neither advertised nor honored.
  */
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import type { AuthStorage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { AuthStorage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	cfgProvidersWebKeyless,
 	cfgProvidersWebSearchProviderChoice,
 	cfgRetryFallbackChains,
-} from "@oh-my-pi/pi-coding-agent/session/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { runSearchQuery, type SearchToolParams, WebSearchTool } from "@oh-my-pi/pi-coding-agent/web/search";
-import * as provider from "@oh-my-pi/pi-coding-agent/web/search/provider";
-import type { SearchParams } from "@oh-my-pi/pi-coding-agent/web/search/providers/base";
-import { SearchProviderError, type SearchResponse } from "@oh-my-pi/pi-coding-agent/web/search/types";
+} from "@thesiclab/trailcam-coding-agent/session/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { runSearchQuery, type SearchToolParams, WebSearchTool } from "@thesiclab/trailcam-coding-agent/web/search";
+import * as provider from "@thesiclab/trailcam-coding-agent/web/search/provider";
+import type { SearchParams } from "@thesiclab/trailcam-coding-agent/web/search/providers/base";
+import { SearchProviderError, type SearchResponse } from "@thesiclab/trailcam-coding-agent/web/search/types";
 import { createInMemoryAuthStorage } from "../../helpers/agent-session-setup";
 
 describe("web_search provider choice", () => {

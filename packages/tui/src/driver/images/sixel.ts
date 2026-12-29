@@ -5,7 +5,7 @@
  * blended against the terminal background before quantization (fully
  * transparent ones stay transparent); a new background therefore needs a
  * new encode. The default encoder (`encodeSixelAsync` from
- * `@oh-my-pi/pi-natives`) decodes, resizes, blends and dithers off the
+ * `@thesiclab/trailcam-natives`) decodes, resizes, blends and dithers off the
  * JavaScript thread.
  */
 import type { TerminalCapabilities } from "../contract";

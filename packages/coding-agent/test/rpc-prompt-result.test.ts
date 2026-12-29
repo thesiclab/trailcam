@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import {
 	RpcExtensionUserMessageTracker,
 	RpcPromptResults,
 	type RpcPromptTicket,
 	reportPromptResult,
 	watchAndReportPromptResult,
-} from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-prompt-results";
-import { RpcSessionSettleWatcher } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-session-settle";
-import type { RpcCommand, RpcPromptStatus } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
-import * as imageLoading from "@oh-my-pi/pi-coding-agent/utils/image-loading";
-import { isRecord, readJsonl, TempDir, withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-prompt-results";
+import { RpcSessionSettleWatcher } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-session-settle";
+import type { RpcCommand, RpcPromptStatus } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
+import * as imageLoading from "@thesiclab/trailcam-coding-agent/utils/image-loading";
+import { isRecord, readJsonl, TempDir, withTimeout } from "@thesiclab/trailcam-utils";
 import type { ExtensionActions } from "../src/extensibility/extensions/types";
 import { type InitializeExtensionsOptions, initializeExtensions } from "../src/modes/runtime-init";
 import { type AgentSession, type AgentSessionEvent, PromptDroppedError } from "../src/session/agent-session";

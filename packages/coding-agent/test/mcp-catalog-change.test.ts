@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { snapshotMcpRuntime } from "@oh-my-pi/pi-coding-agent/extensibility/inventory/mcp-runtime";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import { createExtensionDashboardRuntime } from "@oh-my-pi/pi-coding-agent/modes/components/extensions/dashboard-runtime";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { snapshotMcpRuntime } from "@thesiclab/trailcam-coding-agent/extensibility/inventory/mcp-runtime";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import { createExtensionDashboardRuntime } from "@thesiclab/trailcam-coding-agent/modes/components/extensions/dashboard-runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { ExtensionDashboardModel } from "../src/ui/overlays/panels/extensions-dashboard-model";
 import { PROMPT_NAME, RESOURCE_NAME, RESOURCE_URI, TOOL_NAME } from "./fixtures/delayed-catalog-mcp";
 

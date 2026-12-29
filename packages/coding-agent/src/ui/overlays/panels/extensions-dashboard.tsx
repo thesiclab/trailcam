@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The extension control center as a `picker` sheet: provider scopes, the
  * inventory as rows grouped by kind (a kind column once filtered or scoped
@@ -7,8 +7,8 @@
  * `omp.extensions`); the list and the inspector also draw alone.
  */
 import * as os from "node:os";
-import { computed, type JSXNode, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TspPickerAction, TspPickerScope, TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import { computed, type JSXNode, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TspPickerAction, TspPickerScope, TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import {
 	sanitizeDisplayField,
 	sanitizeDisplayLine,

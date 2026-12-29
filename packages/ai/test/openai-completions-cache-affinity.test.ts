@@ -1,9 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { type OpenAICompletionsOptions, streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { AssistantMessage, Context, Model, SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import {
+	type OpenAICompletionsOptions,
+	streamOpenAICompletions,
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { AssistantMessage, Context, Model, SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { assistantMessage, deltaStream, recordingFetch, toolResult, userContext } from "./helpers/tai8";
 
 const responsesModel = getBundledModel<"openai-responses">("openai", "gpt-5.6");

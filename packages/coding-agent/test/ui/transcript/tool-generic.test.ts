@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { isUiNode, jsx } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
+import { isUiNode, jsx } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
 import { SecretObfuscator } from "../../../src/secrets/obfuscator";
 import { printRows } from "../../../src/ui/print-rows";
 import { ToolBlock, ToolCall } from "../../../src/ui/transcript/tool-block";

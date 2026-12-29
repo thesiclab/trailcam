@@ -7,7 +7,7 @@
  * keys in the raw manifest text.
  */
 import { describe, expect, test } from "bun:test";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/manager";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/manager";
 import { mockSpawn, usePluginEnv, writePackage } from "./helpers/tcodingagen39-plugin-install";
 
 const manifestText = (edges: string[]) =>

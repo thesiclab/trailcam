@@ -4,11 +4,11 @@
  * scrollbar when they overflow), the choices (`❯` and the choice's tone on
  * the selected one), a rule, and the dim key hints.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { padTo, truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { TspItemProps, TspListProps, TspTextProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { padTo, truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { TspItemProps, TspListProps, TspTextProps } from "@thesiclab/trailcam-wire";
 import { bindingGlyph, boxRows, keyLabels, plainText, propsOf, selectNavGlyphs, termOf } from "./common";
 import { findNode } from "../../node-tree";
 import { appApproveKeys } from "../../../config/keybindings/matchers";

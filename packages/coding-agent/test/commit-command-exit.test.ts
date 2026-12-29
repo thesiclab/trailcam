@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import CommitCommand from "@oh-my-pi/pi-coding-agent/commands/commit";
-import * as pipeline from "@oh-my-pi/pi-coding-agent/commit";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import CommitCommand from "@thesiclab/trailcam-coding-agent/commands/commit";
+import * as pipeline from "@thesiclab/trailcam-coding-agent/commit";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import * as theme from "../src/ui/theme/service";
 
 function start() {

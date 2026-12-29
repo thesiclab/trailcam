@@ -1,13 +1,13 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { xiaomiModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { xiaomiModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
 import { jsonFetch, listFetch, spec } from "./helpers/ucatalog2";
 
 const TP_KEY = "tp-ci1p8t1w4e1sbxgyc8v65tnrjbzro287igmvyf25van9mt76";

@@ -1,4 +1,4 @@
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 
 const EMOJI_GRAPHEME = /^(?:\p{RGI_Emoji}|\p{Extended_Pictographic}\uFE0F?)$/v;
 

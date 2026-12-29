@@ -1,7 +1,7 @@
 // Adapted from markit-ai (MIT). See ../NOTICE.
 import * as path from "node:path";
-import { renderHtml } from "@oh-my-pi/pi-natives";
-import mammoth from "@oh-my-pi/pi-utils/docx";
+import { renderHtml } from "@thesiclab/trailcam-natives";
+import mammoth from "@thesiclab/trailcam-utils/docx";
 import { type ConversionResult, type Converter, type StreamInfo, streamMatches } from "../types";
 
 const EXTENSIONS = [".docx"];

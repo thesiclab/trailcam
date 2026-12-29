@@ -2,32 +2,32 @@ import { afterAll, afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Judge, JudgmentRequest, JudgmentResult, NoulAnswer, Questions } from "@oh-my-pi/pi-ai";
-import { tokenUsage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import { InternalUrlFilesystem } from "@oh-my-pi/pi-coding-agent/internal-urls/url-filesystem";
-import { ChainJudge } from "@oh-my-pi/pi-coding-agent/judgment";
-import { FindTool } from "@oh-my-pi/pi-coding-agent/tools/jfind";
-import { type CascadeOptions, runCascade } from "@oh-my-pi/pi-coding-agent/tools/jfind/cascade";
-import { keywordsFromQuery } from "@oh-my-pi/pi-coding-agent/tools/jfind/keywords";
-import { grepIndex } from "@oh-my-pi/pi-coding-agent/tools/jfind/lexical";
+import type { Judge, JudgmentRequest, JudgmentResult, NoulAnswer, Questions } from "@thesiclab/trailcam-ai";
+import { tokenUsage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import { InternalUrlFilesystem } from "@thesiclab/trailcam-coding-agent/internal-urls/url-filesystem";
+import { ChainJudge } from "@thesiclab/trailcam-coding-agent/judgment";
+import { FindTool } from "@thesiclab/trailcam-coding-agent/tools/jfind";
+import { type CascadeOptions, runCascade } from "@thesiclab/trailcam-coding-agent/tools/jfind/cascade";
+import { keywordsFromQuery } from "@thesiclab/trailcam-coding-agent/tools/jfind/keywords";
+import { grepIndex } from "@thesiclab/trailcam-coding-agent/tools/jfind/lexical";
 import {
 	mergeHeat,
 	type Passage,
 	selectWindows,
 	sketch,
 	windows,
-} from "@oh-my-pi/pi-coding-agent/tools/jfind/passages";
-import { ReadTextError, readText } from "@oh-my-pi/pi-coding-agent/tools/jfind/text";
-import * as jfindTree from "@oh-my-pi/pi-coding-agent/tools/jfind/tree";
-import { resolveSearchResultPath } from "@oh-my-pi/pi-coding-agent/tools/path-utils";
-import { cfgFindTimeoutMs } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { Semaphore } from "@oh-my-pi/pi-coding-agent/task/parallel";
-import * as natives from "@oh-my-pi/pi-natives";
-import { formatDuration, removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/jfind/passages";
+import { ReadTextError, readText } from "@thesiclab/trailcam-coding-agent/tools/jfind/text";
+import * as jfindTree from "@thesiclab/trailcam-coding-agent/tools/jfind/tree";
+import { resolveSearchResultPath } from "@thesiclab/trailcam-coding-agent/tools/path-utils";
+import { cfgFindTimeoutMs } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { Semaphore } from "@thesiclab/trailcam-coding-agent/task/parallel";
+import * as natives from "@thesiclab/trailcam-natives";
+import { formatDuration, removeWithRetries } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 import { rejectionOf } from "../helpers/rejection";
 

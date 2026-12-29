@@ -8,8 +8,8 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
-import { isEnoent, parseImageMetadata, prompt } from "@oh-my-pi/pi-utils";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
+import { isEnoent, parseImageMetadata, prompt } from "@thesiclab/trailcam-utils";
 import { withAuth } from "../auth-retry";
 import {
 	FINAL_NOTICE,

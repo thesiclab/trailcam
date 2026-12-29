@@ -2,8 +2,8 @@ import { Database } from "bun:sqlite";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
 import { scheduler } from "node:timers/promises";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentOptions, type AgentTool } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentOptions, type AgentTool } from "@thesiclab/trailcam-agent-core";
 import type {
 	ApiKey,
 	AssistantMessage,
@@ -14,26 +14,31 @@ import type {
 	ThinkingContent,
 	ToolCall,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai";
-import { unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import * as envApiKey from "@oh-my-pi/pi-ai/env-api-key";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { createMockModel, type MockModel, type MockResponse, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import { createCodexProviderStreamError } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import * as aiStream from "@oh-my-pi/pi-ai/stream";
-import { openaiCodexUsageProvider } from "@oh-my-pi/pi-ai/usage/openai-codex";
-import { opencodeGoUsageProvider } from "@oh-my-pi/pi-ai/usage/opencode-go";
-import { kCursorExecResolved, kStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import * as envApiKey from "@thesiclab/trailcam-ai/env-api-key";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import {
+	createMockModel,
+	type MockModel,
+	type MockResponse,
+	registerMockApi,
+} from "@thesiclab/trailcam-ai/providers/mock";
+import { createCodexProviderStreamError } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import * as aiStream from "@thesiclab/trailcam-ai/stream";
+import { openaiCodexUsageProvider } from "@thesiclab/trailcam-ai/usage/openai-codex";
+import { opencodeGoUsageProvider } from "@thesiclab/trailcam-ai/usage/opencode-go";
+import { kCursorExecResolved, kStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionConfig } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { mockSchedulerWaitWithClock } from "./helpers/mock-scheduler-clock";
 import {
 	applied,

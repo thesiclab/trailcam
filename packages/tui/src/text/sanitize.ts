@@ -3,7 +3,7 @@
  * carriage returns, tabs, line breaks and home-directory paths.
  */
 import * as os from "node:os";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { tokens } from "./ansi";
 import { replaceTabs } from "./width";
 

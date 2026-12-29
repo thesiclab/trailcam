@@ -1,5 +1,5 @@
 import { afterEach } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 export interface SpawnTextOptions {
 	cwd?: string;

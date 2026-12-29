@@ -4,9 +4,9 @@
  * Automatically detects OAuth requirements from MCP server responses
  * and extracts authentication endpoints.
  */
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { wrapFetchForExtraCa } from "@oh-my-pi/pi-utils";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { wrapFetchForExtraCa } from "@thesiclab/trailcam-utils";
 import { withTimeoutSignal } from "../utils/fetch-timeout";
 import { MCPOAuthLoginRequiredError } from "./errors";
 

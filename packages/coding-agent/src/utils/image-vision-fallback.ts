@@ -19,12 +19,12 @@ import {
 	type AgentTelemetryConfig,
 	instrumentedCompleteSimple,
 	resolveTelemetry,
-} from "@oh-my-pi/pi-agent-core";
-import { sendsImageInputOnWire } from "@oh-my-pi/pi-ai/providers/vision-guard";
-import type { Api, Context, completeSimple, ImageContent, Message, Model, TextContent } from "@oh-my-pi/pi-ai";
-import { getEffectiveTokenCost, getModelPricingStatus } from "@oh-my-pi/pi-catalog/models";
-import { isEnoent, logger, prompt, toError, untilAborted } from "@oh-my-pi/pi-utils";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
+} from "@thesiclab/trailcam-agent-core";
+import { sendsImageInputOnWire } from "@thesiclab/trailcam-ai/providers/vision-guard";
+import type { Api, Context, completeSimple, ImageContent, Message, Model, TextContent } from "@thesiclab/trailcam-ai";
+import { getEffectiveTokenCost, getModelPricingStatus } from "@thesiclab/trailcam-catalog/models";
+import { isEnoent, logger, prompt, toError, untilAborted } from "@thesiclab/trailcam-utils";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import { extractTextContent } from "../commit/utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";

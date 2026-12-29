@@ -1,13 +1,24 @@
 import { afterAll, afterEach, beforeAll, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentMessage, type AgentOptions, type AgentState, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { AssistantMessage, Message, Model, ToolCall, UserMessage } from "@oh-my-pi/pi-ai";
-import { createMockModel, MockModel, type MockModelOptions, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import {
+	Agent,
+	type AgentMessage,
+	type AgentOptions,
+	type AgentState,
+	type AgentTool,
+} from "@thesiclab/trailcam-agent-core";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { AssistantMessage, Message, Model, ToolCall, UserMessage } from "@thesiclab/trailcam-ai";
+import {
+	createMockModel,
+	MockModel,
+	type MockModelOptions,
+	type MockResponse,
+} from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { ModelRegistry } from "../../src/config/model-registry";
 import { Settings } from "../../src/config/settings";
 import { resolveLocalUrlToPath } from "../../src/internal-urls";
@@ -16,7 +27,7 @@ import type { AgentSessionConfig } from "../../src/session/agent-session-types";
 import type { AuthStorage } from "../../src/session/auth-storage";
 import { SessionManager } from "../../src/session/session-manager";
 import { createInMemoryAuthStorage } from "./agent-session-setup";
-import type { CompactionPreparation, CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
+import type { CompactionPreparation, CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
 import { ExtensionRuntime, loadExtensionFromFactory } from "../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../src/extensibility/extensions/runner";
 import type { ExtensionFactory } from "../../src/extensibility/extensions/types";

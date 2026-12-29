@@ -3,16 +3,16 @@ import { afterEach, beforeAll, beforeEach, type Mock, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { reset as resetDiscoveryCache } from "@oh-my-pi/pi-coding-agent/discovery";
-import * as mcpClient from "@oh-my-pi/pi-coding-agent/mcp/client";
-import * as oauthFlow from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import type { MCPStoredOAuthCredential } from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import type { MCPConfigFile, MCPHttpServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import { handleMcpAcp } from "@oh-my-pi/pi-coding-agent/slash-commands/helpers/mcp";
-import type { SlashCommandResult, SlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { reset as resetDiscoveryCache } from "@thesiclab/trailcam-coding-agent/discovery";
+import * as mcpClient from "@thesiclab/trailcam-coding-agent/mcp/client";
+import * as oauthFlow from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import type { MCPStoredOAuthCredential } from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import type { MCPConfigFile, MCPHttpServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import { handleMcpAcp } from "@thesiclab/trailcam-coding-agent/slash-commands/helpers/mcp";
+import type { SlashCommandResult, SlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
 import {
 	getConfigRootDir,
 	getMCPConfigPath,
@@ -20,7 +20,7 @@ import {
 	removeWithRetries,
 	setAgentDir,
 	setProjectDir,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { initTheme } from "../../src/ui/theme/service";
 import { restoreEnvValue } from "./settings-test-state";
 

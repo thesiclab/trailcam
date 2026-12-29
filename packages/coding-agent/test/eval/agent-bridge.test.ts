@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { runEvalAgent } from "@oh-my-pi/pi-coding-agent/eval/agent-bridge";
-import { runEvalBudget } from "@oh-my-pi/pi-coding-agent/eval/budget-bridge";
-import { runEvalWait } from "@oh-my-pi/pi-coding-agent/eval/handle-bridge";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as taskDiscovery from "@oh-my-pi/pi-coding-agent/task/discovery";
-import * as taskExecutor from "@oh-my-pi/pi-coding-agent/task/executor";
-import * as isolationRunner from "@oh-my-pi/pi-coding-agent/task/isolation-runner";
-import { cfgTaskIsolationEnabled } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { runStructuredSubagent } from "@oh-my-pi/pi-coding-agent/task/structured-subagent";
-import type { SingleResult } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { runEvalAgent } from "@thesiclab/trailcam-coding-agent/eval/agent-bridge";
+import { runEvalBudget } from "@thesiclab/trailcam-coding-agent/eval/budget-bridge";
+import { runEvalWait } from "@thesiclab/trailcam-coding-agent/eval/handle-bridge";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as taskDiscovery from "@thesiclab/trailcam-coding-agent/task/discovery";
+import * as taskExecutor from "@thesiclab/trailcam-coding-agent/task/executor";
+import * as isolationRunner from "@thesiclab/trailcam-coding-agent/task/isolation-runner";
+import { cfgTaskIsolationEnabled } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { runStructuredSubagent } from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
+import type { SingleResult } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 
 const managers = new Set<AsyncJobManager>();
 

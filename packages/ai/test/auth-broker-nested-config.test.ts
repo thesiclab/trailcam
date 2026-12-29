@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { resolveAuthBrokerConfig } from "@oh-my-pi/pi-ai/auth-broker";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { resolveAuthBrokerConfig } from "@thesiclab/trailcam-ai/auth-broker";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { withEnv } from "./helpers";
 
 const NESTED = "auth:\n  broker:\n    url: https://nested.example\n    token: nested-token\n";

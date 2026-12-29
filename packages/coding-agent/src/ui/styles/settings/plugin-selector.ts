@@ -1,12 +1,12 @@
 /** The plugin selector (`plugins`): a rounded frame around the search row and the plugin select list. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { definePickerLook, PICKER_HOVER, pickerTerm } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { inputLine, selectList } from "@oh-my-pi/pi-tui/term/painters/prefs";
-import { nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import { spaces, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { definePickerLook, PICKER_HOVER, pickerTerm } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { inputLine, selectList } from "@thesiclab/trailcam-tui/term/painters/prefs";
+import { nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import { spaces, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
 
 /** Rows the selector lists before it scrolls. */
 export const PLUGIN_SELECTOR_ROWS = 20;

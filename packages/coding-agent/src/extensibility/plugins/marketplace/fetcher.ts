@@ -7,8 +7,8 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { isEnoent, logger, renameWithRetries } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { isEnoent, logger, renameWithRetries } from "@thesiclab/trailcam-utils";
 
 import {
 	isBarePluginSourceName,

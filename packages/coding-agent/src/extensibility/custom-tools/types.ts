@@ -5,9 +5,9 @@
  * They can provide custom rendering for tool calls and results in the TUI.
  */
 
-import type { type as ArkType } from "@oh-my-pi/omptype";
-import type * as TypeBox from "@oh-my-pi/omptype/typebox";
-import type * as zod from "@oh-my-pi/omptype/zod";
+import type { type as ArkType } from "@thesiclab/trailcam-omptype";
+import type * as TypeBox from "@thesiclab/trailcam-omptype/typebox";
+import type * as zod from "@thesiclab/trailcam-omptype/zod";
 import type {
 	AgentToolContext,
 	AgentToolResult,
@@ -16,11 +16,11 @@ import type {
 	ToolApprovalDecision,
 	ToolLoadMode,
 	ToolTier,
-} from "@oh-my-pi/pi-agent-core";
-import type { CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
-import type { FetchImpl, Model, Static, TSchema } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core";
+import type { CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
+import type { FetchImpl, Model, Static, TSchema } from "@thesiclab/trailcam-ai";
 import type { RenderResultOptions } from "../../tools/details/renderer";
-import type { logger as PiLogger } from "@oh-my-pi/pi-utils";
+import type { logger as PiLogger } from "@thesiclab/trailcam-utils";
 import type { Rule } from "../../capability/rule";
 import type { KeybindingsManager } from "../../config/keybindings/keybindings";
 import type { ModelRegistry } from "../../config/model-registry";

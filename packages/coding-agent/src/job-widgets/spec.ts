@@ -5,9 +5,9 @@
  * every regex compiles, every field a block reads is fed by a rule, and the
  * rules match the samples the author saw.
  */
-import { LineMatcher } from "@oh-my-pi/pi-natives";
-import type { TspTone } from "@oh-my-pi/pi-wire";
-import { isRecord, truncate } from "@oh-my-pi/pi-utils";
+import { LineMatcher } from "@thesiclab/trailcam-natives";
+import type { TspTone } from "@thesiclab/trailcam-wire";
+import { isRecord, truncate } from "@thesiclab/trailcam-utils";
 import { TOOL_CALL_MARK, TOOLS_SOURCE_ID } from "./types";
 
 /** How a field's values reduce to one number. */

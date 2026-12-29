@@ -1,5 +1,5 @@
-import { type } from "@oh-my-pi/omptype";
-import { readerIncludesThinking } from "@oh-my-pi/snapcompact";
+import { type } from "@thesiclab/trailcam-omptype";
+import { readerIncludesThinking } from "@thesiclab/trailcam-snapcompact";
 import { PUBLIC_TRANSCRIPT_KINDS, withoutThinkingDetail } from "../session/transcript-view";
 import { shortenPath } from "../utils/render-utils";
 import { ToolError } from "../tools/tool-errors";
@@ -9,7 +9,7 @@ import type { TimeWindow } from "../session/time-window";
 import type { ToolSession } from "../tools";
 import { resolveToCwd } from "../tools/path-utils";
 import { cfgArchiveEnabled } from "../tools/settings";
-import type { TranscriptRegexFlags } from "@oh-my-pi/pi-natives";
+import type { TranscriptRegexFlags } from "@thesiclab/trailcam-natives";
 import { type ActivityScope, archiveCalls, archiveGrep, archiveMessages, archiveStats } from "./activity";
 import {
 	type ArchiveView,

@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { setNativeRenderingForTest, signal } from "@oh-my-pi/pi-tui";
-import { replaysPromptMarks } from "@oh-my-pi/pi-tui/driver/caps/identity";
-import { createTerminalDriver } from "@oh-my-pi/pi-tui/driver/index";
-import { createSurface, settle } from "@oh-my-pi/pi-tui/surface";
-import { TermBackend } from "@oh-my-pi/pi-tui/term/backend";
-import { type MemoryTerminalInit, memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
+import { setNativeRenderingForTest, signal } from "@thesiclab/trailcam-tui";
+import { replaysPromptMarks } from "@thesiclab/trailcam-tui/driver/caps/identity";
+import { createTerminalDriver } from "@thesiclab/trailcam-tui/driver/index";
+import { createSurface, settle } from "@thesiclab/trailcam-tui/surface";
+import { TermBackend } from "@thesiclab/trailcam-tui/term/backend";
+import { type MemoryTerminalInit, memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
 import { legacyTextToRichText } from "../../../../src/atoms";
 import { UserMessage, type UserMessageModel } from "../../../../src/ui/transcript/messages/user-message";
 import { screenSuite, single } from "./harness";

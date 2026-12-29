@@ -2,9 +2,9 @@
  * The composer card: error strip, attachment tray, tab chips, editor (or the agent's pending question), footer
  * with Actions, queued pill, model chip and Send/Stop, plus the slash menu that opens above it.
  */
-import { AskOptions } from "@oh-my-pi/collab-web/src/components/shell/AskOptions";
-import { slashCommandName } from "@oh-my-pi/pi-utils/slash-command";
-import type { CollabUiRequest, ImageContent } from "@oh-my-pi/pi-wire";
+import { AskOptions } from "@thesiclab/trailcam-collab-web/src/components/shell/AskOptions";
+import { slashCommandName } from "@thesiclab/trailcam-utils/slash-command";
+import type { CollabUiRequest, ImageContent } from "@thesiclab/trailcam-wire";
 import {
 	Brain,
 	AppWindow,

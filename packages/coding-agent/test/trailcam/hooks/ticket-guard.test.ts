@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, type Mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import * as ask from "../../../src/trailcam/hooks/ask";
 import { hooksFilePath, readUserHooks } from "../../../src/trailcam/hooks/file";
 import { findTicket, repoName, ticketGuard } from "../../../src/trailcam/hooks/ticket-guard";

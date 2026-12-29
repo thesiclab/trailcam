@@ -1,7 +1,7 @@
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
 import {
 	AssignModelRequestSchema,
 	AssignModelResponseSchema,
@@ -26,13 +26,13 @@ import {
 	type ModelAssignment,
 	PromptCacheOptionsSchema,
 	StopReason,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { calculateUsageCost } from "@oh-my-pi/pi-catalog/models";
-import { DEVIN_DEFAULT_BASE_URL, devinCliMetadata } from "@oh-my-pi/pi-catalog/wire/devin";
-import { decodeDevinUnaryMessage } from "@oh-my-pi/pi-catalog/wire/devin-proto";
-import { isRecord, logger, parseStreamingJsonThrottled, sanitizeText } from "@oh-my-pi/pi-utils";
-import { asUnsharedBytes } from "@oh-my-pi/pi-utils/bytes";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { calculateUsageCost } from "@thesiclab/trailcam-catalog/models";
+import { DEVIN_DEFAULT_BASE_URL, devinCliMetadata } from "@thesiclab/trailcam-catalog/wire/devin";
+import { decodeDevinUnaryMessage } from "@thesiclab/trailcam-catalog/wire/devin-proto";
+import { isRecord, logger, parseStreamingJsonThrottled, sanitizeText } from "@thesiclab/trailcam-utils";
+import { asUnsharedBytes } from "@thesiclab/trailcam-utils/bytes";
 import * as AIError from "../error";
 import { parseToolCallArguments } from "../utils/tool-call-arguments";
 

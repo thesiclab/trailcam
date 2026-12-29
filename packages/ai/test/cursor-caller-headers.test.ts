@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as http2 from "node:http2";
-import { streamCursor } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { Context, Model } from "@oh-my-pi/pi-ai/types";
+import { streamCursor } from "@thesiclab/trailcam-ai/providers/cursor";
+import type { Context, Model } from "@thesiclab/trailcam-ai/types";
 import {
 	AgentServerMessageSchema,
 	type InteractionUpdate,
 	TextDeltaUpdateSchema,
 	TurnEndedUpdateSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { testModel, userMessage } from "./helpers/uai7";
 
 // Exercise the actual HTTP/2 wire: leaking connection-specific headers can prevent a request from being sent.

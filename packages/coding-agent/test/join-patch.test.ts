@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { parseFileDiffs } from "@oh-my-pi/pi-coding-agent/commit/git/diff";
-import { joinPatches } from "@oh-my-pi/pi-natives/vcs";
+import { parseFileDiffs } from "@thesiclab/trailcam-coding-agent/commit/git/diff";
+import { joinPatches } from "@thesiclab/trailcam-natives/vcs";
 
 test("adds missing newlines without stripping the space in an empty context line", () => {
 	expect(joinPatches(["line1", "line2\n \n"])).toBe("line1\nline2\n \n");

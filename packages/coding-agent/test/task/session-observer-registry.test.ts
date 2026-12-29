@@ -10,10 +10,10 @@ import {
 	type SubagentLifecyclePayload,
 	TASK_SUBAGENT_LIFECYCLE_CHANNEL,
 	TASK_SUBAGENT_PROGRESS_CHANNEL,
-} from "@oh-my-pi/pi-coding-agent/task";
-import { SessionObserverRegistry } from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import type { AgentProgress } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+} from "@thesiclab/trailcam-coding-agent/task";
+import { SessionObserverRegistry } from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import type { AgentProgress } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 
 describe("SessionObserverRegistry frame ordering", () => {
 	let bus: EventBus;

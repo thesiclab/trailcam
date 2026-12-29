@@ -1,6 +1,6 @@
-import type { Model, StreamOptions } from "@oh-my-pi/pi-ai";
-import { resolveDirectAnthropicBaseUrl } from "@oh-my-pi/pi-ai/providers/anthropic-state";
-import { CODEX_BASE_URL } from "@oh-my-pi/pi-catalog/wire/codex";
+import type { Model, StreamOptions } from "@thesiclab/trailcam-ai";
+import { resolveDirectAnthropicBaseUrl } from "@thesiclab/trailcam-ai/providers/anthropic-state";
+import { CODEX_BASE_URL } from "@thesiclab/trailcam-catalog/wire/codex";
 import type { ReadonlySessionManager } from "./session-manager";
 
 interface PrivateChatReference {

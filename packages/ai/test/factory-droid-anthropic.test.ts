@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type } from "@thesiclab/trailcam-omptype";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { streamAnthropic } from "../src/providers/anthropic";
 import type { FactoryDroidOptions } from "../src/providers/factory-droid";
 import { streamFactoryDroid } from "../src/providers/factory-droid";

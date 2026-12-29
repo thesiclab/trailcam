@@ -18,8 +18,8 @@ import {
 	structuralEffect,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { MouseTracking } from "@oh-my-pi/pi-tui/driver/io";
+} from "@thesiclab/trailcam-tui";
+import type { MouseTracking } from "@thesiclab/trailcam-tui/driver/io";
 import { mountNode, type ViewEntry, ViewList } from "./views";
 
 /** Options of {@link Overlays.show}. */

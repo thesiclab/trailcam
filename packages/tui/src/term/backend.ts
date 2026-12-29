@@ -23,7 +23,7 @@
  * focused kind's widget (an editor turns them into `edit` events); clicks
  * resolve through the last frame's hit regions.
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import type {
 	FramePlan,
 	HistoryRowMark,

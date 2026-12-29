@@ -1,9 +1,9 @@
 import { expect, it, spyOn } from "bun:test";
 import * as path from "node:path";
-import type { Message, UserMessage } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import type { Message, UserMessage } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { assistantMessage, useSessionHarness, userMessage } from "./helpers/agent-session-8";
 
 const harness = useSessionHarness();

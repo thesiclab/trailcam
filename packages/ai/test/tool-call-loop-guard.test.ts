@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { ToolCall } from "@oh-my-pi/pi-ai";
-import { ToolCallLoopGuard } from "@oh-my-pi/pi-ai/utils/tool-call-loop-guard";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+import type { ToolCall } from "@thesiclab/trailcam-ai";
+import { ToolCallLoopGuard } from "@thesiclab/trailcam-ai/utils/tool-call-loop-guard";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { assistantMessage, toolResultMessage } from "./helpers/uai2";
 
 interface CallSpec {

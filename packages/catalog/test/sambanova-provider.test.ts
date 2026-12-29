@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getModelPricingStatus } from "@oh-my-pi/pi-catalog/models";
-import { sambanovaModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getModelPricingStatus } from "@thesiclab/trailcam-catalog/models";
+import { sambanovaModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { listFetch, spec, withTempDir } from "./helpers/ucatalog2";
 
 const BASE_URL = "https://api.sambanova.ai/v1";

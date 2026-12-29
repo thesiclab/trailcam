@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
-import { getOverallStats, getStatsByProvider, refreshRollups } from "@oh-my-pi/omp-stats/rollup";
+import { initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
+import { getOverallStats, getStatsByProvider, refreshRollups } from "@thesiclab/trailcam-stats/rollup";
 import { message, minutes, USAGE } from "./helpers/ustats2";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 

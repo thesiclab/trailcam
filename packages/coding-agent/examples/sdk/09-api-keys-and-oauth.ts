@@ -9,7 +9,7 @@ import {
 	discoverAuthStorage,
 	ModelRegistry,
 	SessionManager,
-} from "@oh-my-pi/pi-coding-agent";
+} from "@thesiclab/trailcam-coding-agent";
 
 // Default: discoverAuthStorage() uses ~/.omp/agent/agent.db
 // ModelRegistry loads built-in + custom models from ~/.omp/agent/models.yml

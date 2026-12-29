@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
+import { isEnoent } from "@thesiclab/trailcam-utils";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
 import localDoc from "../prompts/internal-urls/local.md" with { type: "text" };
 import localReferenceDoc from "../prompts/internal-urls/local-reference.md" with { type: "text" };
 import { AgentRegistry } from "../registry/agent-registry";

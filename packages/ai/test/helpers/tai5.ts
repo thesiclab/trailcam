@@ -3,7 +3,7 @@ import { afterEach, beforeEach, vi } from "bun:test";
 import {
 	type OpenAICodexResponsesOptions,
 	streamOpenAICodexResponses,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
 import type {
 	AssistantMessage,
 	Context,
@@ -11,10 +11,10 @@ import type {
 	Model,
 	ModelSpec,
 	ProviderSessionState,
-} from "@oh-my-pi/pi-ai/types";
-import { __resetProxyCache } from "@oh-my-pi/pi-ai/utils/proxy";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import * as piUtils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { __resetProxyCache } from "@thesiclab/trailcam-ai/utils/proxy";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import * as piUtils from "@thesiclab/trailcam-utils";
 
 export const TEST_INSTALLATION_ID = "00000000-0000-4000-8000-000000000001";
 export const CHATGPT_BACKEND = "https://chatgpt.com/backend-api";

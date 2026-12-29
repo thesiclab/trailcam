@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `tools.approvalKeys: strict`: Enter and the arrows never answer an approval
  * prompt, and Enter never sends (and so denies with) a composer draft.
  */
 import { describe, expect, it } from "bun:test";
-import { createRoot, type KeyEvent, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleKey } from "@oh-my-pi/pi-tui/dispatch";
+import { createRoot, type KeyEvent, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleKey } from "@thesiclab/trailcam-tui/dispatch";
 import {
 	type ApprovalChoice,
 	ApprovalDialog,

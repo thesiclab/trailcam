@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { AssistantMessageEvent, Context, FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
-import { postOpenAIStream } from "@oh-my-pi/pi-ai/utils/openai-http";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { AssistantMessageEvent, Context, FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
+import { postOpenAIStream } from "@thesiclab/trailcam-ai/utils/openai-http";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { type ResponsesWireEvent, sse, textEvents, toolEvents } from "./fixtures/openai-responses-server";
 import { scriptedFetch, type WireItem, ZERO_USAGE } from "./helpers/tai4";
 

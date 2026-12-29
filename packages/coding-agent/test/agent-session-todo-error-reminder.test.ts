@@ -3,11 +3,11 @@
  * unrelated mutations must not discard it or replay its old list snapshot.
  */
 import { describe, expect, it } from "bun:test";
-import type { MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { isSessionSettled } from "@oh-my-pi/pi-coding-agent/session/session-settle";
-import { TodoTool } from "@oh-my-pi/pi-coding-agent/tools";
+import type { MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { isSessionSettled } from "@thesiclab/trailcam-coding-agent/session/session-settle";
+import { TodoTool } from "@thesiclab/trailcam-coding-agent/tools";
 import { messageTexts, toolCallResponse, useSessionHarness } from "./helpers/agent-session-8";
 
 const REMINDER_MARKER = "todo failed, so todo progress is not visible to the user.";

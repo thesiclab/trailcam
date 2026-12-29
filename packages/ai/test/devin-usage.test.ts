@@ -1,14 +1,14 @@
 import { expect, it } from "bun:test";
 import { frameConnectMessage } from "../src/providers/connect-frame";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import type { Context, Model } from "@oh-my-pi/pi-ai/types";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import type { Context, Model } from "@thesiclab/trailcam-ai/types";
 import {
 	GetChatMessageResponseSchema,
 	GetUserJwtResponseSchema,
 	ModelUsageStatsSchema,
 	StopReason,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { modelFixture, userContext } from "./helpers/uai9";
 
 const devinModel: Model<"devin-agent"> = modelFixture({

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `startHost` in a Tern pane (`TERM_PROGRAM=tern`): the surface opens natively
  * right after the driver starts, before the `hello` reply (a loaded machine
@@ -16,9 +16,9 @@ import {
 	signal,
 	startHost,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import { encodeTspJson } from "@oh-my-pi/pi-tui/native/apc";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+} from "@thesiclab/trailcam-tui";
+import { encodeTspJson } from "@thesiclab/trailcam-tui/native/apc";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 class Stdin extends EventEmitter {
 	readonly isTTY = true;

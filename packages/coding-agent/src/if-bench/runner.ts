@@ -16,8 +16,8 @@ import type {
 	Message,
 	Model,
 	ProviderSessionState,
-} from "@oh-my-pi/pi-ai";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { logger } from "@thesiclab/trailcam-utils";
 import {
 	benchMaxTokens,
 	type BenchRuntime,

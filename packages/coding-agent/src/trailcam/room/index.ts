@@ -1,4 +1,4 @@
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { wrapTextWithAnsi } from "../../utils/text-width";
 import { loadRoomConfig, RoomConfigError, roomConfigPath, setupRoomConfig } from "./config";

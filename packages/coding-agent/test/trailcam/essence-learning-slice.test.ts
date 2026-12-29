@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { UserMessage } from "@oh-my-pi/pi-ai";
+import type { UserMessage } from "@thesiclab/trailcam-ai";
 import type { SessionMessageEntry } from "../../src/session/session-entries";
 import { learningSlices, toolLine } from "../../src/trailcam/essence/learning-slice";
 

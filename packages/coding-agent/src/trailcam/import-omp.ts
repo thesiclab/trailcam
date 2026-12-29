@@ -7,8 +7,8 @@ import { resolveClaudePaths } from "../config/claude-paths";
 import { confirmImport } from "./import-confirm";
 import type * as ClaudeImportCli from "./claude-import/cli";
 import { pipeline } from "node:stream/promises";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { hasFsCode, isEexist, isEnoent } from "@oh-my-pi/pi-utils/fs-error";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { hasFsCode, isEexist, isEnoent } from "@thesiclab/trailcam-utils/fs-error";
 import { TRAILCAM_HOME } from "./environment";
 
 const MAX_TRANSCRIPT_BYTES = 16 * 1024 * 1024;

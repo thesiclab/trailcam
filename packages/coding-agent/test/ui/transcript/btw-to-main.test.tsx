@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { type MessageFaceEnv, messageFace } from "../../../src/modes/interactive/messages";
-import { BTW_INJECT_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/messages";
-import "@oh-my-pi/pi-coding-agent/ui/styles/messages/index";
+import { BTW_INJECT_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/messages";
+import "@thesiclab/trailcam-coding-agent/ui/styles/messages/index";
 import { nodeText } from "../../helpers/btw-ui";
 import { showInAsideCard } from "../../../src/ui/transcript/btw-aside";
 

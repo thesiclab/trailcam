@@ -3,13 +3,13 @@ import type {
 	ExtensionApprovalAnswer,
 	ExtensionApprovalPrompt,
 	ToolApprovalRequestedEvent,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	type ApprovalAnswerer,
 	ApprovalBroker,
 	type ApprovalRequestSubject,
-} from "@oh-my-pi/pi-coding-agent/tools/approval";
+} from "@thesiclab/trailcam-coding-agent/tools/approval";
 
 const prompt = { full: "Allow tool: probe", compact: "Allow tool: probe", session: "Approve probe for this session" };
 const buildPrompt = async () => prompt;

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { deriveClaudeDeviceId } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { AssistantMessage, FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { getInstallId } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { deriveClaudeDeviceId } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { AssistantMessage, FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { getInstallId } from "@thesiclab/trailcam-utils";
 import { anthropicChunks, captureFetch, type CapturedRequest } from "./helpers/factory-droid";
 
 const MODEL_ID = "claude-mythos-5-2";

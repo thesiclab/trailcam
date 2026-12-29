@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, replayInput, responsesModel, type WireItem } from "./helpers/tai4";
 
 const model = responsesModel();

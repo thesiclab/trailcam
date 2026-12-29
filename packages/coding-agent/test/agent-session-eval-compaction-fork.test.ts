@@ -1,12 +1,12 @@
 import { expect, it, spyOn } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { computeNonMessageTokens } from "@oh-my-pi/pi-coding-agent/session/context-usage";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { computeNonMessageTokens } from "@thesiclab/trailcam-coding-agent/session/context-usage";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import { assistantMessage, sonnet, useSessionHarness } from "./helpers/agent-session-9";
 import { assistant, compactions, endTurn, pinnedModel } from "./helpers/t-agent-session-6";
 

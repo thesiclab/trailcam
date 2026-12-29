@@ -5,7 +5,7 @@
  * its tone with `*`. `wrap` soft-wraps long lines under the gutter; else
  * they are cut. A `tone` colors unhighlighted text.
  */
-import type { TspCodeProps, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspCodeProps, TspTone } from "@thesiclab/trailcam-wire";
 import { highlightCode, supportsLanguage } from "../../text/highlight";
 import { languageFromPath } from "../../text/lang";
 import { replaceTabs, truncate, visibleWidth, wrap } from "../../text/width";

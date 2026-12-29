@@ -4,7 +4,7 @@
  * hands it to the screens through an accessor. The screens never read
  * sessions or settings themselves.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
+import type { Model } from "@thesiclab/trailcam-ai";
 import type { FastServiceTier } from "../../config/service-tier";
 import type { StatusLineSettings } from "../../modes/view-model/status-line/types";
 import type { JobWidgetView } from "../../tools/details/job-widget";

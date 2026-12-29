@@ -1,21 +1,21 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `forms/html-form` corpus: the HTML form dialog driven by keys, UI events
  * and host changes (focus, skip notice, the clock).
  */
 import { expect, test, vi } from "bun:test";
 import { type NativeNode, nativeShell } from "../../helpers/native-shell";
-import { getBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import type { TspEditorDecoration, TspSpan } from "@oh-my-pi/pi-wire";
+import { getBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import type { TspEditorDecoration, TspSpan } from "@thesiclab/trailcam-wire";
 import { formatAtomChip } from "../../../src/atoms";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { batch, createRoot, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { styledSpans } from "@oh-my-pi/pi-tui/text/styled-spans";
-import { sliceCells } from "@oh-my-pi/pi-tui/text/width";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { CORPUS_NOW } from "@oh-my-pi/pi-tui/testing/corpus";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { batch, createRoot, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { styledSpans } from "@thesiclab/trailcam-tui/text/styled-spans";
+import { sliceCells } from "@thesiclab/trailcam-tui/text/width";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { CORPUS_NOW } from "@thesiclab/trailcam-tui/testing/corpus";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { parseHtmlForm } from "../../../src/tools/html-form/parse";
 import { formMedia, HtmlFormDialog, HtmlFormModel } from "../../../src/ui/forms/html-form";
 import "../../../src/ui/styles/panels/ask-dialog";

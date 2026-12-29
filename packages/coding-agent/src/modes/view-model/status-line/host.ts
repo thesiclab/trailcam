@@ -1,6 +1,6 @@
-import type { AgentMessage, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Tool, UsageLimit, UsageReport } from "@oh-my-pi/pi-ai";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
+import type { AgentMessage, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Tool, UsageLimit, UsageReport } from "@thesiclab/trailcam-ai";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
 import type { JobWidgetEntry } from "../../../tools/details/job-widget";
 import type { CompactionBoundaries } from "../../../session/context-usage";
 import type { StatusLineSettings, StatusResetExpiry } from "./types";

@@ -1,4 +1,4 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import type { AgentProgress } from "../../../task/task-details";
 import { shortenPath } from "../../../utils/render-utils";
 

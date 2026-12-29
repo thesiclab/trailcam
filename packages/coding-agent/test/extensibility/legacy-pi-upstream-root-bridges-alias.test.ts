@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import * as host from "@oh-my-pi/pi-tui";
-import * as levels from "@oh-my-pi/pi-coding-agent/thinking/levels";
-import { importExtensionModule } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
+import * as host from "@thesiclab/trailcam-tui";
+import * as levels from "@thesiclab/trailcam-coding-agent/thinking/levels";
+import { importExtensionModule } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
 import {
 	installLegacyPiSpecifierShim,
 	PI_TUI_MIGRATION_DOC,
 	PiTuiImportError,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { loadLegacy, src, useFixtureDirs } from "../helpers/tcodingagen27";
 
 const restoreTheme = currentTheme();
@@ -51,12 +51,12 @@ describe("legacy aliased-scope roots resolve the upstream 1.1.0 bridges", () => 
 	it.each([
 		"@mariozechner/pi-tui",
 		"@earendil-works/pi-tui/components/editor",
-		"@oh-my-pi/pi-tui/prompt/custom-editor",
+		"@thesiclab/trailcam-tui/prompt/custom-editor",
 	])("rejects an import of %s with the pi-tui migration error", async specifier => {
 		const error = await loadError(loadSource(`import { Text } from "${specifier}";`, "export const probe = Text;"));
 		expect(error).toBeInstanceOf(PiTuiImportError);
 		expect(error?.specifier).toBe(specifier);
-		expect(error?.message).toContain("@oh-my-pi/pi-tui");
+		expect(error?.message).toContain("@thesiclab/trailcam-tui");
 		expect(error?.message).toContain(PI_TUI_MIGRATION_DOC);
 	});
 
@@ -83,11 +83,11 @@ describe("legacy aliased-scope roots resolve the upstream 1.1.0 bridges", () => 
 		expect(prepared.error).toContain(PI_TUI_MIGRATION_DOC);
 	});
 
-	it("resolves @oh-my-pi/pi-tui to the host copy and old pi-tui helpers to where they live now", async () => {
+	it("resolves @thesiclab/trailcam-tui to the host copy and old pi-tui helpers to where they live now", async () => {
 		const loaded = await loadSource(
-			'import { isUiNode, jsx } from "@oh-my-pi/pi-tui";',
-			'import { concreteThinkingLevel, toReasoningEffort } from "@oh-my-pi/pi-tui/thinking";',
-			'import { fuzzyMatch } from "@oh-my-pi/pi-tui/fuzzy";',
+			'import { isUiNode, jsx } from "@thesiclab/trailcam-tui";',
+			'import { concreteThinkingLevel, toReasoningEffort } from "@thesiclab/trailcam-tui/thinking";',
+			'import { fuzzyMatch } from "@thesiclab/trailcam-tui/fuzzy";',
 			'export const node = jsx("text", { text: "x" });',
 			"export { isUiNode, concreteThinkingLevel, toReasoningEffort, fuzzyMatch };",
 		);

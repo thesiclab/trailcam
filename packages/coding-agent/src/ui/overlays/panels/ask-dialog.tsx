@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The ask dialog: the ask tool's questions as one card (`omp.ask.card`).
  *
@@ -13,11 +13,11 @@
  * text. Escape hands the keys back to the composer. The terminal draws the
  * same column in a scrolling box ({@link AskDialogModel} is what it reads).
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { type Accessor, type JSXNode, onCleanup, signal, untrack } from "@oh-my-pi/pi-tui";
-import { replaceTabs, truncate } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { type Accessor, type JSXNode, onCleanup, signal, untrack } from "@thesiclab/trailcam-tui";
+import { replaceTabs, truncate } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import {
 	type AskDialogPrompt,
 	type AskDialogPromptDraft,

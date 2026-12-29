@@ -1,15 +1,15 @@
 import * as http from "node:http";
 import * as https from "node:https";
-import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import type { Api, FetchImpl, Model } from "@oh-my-pi/pi-ai";
-import { Tokenizer } from "@oh-my-pi/pi-agent-core";
-import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { stream } from "@oh-my-pi/pi-ai/stream";
-import { isRequestDebugEnabled } from "@oh-my-pi/pi-ai/utils/request-debug";
-import { isAnthropicOAuthToken } from "@oh-my-pi/pi-catalog/utils";
-import { isRecord, untilAborted } from "@oh-my-pi/pi-utils";
-import { readBoundedBody } from "@oh-my-pi/pi-utils/bounded-json";
+import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
+import type { Api, FetchImpl, Model } from "@thesiclab/trailcam-ai";
+import { Tokenizer } from "@thesiclab/trailcam-agent-core";
+import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { stream } from "@thesiclab/trailcam-ai/stream";
+import { isRequestDebugEnabled } from "@thesiclab/trailcam-ai/utils/request-debug";
+import { isAnthropicOAuthToken } from "@thesiclab/trailcam-catalog/utils";
+import { isRecord, untilAborted } from "@thesiclab/trailcam-utils";
+import { readBoundedBody } from "@thesiclab/trailcam-utils/bounded-json";
 import type { InvalidOutputFailure } from "./learning-queue";
 
 /** Each of these built-in text adapters supports a per-call, HTTP-only transport with no agent harness. */

@@ -1,14 +1,14 @@
-# @oh-my-pi/pi-wire
+# @thesiclab/trailcam-wire
 
 Shared TypeScript wire contracts for Trailcam collab live sessions.
 
-The package contains only JSON-safe protocol shapes and constants. It has no runtime dependencies and is consumed by both the host CLI (`@oh-my-pi/pi-coding-agent`) and browser guest (`@oh-my-pi/collab-web`).
+The package contains only JSON-safe protocol shapes and constants. It has no runtime dependencies and is consumed by both the host CLI (`@thesiclab/trailcam-coding-agent`) and browser guest (`@thesiclab/trailcam-collab-web`).
 
 ## Exports
 
 ```ts
-import type { GuestFrame, HostFrame, SessionEntry } from "@oh-my-pi/pi-wire";
-import { COLLAB_PROTO, DEFAULT_RELAY_URL, ENVELOPE_HEADER_LENGTH } from "@oh-my-pi/pi-wire";
+import type { GuestFrame, HostFrame, SessionEntry } from "@thesiclab/trailcam-wire";
+import { COLLAB_PROTO, DEFAULT_RELAY_URL, ENVELOPE_HEADER_LENGTH } from "@thesiclab/trailcam-wire";
 ```
 
 Key groups:

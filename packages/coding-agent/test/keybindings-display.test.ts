@@ -3,9 +3,9 @@ import {
 	getKeybindings,
 	KeybindingsManager,
 	setKeybindings,
-} from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { keyText } from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
-import { setKeyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
+} from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { keyText } from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import { setKeyHintPlatform } from "@thesiclab/trailcam-tui/theme/keys";
 
 it("formats the active binding for legacy extensions", () => {
 	const previous = getKeybindings();

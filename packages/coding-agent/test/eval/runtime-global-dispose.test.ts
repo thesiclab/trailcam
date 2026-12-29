@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { JsRuntime } from "@oh-my-pi/pi-coding-agent/eval/js/shared/runtime";
+import { JsRuntime } from "@thesiclab/trailcam-coding-agent/eval/js/shared/runtime";
 import { collectHooks } from "../helpers/codingagen-11";
 
 const GLOBAL_KEYS = ["__omp_import__", "read", "reactivatedProbe", "gate"] as const;

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { SessionTreeNode } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { SessionTreeNode } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { treeListRows } from "../../helpers/tree-selector";
 import { messageChain, messageNode, rowWith, treeNode } from "../../helpers/ucodingagen12";
 

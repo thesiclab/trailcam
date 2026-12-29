@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `omp git` app (see {@link GitAppModel}): natively the diff pane under a
  * toolbar (file, `+a −d`, scope, change navigation, the view switch,
@@ -8,9 +8,9 @@
  * `omp.app.git` look. Mount it full size (`<overlay size="full">`), with
  * {@link GitHelpOverlay} above it for the `?` sheet.
  */
-import { type JSXNode, nativeRendering, type PasteEvent, type UiNode } from "@oh-my-pi/pi-tui";
+import { type JSXNode, nativeRendering, type PasteEvent, type UiNode } from "@thesiclab/trailcam-tui";
 import type { AssetFileContents, FileAssetSide, MediaRef } from "../../../cli/git-tui/model/state";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { formatTooltipKey } from "../../keys/hints";
 import "../../styles/apps/git/app";
 import { assetTitle } from "../../styles/apps/git/diff-pane";

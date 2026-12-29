@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { detectIndentFromContent, resolveFormatOptions } from "@oh-my-pi/pi-coding-agent/lsp/format-options";
-import { getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+import { detectIndentFromContent, resolveFormatOptions } from "@thesiclab/trailcam-coding-agent/lsp/format-options";
+import { getProjectDir, setProjectDir, TempDir } from "@thesiclab/trailcam-utils";
 
 /**
  * Regression coverage for issue #2329: format-on-write used to send a hardcoded

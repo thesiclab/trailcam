@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** A cancellable wait (sharing a session, signing in): spinner, message, `esc cancel` hint. */
-import { type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
+import { type JSXNode, type Reactive, read } from "@thesiclab/trailcam-tui";
 import "../../styles/panels/bordered-loader";
 import { Hints } from "./common";
 import { matchesSelectCancel } from "../../../config/keybindings/matchers";

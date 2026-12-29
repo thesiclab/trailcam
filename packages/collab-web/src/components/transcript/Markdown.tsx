@@ -1,6 +1,6 @@
-import type { Token } from "@oh-my-pi/pi-utils/marked";
-import { Marked } from "@oh-my-pi/pi-utils/marked";
-import { listMayContinueAt } from "@oh-my-pi/pi-utils/marked-list";
+import type { Token } from "@thesiclab/trailcam-utils/marked";
+import { Marked } from "@thesiclab/trailcam-utils/marked";
+import { listMayContinueAt } from "@thesiclab/trailcam-utils/marked-list";
 import type { ReactNode } from "react";
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { escapeHtml } from "../../lib/format";

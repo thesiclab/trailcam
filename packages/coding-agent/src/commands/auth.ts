@@ -19,12 +19,12 @@ import {
 	REMOTE_REFRESH_SENTINEL,
 	resolveCredentialIdentityKey,
 	SqliteAuthCredentialStore,
-} from "@oh-my-pi/pi-ai";
-import { openLocalAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-broker";
-import { readCredentialMasterKey } from "@oh-my-pi/pi-ai/auth/credential-cipher";
-import { getAgentDbPath, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
-import { Args, CliUsageError, Command } from "@oh-my-pi/pi-utils/cli";
+} from "@thesiclab/trailcam-ai";
+import { openLocalAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-broker";
+import { readCredentialMasterKey } from "@thesiclab/trailcam-ai/auth/credential-cipher";
+import { getAgentDbPath, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
+import { Args, CliUsageError, Command } from "@thesiclab/trailcam-utils/cli";
 import { authHelp as commandHelp } from "../cli/command-help";
 import { resolveAuthBrokerConfig } from "../session/auth-broker-config";
 

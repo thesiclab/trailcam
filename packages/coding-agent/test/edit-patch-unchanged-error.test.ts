@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import * as lsp from "@oh-my-pi/pi-coding-agent/lsp";
-import * as lspClient from "@oh-my-pi/pi-coding-agent/lsp/client";
-import * as lspConfig from "@oh-my-pi/pi-coding-agent/lsp/config";
-import type { LinterClient, ServerConfig } from "@oh-my-pi/pi-coding-agent/lsp/types";
-import * as fileWriteFallback from "@oh-my-pi/pi-coding-agent/tools/file-write-fallback";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import * as lsp from "@thesiclab/trailcam-coding-agent/lsp";
+import * as lspClient from "@thesiclab/trailcam-coding-agent/lsp/client";
+import * as lspConfig from "@thesiclab/trailcam-coding-agent/lsp/config";
+import type { LinterClient, ServerConfig } from "@thesiclab/trailcam-coding-agent/lsp/types";
+import * as fileWriteFallback from "@thesiclab/trailcam-coding-agent/tools/file-write-fallback";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { resultText, toolSession } from "./helpers/Ucodingagen27";
 
 function createFormatter(

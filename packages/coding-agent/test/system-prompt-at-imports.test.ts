@@ -2,17 +2,23 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, spyOn } from "b
 import { symlink } from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { buildSessionOptions } from "@oh-my-pi/pi-coding-agent/main";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { buildSessionOptions } from "@thesiclab/trailcam-coding-agent/main";
 import {
 	type BuildSystemPromptOptions,
 	buildSystemPrompt,
 	discoverSystemPromptOverride,
 	resolvePromptInput,
-} from "@oh-my-pi/pi-coding-agent/system-prompt";
-import { __resetDirsFromEnvForTests, CONFIG_DIR_NAME, getProjectDir, setProjectDir, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/system-prompt";
+import {
+	__resetDirsFromEnvForTests,
+	CONFIG_DIR_NAME,
+	getProjectDir,
+	setProjectDir,
+	TempDir,
+} from "@thesiclab/trailcam-utils";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 import { restoreEnvValue } from "./helpers/settings-test-state";
 

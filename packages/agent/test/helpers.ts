@@ -1,6 +1,6 @@
-import type { AgentToolContext, ToolCallContext } from "@oh-my-pi/pi-agent-core/types";
-import type { AssistantMessage, Model, Usage, UserMessage } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import type { AgentToolContext, ToolCallContext } from "@thesiclab/trailcam-agent-core/types";
+import type { AssistantMessage, Model, Usage, UserMessage } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 /** Creates a Codex model whose provider policy enables Harmony leak mitigation. */
 export function createHarmonyMitigationModel(): Model<"openai-codex-responses"> {

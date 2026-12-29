@@ -9,9 +9,9 @@
  * Tool calls are returned, not executed, so the agent loop runs them and
  * resumes by sending their outputs in the next request.
  */
-import type { StandardEffort } from "@oh-my-pi/pi-catalog/effort";
-import { appleFmAvailability, appleFmCancel, appleFmGenerate } from "@oh-my-pi/pi-natives";
-import { parseStreamingJsonThrottled } from "@oh-my-pi/pi-utils";
+import type { StandardEffort } from "@thesiclab/trailcam-catalog/effort";
+import { appleFmAvailability, appleFmCancel, appleFmGenerate } from "@thesiclab/trailcam-natives";
+import { parseStreamingJsonThrottled } from "@thesiclab/trailcam-utils";
 import * as AIError from "../error";
 import { parseToolCallArguments } from "../utils/tool-call-arguments";
 import type {

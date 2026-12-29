@@ -19,8 +19,8 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getStatsDbPath, logger } from "@oh-my-pi/pi-utils";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getStatsDbPath, logger } from "@thesiclab/trailcam-utils";
 
 export interface SnapcompactSavingsRecord {
 	/** Epoch milliseconds when the swap was applied. */

@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { RpcClient, RpcCommandError } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-client";
-import type { BtwHistoryRecord } from "@oh-my-pi/pi-coding-agent/session/btw-history";
-import { isRecord, readJsonl, removeWithRetries } from "@oh-my-pi/pi-utils";
+import { RpcClient, RpcCommandError } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-client";
+import type { BtwHistoryRecord } from "@thesiclab/trailcam-coding-agent/session/btw-history";
+import { isRecord, readJsonl, removeWithRetries } from "@thesiclab/trailcam-utils";
 
 import { rejectionOf } from "./helpers/rejection";
 

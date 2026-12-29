@@ -10,7 +10,7 @@
  * tray and composer, and flows the deferred shell runs, running tangents and
  * a waiting ask at the transcript's end instead (see {@link NATIVE_TAIL}).
  */
-import { type Accessor, type JSXNode, jsx } from "@oh-my-pi/pi-tui";
+import { type Accessor, type JSXNode, jsx } from "@thesiclab/trailcam-tui";
 import { Slot } from "./views";
 
 /** Every dock position. */

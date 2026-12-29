@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { resolveModelPolicy } from "@oh-my-pi/pi-catalog/compat/resolve";
-import { MODELS_DEV_PROVIDER_DESCRIPTORS, mapModelsDevToModels } from "@oh-my-pi/pi-catalog/provider-models";
-import { filterModelsDevCatalogRows } from "@oh-my-pi/pi-catalog/provider-models/models-dev-policies";
+import { resolveModelPolicy } from "@thesiclab/trailcam-catalog/compat/resolve";
+import { MODELS_DEV_PROVIDER_DESCRIPTORS, mapModelsDevToModels } from "@thesiclab/trailcam-catalog/provider-models";
+import { filterModelsDevCatalogRows } from "@thesiclab/trailcam-catalog/provider-models/models-dev-policies";
 import { fixtureModel } from "./helpers/ucatalog1";
 
 const bedrock = "amazon-bedrock";

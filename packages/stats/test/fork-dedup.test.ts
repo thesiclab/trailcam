@@ -2,12 +2,12 @@ import { Database } from "bun:sqlite";
 import { describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { syncAllSessions } from "@oh-my-pi/omp-stats/aggregator";
-import { closeDb, getRecentRequests, initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
-import * as parser from "@oh-my-pi/omp-stats/parser";
-import { getOverallStats } from "@oh-my-pi/omp-stats/rollup";
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
-import { getSessionsDir, getStatsDbPath } from "@oh-my-pi/pi-utils";
+import { syncAllSessions } from "@thesiclab/trailcam-stats/aggregator";
+import { closeDb, getRecentRequests, initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
+import * as parser from "@thesiclab/trailcam-stats/parser";
+import { getOverallStats } from "@thesiclab/trailcam-stats/rollup";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
+import { getSessionsDir, getStatsDbPath } from "@thesiclab/trailcam-utils";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-fork-dedup-");

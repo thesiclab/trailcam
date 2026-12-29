@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { type AnthropicOptions, streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { AnthropicCompat, Context, Model } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { type AnthropicOptions, streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { AnthropicCompat, Context, Model } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 
 const BINDING_BETA = "thinking-binding-controls-2026-08-01";

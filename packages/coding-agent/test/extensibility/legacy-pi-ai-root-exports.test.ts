@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { Api, FetchImpl, ModelSpec } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import type { Api, FetchImpl, ModelSpec } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import {
 	anthropicMessagesApi,
 	collapseSystemMessages,
@@ -27,7 +27,7 @@ import {
 	streamSimpleOpenAIResponses,
 	toToolDeclaration,
 	withoutInitialSystemMessage,
-} from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-ai-shim";
+} from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-ai-shim";
 
 import { assistant } from "../helpers/t-coding-agen-1";
 

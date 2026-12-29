@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import * as shim from "@oh-my-pi/pi-coding-agent/extensibility/legacy-pi-coding-agent-shim";
+import * as shim from "@thesiclab/trailcam-coding-agent/extensibility/legacy-pi-coding-agent-shim";
 
 // Issue #7094: pi extensions import the edit/write tool factories from the legacy package root.
 it.each([

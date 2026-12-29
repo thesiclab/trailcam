@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { buildServiceUrl, currentBuildHost, type Fetch } from "@oh-my-pi/pi-coding-agent/cli/build-service";
+import { buildServiceUrl, currentBuildHost, type Fetch } from "@thesiclab/trailcam-coding-agent/cli/build-service";
 import {
 	ABKIT_BUILD,
 	ENGINE_VERSION_FILE,
 	installWebKitEngine,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/webkit/install";
-import { TempDir, tryAcquireFileLock } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/webkit/install";
+import { TempDir, tryAcquireFileLock } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import {
 	type SignedManifestOptions,

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { AssistantMessage, Context, Model } from "@oh-my-pi/pi-ai/types";
-import { createOpenAIResponsesHistoryPayload } from "@oh-my-pi/pi-ai/utils";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { AssistantMessage, Context, Model } from "@thesiclab/trailcam-ai/types";
+import { createOpenAIResponsesHistoryPayload } from "@thesiclab/trailcam-ai/utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
 import { type ResponsesWireEvent, sse, textEvents } from "./fixtures/openai-responses-server";
 import { assistantMessage, scriptedFetch, toolResult, type WireItem } from "./helpers/tai4";
 

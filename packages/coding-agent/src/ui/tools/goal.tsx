@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Goal: `Goal set "objective" budget 50K` for calls; results show the goal's
  * status, its objective, its token/time usage and a completion report.
@@ -6,8 +6,8 @@
  * Terminal look: `goal` (`src/ui/styles/tools/goal.ts`): one line while
  * pending, then a card on the status background.
  */
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import type { ToolPresenter, ToolView } from "./contract";
 import { resultText } from "./default";
 import { registerToolPresenter } from "./registry";

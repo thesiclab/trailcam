@@ -1,6 +1,13 @@
 import * as path from "node:path";
-import { errorMessage, isCompiledBinary, logger, postmortem, untilAborted, workerHostEntry } from "@oh-my-pi/pi-utils";
-import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
+import {
+	errorMessage,
+	isCompiledBinary,
+	logger,
+	postmortem,
+	untilAborted,
+	workerHostEntry,
+} from "@thesiclab/trailcam-utils";
+import { launchCommandEnv } from "@thesiclab/trailcam-utils/env";
 import type { Subprocess } from "bun";
 import type { Browser, ConnectOptions } from "puppeteer-core";
 import { ToolAbortError, ToolError } from "../tool-errors";

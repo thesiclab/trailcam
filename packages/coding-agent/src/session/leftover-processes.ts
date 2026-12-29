@@ -1,6 +1,6 @@
-import type { Agent } from "@oh-my-pi/pi-agent-core";
-import type { Message } from "@oh-my-pi/pi-ai";
-import { formatDuration, logger, prompt } from "@oh-my-pi/pi-utils";
+import type { Agent } from "@thesiclab/trailcam-agent-core";
+import type { Message } from "@thesiclab/trailcam-ai";
+import { formatDuration, logger, prompt } from "@thesiclab/trailcam-utils";
 import type { AsyncJob, AsyncJobManagerApi } from "../async";
 import { heldShellProcesses } from "../exec/bash-executor";
 import { shellJobController } from "../exec/shell-job-controller";

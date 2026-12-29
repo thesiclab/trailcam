@@ -2,14 +2,14 @@
  * Pieces the picker screen looks share: a query field with its caret, key
  * hint rows, search-hit highlighting.
  */
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { renderInline } from "@oh-my-pi/pi-tui/text/markdown/inline";
-import { lexInline } from "@oh-my-pi/pi-tui/text/markdown/lexer";
-import { markdownStyles } from "@oh-my-pi/pi-tui/text/markdown/styles";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
-import { sliceCells, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { renderInline } from "@thesiclab/trailcam-tui/text/markdown/inline";
+import { lexInline } from "@thesiclab/trailcam-tui/text/markdown/lexer";
+import { markdownStyles } from "@thesiclab/trailcam-tui/text/markdown/styles";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
+import { sliceCells, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 
 /**
  * A single-line field: `prompt` then `text` with the caret cell inverted (a

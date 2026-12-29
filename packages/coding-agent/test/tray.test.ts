@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { AsyncJob } from "@oh-my-pi/pi-coding-agent/async/job-manager";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { AsyncJob } from "@thesiclab/trailcam-coding-agent/async/job-manager";
 import {
 	buildTape,
 	buildTrayItems,
@@ -13,8 +13,8 @@ import {
 	TrayMainActivity,
 	TrayMemory,
 	trayAgentDetail,
-} from "@oh-my-pi/pi-coding-agent/modes/tray";
-import type { AgentRecordLike } from "@oh-my-pi/pi-coding-agent/registry/agent-hub-types";
+} from "@thesiclab/trailcam-coding-agent/modes/tray";
+import type { AgentRecordLike } from "@thesiclab/trailcam-coding-agent/registry/agent-hub-types";
 import {
 	type ObservableSession,
 	SessionObserverRegistry,
@@ -22,14 +22,14 @@ import {
 	type SubagentProgressPayload,
 	TASK_SUBAGENT_LIFECYCLE_CHANNEL,
 	TASK_SUBAGENT_PROGRESS_CHANNEL,
-} from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import type { AgentProgress } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import type { TspTapeCommand } from "@oh-my-pi/pi-wire";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+} from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import type { AgentProgress } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import type { TspTapeCommand } from "@thesiclab/trailcam-wire";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { type TapeView, Tray, type TrayAgentItem, type TrayItem, TrayModel, trayDoingText } from "../src/ui/dock";
 import { COLLECT_DEADLINE_MS, collected } from "./helpers/gc";
 

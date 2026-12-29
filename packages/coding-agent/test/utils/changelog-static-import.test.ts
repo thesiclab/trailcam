@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import type { BunPlugin } from "bun";
 import { resolveBundledChangelogPath } from "../../src/utils/changelog";
 
@@ -23,14 +23,14 @@ async function runProbe(command: string[], cwd?: string): Promise<unknown> {
 }
 
 /**
- * Swaps `@oh-my-pi/pi-utils` and the changelog module's `../config` import for a dependency-free
+ * Swaps `@thesiclab/trailcam-utils` and the changelog module's `../config` import for a dependency-free
  * stub: both pull in the native addon loader, which cannot start outside the repo. The subject
  * is emitted-asset resolution, not native loading.
  */
 const changelogUtilsStubPlugin: BunPlugin = {
 	name: "changelog-utils-stub",
 	setup(build) {
-		build.onResolve({ filter: /^@oh-my-pi\/pi-utils$/ }, () => ({ path: utilsStubPath }));
+		build.onResolve({ filter: /^@thesiclab\/trailcam-utils$/ }, () => ({ path: utilsStubPath }));
 		build.onResolve({ filter: /^\.\.\/config$/ }, args =>
 			args.importer.replaceAll("\\", "/").endsWith("/utils/changelog.ts") ? { path: utilsStubPath } : undefined,
 		);

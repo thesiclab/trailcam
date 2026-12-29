@@ -1,17 +1,17 @@
 import { describe, expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentRegistry, MAIN_AGENT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { registerPersistedSubagents } from "@oh-my-pi/pi-coding-agent/registry/persisted-agents";
-import { CURRENT_SESSION_VERSION } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { createSubagentSettings } from "@oh-my-pi/pi-coding-agent/task/executor";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentRegistry, MAIN_AGENT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { registerPersistedSubagents } from "@thesiclab/trailcam-coding-agent/registry/persisted-agents";
+import { CURRENT_SESSION_VERSION } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { createSubagentSettings } from "@thesiclab/trailcam-coding-agent/task/executor";
 
-import { cfgAdvisorEnabled } from "@oh-my-pi/pi-coding-agent/advisor/settings";
+import { cfgAdvisorEnabled } from "@thesiclab/trailcam-coding-agent/advisor/settings";
 import {
 	cfgTaskAgentAdvisor,
 	cfgTaskAgentPrewalk,
 	cfgTaskAgentPrewalkAuto,
-} from "@oh-my-pi/pi-coding-agent/task/settings";
+} from "@thesiclab/trailcam-coding-agent/task/settings";
 
 describe("per-agent settings migrations", () => {
 	async function load(config: string): Promise<Settings> {

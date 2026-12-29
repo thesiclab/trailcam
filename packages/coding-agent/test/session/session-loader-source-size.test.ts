@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { loadSessionFile } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { loadSessionFile } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 
 /** Storage whose stat lags its content, simulating an interleaving appender. */
 class SkewedStorage extends MemorySessionStorage {

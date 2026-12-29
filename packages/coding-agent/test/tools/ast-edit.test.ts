@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { adaptSchemaForStrict, toolWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { resolveLocalUrlToPath } from "@oh-my-pi/pi-coding-agent/internal-urls";
-import { ToolChoiceQueue } from "@oh-my-pi/pi-coding-agent/session/tool-choice-queue";
-import { createTools, type ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { adaptSchemaForStrict, toolWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resolveLocalUrlToPath } from "@thesiclab/trailcam-coding-agent/internal-urls";
+import { ToolChoiceQueue } from "@thesiclab/trailcam-coding-agent/session/tool-choice-queue";
+import { createTools, type ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 type InvokedToolResult = { content: Array<{ type: string; text?: string }>; details?: unknown; isError?: boolean };
 type PreviewDetails = {

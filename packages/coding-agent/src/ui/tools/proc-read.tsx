@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Reads of `proc://` (background jobs and services): `proc://` lists every
  * job, service and agent; `proc://<id>` shows one job (its row and log) or
@@ -8,10 +8,10 @@
  * Terminal look: `proc-read` (`src/ui/styles/tools/proc-read.ts`), fed by {@link ProcReadTerm}.
  */
 
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { formatDuration } from "@oh-my-pi/pi-utils";
-import { type TspSpan, type TspTone, toolIntentLabel } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { formatDuration } from "@thesiclab/trailcam-utils";
+import { type TspSpan, type TspTone, toolIntentLabel } from "@thesiclab/trailcam-wire";
 import { splitUrlScheme } from "../../internal-urls/url-scheme";
 import { ErrorText } from "./agent-common";
 import type { ToolPresenter, ToolResult, ToolView } from "./contract";

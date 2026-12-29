@@ -54,12 +54,12 @@
  * re-attached to the compaction summary message on every context rebuild.
  */
 
-import { type } from "@oh-my-pi/omptype";
-import type { Api, ImageContent, Message, Model, TextContent, UserContentBlock } from "@oh-my-pi/pi-ai";
-import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { reachesBudgetedHost } from "@oh-my-pi/pi-ai/providers/anthropic-state";
-import { isCatalogEndpointUrl } from "@oh-my-pi/pi-catalog/compat/catalog-endpoint";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Api, ImageContent, Message, Model, TextContent, UserContentBlock } from "@thesiclab/trailcam-ai";
+import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
+import { reachesBudgetedHost } from "@thesiclab/trailcam-ai/providers/anthropic-state";
+import { isCatalogEndpointUrl } from "@thesiclab/trailcam-catalog/compat/catalog-endpoint";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
 import {
 	type ImageSize,
 	type ImageTokenization,
@@ -70,11 +70,11 @@ import {
 	resolveSnapcompactDenseMaxFrameSize,
 	resolveSnapcompactFrameSize,
 	resolveSnapcompactVariant,
-} from "@oh-my-pi/pi-catalog/compat/image-tokenization";
-import { resolveImageCountBudget, resolveInlineImageByteBudget } from "@oh-my-pi/pi-catalog/compat/request-size";
-import { renderSnapcompactPng, resolveSnapcompactFont } from "@oh-my-pi/pi-natives";
-import { formatGroupedPaths, isRecord, prompt, withLoopPhase } from "@oh-my-pi/pi-utils";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-catalog/compat/image-tokenization";
+import { resolveImageCountBudget, resolveInlineImageByteBudget } from "@thesiclab/trailcam-catalog/compat/request-size";
+import { renderSnapcompactPng, resolveSnapcompactFont } from "@thesiclab/trailcam-natives";
+import { formatGroupedPaths, isRecord, prompt, withLoopPhase } from "@thesiclab/trailcam-utils";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import fileOperationsTemplate from "./prompts/file-operations.md" with { type: "text" };
 import snapcompactSummaryPrompt from "./prompts/snapcompact-summary.md" with { type: "text" };
 

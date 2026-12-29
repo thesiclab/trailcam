@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Advisor notes injected into the session: a callout tinted by its worst
  * note (that severity's icon and the tally head it, the advisor's name ends
@@ -14,9 +14,9 @@
  * `ⓘ Advisor` tag with the note count, then each note on a rail tinted by
  * its severity.
  */
-import { type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import { type JSXNode, type Reactive, read } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import type { AdvisorMessageDetails, AdvisorNote, AdvisorSeverity } from "../../../session/transcript/messages";
 import { cardExpansion } from "../expansion";
 

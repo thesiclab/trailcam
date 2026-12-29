@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** Sheets: Tern draws a screen inside its own titled, sized, anchored `overlay`; terminal rows draw the screen bare. */
-import { type Accessor, type JSX, type JSXNode, nativeRendering, type UiNode } from "@oh-my-pi/pi-tui";
+import { type Accessor, type JSX, type JSXNode, nativeRendering, type UiNode } from "@thesiclab/trailcam-tui";
 import type { OverlayHandle, OverlayOptions } from "../shell/overlays";
 import type { Shell } from "../shell/shell";
 

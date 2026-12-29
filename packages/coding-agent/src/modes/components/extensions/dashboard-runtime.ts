@@ -1,5 +1,5 @@
 import type { ExtensionDashboardRuntime } from "../../../extensibility/inventory/extension-dashboard";
-import { getMCPConfigPath } from "@oh-my-pi/pi-utils";
+import { getMCPConfigPath } from "@thesiclab/trailcam-utils";
 import { parseRuleAgents, parseRuleConditionAndScope } from "../../../capability/rule";
 import type { EffectiveExtensionRoots } from "../../../capability/types";
 import { PROVENANCE_LABELS, type RawSettings, type Settings } from "../../../config/settings";

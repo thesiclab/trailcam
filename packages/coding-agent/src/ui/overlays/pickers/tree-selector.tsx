@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The session tree (`/tree`): every entry of the session as a `tree` picker,
  * at each fork its side branches first and the line that went on last (at the
@@ -7,14 +7,14 @@
  * to the selected entry (Shift+Enter summarizes the abandoned branch first);
  * Shift+L labels it (the label editor takes the preview pane).
  */
-import { batch, computed, type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { batch, computed, type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { compactionEntryLabel, shakeDeltaMarker } from "../../../session/compaction/transcript-label";
 import { ConversationGraph, conversationGraphShown } from "./conversation-graph";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspPickerAction, TspPickerItem, TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspPickerAction, TspPickerItem, TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import {
 	advisorLabel,
 	advisorTreeDisplay,

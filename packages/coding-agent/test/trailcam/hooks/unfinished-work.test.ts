@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import type { BackgroundJobListener } from "../../../src/async/job-manager";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { lastFired } from "../../../src/trailcam/hooks/state";

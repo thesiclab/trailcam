@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { getDashboardStats, getFolderStats } from "@oh-my-pi/omp-stats/aggregator";
-import { initDb, insertMessageStats } from "@oh-my-pi/omp-stats/db";
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
+import { getDashboardStats, getFolderStats } from "@thesiclab/trailcam-stats/aggregator";
+import { initDb, insertMessageStats } from "@thesiclab/trailcam-stats/db";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-db-range-");

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "bun:test";
-import { TextTap } from "@oh-my-pi/pi-coding-agent/job-widgets/text-tap";
-import { TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { AgentProgress, TaskParams } from "@oh-my-pi/pi-coding-agent/task/task-details";
+import { TextTap } from "@thesiclab/trailcam-coding-agent/job-widgets/text-tap";
+import { TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { AgentProgress, TaskParams } from "@thesiclab/trailcam-coding-agent/task/task-details";
 import { mockDiscovery, taskResult, taskSession, testAgent, useJobManagers } from "../helpers/Ucodingagen10";
 
 describe("task job widget inputs", () => {

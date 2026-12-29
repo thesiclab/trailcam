@@ -4,7 +4,7 @@
  * body, boxed like a card for `frame:"card"`, indented under the head for
  * `frame:"inline"`; collapsed, the body keeps its `preview` rows.
  */
-import type { TspCardStatus, TspPreview, TspTone, TspToolProps } from "@oh-my-pi/pi-wire";
+import type { TspCardStatus, TspPreview, TspTone, TspToolProps } from "@thesiclab/trailcam-wire";
 import { truncate } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type PaintContext } from "../paint";
 import { bodyRows, borderOf, boxRows, disclosed } from "./card";

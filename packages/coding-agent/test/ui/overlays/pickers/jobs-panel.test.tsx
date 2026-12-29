@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { createRoot, resolveChildren, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleEvent, bubbleKey, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { sliceColumns, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { createRoot, resolveChildren, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleEvent, bubbleKey, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { sliceColumns, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import {
 	JOBS_SHEET,
 	type JobsPanelDetail,

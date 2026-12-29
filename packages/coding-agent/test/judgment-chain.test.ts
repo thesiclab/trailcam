@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import { Database } from "bun:sqlite";
 import * as path from "node:path";
-import type { ChatUsageEvent } from "@oh-my-pi/pi-agent-core";
+import type { ChatUsageEvent } from "@thesiclab/trailcam-agent-core";
 import type {
 	Api,
 	AssistantMessage,
@@ -11,12 +11,12 @@ import type {
 	Model,
 	NoulQuestion,
 	ScoreQuestion,
-} from "@oh-my-pi/pi-ai";
-import * as ai from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { cfgJudgmentAttemptTimeoutMs, cfgModelRoles } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+} from "@thesiclab/trailcam-ai";
+import * as ai from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { cfgJudgmentAttemptTimeoutMs, cfgModelRoles } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	ChainJudge,
 	hasNativeJudge,
@@ -25,14 +25,14 @@ import {
 	journalJudgmentUsage,
 	nativeJudgeRejection,
 	onJudgeRejection,
-} from "@oh-my-pi/pi-coding-agent/judgment";
-import type { ModelUsageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { tinyModelClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
-import { FindTool, isFindEnabled } from "@oh-my-pi/pi-coding-agent/tools/jfind";
-import * as imageResize from "@oh-my-pi/pi-coding-agent/utils/image-resize";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/judgment";
+import type { ModelUsageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { tinyModelClient } from "@thesiclab/trailcam-coding-agent/tiny/title-client";
+import { FindTool, isFindEnabled } from "@thesiclab/trailcam-coding-agent/tools/jfind";
+import * as imageResize from "@thesiclab/trailcam-coding-agent/utils/image-resize";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 import { asGlobalFetch } from "./helpers/fetch-mock";
 

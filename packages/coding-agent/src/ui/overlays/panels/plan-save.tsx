@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** Where to save a plan: a path field (empty saves to the suggested path), Save (enter), Cancel (ctrl+g, escape). */
-import { type Accessor, type JSXNode, signal, untrack } from "@oh-my-pi/pi-tui";
+import { type Accessor, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
 import type { PlanSaveOverlayResult } from "../../../modes/view-model/overlays/plan-save-overlay";
 import "../../styles/panels/plan-save";
 import { ActionButton, applyEdit, type LineValue } from "./common";

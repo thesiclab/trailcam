@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import "../../../src/ui/styles/tools/resolve";
 import { rejectToolPresenter, resolveToolPresenter } from "../../../src/ui/tools/resolve";
 import { ToolCall } from "../../../src/ui/transcript/tool-block";

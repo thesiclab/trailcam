@@ -1,6 +1,9 @@
 import { expect, it } from "bun:test";
-import { AnthropicApiError } from "@oh-my-pi/pi-ai/providers/anthropic-client";
-import { AnthropicUserProfilesClient, type UserProfile } from "@oh-my-pi/pi-ai/providers/anthropic-user-profiles";
+import { AnthropicApiError } from "@thesiclab/trailcam-ai/providers/anthropic-client";
+import {
+	AnthropicUserProfilesClient,
+	type UserProfile,
+} from "@thesiclab/trailcam-ai/providers/anthropic-user-profiles";
 import { textEvents } from "./helpers/tai10-anthropic";
 import { sse } from "./helpers/tai10-copilot";
 import { startGateway } from "./helpers/tai7";

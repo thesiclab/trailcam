@@ -1,10 +1,10 @@
 import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
 import {
 	BINARY_SNIFF_BYTES,
 	formatBytes,
@@ -13,7 +13,7 @@ import {
 	isProbablyBinaryHeader,
 	isRecord,
 	parseImageMetadata,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import type { ToolDefinition } from "../extensibility/extensions/types";
 import { cfgImagesNoAutoResize } from "../modes/settings";
 import { expandTilde } from "../tools/path-utils";

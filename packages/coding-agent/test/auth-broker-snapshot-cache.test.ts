@@ -8,10 +8,10 @@ import {
 	readAuthBrokerSnapshotCache,
 	type SnapshotResponse,
 	writeAuthBrokerSnapshotCache,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import { AuthBrokerError } from "@oh-my-pi/pi-ai/error";
-import { discoverAuthStorage } from "@oh-my-pi/pi-coding-agent/sdk";
-import { removeWithRetries, setInteractiveHost } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { AuthBrokerError } from "@thesiclab/trailcam-ai/error";
+import { discoverAuthStorage } from "@thesiclab/trailcam-coding-agent/sdk";
+import { removeWithRetries, setInteractiveHost } from "@thesiclab/trailcam-utils";
 import { flush } from "./helpers/fake-clock";
 import { rejectionOf } from "./helpers/rejection";
 import { saveEnv, startTestBroker } from "./helpers/t-coding-agen-41";

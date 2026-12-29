@@ -8,14 +8,14 @@
  * - `row` `omp.hint.retry`: a blank row, then `F5` (dim) ` to retry`
  *   (muted) where the working row's interrupt key stood.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { shimmerTiers } from "@oh-my-pi/pi-tui/term/painters/shimmer";
-import { spinnerIndex } from "@oh-my-pi/pi-tui/term/painters/spinner";
-import { type ShimmerMode, type ShimmerTiers, shimmerText } from "@oh-my-pi/pi-tui/text/shimmer";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { keyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { shimmerTiers } from "@thesiclab/trailcam-tui/term/painters/shimmer";
+import { spinnerIndex } from "@thesiclab/trailcam-tui/term/painters/spinner";
+import { type ShimmerMode, type ShimmerTiers, shimmerText } from "@thesiclab/trailcam-tui/text/shimmer";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { keyHintPlatform } from "@thesiclab/trailcam-tui/theme/keys";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { terminalPaddingX } from "../terminal-padding";
 import { keyLabel } from "../../keys/hints";
 import { termOf } from "../messages/fill";

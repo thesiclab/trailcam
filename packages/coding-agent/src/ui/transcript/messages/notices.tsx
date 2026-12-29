@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Transcript notices: one-line status rows, status blocks, toasts and the
  * boxed notices (rules injected, todo reminders).
@@ -14,11 +14,11 @@
  *
  * Terminal looks: `src/ui/styles/messages/notice.ts`.
  */
-import { actionRef, type JSXNode, nativeRendering, type Reactive, read, signal } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspChecklistItem, TspPreview, TspSpan, TspText, TspTone } from "@oh-my-pi/pi-wire";
+import { actionRef, type JSXNode, nativeRendering, type Reactive, read, signal } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspChecklistItem, TspPreview, TspSpan, TspText, TspTone } from "@thesiclab/trailcam-wire";
 import type { BackgroundTanDispatchDetails, TanResultDetails } from "../../../session/transcript/messages";
 import type { StatusDelivery } from "../../../modes/view-model/chrome/status-notice";
 import { formatCost } from "../../../modes/view-model/overlays/agent-hub-renderer";

@@ -7,15 +7,15 @@ import {
 	AuthStorage,
 	SqliteAuthCredentialStore,
 	type StoredAuthCredential,
-} from "@oh-my-pi/pi-ai/auth-storage";
-import type { AuthStorageOptions } from "@oh-my-pi/pi-ai/auth/types";
-import { usageCacheIdentity } from "@oh-my-pi/pi-ai/auth/usage-cache";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import type { UsageLimit, UsageProvider, UsageReport } from "@oh-my-pi/pi-ai/usage";
-import { alibabaTokenPlanUsageProvider } from "@oh-my-pi/pi-ai/usage/alibaba-token-plan";
-import * as claudeUsage from "@oh-my-pi/pi-ai/usage/claude";
-import { googleAiUltraUsageProvider } from "@oh-my-pi/pi-ai/usage/google-ai-ultra";
-import { serializeAlibabaTokenPlanCredential } from "@oh-my-pi/pi-catalog/wire/alibaba-token-plan";
+} from "@thesiclab/trailcam-ai/auth-storage";
+import type { AuthStorageOptions } from "@thesiclab/trailcam-ai/auth/types";
+import { usageCacheIdentity } from "@thesiclab/trailcam-ai/auth/usage-cache";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import type { UsageLimit, UsageProvider, UsageReport } from "@thesiclab/trailcam-ai/usage";
+import { alibabaTokenPlanUsageProvider } from "@thesiclab/trailcam-ai/usage/alibaba-token-plan";
+import * as claudeUsage from "@thesiclab/trailcam-ai/usage/claude";
+import { googleAiUltraUsageProvider } from "@thesiclab/trailcam-ai/usage/google-ai-ultra";
+import { serializeAlibabaTokenPlanCredential } from "@thesiclab/trailcam-catalog/wire/alibaba-token-plan";
 
 const claude = claudeUsage.claudeUsageProvider;
 

@@ -8,11 +8,11 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { logger } from "@oh-my-pi/pi-utils";
-import { signal } from "@oh-my-pi/pi-tui";
-import { getBlob, registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { logger } from "@thesiclab/trailcam-utils";
+import { signal } from "@thesiclab/trailcam-tui";
+import { getBlob, registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { FormBlock, HtmlForm } from "../../../tools/html-form/parse";
 import { decodePixels, type RgbaPixels, readImageHeaderDimensions } from "../../../utils/image-resize";
 import {

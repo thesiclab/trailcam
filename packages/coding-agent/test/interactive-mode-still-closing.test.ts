@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { BtwController } from "@oh-my-pi/pi-coding-agent/modes/controllers/btw-controller";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { BtwController } from "@thesiclab/trailcam-coding-agent/modes/controllers/btw-controller";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { postmortem } from "@thesiclab/trailcam-utils";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 describe("InteractiveMode long shutdown status", () => {

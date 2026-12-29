@@ -1,7 +1,7 @@
 /** The plan review: one fullscreen box drawn by {@link PlanReviewModel.frame}, with its pointer handling. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { defineRoleWidget } from "@thesiclab/trailcam-tui/term/widgets";
 import type { PlanReviewModel } from "../../overlays/panels/plan-review-model";
 import { termOf } from "./common";
 

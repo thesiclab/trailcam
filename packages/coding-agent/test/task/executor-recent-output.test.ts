@@ -16,14 +16,14 @@
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
-import type { AssistantMessage, AssistantMessageEvent, TextContent, ToolCall } from "@oh-my-pi/pi-ai";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { type ExecutorOptions, runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import type { AgentProgress, AgentStreaming } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import { TASK_SUBAGENT_PROGRESS_CHANNEL } from "@oh-my-pi/pi-coding-agent/task/types";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import { TRUNCATE_LENGTHS } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
+import type { AssistantMessage, AssistantMessageEvent, TextContent, ToolCall } from "@thesiclab/trailcam-ai";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { type ExecutorOptions, runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import type { AgentProgress, AgentStreaming } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import { TASK_SUBAGENT_PROGRESS_CHANNEL } from "@thesiclab/trailcam-coding-agent/task/types";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import { TRUNCATE_LENGTHS } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
 import { executorOptions, fakeSession, mockCreateAgentSession, yieldEnd } from "../helpers/ucodingagen9";
 
 const TAIL_BYTES = 8 * 1024;

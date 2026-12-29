@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { SessionEntry } from "@oh-my-pi/pi-wire";
+import type { SessionEntry } from "@thesiclab/trailcam-wire";
 import type { TabContext } from "../extension/messages";
 import { describeStep, type StepDescription } from "../extension/panel/describe";
 import { parseTime } from "../extension/panel/schedule";

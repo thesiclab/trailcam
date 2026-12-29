@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { AuthStorage } from "@oh-my-pi/pi-ai";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { getModelMatchPreferences, resolveCliModel } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { loadCliExtensionProviders } from "@oh-my-pi/pi-coding-agent/sdk";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage } from "@thesiclab/trailcam-ai";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { getModelMatchPreferences, resolveCliModel } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { loadCliExtensionProviders } from "@thesiclab/trailcam-coding-agent/sdk";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 test("loadCliExtensionProviders makes one-shot CLI selectors resolve registered providers", async () => {
 	await using tmp = await TempDir.create("cli-ext-providers-");

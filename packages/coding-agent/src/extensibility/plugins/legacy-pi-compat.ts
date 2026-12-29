@@ -17,7 +17,7 @@ import {
 	logger,
 	relativePathWithinNormalizedRoot,
 	stripWindowsExtendedLengthPathPrefix,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { registerPluginCacheInvalidator } from "../../discovery/helpers";
 import { assertBunCanImport } from "../module-path";
 
@@ -861,47 +861,44 @@ function resolveBundledVirtualSpecifier(specifier: string): BundledVirtualResolv
 	return { path: registryKey, namespace: BUNDLED_VIRTUAL_NAMESPACE };
 }
 
-// Canonical scope for in-process pi packages. Plugins published against any of
-// the aliased scopes below (mariozechner's original publish, earendil-works'
-// fork, or the canonical @oh-my-pi scope itself) are remapped to this scope and
-// resolved against the bundled copy that ships inside the omp binary. This
-// keeps plugins running against the exact runtime state of the host (single
-// module registry, single tool registry, etc.) regardless of which historical
-// scope name they happened to declare in their peerDependencies.
-const CANONICAL_PI_SCOPE = "@oh-my-pi";
+// Host packages that extensions can import: the name each had under the legacy
+// scopes below, and the package that serves it today. Both spellings resolve to
+// the copy bundled inside the host. This keeps plugins running against the exact
+// runtime state of the host (single module registry, single tool registry, etc.)
+// regardless of which name they happened to declare in their peerDependencies.
+const HOST_PACKAGES: ReadonlyMap<string, string> = new Map([
+	["pi-agent-core", "@thesiclab/trailcam-agent-core"],
+	["pi-ai", "@thesiclab/trailcam-ai"],
+	["pi-catalog", "@thesiclab/trailcam-catalog"],
+	["pi-coding-agent", "@thesiclab/trailcam-coding-agent"],
+	["pi-natives", "@thesiclab/trailcam-natives"],
+	["pi-tui", "@thesiclab/trailcam-tui"],
+	["pi-utils", "@thesiclab/trailcam-utils"],
+	["omptype", "@thesiclab/trailcam-omptype"],
+]);
+const LEGACY_PACKAGE_NAMES: ReadonlyMap<string, string> = new Map(
+	[...HOST_PACKAGES].map(([legacy, current]) => [current, legacy]),
+);
 
-// Scopes that have historically been used to publish (or alias) internal host
-// packages. `@oh-my-pi` is intentionally included so direct
-// canonical imports still pass through the same host-bundled package resolution
-// path instead of pulling a duplicate copy from plugin node_modules.
-const PI_SCOPE_ALIASES = ["oh-my-pi", "mariozechner", "earendil-works"] as const;
-
-// Internal host package basenames bundled inside the omp binary.
-const PI_PACKAGE_NAMES = [
-	"pi-agent-core",
-	"pi-ai",
-	"pi-catalog",
-	"pi-coding-agent",
-	"pi-natives",
-	"pi-tui",
-	"pi-utils",
-	"omptype",
-] as const;
+// Scopes that published the host packages under their legacy names: Oh My Pi,
+// mariozechner's original and earendil-works' fork. Written without the `@` so
+// that renaming our own packages never rewrites this list.
+const LEGACY_PI_SCOPES = ["oh-my-pi", "mariozechner", "earendil-works"] as const;
 
 /**
- * Upstream pi-tui under a foreign scope: its component API is gone (`@oh-my-pi/pi-tui` is the
+ * Upstream pi-tui under a foreign scope: its component API is gone (`@thesiclab/trailcam-tui` is the
  * reactive rewrite), so an extension importing it cannot load. {@link assertNoPiTuiImport} names
  * the replacement instead of aliasing the import onto a package with another API.
  */
 const PI_TUI_SPECIFIER = new RegExp(
-	`^@(?:${PI_SCOPE_ALIASES.filter(scope => scope !== "oh-my-pi").join("|")})/pi-tui(?:/.*)?$`,
+	`^@(?:${LEGACY_PI_SCOPES.filter(scope => scope !== "oh-my-pi").join("|")})/pi-tui(?:/.*)?$`,
 );
 
 /** Docs section describing the pi-tui → pi-tui migration. */
 export const PI_TUI_MIGRATION_DOC = "docs/extensions.md#migrating-from-pi-tui";
 
 /**
- * An extension module imports upstream pi-tui, or an `@oh-my-pi/pi-tui` subpath of the old API the
+ * An extension module imports upstream pi-tui, or an `@thesiclab/trailcam-tui` subpath of the old API the
  * host package no longer provides, either way an API omp no longer has.
  */
 export class PiTuiImportError extends Error {
@@ -911,9 +908,9 @@ export class PiTuiImportError extends Error {
 	) {
 		super(
 			`${importerPath} imports "${specifier}", which Trailcam no longer provides: its component API was ` +
-				`replaced by the reactive @oh-my-pi/pi-tui. Return pi-tui nodes (JSX from "@oh-my-pi/pi-tui") or a { render(width): string[] } ` +
+				`replaced by the reactive @thesiclab/trailcam-tui. Return pi-tui nodes (JSX from "@thesiclab/trailcam-tui") or a { render(width): string[] } ` +
 				`rows object from renderers, ctx.ui.custom and ctx.ui.setWidget; replace ctx.ui.setEditorComponent ` +
-				`with the ctx.ui.composer hooks; import Theme types from "@oh-my-pi/pi-coding-agent". ` +
+				`with the ctx.ui.composer hooks; import Theme types from "@thesiclab/trailcam-coding-agent". ` +
 				`See ${PI_TUI_MIGRATION_DOC}.`,
 		);
 		this.name = "PiTuiImportError";
@@ -925,23 +922,20 @@ function assertNoPiTuiImport(specifier: string, importerPath: string): void {
 	if (PI_TUI_SPECIFIER.test(specifier)) throw new PiTuiImportError(specifier, importerPath);
 }
 
-const HOST_PI_TUI_SUBPATH_PREFIX = `${CANONICAL_PI_SCOPE}/pi-tui/`;
+const HOST_PI_TUI_SUBPATH_PREFIX = "@thesiclab/trailcam-tui/";
 
 /**
  * Throw {@link PiTuiImportError} when the host failed to resolve `remappedSpecifier`, an
- * `@oh-my-pi/pi-tui` subpath. Falling through to the extension's own resolution would load an
+ * `@thesiclab/trailcam-tui` subpath. Falling through to the extension's own resolution would load an
  * alternate (old-API) pi-tui copy or surface a raw resolver error naming an unrelated package.
  */
 function assertHostPiTuiSubpathResolved(remappedSpecifier: string, specifier: string, importerPath: string): void {
 	if (remappedSpecifier.startsWith(HOST_PI_TUI_SUBPATH_PREFIX)) throw new PiTuiImportError(specifier, importerPath);
 }
 
-const PI_SCOPE_ALTERNATION = PI_SCOPE_ALIASES.join("|");
-const PI_PACKAGE_ALTERNATION = PI_PACKAGE_NAMES.join("|");
-
 // Upstream `@mariozechner/*` packages exposed a few subpaths at the package
 // root that we relocated under a different folder. Each entry rewrites
-// `<pkg>/<from>` → `<pkg>/<to>` after the scope has been canonicalised, so
+// `<pkg>/<from>` → `<pkg>/<to>`, both by legacy package name, so
 // plugins importing the upstream layout still resolve to a real file in our
 // bundled copy. Entries ending in `/` rewrite the whole subtree; add new
 // `pkg/from -> pkg/to` pairs whenever an upstream-only subpath breaks resolution.
@@ -974,7 +968,9 @@ function remapLegacyPiSubpath(rest: string): string {
 	return rest;
 }
 
-const LEGACY_PI_SPECIFIER_FILTER = new RegExp(`^@(?:${PI_SCOPE_ALTERNATION})/(?:${PI_PACKAGE_ALTERNATION})(?:/.*)?$`);
+const LEGACY_PI_SPECIFIER_FILTER = new RegExp(
+	`^(?:@(?:${LEGACY_PI_SCOPES.join("|")})/(?:${[...HOST_PACKAGES.keys()].join("|")})|${[...HOST_PACKAGES.values()].join("|")})(?:/.*)?$`,
+);
 const resolvedSpecifierFallbacks = new Map<string, string>();
 const SOURCE_MODULE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"] as const;
 const SUPPORTED_PACKAGE_IMPORT_CONDITIONS = new Set(["bun", "node", "import", "default"]);
@@ -1027,7 +1023,7 @@ const TYPEBOX_SPECIFIER_FILTER = /^(?:@sinclair\/typebox|typebox)$/;
  *
  * `bundle-dist.ts` defines `process.env.PI_BUNDLED="true"`; after bundling,
  * `import.meta.dir` points at `<package>/dist`. Do not resolve the package via
- * bare `@oh-my-pi/pi-coding-agent` here: from a global install Bun can pick an
+ * bare `@thesiclab/trailcam-coding-agent` here: from a global install Bun can pick an
  * older cache entry, recreating mixed-runtime plugin loading.
  */
 export function __computeBundledSelfPackageRoot(metaDir: string, pathImpl: typeof path = path): string {
@@ -1087,10 +1083,10 @@ const TYPEBOX_SHIM_PATH = __resolveTypeBoxShimPath(USE_BUNDLED_PI_MODULES, sourc
 // longer satisfies those imports. The override below redirects only the bare
 // pi-ai package root onto a sibling shim that re-exports the canonical surface
 // plus the borrowed `Type` runtime from the omptype TypeBox facade. Subpath
-// imports such as `@oh-my-pi/pi-ai/oauth` continue to resolve directly
+// imports such as `@thesiclab/trailcam-ai/oauth` continue to resolve directly
 // against the bundled pi-ai package.
 const LEGACY_PI_AI_SHIM_PATH = USE_BUNDLED_PI_MODULES
-	? bundledModuleVirtualSpecifier(`${CANONICAL_PI_SCOPE}/pi-ai`)
+	? bundledModuleVirtualSpecifier("@thesiclab/trailcam-ai")
 	: sourceShimPath("legacy-pi-ai-shim.ts");
 
 // The coding-agent's own `./src/index.ts` cannot be listed as an extra
@@ -1101,7 +1097,7 @@ const LEGACY_PI_AI_SHIM_PATH = USE_BUNDLED_PI_MODULES
 // source shim whose distinct file path avoids the #1474 collision
 // while still re-exporting the canonical package surface.
 const LEGACY_PI_CODING_AGENT_SHIM_PATH = USE_BUNDLED_PI_MODULES
-	? bundledModuleVirtualSpecifier(`${CANONICAL_PI_SCOPE}/pi-coding-agent`)
+	? bundledModuleVirtualSpecifier("@thesiclab/trailcam-coding-agent")
 	: sourceShimPath("legacy-pi-coding-agent-shim.ts");
 
 // Package-root overrides. Shim entries (`pi-ai`, `pi-coding-agent`)
@@ -1111,7 +1107,7 @@ const LEGACY_PI_CODING_AGENT_SHIM_PATH = USE_BUNDLED_PI_MODULES
 // in-process module instance — in dev / source-link / source SDK mode the
 // canonical specifier resolves cleanly through `Bun.resolveSync`; hardcoding a
 // source-tree path would miss installs where bundled packages live at
-// `node_modules/@oh-my-pi/pi-*`.
+// `node_modules/@thesiclab/trailcam-*`.
 //
 // Bundled entries are `omp-legacy-pi-bundled:<key>` specifiers handed to the
 // synthetic onLoad in `installLegacyPiSpecifierShim()`. Filesystem-shaped
@@ -1153,8 +1149,8 @@ export function __buildLegacyPiPackageRootOverrides(
 	bundledModuleKeys: Iterable<string> = [],
 ): Record<string, string> {
 	const candidates: Record<string, string> = {
-		[`${CANONICAL_PI_SCOPE}/pi-ai`]: LEGACY_PI_AI_SHIM_PATH,
-		[`${CANONICAL_PI_SCOPE}/pi-coding-agent`]: LEGACY_PI_CODING_AGENT_SHIM_PATH,
+		"@thesiclab/trailcam-ai": LEGACY_PI_AI_SHIM_PATH,
+		"@thesiclab/trailcam-coding-agent": LEGACY_PI_CODING_AGENT_SHIM_PATH,
 	};
 	if (useBundledModules) {
 		for (const key of bundledModuleKeys) {
@@ -1191,14 +1187,11 @@ function remapLegacyPiSpecifier(specifier: string): string | null {
 	if (!LEGACY_PI_SPECIFIER_FILTER.test(specifier)) {
 		return null;
 	}
-	const slashIdx = specifier.indexOf("/", 1);
-	// Filter guarantees a slash exists, but guard anyway to keep the type narrow.
-	if (slashIdx === -1) {
-		return null;
-	}
-	const rest = specifier.slice(slashIdx + 1);
-	const remappedSubpath = remapLegacyPiSubpath(rest);
-	return `${CANONICAL_PI_SCOPE}/${remappedSubpath}`;
+	const [scope, name, ...subpath] = specifier.split("/");
+	const legacyName = LEGACY_PACKAGE_NAMES.get(`${scope}/${name}`) ?? name;
+	const [target, ...rest] = remapLegacyPiSubpath([legacyName, ...subpath].join("/")).split("/");
+	const hostPackage = HOST_PACKAGES.get(target);
+	return hostPackage ? [hostPackage, ...rest].join("/") : null;
 }
 
 function getResolvedSpecifier(specifier: string): string {
@@ -1213,7 +1206,7 @@ function getResolvedSpecifier(specifier: string): string {
 }
 
 /**
- * Resolve a canonical `@oh-my-pi/*` specifier to a filesystem path, preferring
+ * Resolve a canonical `@thesiclab/*` specifier to a filesystem path, preferring
  * a bundled compat shim when one is registered for the package root.
  *
  * Falls back to `getResolvedSpecifier` (which may throw under compiled binary
@@ -3005,7 +2998,7 @@ function resolveLegacyPiSpecifier(args: { path: string; importer: string }): Leg
 		const resolved = resolveRemappedLegacyPiSpecifier(remappedSpecifier, args);
 		// A canonical specifier that remaps to itself and already resolves to the
 		// same host file from its importer (host code, e.g. `/login` requiring
-		// `@oh-my-pi/pi-ai/index.js`) has nothing to rewrite: decline and let Bun
+		// `@thesiclab/trailcam-ai/index.js`) has nothing to rewrite: decline and let Bun
 		// resolve it natively. Answering it anyway breaks `require()` on Bun
 		// 1.3.x, which reads the returned path back as `file:<path>` and, on
 		// source-link/dev installs, recurses into `NameTooLong reading
@@ -3030,7 +3023,7 @@ function resolveRemappedLegacyPiSpecifier(
 	remappedSpecifier: string,
 	args: { path: string; importer: string },
 ): LegacyPiResolveResult | undefined {
-	// Primary: resolve the canonical @oh-my-pi/* specifier from the host binary
+	// Primary: resolve the canonical @thesiclab/* specifier from the host binary
 	// location. Works in dev mode and in source-link installs.
 	try {
 		return toLegacyPiResolveResult(resolveCanonicalPiSpecifier(remappedSpecifier));
@@ -3038,7 +3031,7 @@ function resolveRemappedLegacyPiSpecifier(
 		// Fallback for compiled binary mode: the bundled packages live inside
 		// /$bunfs/root and aren't reachable by filesystem resolution. Prefer the
 		// canonical specifier against the importing file's directory when the
-		// plugin installed @oh-my-pi peer deps, then try the original legacy
+		// plugin installed @thesiclab peer deps, then try the original legacy
 		// specifier for plugins that still vendor only @mariozechner or
 		// @earendil-works peer deps.
 		const importerDir = path.dirname(args.importer);

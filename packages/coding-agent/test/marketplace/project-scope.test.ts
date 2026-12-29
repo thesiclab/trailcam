@@ -8,13 +8,13 @@ import {
 	listClaudePluginRoots,
 	resolveActiveProjectRegistryPath,
 	resolveOrDefaultProjectRegistryPath,
-} from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { getEnabledPlugins } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/loader";
-import type { InstalledPluginEntry } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { writeInstalledPluginsRegistry } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { MarketplaceManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace/manager";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { getEnabledPlugins } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/loader";
+import type { InstalledPluginEntry } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { writeInstalledPluginsRegistry } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { MarketplaceManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace/manager";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 import { restoreEnvValue } from "../helpers/settings-test-state";
 
 function makeEntry(installPath: string, scope: InstalledPluginEntry["scope"] = "user"): InstalledPluginEntry {

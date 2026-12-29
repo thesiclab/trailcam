@@ -1,10 +1,10 @@
 import { Database } from "bun:sqlite";
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import { withOAuthAccess } from "@oh-my-pi/pi-ai/auth-retry";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
+import { withOAuthAccess } from "@thesiclab/trailcam-ai/auth-retry";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
 import { diskAuthFixture, oauthCredential } from "./helpers/uai1";
 
 const PROVIDER = "unit-oauth-select";

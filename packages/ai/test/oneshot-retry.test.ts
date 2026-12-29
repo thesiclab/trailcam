@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { retryTransientCompletion } from "@oh-my-pi/pi-ai/oneshot-retry";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
+import { retryTransientCompletion } from "@thesiclab/trailcam-ai/oneshot-retry";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
 
 import { assistant } from "./helpers/tai7";
 

@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
 import {
 	AuthBrokerClient,
 	type AuthBrokerServerHandle,
@@ -8,10 +8,10 @@ import {
 	HybridAuthCredentialStore,
 	RemoteAuthCredentialStore,
 	startAuthBroker,
-} from "@oh-my-pi/pi-ai/auth-broker";
-import { registerOAuthProvider, unregisterOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-broker";
+import { registerOAuthProvider, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const TOKEN = "test-bearer";
 const UNSERVED = "test-unserved-oauth";

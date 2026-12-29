@@ -4,8 +4,8 @@
  * changed. A job that outlives its conversation (`/new`) records nothing in the next one.
  */
 import { expect, it } from "bun:test";
-import type { AgentEvent } from "@oh-my-pi/pi-agent-core";
-import { jobResults } from "@oh-my-pi/pi-coding-agent/session/transcript/tool-execution";
+import type { AgentEvent } from "@thesiclab/trailcam-agent-core";
+import { jobResults } from "@thesiclab/trailcam-coding-agent/session/transcript/tool-execution";
 import { useSessionHarness } from "./helpers/agent-session-9";
 
 const h = useSessionHarness();

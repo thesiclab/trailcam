@@ -7,9 +7,9 @@
  * Contract: a cached PR is only rendered for the branch it was resolved on.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
-import type { VcsHeadState } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
+import type { VcsHeadState } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { disposeStatusLines, flushStatus, lineText, statusLine, statusSession } from "./helpers/session-status-line";
 import { bar, gitRepo, mockRepos, PR_7, paint, refHead, useInMemorySettings } from "./helpers/ucodingagen13";
 

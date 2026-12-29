@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
 import { createInputContext, pngImage, submitDraft } from "./helpers/tcodingagen16";
 
 const image = pngImage("aW1hZ2U=");

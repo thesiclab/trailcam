@@ -4,7 +4,7 @@
  * Generic looks for the structural vocabulary; screens that need a specific
  * look style a role (see `defineRolePainter`).
  */
-import type { TspSpace, TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import type { TspSpace, TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import type { CanvasProps, UiNode } from "../../node";
 import type { Theme } from "../../theme/contract";
 import { type CopyRow, placeCopyRows } from "../../text/copy-rows";

@@ -3,7 +3,7 @@
  * the widest key and wraps each value beside its key; `inline` flows
  * `key value` pairs separated by ` · `, wrapping between pairs.
  */
-import type { TspKvProps } from "@oh-my-pi/pi-wire";
+import type { TspKvProps } from "@thesiclab/trailcam-wire";
 import { visibleWidth, wrap } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK } from "../paint";
 import { styledText } from "./layout";

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { TaskTool } from "@oh-my-pi/pi-coding-agent/task";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { TaskTool } from "@thesiclab/trailcam-coding-agent/task";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 
 function createSession(cwd: string, settings: Settings): ToolSession {
 	return {

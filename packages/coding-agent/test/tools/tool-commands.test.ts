@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it, vi } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool, AgentToolContext, AgentToolUpdateCallback } from "@oh-my-pi/pi-agent-core";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { withEvalBridgeToolCall } from "@oh-my-pi/pi-coding-agent/eval/tool-bridge-policy";
-import { createMCPToolName } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { Tool } from "@oh-my-pi/pi-coding-agent/tools";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentTool, AgentToolContext, AgentToolUpdateCallback } from "@thesiclab/trailcam-agent-core";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { withEvalBridgeToolCall } from "@thesiclab/trailcam-coding-agent/eval/tool-bridge-policy";
+import { createMCPToolName } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { Tool } from "@thesiclab/trailcam-coding-agent/tools";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
 import {
 	dispatchToolCommand,
 	isMountableAsToolCommand,
@@ -26,7 +26,7 @@ import {
 	toolCommandDispatches,
 	toolCommandEntries,
 	toolCommandHelp,
-} from "@oh-my-pi/pi-coding-agent/tools/tool-commands";
+} from "@thesiclab/trailcam-coding-agent/tools/tool-commands";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 
 const querySchema = type({ q: "string" });

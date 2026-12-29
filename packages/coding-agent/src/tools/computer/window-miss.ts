@@ -1,5 +1,5 @@
-import type { Application, DesktopWindow } from "@oh-my-pi/pi-natives";
-import { truncate } from "@oh-my-pi/pi-utils/format";
+import type { Application, DesktopWindow } from "@thesiclab/trailcam-natives";
+import { truncate } from "@thesiclab/trailcam-utils/format";
 
 const MAX_APPS = 12;
 const WINDOWS_PER_APP = 3;

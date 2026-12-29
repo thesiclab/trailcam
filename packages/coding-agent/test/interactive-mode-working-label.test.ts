@@ -5,9 +5,9 @@
  * maintenance step such as `/wt`. A gap the run did not yield in gets no wait label.
  */
 import { afterEach, describe, expect, it } from "bun:test";
-import { createMockModel, type MockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { createMockModel, type MockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type { EventController } from "../src/modes/controllers/event-controller";
 import { StatusHud } from "../src/ui/dock";
 import { renderRows } from "./helpers/mode-terminal";

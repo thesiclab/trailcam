@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import { validateAgentCacheRetentionOverrides as validate } from "@oh-my-pi/pi-coding-agent/config/cache-retention";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { FileEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { extractSessionInit } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgProvidersCacheRetention as retention } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { cacheRetentionSettings, createSubagentSettings } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { cfgTaskAgentCacheRetentionOverrides as agentOverrides } from "@oh-my-pi/pi-coding-agent/task/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { validateAgentCacheRetentionOverrides as validate } from "@thesiclab/trailcam-coding-agent/config/cache-retention";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { FileEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { extractSessionInit } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgProvidersCacheRetention as retention } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { cacheRetentionSettings, createSubagentSettings } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { cfgTaskAgentCacheRetentionOverrides as agentOverrides } from "@thesiclab/trailcam-coding-agent/task/settings";
 
 const OVERRIDES = "task.agentCacheRetentionOverrides";
 

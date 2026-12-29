@@ -10,7 +10,7 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { IpcConnection, spawnBreakaway } from "@oh-my-pi/pi-natives";
+import { IpcConnection, spawnBreakaway } from "@thesiclab/trailcam-natives";
 import {
 	filterChildShellEnv,
 	hasFsCode,
@@ -22,8 +22,8 @@ import {
 	postmortem,
 	toError,
 	withTimeout,
-} from "@oh-my-pi/pi-utils";
-import { getDotenvProjectDir } from "@oh-my-pi/pi-utils/dotenv-pin";
+} from "@thesiclab/trailcam-utils";
+import { getDotenvProjectDir } from "@thesiclab/trailcam-utils/dotenv-pin";
 import { resolveCliEntryCmd, resolveWorkerSpawnCmd } from "../subprocess/worker-client";
 import { daemonBuildId } from "./build";
 import { claimDaemonLaunch, liveHandover } from "./launch";

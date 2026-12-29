@@ -8,7 +8,7 @@
  */
 import * as path from "node:path";
 import { ToolAbortError, ToolError } from "../../tool-errors";
-import { logger, readLines } from "@oh-my-pi/pi-utils";
+import { logger, readLines } from "@thesiclab/trailcam-utils";
 import type { Subprocess } from "bun";
 import { gracefulKillTreeOnce } from "../attach";
 import type { TernInputStep } from "../tern/keys";

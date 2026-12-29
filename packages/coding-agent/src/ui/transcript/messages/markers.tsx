@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Dividers and turn markers: a short rule and a label set off by blank rows
  * in the terminal.
@@ -11,11 +11,11 @@
  *
  * Terminal look: `omp.divider` / `omp.marker.*` (`src/ui/styles/messages/divider.ts`).
  */
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatNumber } from "@oh-my-pi/pi-utils";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { type JSXNode, type Reactive, read } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatNumber } from "@thesiclab/trailcam-utils";
 import { formatIdleCompactionLabel, type IdleCompactionMarkerInfo } from "../../../session/compaction/labels";
 
 /** What a divider shows and how the terminal draws it. */

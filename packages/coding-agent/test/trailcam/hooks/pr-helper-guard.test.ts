@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { prHelperGuard, prHelperTask } from "../../../src/trailcam/hooks/pr-helper-guard";
 

@@ -11,13 +11,13 @@ import type {
 	Context,
 	Model,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import {
 	type BenchCommandArgs,
 	type BenchDependencies,
 	runBenchCommand,
-} from "@oh-my-pi/pi-coding-agent/cli/bench-cli";
-import type { BenchModelRegistry } from "@oh-my-pi/pi-coding-agent/cli/bench-runtime";
+} from "@thesiclab/trailcam-coding-agent/cli/bench-cli";
+import type { BenchModelRegistry } from "@thesiclab/trailcam-coding-agent/cli/bench-runtime";
 
 const model = {
 	provider: "openai",

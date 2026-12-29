@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import type { SimpleStreamOptions } from "@oh-my-pi/pi-ai";
-import type { Model } from "@oh-my-pi/pi-catalog/types";
-import { ModelRegistry, type ProviderConfigInput } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils";
-import { promptCacheRefresh } from "@oh-my-pi/pi-catalog/compat/prompt-cache-refresh";
+import type { SimpleStreamOptions } from "@thesiclab/trailcam-ai";
+import type { Model } from "@thesiclab/trailcam-catalog/types";
+import { ModelRegistry, type ProviderConfigInput } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils";
+import { promptCacheRefresh } from "@thesiclab/trailcam-catalog/compat/prompt-cache-refresh";
 import { CacheWarmer, promptCacheTtlMs } from "../src/session/cache-warmer";
 import { offlineFetch, useRegistryFixture, writeProviders } from "./helpers/t-model-3";
 

@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
-import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
+import { isEnoent } from "@thesiclab/trailcam-utils";
+import { MAIN_CONFIG_FILENAMES, pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
 import { writeFileAtomically } from "../../utils/atomic-file";
 import { oldRecordFile } from "../claude-import/old-record";
 import { digest, readRecord, recordFile, sourceJson } from "../claude-import/store";

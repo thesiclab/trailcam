@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { resolvePromptCacheKey } from "@oh-my-pi/pi-ai/auth-gateway/http";
+import { resolvePromptCacheKey } from "@thesiclab/trailcam-ai/auth-gateway/http";
 
 const claudeCodeUserId = JSON.stringify({ device_id: "device", account_uuid: "account", session_id: "cc-session" });
 

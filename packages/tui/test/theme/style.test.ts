@@ -6,7 +6,7 @@ import {
 	presetSymbols,
 	type ThemeJson,
 	ThemeSymbols,
-} from "@oh-my-pi/pi-tui/theme/index";
+} from "@thesiclab/trailcam-tui/theme/index";
 
 const dark = createTheme(builtinThemes().dark!);
 const light = createTheme(builtinThemes().light!);

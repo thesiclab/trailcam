@@ -1,6 +1,6 @@
 /** Truecolor surfaces of the git app's look, derived from the active theme's canvas and colors. */
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { colorLuma, hexToRgb, mixHex } from "@oh-my-pi/pi-utils/color";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { colorLuma, hexToRgb, mixHex } from "@thesiclab/trailcam-utils/color";
 
 const RESET = "\x1b[0m";
 

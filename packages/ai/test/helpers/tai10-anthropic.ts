@@ -1,6 +1,9 @@
-import type { AnthropicMessagesClientLike, AnthropicRequestOptions } from "@oh-my-pi/pi-ai/providers/anthropic-client";
-import type { AssistantMessage, Context, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import type {
+	AnthropicMessagesClientLike,
+	AnthropicRequestOptions,
+} from "@thesiclab/trailcam-ai/providers/anthropic-client";
+import type { AssistantMessage, Context, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { waitForDelayOrAbort } from "./index";
 
 /** One Anthropic SSE event as the SDK yields it. */

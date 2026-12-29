@@ -2,22 +2,22 @@ import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resolveThresholdTokens } from "@oh-my-pi/pi-agent-core/compaction";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getProjectAgentDir } from "@oh-my-pi/pi-utils";
+import { resolveThresholdTokens } from "@thesiclab/trailcam-agent-core/compaction";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getProjectAgentDir } from "@thesiclab/trailcam-utils";
 import {
 	matchModelCompactionThreshold,
 	parseCompactionPointInput,
 	validateAgentCompactionThresholdOverrides as validate,
-} from "@oh-my-pi/pi-coding-agent/config/compaction-threshold";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgCompactionModelThresholds as modelThresholds } from "@oh-my-pi/pi-coding-agent/session/context-settings";
+} from "@thesiclab/trailcam-coding-agent/config/compaction-threshold";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgCompactionModelThresholds as modelThresholds } from "@thesiclab/trailcam-coding-agent/session/context-settings";
 import {
 	resolveModelCompactionSettings as resolve,
 	setModelCompactionPoint as setPoint,
-} from "@oh-my-pi/pi-coding-agent/session/model-compaction-threshold";
-import { compactionThresholdSettings, createSubagentSettings } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { cfgTaskAgentCompactionThresholdOverrides as agentOverrides } from "@oh-my-pi/pi-coding-agent/task/settings";
+} from "@thesiclab/trailcam-coding-agent/session/model-compaction-threshold";
+import { compactionThresholdSettings, createSubagentSettings } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { cfgTaskAgentCompactionThresholdOverrides as agentOverrides } from "@thesiclab/trailcam-coding-agent/task/settings";
 
 const OVERRIDES = "task.agentCompactionThresholdOverrides";
 const tiers = { standard: 272_000, extended: 1_050_000 };

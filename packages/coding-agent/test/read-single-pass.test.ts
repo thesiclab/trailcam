@@ -5,15 +5,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import type { ReadToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/read";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { formatBytes, TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import type { ReadToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/read";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { formatBytes, TempDir } from "@thesiclab/trailcam-utils";
 
-import { cfgReadSummarizeEnabled, cfgToolsOutputMaxColumns } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { cfgReadSummarizeEnabled, cfgToolsOutputMaxColumns } from "@thesiclab/trailcam-coding-agent/tools/settings";
 
 function textOutput(result: AgentToolResult<ReadToolDetails>): string {
 	return result.content.flatMap(c => (c.type === "text" ? [c.text] : [])).join("\n");

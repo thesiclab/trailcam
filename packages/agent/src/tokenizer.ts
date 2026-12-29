@@ -1,29 +1,38 @@
-import type { Api, AssistantMessage, ImageContent, Model } from "@oh-my-pi/pi-ai";
-import { renderDemotedThinking } from "@oh-my-pi/pi-ai/dialect/demotion";
-import { isFactoryDroidGeminiWire, keepsFactoryGeminiReasoning } from "@oh-my-pi/pi-ai/providers/factory-droid/gemini";
-import { ollamaChatDropsOwnThinking } from "@oh-my-pi/pi-ai/providers/ollama";
+import type { Api, AssistantMessage, ImageContent, Model } from "@thesiclab/trailcam-ai";
+import { renderDemotedThinking } from "@thesiclab/trailcam-ai/dialect/demotion";
+import {
+	isFactoryDroidGeminiWire,
+	keepsFactoryGeminiReasoning,
+} from "@thesiclab/trailcam-ai/providers/factory-droid/gemini";
+import { ollamaChatDropsOwnThinking } from "@thesiclab/trailcam-ai/providers/ollama";
 import {
 	completionsDropsOwnThinking,
 	getReasoningOpaqueReplay,
 	isLiteLLMThinkingSignature,
-} from "@oh-my-pi/pi-ai/providers/openai-completions";
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
 import {
 	getNativeResponsesHistoryItems,
 	getReplayableNativeResponsesHistoryItems,
 	replaysNativeResponsesTurn,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
 import {
 	dropsForeignReasoningPayload,
 	isSameModelTurn,
 	shouldDropTruncatedThinkingOnlyAssistant,
-} from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { parseReasoningDetailsSignature, replaysSignedReasoningText } from "@oh-my-pi/pi-ai/utils/reasoning-source";
-import { resolveThinkingReplayTokens, type ThinkingReplayTokens } from "@oh-my-pi/pi-catalog/compat/thinking-replay";
-import type { ModelTokenizer } from "@oh-my-pi/pi-catalog/types";
-import * as natives from "@oh-my-pi/pi-natives";
-import { isRecord, materializeString, stringifyJson } from "@oh-my-pi/pi-utils";
-import { LRUCache } from "@oh-my-pi/pi-utils/lru";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-ai/providers/transform-messages";
+import {
+	parseReasoningDetailsSignature,
+	replaysSignedReasoningText,
+} from "@thesiclab/trailcam-ai/utils/reasoning-source";
+import {
+	resolveThinkingReplayTokens,
+	type ThinkingReplayTokens,
+} from "@thesiclab/trailcam-catalog/compat/thinking-replay";
+import type { ModelTokenizer } from "@thesiclab/trailcam-catalog/types";
+import * as natives from "@thesiclab/trailcam-natives";
+import { isRecord, materializeString, stringifyJson } from "@thesiclab/trailcam-utils";
+import { LRUCache } from "@thesiclab/trailcam-utils/lru";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { isEstimateCacheable, messageEstimateVersion } from "./compaction/message-cache";
 import { base64ImageSize, estimateImageTokens, type ImageDetail, type ImageSize } from "./image-tokens";
 import type { AgentMessage } from "./types";

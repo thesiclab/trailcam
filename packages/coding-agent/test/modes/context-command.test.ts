@@ -1,11 +1,11 @@
 import { expect, it, vi } from "bun:test";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { HistoryStorage } from "@oh-my-pi/pi-coding-agent/session/history-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 import { createModeHarness } from "../helpers/tcodingagen19";
 
 function within(root: UiNode, node: UiNode | null): boolean {

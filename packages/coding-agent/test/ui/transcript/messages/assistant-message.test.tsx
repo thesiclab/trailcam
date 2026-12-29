@@ -1,13 +1,13 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, test } from "bun:test";
-import type { AssistantMessage, ImageContent } from "@oh-my-pi/pi-ai";
-import { isSettled, type JSXNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { AssistantMessage, ImageContent } from "@thesiclab/trailcam-ai";
+import { isSettled, type JSXNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { legacyTextToRichText } from "../../../../src/atoms";
 import { SecretObfuscator } from "../../../../src/secrets/obfuscator";
 import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "../../../../src/session/messages";

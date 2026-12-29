@@ -13,7 +13,7 @@ import { persistedShellTrace } from "./shell-viz";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import type {
 	AgentTool,
 	AgentToolContext,
@@ -22,8 +22,8 @@ import type {
 	ToolApprovalDecision,
 	ToolApprovalQuery,
 	ToolTier,
-} from "@oh-my-pi/pi-agent-core";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import {
 	analyzeBashApproval,
 	type ApprovalAndClause,
@@ -33,10 +33,10 @@ import {
 	repairHeredocContinuations,
 	type ShellCommands,
 	ShellDeadline,
-} from "@oh-my-pi/pi-natives";
-import { $which, isCompiledBinary, isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
-import { protectedCmd } from "@oh-my-pi/pi-utils/bun-options";
-import { $env } from "@oh-my-pi/pi-utils/env";
+} from "@thesiclab/trailcam-natives";
+import { $which, isCompiledBinary, isEnoent, logger, prompt } from "@thesiclab/trailcam-utils";
+import { protectedCmd } from "@thesiclab/trailcam-utils/bun-options";
+import { $env } from "@thesiclab/trailcam-utils/env";
 import {
 	compileNotifyPattern,
 	FOREGROUND_WINDOW_MS,
@@ -87,7 +87,7 @@ import type { ToolSession } from ".";
 import { owningSessionId } from "./session-id";
 import { canToolAllowAvoidPrompt, truncateForPrompt } from "./approval";
 import { type BashInteractiveResult, runInteractiveBashPty } from "./bash-interactive";
-import type { ShellTrace } from "@oh-my-pi/pi-wire";
+import type { ShellTrace } from "@thesiclab/trailcam-wire";
 import { applyPatchShellInput } from "./bash-apply-patch";
 import { hostCommandUrls, urlBacking } from "./bash-host-urls";
 import { bashInterception } from "./bash-interceptor";

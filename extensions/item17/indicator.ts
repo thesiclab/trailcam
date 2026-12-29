@@ -1,4 +1,4 @@
-import type { ExtensionCornerCard, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
+import type { ExtensionCornerCard, ExtensionUIContext } from "@thesiclab/trailcam-coding-agent";
 import { isRecord, type Operation, operatorApi, requestIdPattern } from "./api";
 import { type Sas, SAS_OFF, type SasWatch, sasAlreadyOn, sasLength } from "./sas";
 

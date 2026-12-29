@@ -1,6 +1,6 @@
-import type { Model, Tool } from "@oh-my-pi/pi-ai";
-import type { Dialect } from "@oh-my-pi/pi-ai/dialect";
-import { getUpstreamPin } from "@oh-my-pi/pi-catalog/models";
+import type { Model, Tool } from "@thesiclab/trailcam-ai";
+import type { Dialect } from "@thesiclab/trailcam-ai/dialect";
+import { getUpstreamPin } from "@thesiclab/trailcam-catalog/models";
 
 /**
  * The tool half of a committed request head: the exact specs, standby specs, dialect and

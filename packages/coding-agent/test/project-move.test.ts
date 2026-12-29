@@ -11,7 +11,7 @@ import {
 	getTranscriptIndexDbPath,
 	hashPath,
 	TempDir,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { readSessionHeaderPrefix } from "../src/session/session-header-id";
 import { sessionDirForCwd } from "../src/session/session-paths";
 import { RpcClient } from "../src/modes/rpc/rpc-client";

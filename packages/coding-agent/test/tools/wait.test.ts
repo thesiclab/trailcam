@@ -4,27 +4,31 @@ import {
 	type AgentMessage,
 	type AgentToolResult,
 	TOOL_INTERRUPT_ABORT_REASON,
-} from "@oh-my-pi/pi-agent-core";
-import { buildJobResult, leftWave } from "@oh-my-pi/pi-coding-agent/async/job-control";
-import { type AsyncJob, type AsyncJobFilter, AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { LineJournal, runJobOutputs } from "@oh-my-pi/pi-coding-agent/async/job-output";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as daemonClient from "@oh-my-pi/pi-coding-agent/daemon/client";
-import type { DaemonClient } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { runEvalWait } from "@oh-my-pi/pi-coding-agent/eval/handle-bridge";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { USER_AWAIT_ID } from "@oh-my-pi/pi-coding-agent/registry/agent-awaits";
-import { AgentRegistry, type AgentRegistryApi } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { IrcBridge, type IrcBridgeHost } from "@oh-my-pi/pi-coding-agent/session/irc-bridge";
-import type { CustomMessage } from "@oh-my-pi/pi-coding-agent/session/messages";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { cfgWaitIdleTimeout } from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { WaitTool } from "@oh-my-pi/pi-coding-agent/tools/wait";
-import type { IrcMessage } from "@oh-my-pi/pi-coding-agent/irc/irc-types";
-import { type CoordinationDetails, isWaitingPollDetails } from "@oh-my-pi/pi-coding-agent/tools/details/wait";
-import { withTimeout } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import { buildJobResult, leftWave } from "@thesiclab/trailcam-coding-agent/async/job-control";
+import {
+	type AsyncJob,
+	type AsyncJobFilter,
+	AsyncJobManager,
+} from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { LineJournal, runJobOutputs } from "@thesiclab/trailcam-coding-agent/async/job-output";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as daemonClient from "@thesiclab/trailcam-coding-agent/daemon/client";
+import type { DaemonClient } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import { runEvalWait } from "@thesiclab/trailcam-coding-agent/eval/handle-bridge";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { USER_AWAIT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-awaits";
+import { AgentRegistry, type AgentRegistryApi } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { IrcBridge, type IrcBridgeHost } from "@thesiclab/trailcam-coding-agent/session/irc-bridge";
+import type { CustomMessage } from "@thesiclab/trailcam-coding-agent/session/messages";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { cfgWaitIdleTimeout } from "@thesiclab/trailcam-coding-agent/tools/settings";
+import { WaitTool } from "@thesiclab/trailcam-coding-agent/tools/wait";
+import type { IrcMessage } from "@thesiclab/trailcam-coding-agent/irc/irc-types";
+import { type CoordinationDetails, isWaitingPollDetails } from "@thesiclab/trailcam-coding-agent/tools/details/wait";
+import { withTimeout } from "@thesiclab/trailcam-utils";
 
 type WaitResult = AgentToolResult<CoordinationDetails>;
 

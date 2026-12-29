@@ -1,5 +1,5 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import type { Accessor, JSXNode } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import type { Accessor, JSXNode } from "@thesiclab/trailcam-tui";
 import { legacyVisionRanges, richTextFromRanges, richTextToMarkdownView } from "../../../atoms";
 import type { BtwHistoryTurn } from "../../../session/btw-history-model";
 import { ImageNode } from "../../transcript/messages/image";

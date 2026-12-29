@@ -13,19 +13,22 @@
  * Both latches are written on success, so an unrelated 400 costs one request.
  */
 import { describe, expect, it } from "bun:test";
-import { isCacheControlUnsupported } from "@oh-my-pi/pi-ai/error";
-import { resetAccountScopedProviderSessionState } from "@oh-my-pi/pi-ai/provider-session-state";
+import { isCacheControlUnsupported } from "@thesiclab/trailcam-ai/error";
+import { resetAccountScopedProviderSessionState } from "@thesiclab/trailcam-ai/provider-session-state";
 import {
 	buildAnthropicClientOptions,
 	clearAnthropicFastModeFallback,
 	type AnthropicOptions,
 	streamAnthropic,
-} from "@oh-my-pi/pi-ai/providers/anthropic";
-import { AnthropicMessagesClient, type AnthropicMessagesClientLike } from "@oh-my-pi/pi-ai/providers/anthropic-client";
-import type { CacheControlEphemeral, MessageCreateParams } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import type { AssistantMessage, Context, FetchImpl, Model, ProviderSessionState } from "@oh-my-pi/pi-ai/types";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/providers/anthropic";
+import {
+	AnthropicMessagesClient,
+	type AnthropicMessagesClientLike,
+} from "@thesiclab/trailcam-ai/providers/anthropic-client";
+import type { CacheControlEphemeral, MessageCreateParams } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import type { AssistantMessage, Context, FetchImpl, Model, ProviderSessionState } from "@thesiclab/trailcam-ai/types";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { withOfficialAnthropicEndpoint } from "./helpers";
 
 const EXT_TTL = "extended-cache-ttl-2025-04-11";

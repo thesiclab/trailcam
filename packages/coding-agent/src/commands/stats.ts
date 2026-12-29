@@ -2,8 +2,8 @@
  * View usage statistics or report composer prediction acceptance.
  */
 
-import { formatPercent } from "@oh-my-pi/pi-utils";
-import { Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { formatPercent } from "@thesiclab/trailcam-utils";
+import { Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { statsHelp as commandHelp } from "../cli/command-help";
 import type { StatsCommandArgs } from "../cli/stats-cli";
 import * as statsCli from "../cli/stats-cli";

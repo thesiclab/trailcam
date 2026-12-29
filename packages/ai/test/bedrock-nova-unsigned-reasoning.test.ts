@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
 import { bedrockTestModel } from "./helpers/bedrock-stream";
 import { userMessage } from "./helpers/uai7";
 import { assistantTurn, capturePayload } from "./helpers/uai8";

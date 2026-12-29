@@ -3,8 +3,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { configCache, getConfig, loadConfig, resolveCommand } from "@oh-my-pi/pi-coding-agent/lsp/config";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { configCache, getConfig, loadConfig, resolveCommand } from "@thesiclab/trailcam-coding-agent/lsp/config";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const LOCAL_COMMAND = "omp-test-source-policy-ls";
 

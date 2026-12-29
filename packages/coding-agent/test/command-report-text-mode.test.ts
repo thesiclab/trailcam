@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { jsx } from "@oh-my-pi/pi-tui";
+import { jsx } from "@thesiclab/trailcam-tui";
 import { useModeHarness } from "./helpers/ucodingagen28";
 
 const ROWS = 32;

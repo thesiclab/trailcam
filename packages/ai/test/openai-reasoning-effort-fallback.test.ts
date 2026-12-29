@@ -1,11 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { streamAzureOpenAIResponses } from "@oh-my-pi/pi-ai/providers/azure-openai-responses";
-import { type OpenAICompletionsOptions, streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { AssistantMessage, Context, FetchImpl, Model, ProviderSessionState } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
+import { streamAzureOpenAIResponses } from "@thesiclab/trailcam-ai/providers/azure-openai-responses";
+import {
+	type OpenAICompletionsOptions,
+	streamOpenAICompletions,
+} from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { type OpenAIResponsesOptions, streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { AssistantMessage, Context, FetchImpl, Model, ProviderSessionState } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
 import { type Body, bodyFetch, chatSse, jsonResponse, responsesSse } from "./helpers/tai12";
 
 const testContext: Context = { messages: [{ role: "user", content: "hello", timestamp: 0 }] };

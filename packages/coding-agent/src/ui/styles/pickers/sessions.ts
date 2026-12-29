@@ -5,11 +5,11 @@
  * then any search excerpt. A delete question or rename form replaces the list;
  * the fullscreen picker keeps its key hints on the last rows.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import type { UiNode } from "@thesiclab/trailcam-tui";
 import type { SessionFamilyShape } from "../../../modes/view-model/overlays/session-families";
 import { graphRow, laneGuide, termLaneWindow } from "./fork-graph";
 import type { SessionSelectorEntry } from "../../../modes/view-model/overlays/session-selector";
-import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
+import { type Block, defineRolePainter, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import {
 	boxBottom,
 	boxRow,
@@ -18,12 +18,12 @@ import {
 	PICKER_WINDOW,
 	type PickerTerm,
 	sheetHit,
-} from "@oh-my-pi/pi-tui/term/painters/picker";
-import { nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import { padTo, sliceColumns, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+} from "@thesiclab/trailcam-tui/term/painters/picker";
+import { nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import { padTo, sliceColumns, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { replaceTabs } from "../../../utils/text-width";
 import { paintHookPanel } from "./hook";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
 import { caretField, highlightRanges, tokenHits } from "./common";
 
 /** One session row. */

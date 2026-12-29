@@ -1,11 +1,11 @@
 /** The run status `EventController` publishes (title separator + OSC 7501): the main session's run, what a settled turn leaves behind. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { cfgTerminalShowProgress } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session-events";
-import { USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import * as runStatus from "@oh-my-pi/pi-coding-agent/utils/run-status";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { cfgTerminalShowProgress } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session-events";
+import { USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import * as runStatus from "@thesiclab/trailcam-coding-agent/utils/run-status";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import { AGENT_START, agentEnd, assistantMessage, sessionEvents, useControllerEnv } from "../../helpers/ucodingagen14";
 

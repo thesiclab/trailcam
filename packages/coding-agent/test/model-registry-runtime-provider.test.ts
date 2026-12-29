@@ -10,14 +10,14 @@ import {
 	type FetchImpl,
 	getCustomApi,
 	type Model,
-} from "@oh-my-pi/pi-ai";
-import { getOAuthProviders, unregisterOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import { ModelRegistry, type ProviderConfigInput } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resolveCliModel } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { cfgExtendedContext } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { logger, removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { getOAuthProviders, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import { ModelRegistry, type ProviderConfigInput } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resolveCliModel } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { cfgExtendedContext } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { logger, removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
 
 type ModelSpec = NonNullable<ProviderConfigInput["models"]>[number];
 type ModifyModels = NonNullable<NonNullable<ProviderConfigInput["oauth"]>["modifyModels"]>;

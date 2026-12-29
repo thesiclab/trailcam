@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { logger, sanitizeText } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import { logger, sanitizeText } from "@thesiclab/trailcam-utils";
 import type {
 	ExtensionAPI,
 	ExtensionContext,

@@ -5,15 +5,15 @@ import {
 	moveCodexInstructionsToInput,
 	transformRequestBody,
 	withCodexRoutingFieldsFirst,
-} from "@oh-my-pi/pi-ai/providers/openai-codex/request-transformer";
+} from "@thesiclab/trailcam-ai/providers/openai-codex/request-transformer";
 import {
 	buildTransformedCodexRequestBody,
 	convertCodexResponsesMessages,
 	type OpenAICodexResponsesOptions,
 	streamOpenAICodexResponses,
-} from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { resetOpenAICodexHistoryAfterCompaction } from "@oh-my-pi/pi-ai/providers/openai-codex-state";
-import { configureCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
+} from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { resetOpenAICodexHistoryAfterCompaction } from "@thesiclab/trailcam-ai/providers/openai-codex-state";
+import { configureCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import type {
 	AssistantMessageEvent,
 	CodexCompactionRequestContext,
@@ -21,9 +21,9 @@ import type {
 	Model,
 	ModelSpec,
 	ProviderSessionState,
-} from "@oh-my-pi/pi-ai/types";
-import { isOpenAIResponsesProgressEvent } from "@oh-my-pi/pi-ai/utils/websocket";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/types";
+import { isOpenAIResponsesProgressEvent } from "@thesiclab/trailcam-ai/utils/websocket";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { createCodexModel } from "./helpers";
 import {
 	captureFetch,

@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { stream } from "@oh-my-pi/pi-ai";
-import type { AssistantMessage, Context, Model, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
+import { stream } from "@thesiclab/trailcam-ai";
+import type { AssistantMessage, Context, Model, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
 import { inspectPayload, modelFixture } from "./helpers/uai9";
 
 // vLLM's Llama 3 chat templates reject an assistant message holding several

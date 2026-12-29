@@ -4,9 +4,9 @@
  * `Settings` migrates and merges them into its overlay layer.
  */
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { YAML } from "bun";
 
 /** Overlay files in merge order: `PI_CONFIG_FILES` entries, then `files` (the `--config` values), resolved against `cwd`. */

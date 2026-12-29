@@ -1,14 +1,14 @@
 import { describe, expect, it } from "bun:test";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import type { Context, Model, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import type { Context, Model, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
 import {
 	ChatToolCallSchema,
 	GetChatMessageResponseSchema,
 	GetUserJwtResponseSchema,
 	StopReason,
-} from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { testModel, userMessage } from "./helpers/uai7";
 
 function frameConnectMessage(payload: Uint8Array): Uint8Array {

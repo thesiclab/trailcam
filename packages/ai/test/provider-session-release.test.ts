@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
 import type { ServerWebSocket } from "bun";
-import { streamOpenAICodexResponses } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import { getOpenAICodexTransportDetails } from "@oh-my-pi/pi-ai/providers/openai-codex-state";
-import type { Message, Model, ProviderSessionState } from "@oh-my-pi/pi-ai/types";
+import { streamOpenAICodexResponses } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { getOpenAICodexTransportDetails } from "@thesiclab/trailcam-ai/providers/openai-codex-state";
+import type { Message, Model, ProviderSessionState } from "@thesiclab/trailcam-ai/types";
 import { createCodexModel } from "./helpers";
 
 it("closes every Codex credential and Lite socket for one session while preserving another response chain", async () => {

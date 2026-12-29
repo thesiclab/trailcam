@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 import { mockFetch } from "./helpers/fetch-mock";
 import { userContext, gpt4oMini, chunk, deltaChunk } from "./helpers/tai8";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 
 const responsesModel = getBundledModel<"openai-responses">("openai", "gpt-5-mini");
 const context = userContext("Say hello");

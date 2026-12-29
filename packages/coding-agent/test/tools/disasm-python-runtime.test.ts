@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { DisasmUnavailableError, type WorkerRuntime } from "@oh-my-pi/pi-coding-agent/disasm/backend";
-import { memoizeWorkerRuntime } from "@oh-my-pi/pi-coding-agent/disasm/python-runtime";
+import { DisasmUnavailableError, type WorkerRuntime } from "@thesiclab/trailcam-coding-agent/disasm/backend";
+import { memoizeWorkerRuntime } from "@thesiclab/trailcam-coding-agent/disasm/python-runtime";
 
 const runtime: WorkerRuntime = { pythonPath: "/usr/bin/python3", env: {} };
 

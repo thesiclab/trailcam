@@ -1,5 +1,5 @@
-import type { ToolResultMessage } from "@oh-my-pi/pi-ai";
-import { parseSpillUrl } from "@oh-my-pi/pi-utils";
+import type { ToolResultMessage } from "@thesiclab/trailcam-ai";
+import { parseSpillUrl } from "@thesiclab/trailcam-utils";
 import type { AgentMessage, AgentToolCall } from "../types";
 import type { SessionEntry } from "./entries";
 

@@ -2,8 +2,8 @@
  * Print the system prompt a fresh session in the current directory sends, or its tool prompts.
  */
 
-import { postmortem } from "@oh-my-pi/pi-utils";
-import { Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { postmortem } from "@thesiclab/trailcam-utils";
+import { Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { renderSystemHelp as commandHelp } from "../cli/command-help";
 import { runRenderSystemCommand } from "../cli/render-system-cli";
 

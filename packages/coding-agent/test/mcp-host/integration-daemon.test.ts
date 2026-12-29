@@ -6,15 +6,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { daemonClient } from "@oh-my-pi/pi-coding-agent/daemon/client";
-import type { UnitSnapshot } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { holdSharedMcp } from "@oh-my-pi/pi-coding-agent/mcp/host/access";
-import { MCP_DEFAULT_IDLE_MS } from "@oh-my-pi/pi-coding-agent/mcp/client";
-import { MCP_MODULE_KIND } from "@oh-my-pi/pi-coding-agent/mcp/host/contract";
-import { disposeLocalMcpHost } from "@oh-my-pi/pi-coding-agent/mcp/host/local";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import type { MCPTool } from "@oh-my-pi/pi-coding-agent/mcp/tool-bridge";
-import type { MCPStdioServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
+import { daemonClient } from "@thesiclab/trailcam-coding-agent/daemon/client";
+import type { UnitSnapshot } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import { holdSharedMcp } from "@thesiclab/trailcam-coding-agent/mcp/host/access";
+import { MCP_DEFAULT_IDLE_MS } from "@thesiclab/trailcam-coding-agent/mcp/client";
+import { MCP_MODULE_KIND } from "@thesiclab/trailcam-coding-agent/mcp/host/contract";
+import { disposeLocalMcpHost } from "@thesiclab/trailcam-coding-agent/mcp/host/local";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import type { MCPTool } from "@thesiclab/trailcam-coding-agent/mcp/tool-bridge";
+import type { MCPStdioServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
 import { IsolatedDaemon, isAlive, waitFor } from "../fixtures/daemon-harness";
 import { TOOL_NAME as LEGACY_TOOL, TOOL_RESULT as LEGACY_RESULT } from "../fixtures/instructions-mcp";
 

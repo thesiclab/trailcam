@@ -8,7 +8,7 @@
  * sequence (tmux, then Zellij). A notifier that cannot deliver leaves the
  * notification to the next one and finally to the terminal sequence.
  */
-import { APP_NAME } from "@oh-my-pi/pi-utils";
+import { APP_NAME } from "@thesiclab/trailcam-utils";
 import type { TerminalNotification } from "../notify";
 import { type Env, hasMultiplexerSession, type MultiplexerId } from "./detect";
 import { wrapTmuxPassthrough } from "./tmux";

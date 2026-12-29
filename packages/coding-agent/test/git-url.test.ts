@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isGitSpec, parseGitUrl } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/git-url";
+import { isGitSpec, parseGitUrl } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/git-url";
 
 const GH = "https://github.com/user/repo";
 const SCP = "git@github.com:user/repo";

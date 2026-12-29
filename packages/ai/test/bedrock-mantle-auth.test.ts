@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { clearAwsCredentialCache } from "@oh-my-pi/pi-ai/providers/aws-credentials";
-import type { BedrockMantleOptions } from "@oh-my-pi/pi-ai/providers/bedrock-mantle";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { stream, streamSimple } from "@oh-my-pi/pi-ai/stream";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import { clearAwsCredentialCache } from "@thesiclab/trailcam-ai/providers/aws-credentials";
+import type { BedrockMantleOptions } from "@thesiclab/trailcam-ai/providers/bedrock-mantle";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { stream, streamSimple } from "@thesiclab/trailcam-ai/stream";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { withEnv } from "./helpers";
 import { captureRequests, testModel, userMessage } from "./helpers/uai7";
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { hyperlink } from "@oh-my-pi/pi-tui/text/osc";
-import { styledSpans, unstyledText } from "@oh-my-pi/pi-tui/text/styled-spans";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { bold } from "@oh-my-pi/pi-tui/theme/theme";
+import { hyperlink } from "@thesiclab/trailcam-tui/text/osc";
+import { styledSpans, unstyledText } from "@thesiclab/trailcam-tui/text/styled-spans";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { bold } from "@thesiclab/trailcam-tui/theme/theme";
 
 describe("styled text as spans", () => {
 	it("names theme tokens, combines attributes, merges neighbors and preserves line breaks", () => {

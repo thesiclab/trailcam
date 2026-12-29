@@ -13,7 +13,7 @@
  * Chrome caps host→extension messages at 1 MiB, so long lines go out as `chunk` frames.
  */
 import * as fs from "node:fs/promises";
-import { errorMessage, isRecord, readLines } from "@oh-my-pi/pi-utils";
+import { errorMessage, isRecord, readLines } from "@thesiclab/trailcam-utils";
 import { RpcFrameDecoder } from "../../../modes/rpc/rpc-frame";
 import { resolveCliEntryCmd } from "../../../subprocess/worker-client";
 import type { RelaySocket } from "./bridge";

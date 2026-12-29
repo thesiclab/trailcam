@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Api, Context, Model, ThinkingBudgets } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { type GeneratedProvider, getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Api, Context, Model, ThinkingBudgets } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { type GeneratedProvider, getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { captureRequests, userMessage } from "./helpers/uai7";
 
 // Gemini counts thinking against `maxOutputTokens`, while a caller's

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
 import { startGateway } from "./helpers/tai7";
 
 test("model listing exposes one provider-qualified route per upstream model", async () => {

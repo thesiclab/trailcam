@@ -8,8 +8,8 @@ import {
 	type ReaderResponse,
 	type ReaderStep,
 	renderHtml,
-} from "@oh-my-pi/pi-natives";
-import { isEnoent } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-natives";
+import { isEnoent } from "@thesiclab/trailcam-utils";
 import { browse } from "../../packages/coding-agent/src/web/browse";
 import { HttpSession } from "../../packages/coding-agent/src/web/http-session";
 import {

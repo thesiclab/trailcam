@@ -5,12 +5,12 @@
  */
 import { describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { batch, type UiNode } from "@oh-my-pi/pi-tui";
-import { bubbleEvent, bubblePaste, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { paintNode } from "@oh-my-pi/pi-tui/term/paint";
-import { type CorpusCase, corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { batch, type UiNode } from "@thesiclab/trailcam-tui";
+import { bubbleEvent, bubblePaste, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { paintNode } from "@thesiclab/trailcam-tui/term/paint";
+import { type CorpusCase, corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { loadWatchdogConfigFile, saveWatchdogConfigFile } from "../../../src/advisor/config";
 import { fullscreenMenuView } from "../../../src/modes/controllers/selector-views";
 import { nativeShell } from "../../helpers/native-shell";

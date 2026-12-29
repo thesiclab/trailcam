@@ -2,13 +2,13 @@ import { afterAll, afterEach, describe, expect, it, mock, spyOn } from "bun:test
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ClientBridge, ClientBridgeTerminalHandle } from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { BashTool } from "@oh-my-pi/pi-coding-agent/tools/bash";
-import { encodeTerminalImage } from "@oh-my-pi/pi-coding-agent/utils/terminal-graphics";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ClientBridge, ClientBridgeTerminalHandle } from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { BashTool } from "@thesiclab/trailcam-coding-agent/tools/bash";
+import { encodeTerminalImage } from "@thesiclab/trailcam-coding-agent/utils/terminal-graphics";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 // `getShellConfig()` validates that `shellPath` exists (`/bin/bash` does not on Windows);
 // the ACP route only forwards the path to the stubbed client terminal.

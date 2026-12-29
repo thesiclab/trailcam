@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { streamDevin } from "@oh-my-pi/pi-ai/providers/devin";
-import type { Model } from "@oh-my-pi/pi-ai/types";
-import { GetUserJwtResponseSchema } from "@oh-my-pi/pi-catalog/discovery/devin-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { logger } from "@oh-my-pi/pi-utils";
+import { streamDevin } from "@thesiclab/trailcam-ai/providers/devin";
+import type { Model } from "@thesiclab/trailcam-ai/types";
+import { GetUserJwtResponseSchema } from "@thesiclab/trailcam-catalog/discovery/devin-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { logger } from "@thesiclab/trailcam-utils";
 import { testModel, userMessage } from "./helpers/uai7";
 
 afterEach(() => {

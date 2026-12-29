@@ -5,16 +5,16 @@
  * `… N more lines`), the args listed above it when expanded, an expand hint
  * while collapsed.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { jsonRows } from "@oh-my-pi/pi-tui/term/painters/json";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { replaceTabs, truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { jsonRows } from "@thesiclab/trailcam-tui/term/painters/json";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { replaceTabs, truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { argsSummaryCells } from "../../tools/args";
 import type { McpTerm } from "../../tools/mcp";
 import { COLLAPSED_JSON, EXPANDED_JSON, expandHint, hangingWrap, moreLinesHint, spinnerGlyph } from "./frame";
 import { defineToolLook, toolProps } from "./look";
-import { renderMarkdownFrame } from "@oh-my-pi/pi-tui/text/markdown/index";
+import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
 
 /** Fewest cells a pending call's args summary gets. */
 const SUMMARY_MIN = 20;

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { clearArtifactCache, getArtifactCacheStats } from "@oh-my-pi/pi-coding-agent/debug/report-bundle";
+import { clearArtifactCache, getArtifactCacheStats } from "@thesiclab/trailcam-coding-agent/debug/report-bundle";
 import { cleanupTempDirs, tempDir } from "../helpers/tcodingagen38";
 
 afterEach(cleanupTempDirs);

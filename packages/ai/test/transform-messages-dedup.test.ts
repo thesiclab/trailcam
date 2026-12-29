@@ -3,9 +3,9 @@
 // normalizeResponsesToolCallId extracts at encode time — otherwise the request
 // carries two function_call/function_call_output pairs sharing one call_id.
 import { describe, expect, it } from "bun:test";
-import { transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import type { Message } from "@oh-my-pi/pi-ai/types";
-import { normalizeResponsesToolCallId } from "@oh-my-pi/pi-ai/utils";
+import { transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import type { Message } from "@thesiclab/trailcam-ai/types";
+import { normalizeResponsesToolCallId } from "@thesiclab/trailcam-ai/utils";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 
 const model = testModel("openai-responses", "openai", "gpt-test", {

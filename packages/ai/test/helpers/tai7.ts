@@ -1,20 +1,20 @@
 import { describe, expect, it } from "bun:test";
-import { clearCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
+import { clearCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
 import {
 	type AuthGatewayBootOptions,
 	type AuthGatewayServerHandle,
 	startAuthGateway,
-} from "@oh-my-pi/pi-ai/auth-gateway";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
+} from "@thesiclab/trailcam-ai/auth-gateway";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
 import {
 	createMockModel,
 	type MockModel,
 	type MockModelOptions,
 	registerMockApi,
-} from "@oh-my-pi/pi-ai/providers/mock";
-import type { Api, AssistantMessage, AssistantMessageEvent, Model, Usage } from "@oh-my-pi/pi-ai/types";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+} from "@thesiclab/trailcam-ai/providers/mock";
+import type { Api, AssistantMessage, AssistantMessageEvent, Model, Usage } from "@thesiclab/trailcam-ai/types";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import { AUTH_GATEWAY_E2E_URL, checkAuthGatewayE2EAvailable } from "./index";
 
 // ── Gateway harness ─────────────────────────────────────────────────────────

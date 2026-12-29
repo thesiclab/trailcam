@@ -1,4 +1,4 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import {
 	computed,
 	createRoot,
@@ -10,13 +10,13 @@ import {
 	signal,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { bubbleKey, bubblePaste, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { decodeInput } from "@oh-my-pi/pi-tui/driver/input/decoder";
-import { widgetContext, widgetFor } from "@oh-my-pi/pi-tui/term/widgets";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { errorMessage, logger } from "@oh-my-pi/pi-utils";
-import type { CollabUiRequestDraft, CollabUiSelectItem } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { bubbleKey, bubblePaste, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { decodeInput } from "@thesiclab/trailcam-tui/driver/input/decoder";
+import { widgetContext, widgetFor } from "@thesiclab/trailcam-tui/term/widgets";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { errorMessage, logger } from "@thesiclab/trailcam-utils";
+import type { CollabUiRequestDraft, CollabUiSelectItem } from "@thesiclab/trailcam-wire";
 import type { CollabHost } from "../../collab/host";
 import type {
 	CompactOptions,

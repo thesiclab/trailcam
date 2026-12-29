@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { AssistantMessage, Message } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { AssistantMessage, Message } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { inspectPayload, modelFixture } from "./helpers/uai9";
 
 const MODEL = modelFixture({

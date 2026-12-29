@@ -5,7 +5,7 @@
  * `… N more lines` row, without one it shows its head only. Also the
  * disclosure helpers `section` and the generic `tool` share.
  */
-import type { TspCardProps, TspCardStatus, TspPreview, TspTone } from "@oh-my-pi/pi-wire";
+import type { TspCardProps, TspCardStatus, TspPreview, TspTone } from "@thesiclab/trailcam-wire";
 import type { UiNode } from "../../node";
 import { padTo, truncate, visibleWidth } from "../../text/width";
 import type { Theme } from "../../theme/contract";

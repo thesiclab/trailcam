@@ -1,7 +1,7 @@
-import type { AgentToolContext, AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { toolWireSchema } from "@oh-my-pi/pi-ai";
-import type { ShellCommandRequest, ShellCommandResult } from "@oh-my-pi/pi-natives";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import type { AgentToolContext, AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { toolWireSchema } from "@thesiclab/trailcam-ai";
+import type { ShellCommandRequest, ShellCommandResult } from "@thesiclab/trailcam-natives";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { InternalUrlRouter } from "../internal-urls";

@@ -1,8 +1,16 @@
 import { createHash, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import { expandTilde, getAgentDir, isEnoent, isRecord, logger, sanitizeText, truncate } from "@oh-my-pi/pi-utils";
+import type { ExtensionAPI, ExtensionContext } from "@thesiclab/trailcam-coding-agent";
+import {
+	expandTilde,
+	getAgentDir,
+	isEnoent,
+	isRecord,
+	logger,
+	sanitizeText,
+	truncate,
+} from "@thesiclab/trailcam-utils";
 import type { AsyncJob } from "../async/job-manager";
 import { redactCredentialPatterns } from "../secrets/patterns";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL, TASK_SUBAGENT_PROGRESS_CHANNEL } from "../task/session-observer-registry";

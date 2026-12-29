@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { lookup } from "@oh-my-pi/pi-coding-agent/config/registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { importExtensionModule } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/loader";
-import { createNoOpUIContext } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/noop-ui-context";
-import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+import { lookup } from "@thesiclab/trailcam-coding-agent/config/registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { importExtensionModule } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/loader";
+import { createNoOpUIContext } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/noop-ui-context";
+import { initializeExtensions } from "@thesiclab/trailcam-coding-agent/modes/runtime-init";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "./helpers/settings-test-state";
 import { createExtensionSession, disposeTestSessions, harnessDir } from "./helpers/t-agent-session-7";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type BlockState, handleServerMessage } from "@oh-my-pi/pi-ai/providers/cursor";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+import { type BlockState, handleServerMessage } from "@thesiclab/trailcam-ai/providers/cursor";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import {
 	type AgentClientMessage,
 	AgentClientMessageSchema,
@@ -14,8 +14,8 @@ import {
 	SetupVmEnvironmentArgsSchema,
 	SwitchModeRequestQuerySchema,
 	WebSearchRequestQuerySchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 import { assistantMessage } from "./helpers/tai8";
 

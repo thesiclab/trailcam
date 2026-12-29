@@ -2,8 +2,8 @@
  * `omp.btw.aside` (`col`): a mid-turn /btw answer as the agent's own output behind an accent rail: each part
  * (the head line with the message, the Markdown answer, what went to the agent, its note) painted one rail in.
  */
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 
 defineRolePainter("col", "omp.btw.aside", (node, cx): Block => {
 	const theme = cx.theme;

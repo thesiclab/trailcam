@@ -1,16 +1,16 @@
 import { spyOn } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, agentPauseGate, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { cfgPowerSleepPrevention } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { TempDir } from "@oh-my-pi/pi-utils";
-import * as power from "@oh-my-pi/pi-coding-agent/session/power-assertion-backend";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, agentPauseGate, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { cfgPowerSleepPrevention } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import * as power from "@thesiclab/trailcam-coding-agent/session/power-assertion-backend";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 
 const events: Array<[string, string | null]> = [];

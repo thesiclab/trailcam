@@ -1,5 +1,5 @@
-import type { AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { logger } from "@oh-my-pi/pi-utils";
+import type { AgentTool, AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { logger } from "@thesiclab/trailcam-utils";
 import type { ApprovalOutcome, ApprovalUI } from "../tools/approval";
 import { ToolAbortError } from "../tools/tool-errors";
 import { extractPermissionLocations, PERMISSION_OPTIONS } from "./acp-permission-gate";

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "bun:test";
 import {
 	MCP_CONNECTION_STATUS_EVENT_CHANNEL,
 	type McpConnectionStatusEvent,
-} from "@oh-my-pi/pi-coding-agent/mcp/startup-events";
-import { cfgStartupQuiet } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/mcp/startup-events";
+import { cfgStartupQuiet } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { logger } from "@thesiclab/trailcam-utils";
 import { transcriptText } from "./helpers/mode-terminal";
 import { useModeHarness } from "./helpers/tcodingagen19";
 

@@ -7,7 +7,7 @@
  * live in `coding-agent/src/tools/browser/relay/protocol.ts`, which omp ships;
  * this file only re-exports the shapes the extension shares with it.
  */
-import type { ImageContent } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-wire";
 import type {
 	OverlayInput,
 	PanelCollabHost,

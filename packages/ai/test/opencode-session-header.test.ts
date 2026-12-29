@@ -1,18 +1,21 @@
 import { describe, expect, it } from "bun:test";
-import { completeSimple, type SimpleStreamOptions, stream } from "@oh-my-pi/pi-ai";
-import { buildAnthropicClientOptions } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { applyInferenceHeaders, resolveOpenCodeGoCacheAffinity } from "@oh-my-pi/pi-ai/providers/inference-headers";
+import { completeSimple, type SimpleStreamOptions, stream } from "@thesiclab/trailcam-ai";
+import { buildAnthropicClientOptions } from "@thesiclab/trailcam-ai/providers/anthropic";
+import {
+	applyInferenceHeaders,
+	resolveOpenCodeGoCacheAffinity,
+} from "@thesiclab/trailcam-ai/providers/inference-headers";
 import {
 	normalizeOpenAIPromptCacheKey,
 	type OpenAIRequestSetupModel,
 	type OpenAIRequestSetupOptions,
 	resolveOpenAIRequestSetup,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { Api, FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { USER_AGENT } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { Api, FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { USER_AGENT } from "@thesiclab/trailcam-utils";
 
 import { withEnv } from "./helpers";
 

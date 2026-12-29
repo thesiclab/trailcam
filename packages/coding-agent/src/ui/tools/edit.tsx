@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Edit (and apply_patch): a file change as its diff.
  *
@@ -14,9 +14,9 @@
  * one framed card (or inline row for a delete or a plain move) per file,
  * with the raw diff text the old renderer drew.
  */
-import { parseCompactDiff } from "@oh-my-pi/pi-tui/text/diff";
-import { isRecord, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import { parseCompactDiff } from "@thesiclab/trailcam-tui/text/diff";
+import { isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import { splitMagicSections } from "../../edit/magic-sections";
 import { normalizeEditMode } from "../../edit/settings";
 import {

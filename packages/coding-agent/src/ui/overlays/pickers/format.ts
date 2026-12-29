@@ -1,5 +1,5 @@
 /** Picker fact formats shared by the screens: compact ages and their absolute times. */
-import { formatCompactAge } from "@oh-my-pi/pi-utils";
+import { formatCompactAge } from "@thesiclab/trailcam-utils";
 
 /** A short node key for an arbitrary identity (ids with `/`, spaces or any length). */
 export function stableKey(identity: string): string {

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { startProcessDriver } from "@oh-my-pi/pi-tui/testing/process-driver";
-import { postmortem } from "@oh-my-pi/pi-utils";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { startProcessDriver } from "@thesiclab/trailcam-tui/testing/process-driver";
+import { postmortem } from "@thesiclab/trailcam-utils";
 
 // A Ctrl+C while shutdown() is still closing the session hard-exits through
 // postmortem.exitProcess(), which skips the postmortem cleanups — including the

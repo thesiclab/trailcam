@@ -1,5 +1,5 @@
-import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { UserMessage } from "@oh-my-pi/pi-ai";
+import { parseTextSignature } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { UserMessage } from "@thesiclab/trailcam-ai";
 import type { SessionEntry } from "../../session/session-entries";
 
 /** E4 contract v1 limits apply to compact UTF-8 JSON, not JS code units or tokens. */

@@ -8,8 +8,8 @@ import {
 	BtwHistoryStore,
 	type BtwHistoryTurn,
 	getBtwCopyText,
-} from "@oh-my-pi/pi-coding-agent/session/btw-history";
-import { acquireFileLock, withFileLock } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/btw-history";
+import { acquireFileLock, withFileLock } from "@thesiclab/trailcam-utils";
 
 const MAX_DATE = 8.64e15;
 const READ_FAILURE = "Failed to read BTW history";

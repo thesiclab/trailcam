@@ -13,8 +13,8 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { getDebugSignalDir, isEnoent, isRecord, logger } from "@oh-my-pi/pi-utils";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
+import { getDebugSignalDir, isEnoent, isRecord, logger } from "@thesiclab/trailcam-utils";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
 import { isSameProcess, processStartTime } from "../daemon/children";
 import { writeFileAtomically } from "../utils/atomic-file";
 import type * as DebugSignal from "./debug-signal";

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { findFreeCdpPort } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
+import { findFreeCdpPort } from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
 import {
 	encodeNativeFrame,
 	NATIVE_FRAME_LIMIT,
@@ -10,11 +10,11 @@ import {
 	type NativeHostIo,
 	serveNativeHost,
 	spawnRpcChild,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/native-host";
-import { resolveSessionCwd } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/panel-sessions";
-import { requestRelayRestart, waitForRelayExtension } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/probe";
-import { RELAY_RESTART_PATH } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/protocol";
-import * as dirs from "@oh-my-pi/pi-utils/dirs";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/native-host";
+import { resolveSessionCwd } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/panel-sessions";
+import { requestRelayRestart, waitForRelayExtension } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/probe";
+import { RELAY_RESTART_PATH } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/protocol";
+import * as dirs from "@thesiclab/trailcam-utils/dirs";
 import type { FromNativeHost, ToNativeHost } from "../../../browser-relay/extension/messages";
 import { discoverRelayEndpoints } from "../../src/tools/browser/relay/discovery";
 import * as wslNetworking from "../../src/tools/browser/relay/wsl-networking";

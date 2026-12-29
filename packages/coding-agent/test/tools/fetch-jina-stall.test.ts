@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { fetchReadUrl } from "@oh-my-pi/pi-coding-agent/tools/fetch";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { fetchReadUrl } from "@thesiclab/trailcam-coding-agent/tools/fetch";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { mockFetch } from "../helpers/fetch-mock";
 import { isolateEnv } from "../helpers/Ucodingagen6";
 

@@ -1,5 +1,5 @@
-import { enclosingBlockBoundaries, warmBlockParse } from "@oh-my-pi/pi-natives";
-import { logger } from "@oh-my-pi/pi-utils";
+import { enclosingBlockBoundaries, warmBlockParse } from "@thesiclab/trailcam-natives";
+import { logger } from "@thesiclab/trailcam-utils";
 import { ensureGrammar } from "./grammars";
 
 const OPEN_TO_CLOSE: Record<string, string> = {

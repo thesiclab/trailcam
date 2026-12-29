@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { createBranchSummaryMessage, createCustomMessage } from "../../src/session/messages";
 import type { SessionContext } from "../../src/session/session-context";
 import { TranscriptReplayPrefix } from "../../src/session/transcript/replay-prefix";

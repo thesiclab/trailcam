@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { Provider } from "@oh-my-pi/pi-ai";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import * as catalogModels from "@oh-my-pi/pi-catalog/models";
-import { decodeKiroCredential } from "@oh-my-pi/pi-catalog/wire/kiro";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { Provider } from "@thesiclab/trailcam-ai";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import * as catalogModels from "@thesiclab/trailcam-catalog/models";
+import { decodeKiroCredential } from "@thesiclab/trailcam-catalog/wire/kiro";
 import { createStrictCompletionProbe } from "../../src/cli/auth-gateway-cli";
 
 afterEach(() => vi.restoreAllMocks());

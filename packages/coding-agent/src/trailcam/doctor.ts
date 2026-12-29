@@ -1,5 +1,5 @@
-import { errorMessage, getActiveProfile, getAgentDir, untilAborted } from "@oh-my-pi/pi-utils";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { errorMessage, getActiveProfile, getAgentDir, untilAborted } from "@thesiclab/trailcam-utils";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
 import type { ModelRegistry } from "../config/model-registry";
 import { OLLAMA_PROVIDER_ID } from "../config/ollama-address";
 import { findScopedSettings, Settings } from "../config/settings";

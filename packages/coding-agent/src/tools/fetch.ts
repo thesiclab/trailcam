@@ -4,12 +4,12 @@ import type { Database } from "bun:sqlite";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { getEnvApiKey, type ImageContent, type TextContent } from "@oh-my-pi/pi-ai";
-import { resolveApiKeyOnce } from "@oh-my-pi/pi-ai/auth-retry";
-import { resolveXaiBaseUrl, XAI_DEFAULT_BASE_URL } from "@oh-my-pi/pi-ai/providers/xai-base-url";
-import { notebookToEditableText, type ReaderRemoteBackend } from "@oh-my-pi/pi-natives";
-import { $env, errorMessage, formatBytes, openSqliteReader, USER_AGENT } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { getEnvApiKey, type ImageContent, type TextContent } from "@thesiclab/trailcam-ai";
+import { resolveApiKeyOnce } from "@thesiclab/trailcam-ai/auth-retry";
+import { resolveXaiBaseUrl, XAI_DEFAULT_BASE_URL } from "@thesiclab/trailcam-ai/providers/xai-base-url";
+import { notebookToEditableText, type ReaderRemoteBackend } from "@thesiclab/trailcam-natives";
+import { $env, errorMessage, formatBytes, openSqliteReader, USER_AGENT } from "@thesiclab/trailcam-utils";
 import {
 	type ArchiveFormat,
 	formatArchiveEntryLines,
@@ -17,7 +17,7 @@ import {
 	openArchive,
 	parseArchivePathCandidates,
 	sniffArchiveFormat,
-} from "@oh-my-pi/pi-utils/ar";
+} from "@thesiclab/trailcam-utils/ar";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { Settings } from "../config/settings";
 import type { ToolSession } from "../sdk";

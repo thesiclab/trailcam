@@ -52,7 +52,7 @@ export function formatCellError(stack: string, source: CellErrorSource): string 
 			: undefined;
 	const packagePrefix =
 		ompRoot !== undefined && path.basename(ompRoot) === "node_modules"
-			? path.join(ompRoot, "@oh-my-pi", path.sep)
+			? path.join(ompRoot, "@thesiclab", path.sep)
 			: undefined;
 	const messageEnd = header?.length ?? 0;
 	const kept: string[] = [];

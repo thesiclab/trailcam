@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * IRC message cards: live agent-to-agent traffic in the transcript —
  * incoming DMs (`IRC ⟵ Anna`), auto-replies sent on this session's behalf
@@ -8,10 +8,10 @@
  * Terminal look: `omp.irc.*` cards (`src/ui/styles/tools/irc.ts`); the
  * transcript's expand state reaches it as `term.expanded`.
  */
-import type { TspSpan } from "@oh-my-pi/pi-wire";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { cleanText } from "./agent-common";
 
 export interface IrcMessage {

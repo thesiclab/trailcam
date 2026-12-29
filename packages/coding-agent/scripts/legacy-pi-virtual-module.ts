@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 
 /** Build-time specifier resolved to bundled legacy Pi module namespaces. */
 export const LEGACY_PI_MODULES_SPECIFIER = "omp-legacy-pi-modules";
@@ -10,10 +10,10 @@ const VIRTUAL_NAMESPACE = "omp-legacy-pi-modules-build";
 /**
  * Where the bundled Pi packages live. The monorepo keeps them under
  * `packages/<dir>`; an npm install puts them next to the installed
- * `@oh-my-pi/pi-coding-agent` under the `@oh-my-pi` scope.
+ * `@thesiclab/trailcam-coding-agent` under the `@thesiclab` scope.
  */
 export interface LegacyPiLayout {
-	/** Root of the `@oh-my-pi/pi-coding-agent` package holding this script. */
+	/** Root of the `@thesiclab/trailcam-coding-agent` package holding this script. */
 	readonly packageDir: string;
 	/** Root the monorepo layout hangs off: the repository root, which holds `packages/<dir>`. */
 	readonly repoRoot: string;
@@ -34,32 +34,50 @@ type RootWildcard = "flat" | "nested" | null;
 
 interface BundledPackage {
 	readonly dir: string;
-	/** Directory of the package under the `@oh-my-pi` scope in an npm install (`agent` ships as `pi-agent-core`). */
-	readonly npmDir: string;
+	/** Package name, which an npm install resolves it by. */
+	readonly name: string;
 	readonly identifier: string;
 	readonly rootShim: string | null;
 	readonly rootWildcard: RootWildcard;
 }
 
 const BUNDLED_PACKAGES: readonly BundledPackage[] = [
-	{ dir: "agent", npmDir: "pi-agent-core", identifier: "PiAgentCore", rootShim: null, rootWildcard: null },
-	{ dir: "ai", npmDir: "pi-ai", identifier: "PiAi", rootShim: "legacy-pi-ai-shim.ts", rootWildcard: null },
-	{ dir: "catalog", npmDir: "pi-catalog", identifier: "PiCatalog", rootShim: null, rootWildcard: "flat" },
+	{
+		dir: "agent",
+		name: "@thesiclab/trailcam-agent-core",
+		identifier: "PiAgentCore",
+		rootShim: null,
+		rootWildcard: null,
+	},
+	{
+		dir: "ai",
+		name: "@thesiclab/trailcam-ai",
+		identifier: "PiAi",
+		rootShim: "legacy-pi-ai-shim.ts",
+		rootWildcard: null,
+	},
+	{
+		dir: "catalog",
+		name: "@thesiclab/trailcam-catalog",
+		identifier: "PiCatalog",
+		rootShim: null,
+		rootWildcard: "flat",
+	},
 	{
 		dir: "coding-agent",
-		npmDir: "pi-coding-agent",
+		name: "@thesiclab/trailcam-coding-agent",
 		identifier: "PiCodingAgent",
 		rootShim: "legacy-pi-coding-agent-shim.ts",
 		rootWildcard: null,
 	},
-	{ dir: "natives", npmDir: "pi-natives", identifier: "PiNatives", rootShim: null, rootWildcard: null },
+	{ dir: "natives", name: "@thesiclab/trailcam-natives", identifier: "PiNatives", rootShim: null, rootWildcard: null },
 	// pi-tui keeps the reactive runtime, the current theme and painter registries
 	// in root-level and nested modules; extension nodes must share the host's.
-	{ dir: "ui", npmDir: "pi-tui", identifier: "PiUi", rootShim: null, rootWildcard: "nested" },
-	{ dir: "utils", npmDir: "pi-utils", identifier: "PiUtils", rootShim: null, rootWildcard: "flat" },
+	{ dir: "ui", name: "@thesiclab/trailcam-tui", identifier: "PiUi", rootShim: null, rootWildcard: "nested" },
+	{ dir: "utils", name: "@thesiclab/trailcam-utils", identifier: "PiUtils", rootShim: null, rootWildcard: "flat" },
 	// Extensions import omptype for schema builders; they must share the host's lazy JIT
 	// runtime, and resolving it from the host keeps them off the install cache.
-	{ dir: "omptype", npmDir: "omptype", identifier: "OmpType", rootShim: null, rootWildcard: "flat" },
+	{ dir: "omptype", name: "@thesiclab/trailcam-omptype", identifier: "OmpType", rootShim: null, rootWildcard: "flat" },
 ];
 
 const TYPEBOX_MODULE_KEY = "typebox";
@@ -138,7 +156,7 @@ async function resolveInstalledPackage(
 	pkg: BundledPackage,
 	layout: LegacyPiLayout,
 ): Promise<{ root: string; manifest: unknown }> {
-	const specifier = `@oh-my-pi/${pkg.npmDir}`;
+	const specifier = pkg.name;
 	let entry: string;
 	try {
 		entry = Bun.resolveSync(specifier, path.join(layout.packageDir, "package.json"));
@@ -286,8 +304,8 @@ export function __renderLegacyPiVirtualModule(entries: readonly BundledPiEntry[]
  * directory, so anchoring it there makes Node resolution look through that
  * package's own dependency graph (nested `node_modules`, hoisted siblings,
  * pnpm links) instead of the host project's — a host that installs
- * `@oh-my-pi/pi-coding-agent` without its dependencies hoisted to the top
- * level would otherwise fail to resolve `@oh-my-pi/pi-agent-core`.
+ * `@thesiclab/trailcam-coding-agent` without its dependencies hoisted to the top
+ * level would otherwise fail to resolve `@thesiclab/trailcam-agent-core`.
  */
 export async function createLegacyPiVirtualModulePlugin(
 	layout: LegacyPiLayout = DEFAULT_LAYOUT,

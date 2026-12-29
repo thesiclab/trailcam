@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, isEnotdir } from "@oh-my-pi/pi-utils";
-import { pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
+import { isEnoent, isEnotdir } from "@thesiclab/trailcam-utils";
+import { pathIsWithinLexical } from "@thesiclab/trailcam-utils/dirs";
 import { companionHooks, hookScripts } from "../essence/learning-owners";
 import { credentialPrefix } from "../guards";
 import type { UserHook } from "../hooks/file";

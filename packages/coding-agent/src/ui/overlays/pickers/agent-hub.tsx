@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The Agent Hub (ctrl+s / `/agents`): every subagent of the session as a
  * data-first `picker` with two tabs.
@@ -27,9 +27,9 @@ import {
 	type UiEvent,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatAge, formatNumber } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatAge, formatNumber } from "@thesiclab/trailcam-utils";
 import type {
 	TspKvProps,
 	TspPickerColumn,
@@ -37,7 +37,7 @@ import type {
 	TspPickerProps,
 	TspPickerScope,
 	TspSpan,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import {
 	type AgentActivityKind,
