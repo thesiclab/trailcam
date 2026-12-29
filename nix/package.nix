@@ -344,8 +344,8 @@ stdenv.mkDerivation {
 
   meta = {
     description = "Terminal-based coding agent with multi-model support";
-    homepage = "https://omp.sh";
-    changelog = "https://github.com/can1357/oh-my-pi/releases/tag/v${packageJson.version}";
+    homepage = "https://trailcam.sh";
+    changelog = "https://github.com/thesiclab/trailcam/releases";
     license = lib.licenses.mit;
     mainProgram = "omp";
     platforms = [

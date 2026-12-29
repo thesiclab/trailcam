@@ -56,5 +56,5 @@ Schedules are materialized from the [`time-based-cost` KDL axis](src/compat/rule
 
 ## References
 
-- [Monorepo README](https://github.com/can1357/oh-my-pi#readme)
+- [Monorepo README](https://github.com/thesiclab/trailcam#readme)
 - [CHANGELOG](./CHANGELOG.md)

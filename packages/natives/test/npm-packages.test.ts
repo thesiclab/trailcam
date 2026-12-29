@@ -29,7 +29,11 @@ describe("generated native npm leaf packages", () => {
 			author: { name: "The SiC Lab", url: "https://thesiclab.mabus.ai" },
 			contributors: [{ name: "Stencil Labs, Inc.", url: "https://stencil.so" }],
 			license: "MIT",
-			repository: { type: "git", url: "git+https://github.com/can1357/oh-my-pi.git", directory: "packages/natives" },
+			repository: {
+				type: "git",
+				url: "git+https://github.com/thesiclab/trailcam.git",
+				directory: "packages/natives",
+			},
 		});
 		expect(manifest.main).toBe(`./${files[0]}`);
 		expect("exports" in manifest).toBe(false);

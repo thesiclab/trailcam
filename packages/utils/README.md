@@ -27,5 +27,5 @@ Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.
 
 ## References
 
-- [Monorepo README](https://github.com/can1357/oh-my-pi#readme)
+- [Monorepo README](https://github.com/thesiclab/trailcam#readme)
 - [CHANGELOG](./CHANGELOG.md)
