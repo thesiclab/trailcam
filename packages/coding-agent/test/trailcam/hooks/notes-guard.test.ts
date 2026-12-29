@@ -71,6 +71,9 @@ beforeEach(async () => {
 		if (reply === "never") return Promise.withResolvers<ai.AssistantMessage>().promise;
 		return { role: "assistant", content: [{ type: "text", text: reply }], stopReason: "stop" } as ai.AssistantMessage;
 	});
+	// The other folders of a test must not count as temporary.
+	spyOn(os, "tmpdir").mockReturnValue(dir.join("temporary"));
+	await fs.mkdir(dir.join("temporary"));
 	await fs.mkdir(dir.join("work"));
 	await fs.mkdir(dir.join("home"), { mode: 0o700 });
 	const profile = new EssenceProfile(dir.join("home"), undefined, dir.join("work"));
@@ -79,6 +82,7 @@ beforeEach(async () => {
 	await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: store });
 });
 afterEach(() => {
+	spyOn(os, "tmpdir").mockRestore();
 	setAgentDir(ownAgentDir);
 	return dir.remove();
 });
@@ -89,7 +93,7 @@ const seenByModel = () => JSON.stringify(model.mock.lastCall![1].messages);
 
 describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 	/** One session's guard, and its tool calls. */
-	function open(cwd = dir.join("work")) {
+	function open(cwd = dir.join("work"), models: ai.Model[] = [chat, small], offline = false) {
 		const handlers: Handler[] = [];
 		const pi = { on: (_name: string, added: Handler) => handlers.push(added) } as unknown as ExtensionAPI;
 		// In the order Trailcam binds them.
@@ -99,8 +103,8 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 			cwd,
 			skills: [],
 			agent: { kind, id: kind === "main" ? "Main" : "Builder" },
-			model: chat,
-			modelRegistry: { getAvailable: () => [chat, small], resolver: () => "fixture" },
+			model: models[0],
+			modelRegistry: { getAvailable: () => models, resolver: () => "fixture" },
 			redactJobLabel: (text: string) => text.replaceAll(known, "[hidden]"),
 			sessionManager: {
 				getSessionId: () => "s",
@@ -108,15 +112,25 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 				getArtifactsDir: () => dir.join("session"),
 			},
 		};
-		const call = (toolName: string, input: object, targets?: string[]) =>
-			withActiveSettings(Settings.isolated({ "contextFiles.extra": ["TEAM.md"] }), async () => {
-				const event = { type: "tool_call", toolName, toolCallId: "t", input, getApprovalTargets: () => targets };
-				for (const handler of handlers) {
-					const answer = await handler(event, ctx);
-					if (answer) return answer;
-				}
-				return undefined;
-			});
+		const call = (toolName: string, input: object, targets?: string[], intent?: string) =>
+			withActiveSettings(
+				Settings.isolated({ "contextFiles.extra": ["TEAM.md"], "models.offline": offline }),
+				async () => {
+					const event = {
+						type: "tool_call",
+						toolName,
+						toolCallId: "t",
+						input,
+						getApprovalTargets: () => targets,
+						intent,
+					};
+					for (const handler of handlers) {
+						const answer = await handler(event, ctx);
+						if (answer) return answer;
+					}
+					return undefined;
+				},
+			);
 		return {
 			call,
 			write: (file: string, content = fact) => call("write", { path: file, content }),
@@ -124,17 +138,38 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		};
 	}
 
+	test("the popup says why, and a call without a proper reason goes back once", async () => {
+		const { call } = open();
+		const note = (name: string, intent?: string) =>
+			call("write", { path: dir.join(name), content: fact }, undefined, intent);
+		// One line, so that a reason cannot pass for another line of the popup.
+		await note("why.md", "I need a small fake note\nto test a pull request. I delete it after the test");
+		expect(title().split("\n").slice(1, 3)).toEqual([
+			"Why: I need a small fake note to test a pull request. I delete it after the test.",
+			expect.stringContaining("File: "),
+		]);
+		asked.mockClear();
+		expect((await note("short.md", "Writing the note"))?.reason).toContain("Send the same call again");
+		expect(asked).not.toHaveBeenCalled();
+		await note("short.md", "Writing the note");
+		expect(title()).toContain("\nWhy: Writing the note.\nFile: ");
+		// A call that cannot carry a reason asks at once.
+		await note("eval.md");
+		expect(title()).toContain("\nWhy: the agent gave no reason\nFile: ");
+		expect(asked).toHaveBeenCalledTimes(2);
+	});
+
 	test("a new or old note outside the places is stopped without a yes, and the reason names the places", async () => {
 		await Bun.write(dir.join("old/list.txt"), "one\n");
 		const { write, call, bash } = open();
 		const old = dir.join("old/list.txt");
 		for (const answer of [
-			await write("~/tmp/plan.md"),
+			await write("~/plan.md"),
 			await write("notes.md"),
 			await write(old),
 			await call("edit", { input: "x" }, [old]),
 			await call("ast_edit", { ops: [], paths: [old] }),
-			await bash("echo x > ~/tmp/plan.md"),
+			await bash("echo x > ~/plan.md"),
 		]) {
 			expect(answer).toMatchObject({ block: true });
 			for (const place of ["sketchbook", "landscapes", "cards", "strokes", "brushes", store, "trailcam-drafts"])
@@ -215,6 +250,67 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(await bash("echo x > local://plan.md")).toBeUndefined();
 		expect(asked).not.toHaveBeenCalled();
 		expect(model).not.toHaveBeenCalled();
+	});
+
+	test("a note in a temporary folder is free, but not through a link or on its way out", async () => {
+		const { write, bash } = open();
+		const portrait = path.join(store, "portrait.md");
+		await Bun.write(portrait, "old\n");
+		for (const folder of [dir.join("temporary"), dir.join("home/tmp")]) {
+			await fs.mkdir(folder, { recursive: true });
+			const note = path.join(folder, "new/plan.md");
+			expect(await write(note)).toBeUndefined();
+			expect(await bash(`echo x > ${note}`)).toBeUndefined();
+			expect(asked).not.toHaveBeenCalled();
+			await Bun.write(note, fact);
+			await fs.symlink(portrait, path.join(folder, "link.md"));
+			await fs.symlink(path.join(store, "new.md"), path.join(folder, "dangling.md"));
+			await fs.link(portrait, path.join(folder, "hard.md"));
+			for (const name of ["link.md", "dangling.md", "hard.md"])
+				expect(await write(path.join(folder, name)), name).toMatchObject({ block: true });
+			expect(await bash(`mv ${note} notes.md`)).toMatchObject({ block: true });
+			asked.mockClear();
+		}
+	});
+
+	test("shell commands with links or `..` ask as before in a temporary folder", async () => {
+		const { bash, call } = open();
+		const temporary = dir.join("temporary");
+		for (const command of [
+			`ln -s ${dir.join("work")} ${temporary}/l && echo x > ${temporary}/l/plan.md`,
+			`cp -s ${dir.join("work")}/a.log ${temporary}/b.log; echo x > ${temporary}/plan.md`,
+			`echo x > ${temporary}/a/../plan.md`,
+			`D=${temporary}/a/..; echo x > $D/plan.md`,
+		])
+			expect(await bash(command), command).toMatchObject({ block: true });
+		const inside = { command: "echo x > plan.md", cwd: `${temporary}/a/..` };
+		expect(await call("bash", inside)).toMatchObject({ block: true });
+		asked.mockClear();
+		// The text of a note is not a path.
+		expect(await bash(`cat > ${temporary}/plan.md <<'EOF'\nSee ../a and ln -s\nEOF`)).toBeUndefined();
+		expect(asked).not.toHaveBeenCalled();
+	});
+
+	test("a worktree that the same command makes counts as a repository", async () => {
+		const { bash } = open();
+		const tree = dir.join("temporary/wt");
+		for (const add of [`git worktree add ${tree}`, `git -C repo worktree add -f -b new ${tree} main`]) {
+			expect(await bash(`${add} && echo x > ${tree}/AGENTS.md`), add).toMatchObject({ block: true });
+			expect(await bash(`${add} && echo x > ${tree}/README.md`), add).toBeUndefined();
+		}
+		expect(await bash("git worktree add -b new fresh && echo x > fresh/README.md")).toBeUndefined();
+	});
+
+	test("an instruction file in a temporary folder is free, except in a checkout with a remote", async () => {
+		const { write, bash } = open();
+		const repo = dir.join("temporary/repo");
+		const tree = dir.join("home/tmp/tree");
+		await $`git init -q ${repo} && git -C ${repo} -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m one && git -C ${repo} worktree add -q ${tree}`.quiet();
+		const files = [repo, tree].map(root => path.join(root, "AGENTS.md"));
+		for (const file of [dir.join("temporary/AGENTS.md"), ...files]) expect(await write(file), file).toBeUndefined();
+		await $`git -C ${repo} remote add origin https://example.com/a.git`.quiet();
+		for (const file of files) expect(await write(file), file).toMatchObject({ block: true });
+		expect(await bash(`sed -i s/a/b/ ${dir.join("temporary")}/*/AGENTS.md`)).toMatchObject({ block: true });
 	});
 
 	test("a repository and its worktree are free, except for instruction files", async () => {
@@ -309,6 +405,35 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		},
 		10_000,
 	);
+
+	test("a rule sent back for a reason still asks when the model would now say no", async () => {
+		const { call } = open();
+		const save = () =>
+			call("write", { path: path.join(store, "cards/tone.md"), content: rule }, undefined, "Saving the rule");
+		reply = "yes";
+		expect((await save())?.reason).toContain("Send the same call again");
+		expect(asked).not.toHaveBeenCalled();
+		reply = "no";
+		expect(await save()).toMatchObject({ block: true });
+		expect(title()).toContain("save a rule about its own behavior");
+	});
+
+	test("a local Ollama chat's text is not read in Ollama's cloud, and offline a cloud chat's by nobody", async () => {
+		const ollama = (id: string) =>
+			buildModel({
+				...small,
+				api: "openai-completions",
+				provider: "ollama",
+				id,
+				baseUrl: "http://127.0.0.1:1/v1",
+			} as never);
+		const [local, cloud] = [ollama("qwen3:32b"), ollama("gemini-3.5-flash:cloud")];
+		const page = path.join(store, "cards", "shed.md");
+		await open(undefined, [local, cloud]).write(page);
+		expect(model.mock.calls.map(([to]) => to.id)).toEqual(["qwen3:32b"]);
+		await open(undefined, [cloud], true).write(page);
+		expect(model).toHaveBeenCalledTimes(1);
+	});
 
 	test("secrets are masked before the model reads the text", async () => {
 		await open().call("essence_note", { text: `${fact} ${secret} ${known}` });

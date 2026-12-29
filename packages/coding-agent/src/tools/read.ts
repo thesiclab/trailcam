@@ -47,7 +47,6 @@ import type { ToolSession } from "../sdk";
 import { McpResourceNotFoundError } from "../internal-urls/mcp-protocol";
 import type { SchemeHost } from "../internal-urls/types";
 import { isSessionIrcEnabled, isSubagentToolSession } from "../irc/messaging";
-import { cfgMemoryBackend } from "../memory-backend/settings";
 import { cfgTaskCrossInstance } from "../task/settings";
 import { parseInternalUrl } from "../internal-urls/parse";
 import {
@@ -1608,7 +1607,6 @@ export class ReadTool implements AgentTool<typeof readSchema, ReadToolDetails>, 
 		return {
 			skillUriAccess: (session.skills?.length ?? 0) > 0,
 			ruleCount: session.activeRules?.length ?? 0,
-			memoryBackend: cfgMemoryBackend.get(session.settings),
 			securityEnabled: cfgSecurityEnabled.get(session.settings),
 			settingsApproval: session.settingsApproval === true,
 			crossInstanceAgents: cfgTaskCrossInstance.get(session.settings),

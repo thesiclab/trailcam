@@ -8,7 +8,6 @@ import type { Model, ToolResultMessage } from "@oh-my-pi/pi-ai";
 import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
 import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
 import { cfgAutolearnEnabled } from "@oh-my-pi/pi-coding-agent/autolearn/settings";
-import { cfgMemoryBackend } from "@oh-my-pi/pi-coding-agent/memory-backend/settings";
 import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { CursorExecHandlers } from "@oh-my-pi/pi-coding-agent/cursor";
@@ -18,7 +17,7 @@ import {
 } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
 import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
 import type { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import * as memoryBackendModule from "@oh-my-pi/pi-coding-agent/memory-backend";
+import * as systemPromptModule from "@oh-my-pi/pi-coding-agent/system-prompt";
 import { initializeExtensions } from "@oh-my-pi/pi-coding-agent/modes/runtime-init";
 import {
 	type CreateAgentSessionOptions,
@@ -652,17 +651,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		);
 	});
 
-	it("serializes complete memory-tool replacement with late extension activation", async () => {
-		const session = await open({ extensions: [lateExt(def("memory_race_lifecycle_tool"))] });
-		const gate = gatePresentation(session);
-		const emission = emitStart(session);
-		await gate.entered;
-		const memoryRefresh = session.applyMemoryBackend();
-		gate.release();
-		await Promise.all([emission, memoryRefresh]);
-		expect(session.getEnabledToolNames()).toContain("memory_race_lifecycle_tool");
-	});
-
 	it("keeps an explicitly disabled tool disabled when its extension re-registers it", async () => {
 		const name = "disabled_replacement_tool";
 		const session = await open({
@@ -1105,7 +1093,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 			Settings.isolated({
 				modelRoles: { image: "openai/gpt-image-1" },
 				"generate_image.enabled": true,
-				"memory.backend": "local",
 				"autolearn.enabled": true,
 			});
 		const restricted = await open({
@@ -1141,7 +1128,6 @@ describe("createAgentSession defaultInactive tool activation", () => {
 				"read",
 				"yield",
 				"generate_image",
-				"learn",
 				"manage_skill",
 				"default_active_tool",
 				"sdk_custom_tool",
@@ -1245,13 +1231,12 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		const releaseRebuild = Promise.withResolvers<void>();
 		const { session, handlers } = await openCursorSession({}, tempDir);
 		cleanups.push(() => releaseRebuild.resolve());
-		vi.spyOn(memoryBackendModule, "resolveMemoryBackend").mockResolvedValue({
-			buildDeveloperInstructions: async () => {
-				rebuildStarted.resolve();
-				await releaseRebuild.promise;
-				return undefined;
-			},
-		} as never);
+		const { buildSystemPrompt } = systemPromptModule;
+		vi.spyOn(systemPromptModule, "buildSystemPrompt").mockImplementation(async options => {
+			rebuildStarted.resolve();
+			await releaseRebuild.promise;
+			return buildSystemPrompt(options);
+		});
 
 		const deactivation = session.setActiveToolsByName(["read"]);
 		cleanups.push(() => deactivation.catch(() => undefined));
@@ -1445,22 +1430,7 @@ describe("createAgentSession defaultInactive tool activation", () => {
 		// The guidance itself is a prompt input: it reaches the head through the settings-wide refresh proposal.
 		await settleSettingListeners(session);
 		expect(session.hasBuiltInTool("manage_skill")).toBe(false);
-		expect(session.hasBuiltInTool("learn")).toBe(false);
 		expect(promptText(session)).not.toContain("manage_skill");
-	});
-
-	it("adds and removes learn when memory.backend changes in a running session", async () => {
-		const settings = Settings.isolated({ "tools.commands": false, "autolearn.enabled": true });
-		const session = await open({ settings });
-		expect(session.hasBuiltInTool("learn")).toBe(false);
-
-		cfgMemoryBackend.override(settings, "local");
-		await settleSettingListeners(session);
-		expect(session.getActiveToolNames()).toContain("learn");
-
-		cfgMemoryBackend.override(settings, "off");
-		await settleSettingListeners(session);
-		expect(session.getAllToolNames()).not.toContain("learn");
 	});
 
 	it("rebuilds inline grep/glob find hints when find.enabled removes find", async () => {

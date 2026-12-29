@@ -1,21 +1,25 @@
 import { completeSimple, type Model } from "@oh-my-pi/pi-ai";
-import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
 import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
 import { Effort } from "@oh-my-pi/pi-catalog/effort";
 import { clampThinkingLevelForModel } from "@oh-my-pi/pi-catalog/model-thinking";
 import { logger, prompt, untilAborted } from "@oh-my-pi/pi-utils";
 import { cfgOffline } from "../../config/auxiliary-model-policy";
-import { resolveModelOverride, rolePriorityDefaults } from "../../config/model-resolver";
 import type { Settings } from "../../config/settings";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import { journalCompletion } from "../../session/model-usage-journal";
-import { privateChatBaseUrl } from "../../session/private-chat-reference";
 import type { SessionEntry } from "../../session/session-entries";
 import questionPrompt from "./page-question.md" with { type: "text" };
 import systemPrompt from "./page-picker.md" with { type: "text" };
+import {
+	clip,
+	type ModelContext,
+	ollamaCloud,
+	ownSmallModel,
+	sameCompany,
+	smallModel,
+	verifiedAddress,
+} from "../small-model";
 import { display } from "./content";
-import { maskSecretShapes } from "./learning-slice";
 import { cfgEssencePageModel } from "./settings";
 import { visibleText } from "./transcript";
 
@@ -37,10 +41,6 @@ export interface Candidate {
 	id: string;
 	about: string;
 }
-
-/** Hides known session secrets and secret-shaped values before a small model reads a text. */
-export const masker = (ctx: Pick<ExtensionContext, "redactJobLabel">) => (text: string) =>
-	maskSecretShapes(ctx.redactJobLabel?.(text) ?? text);
 
 /** The person's last messages and the last reply before each, oldest first, masked before they are cut. */
 export function recentTurns(branch: readonly SessionEntry[], mask: (text: string) => string): Turn[] {
@@ -70,19 +70,6 @@ export function recentTurns(branch: readonly SessionEntry[], mask: (text: string
 	return turns.reverse();
 }
 
-/** The address a question to `model` goes to, when Trailcam can verify it: the rule chat memory follows (#111). */
-export function verifiedAddress(model: Model | undefined): string | undefined {
-	if (!model || getProviderHooks(model.provider)?.stream || getCustomApi(model.api)) return;
-	return privateChatBaseUrl(model);
-}
-
-/** Whether both models' requests go to one company: the same provider at the same address. */
-function sameCompany(model: Model, chat: Model | undefined): boolean {
-	return model.provider === chat?.provider && verifiedAddress(model) === verifiedAddress(chat);
-}
-
-type ModelContext = Pick<ExtensionContext, "model" | "modelRegistry">;
-
 /** The model the person's own settings let choose a page in this chat; undefined leaves it to the ranking. */
 export function pageModel(ctx: ModelContext, settings: Settings): Model | undefined {
 	const saved = cfgEssencePageModel.get(settings.grantAuthority());
@@ -93,18 +80,7 @@ export function pageModel(ctx: ModelContext, settings: Settings): Model | undefi
 	const id = choice.slice(slash + 1);
 	const model = ctx.modelRegistry.find(choice.slice(0, slash), id);
 	if (model?.id !== id || !verifiedAddress(model)) return;
-	return (old || cfgOffline.get(settings)) && !sameCompany(model, ctx.model) ? undefined : model;
-}
-
-/** A small model among `own`, the usable models of the chat model's company. */
-function smallModel(own: Model[]): Model | undefined {
-	return resolveModelOverride(rolePriorityDefaults("smol"), { getAvailable: () => own }).model;
-}
-
-/** The small model of the chat model's own company, else the chat model; undefined when its address is not verified. */
-export function ownSmallModel(ctx: ModelContext): Model | undefined {
-	if (!verifiedAddress(ctx.model)) return;
-	return smallModel(ctx.modelRegistry.getAvailable().filter(model => sameCompany(model, ctx.model))) ?? ctx.model;
+	return (old || cfgOffline.get(settings)) && !sameCompany(model, ctx.model, settings) ? undefined : model;
 }
 
 /**
@@ -115,7 +91,7 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	const saved = cfgEssencePageModel.get(settings.grantAuthority());
 	const current = saved === "true" ? OLD_PICKER : saved;
 	const usable = ctx.modelRegistry.getAvailable().filter(model => verifiedAddress(model));
-	const own = usable.filter(model => sameCompany(model, ctx.model));
+	const own = usable.filter(model => sameCompany(model, ctx.model, settings));
 	const models = [...own, ...usable.filter(model => !own.includes(model))];
 	const name = (model: Model) => `${model.provider}/${model.id}`;
 	let selected = models.findIndex(model => name(model) === current);
@@ -126,6 +102,7 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	// In the option's own line: a long list leaves no room for descriptions.
 	const labels = models.map((model, i) => {
 		if (i < own.length) return display(name(model));
+		if (ollamaCloud(model)) return display(`${name(model)}: your messages will also go to Ollama's cloud`);
 		const host = URL.parse(verifiedAddress(model)!)?.host;
 		const company = `${providerDisplayName(model.provider)}${host ? ` (${host})` : ""}`;
 		return display(`${name(model)}: your messages will also go to ${company}`);
@@ -141,14 +118,6 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	);
 	const picked = models[labels.indexOf(answer ?? "")];
 	if (picked || answer === RANKING_ALONE) cfgEssencePageModel.set(settings, picked ? name(picked) : "off");
-}
-
-/** At most about `size` characters, on one line unless `keepLines`: the start and the end of a longer text. */
-export function clip(text: string, size: number, keepLines = false) {
-	const line = keepLines ? text.trim() : text.trim().replace(/\s+/g, " ");
-	return line.length <= size
-		? line
-		: `${line.slice(0, Math.floor((size * 2) / 3))} [...] ${line.slice(-Math.ceil(size / 3))}`.toWellFormed();
 }
 
 /** The page of a high answer, null for none or a lower grade, undefined for an answer that cannot be read. */
@@ -207,6 +176,7 @@ export async function askModel(
  */
 export async function askYesNo(
 	ctx: ModelContext & Pick<ExtensionContext, "sessionManager">,
+	settings: Settings | undefined,
 	purpose: string,
 	system: string,
 	question: () => string,
@@ -214,7 +184,7 @@ export async function askYesNo(
 ): Promise<boolean | undefined> {
 	const deadline = AbortSignal.timeout(limitMs);
 	try {
-		const model = ownSmallModel(ctx);
+		const model = ownSmallModel(ctx, settings);
 		if (!model) return;
 		const text = question();
 		const answer = await untilAborted(deadline, () => askModel(ctx, model, purpose, system, text, deadline));

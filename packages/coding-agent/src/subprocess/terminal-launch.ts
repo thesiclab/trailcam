@@ -1,3 +1,4 @@
+import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
 import { terminalLaunchProviders } from "./terminal-launch/providers";
 import { processCli } from "./terminal-launch/shared";
 import type {
@@ -43,7 +44,7 @@ function launchWith<M extends TerminalLaunchMultiplexer>(
  */
 export function createTerminalLauncher(dependencies: TerminalLaunchDependencies = {}) {
 	const runCli = dependencies.runCli ?? processCli;
-	const environment = dependencies.environment ?? (() => process.env);
+	const environment = dependencies.environment ?? (() => commandEnv(process.env));
 	const platform = dependencies.platform ?? process.platform;
 	return async (request: TerminalLaunchRequest): Promise<TerminalLaunchResult> => {
 		validateRequest(request);

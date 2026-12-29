@@ -91,8 +91,7 @@ export const launchHelp = {
 			description: `Comma-separated model patterns for ${formatKey("ctrl+p", { preset: "ascii", platform: keyHintPlatform() })} cycling`,
 		}),
 		"no-tools": Flags.boolean({
-			description:
-				"Allow only the built-in tools named in --tools; load no MCP, LSP, extensions, custom tools or memory",
+			description: "Allow only the built-in tools named in --tools; load no MCP, LSP, extensions or custom tools",
 		}),
 		"no-judge": Flags.boolean({ description: "Restrict judge calls to the active model's provider" }),
 		offline: Flags.boolean({

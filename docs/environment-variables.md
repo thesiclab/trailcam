@@ -15,10 +15,12 @@ Most runtime lookups use `$env` from `@oh-my-pi/pi-utils` (`packages/utils/src/e
 `$env` loading order:
 
 1. Existing process environment (`Bun.env`)
-2. Project `.env` from the launch working directory for keys whose current value is empty/unset
+2. Project `.env` from the launch working directory for keys whose current value is empty/unset, except `TMPDIR`, `TMP` and `TEMP`: a project cannot choose the temporary folder, where agents may write
 3. Active agent `.env` (normally `~/.trailcam/agent/.env`) for keys whose current value is empty/unset
 4. Active config-root `.env` (normally `~/.trailcam/.env`) for keys whose current value is empty/unset
 5. Home `.env` (`~/.env`) for keys whose current value is empty/unset
+
+`BUN_OPTIONS` in any `.env` file is ignored by Trailcam: set it before you start Trailcam.
 
 `OTEL_*` entries in the agent, config-root and home `.env` files are not part of `$env`: Trailcam's telemetry reads them privately (see [OpenTelemetry export](#11-opentelemetry-export)). Their precedence among themselves, and below a shell export or project `.env`, is unchanged.
 

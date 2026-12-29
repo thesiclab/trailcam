@@ -77,7 +77,12 @@ export interface BtwSpanMessage {
 	question: string;
 	images?: ImageContent[];
 	/** The submission as typed: sent to main in its place, or handed back to the composer. */
-	draft: { text: string; richText?: readonly RichTextPart[]; imageLinks?: readonly (string | undefined)[] };
+	draft: {
+		text: string;
+		richText?: readonly RichTextPart[];
+		typed?: string;
+		imageLinks?: readonly (string | undefined)[];
+	};
 	/** Its card in the transcript, once the span took it. */
 	aside?: BtwAsideView;
 }
@@ -693,7 +698,7 @@ export class BtwController {
 				this.#restoreDraft(message);
 				settled.resolve();
 			},
-			{ images: message.images, richText: message.draft.richText },
+			{ images: message.images, richText: message.draft.richText, typed: message.draft.typed },
 		);
 		await settled.promise;
 	}
@@ -819,7 +824,7 @@ export class BtwController {
 		settle: (sent: boolean, reason?: string) => void,
 		cancel: () => void,
 		/** The user's own submission (a verbatim send): its images and rich text go with it. */
-		submission?: { images?: ImageContent[]; richText?: readonly RichTextPart[] },
+		submission?: { images?: ImageContent[]; richText?: readonly RichTextPart[]; typed?: string },
 		/**
 		 * A `btw → main` request's images (its question's), and the aside card already showing it: while that card
 		 * is on screen, main's transcript draws no `btw → main` block for it (one after a rebuild drops the card).
@@ -888,6 +893,7 @@ export class BtwController {
 					expandPromptTemplates: false,
 					images: submission.images,
 					richText: submission.richText,
+					typed: submission.typed,
 				});
 			} else {
 				const images = inject?.images;

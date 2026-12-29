@@ -1637,6 +1637,8 @@ export interface UserMessage {
 	reaction?: true | "agree-all" | "disagree";
 	/** Structured prompt; projected to provider content only at the request boundary. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words in a message Trailcam wrote (a built-in command's prompt, a loop repeat), "" when there are none. Never sent. */
+	typed?: string;
 	/** Original sender and body of a parent-agent IRC steer, for transcript presentation only. */
 	parentIrc?: { from: string; body: string };
 	/** True if the message was injected by the system (e.g., auto-continue). */

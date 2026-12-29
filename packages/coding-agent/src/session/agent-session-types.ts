@@ -63,13 +63,8 @@ import type { AdvisorToolFactory } from "./session-advisors";
 import type { CostGateApi } from "./cost-gate";
 import type { SessionManager } from "./session-manager";
 
-/** Maximum time the interactive shutdown path waits for memory-backend writes (Sharpshooter extraction). */
-export const SHUTDOWN_CONSOLIDATE_BUDGET_MS = 1_500;
-
 /** Options controlling session disposal. */
 export interface AgentSessionDisposeOptions {
-	/** Bounds the shutdown memory writes: Sharpshooter extraction. */
-	memoryFlushTimeoutMs?: number;
 	/**
 	 * Deadline for the settle/drain wait before the terminal memory release
 	 * (default 5s). The bounded-teardown paths (signal handlers, tests) may
@@ -324,12 +319,6 @@ export interface AgentSessionConfig {
 	restrictToolNames?: boolean;
 	/** A restricted session admits its bound extensions' tools (`allowRestrictedExtensionTools` session option). */
 	allowRestrictedExtensionTools?: boolean;
-	/** Whether this session may start memory backends. Defaults to true. */
-	memoryEnabled?: boolean;
-	/** Agent directory used when changing memory backends in a live session. */
-	memoryAgentDir?: string;
-	/** Recursion depth used to suppress live backend replacement in subagents. */
-	memoryTaskDepth?: number;
 	/** Creates the private `think` scratchpad tool for runtime setting changes. */
 	createThinkTool?: () => Promise<AgentTool | null>;
 	/** Creates the native `video_read` tool when a model switch lands on a model that supports it. */
@@ -490,8 +479,6 @@ export interface AgentSessionConfig {
 	advisorSharedMaxNotesPerUpdate?: number;
 	/** Project context rendered for advisor sessions. */
 	advisorContextPrompt?: string;
-	/** Memory backend developer instructions rendered for advisor sessions. */
-	advisorMemoryPrompt?: string;
 	/** Advisors discovered from WATCHDOG.yml. */
 	advisorConfigs?: AdvisorConfig[];
 	/** Config problems collected during WATCHDOG.yml discovery. */
@@ -525,6 +512,8 @@ export interface AgentSessionConfig {
 export interface PromptOptions {
 	/** The submitted document. The string input is only its routing projection. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote the prompt, "" when there are none; unset otherwise. See {@link UserMessage.typed}. */
+	typed?: string;
 	/** Original submission time when the host has already displayed the prompt. */
 	submittedAt?: number;
 	/** Whether to expand file-based prompt templates (default: true). */
@@ -623,6 +612,8 @@ export type PromptFollowUp =
 export interface FollowUpOptions {
 	/** Structured prompt brought back to the editor on dequeue. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote the prompt, "" when there are none; unset otherwise. See {@link UserMessage.typed}. */
+	typed?: string;
 	/** Audio recording attachments. */
 	audios?: AudioContent[];
 	/** Enqueue as a hidden developer message instead of a user follow-up. */
@@ -639,6 +630,8 @@ export interface FollowUpOptions {
 export interface SteerOptions {
 	/** Structured prompt brought back to the editor on dequeue. */
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote the prompt, "" when there are none; unset otherwise. See {@link UserMessage.typed}. */
+	typed?: string;
 	/** Audio recording attachments. */
 	audios?: AudioContent[];
 	/** Explicit billing/initiator attribution. */

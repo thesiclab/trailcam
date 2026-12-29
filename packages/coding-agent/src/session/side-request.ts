@@ -47,8 +47,8 @@ export interface SideRequestOptions {
 
 /** One request, sent unchanged to each candidate {@link completeSideRequest} tries. */
 export interface SideRequest {
-	/** Model role whose chain serves the request (`widget`, `tiny`). */
-	role: string;
+	/** Model role whose chain serves the request (`widget`, `tiny`), or the one model to ask. */
+	role: string | Model;
 	systemPrompt: string;
 	/** The user turn: text that never repeats across requests. */
 	prompt: string;
@@ -73,6 +73,19 @@ export interface SideRequest {
 	avoidCappedProviders?: boolean;
 }
 
+/** The models that may serve `role`, in the order they are tried. */
+function roleChain({ settings, modelRegistry, getSessionProvider }: SideRequestOptions, role: string) {
+	let pool: Model[] = [];
+	if (!cfgOffline.get(settings)) {
+		pool = roleCandidatePool(role, settings, modelRegistry);
+	} else {
+		// Offline mode reads only the session provider's catalog, and none without one.
+		const provider = getSessionProvider?.();
+		if (provider) pool = providerRoleCandidatePool(role, settings, modelRegistry, provider);
+	}
+	return resolveRoleChain(role, settings, pool);
+}
+
 /**
  * Sends a side request. Tries each model of the role's chain with a usable
  * credential in order: the primary (configured, or resolved like the role's
@@ -82,7 +95,8 @@ export interface SideRequest {
  * providers. Stops at the first reply that is not an error, so one request
  * may reach several models. Every attempt passes the cost gate and reaches
  * `onUsage`. Offline mode (`models.offline`) keeps the chain on
- * `getSessionProvider`'s provider, and tries none without one.
+ * `getSessionProvider`'s provider, and tries none without one. A request that
+ * names one model tries that model alone; its caller applies offline mode.
  *
  * Resolves `undefined` when no candidate is left to try or has a credential.
  * Throws `CostCapError` at the cost cap, an error on an aborted reply, and the
@@ -106,15 +120,7 @@ export async function completeSideRequest(
 	// never repeats, so a cache breakpoint on it would only bill a cache write.
 	markPerCallContextMessage(message);
 	const context = { systemPrompt: [request.systemPrompt], messages: [message], tools: request.tools };
-	let pool: Model[] = [];
-	if (!cfgOffline.get(settings)) {
-		pool = roleCandidatePool(request.role, settings, modelRegistry);
-	} else {
-		// Offline mode reads only the session provider's catalog, and none without one.
-		const provider = options.getSessionProvider?.();
-		if (provider) pool = providerRoleCandidatePool(request.role, settings, modelRegistry, provider);
-	}
-	const chain = resolveRoleChain(request.role, settings, pool);
+	const chain = typeof request.role === "string" ? roleChain(options, request.role) : [{ model: request.role }];
 	const candidates = request.localBoundary && chain[0]?.model.api === "local-inference" ? chain.slice(0, 1) : chain;
 	const capped = request.avoidCappedProviders ? cfgProvidersMaxInFlightRequests.get(settings) : undefined;
 	for (const { model } of candidates) {

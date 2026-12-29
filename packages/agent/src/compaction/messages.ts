@@ -316,7 +316,7 @@ export function convertMessageToLlm(message: AgentMessage): Message | undefined 
 
 	switch (message.role) {
 		case "user": {
-			const { richText: _richText, replyTo, reaction, ...user } = message;
+			const { richText: _richText, typed: _typed, replyTo, reaction, ...user } = message;
 			if (replyTo) user.content = projectReplyContent(user.content, replyTo, reaction);
 			return { ...user, attribution: user.attribution ?? "user" };
 		}

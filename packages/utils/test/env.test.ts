@@ -209,6 +209,28 @@ it("stripGitRepoLocationEnv matches case-insensitively on win32 and exactly on P
 	expect(posixEnv).toEqual({ git_dir: "b", KEEP: "d" });
 });
 
+it.skipIf(onWindows)("a project .env cannot move the temporary folder, which guards leave open to agents", async () => {
+	const cwd = tempProject("TMPDIR=/moved\nTMP=/moved\nTEMP=/moved\nPLAIN_PROBE_PROJECT=project");
+	const script = [
+		importEnv("$env"),
+		'import * as os from "node:os";',
+		"process.stdout.write(JSON.stringify([os.tmpdir(), $env.PLAIN_PROBE_PROJECT]));",
+	].join("\n");
+	const env = {
+		HOME: cwd + "/home",
+		PI_CODING_AGENT_DIR: cwd + "/agent",
+		TMPDIR: undefined,
+		TMP: undefined,
+		TEMP: undefined,
+	};
+	const [folder, plain] = (await runFresh(["--no-install", "--no-env-file", "--eval", script], {
+		cwd,
+		env,
+	})) as string[];
+	expect(folder).not.toBe("/moved");
+	expect(plain).toBe("project");
+});
+
 describe("isBunTestRuntime", () => {
 	const probe = (env: Record<string, string | undefined>, probePath: string) =>
 		runFresh([probePath], {
@@ -440,4 +462,38 @@ describe("OTEL_* from omp's own .env files", () => {
 			expect(process.env[name]).toBe(live);
 		});
 	});
+});
+
+it.skipIf(onWindows)(
+	"the launch environment leaves out the IPC channel of the program that started this one",
+	async () => {
+		const result = await runFresh(
+			evalArgs(
+				importEnv("getLaunchShellEnv"),
+				"const env = getLaunchShellEnv();",
+				"process.stdout.write(JSON.stringify([env.LAUNCH_MARKER, env.NODE_CHANNEL_FD ?? null, env.NODE_CHANNEL_SERIALIZATION_MODE ?? null]));",
+			).toSpliced(0, 0, "--no-env-file"),
+			{ env: { LAUNCH_MARKER: "kept", NODE_CHANNEL_FD: "97", NODE_CHANNEL_SERIALIZATION_MODE: "json" } },
+		);
+		expect(result).toEqual(["kept", null, null]);
+	},
+);
+
+it("without a launch snapshot, launch commands still get neither the project's dotenv values nor Trailcam's own flags", async () => {
+	const own = "--config=/dev/null --no-env-file";
+	const result = await runFresh(
+		evalArgs(
+			// Any platform but Linux needs `--no-env-file` for a snapshot.
+			'Object.defineProperty(process, "platform", { value: "darwin" });',
+			`process.env.BUN_OPTIONS = ${JSON.stringify(own)};`,
+			`const { getLaunchShellEnv, launchCommandEnv } = await import(${JSON.stringify(envModulePath)});`,
+			"const env = launchCommandEnv();",
+			"process.stdout.write(JSON.stringify([getLaunchShellEnv() ?? null, env.FROM_PROJECT ?? null, env.BUN_OPTIONS, env.LAUNCH_MARKER]));",
+		),
+		{
+			cwd: tempProject("FROM_PROJECT=yes\nBUN_OPTIONS=--expose-gc\n"),
+			env: { LAUNCH_MARKER: "kept", FROM_PROJECT: undefined, BUN_OPTIONS: undefined },
+		},
+	);
+	expect(result).toEqual([null, null, "", "kept"]);
 });

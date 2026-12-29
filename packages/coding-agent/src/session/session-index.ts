@@ -16,6 +16,7 @@
  *
  * - `composer_prediction_offers` and `composer_prediction_accepts`: the
  *   alternatives offered after a session turn and the ones the user inserted.
+ *   `model` is the `provider/model` that wrote it, null in rows older than the column.
  *
  * Holds its own lazily-opened connection instead of {@link HistoryStorage}'s
  * path-pinned singleton: the db path is re-resolved on every call so
@@ -37,6 +38,7 @@ import {
 import { getHistoryDbPath, isTestOnRealAgentDir } from "@oh-my-pi/pi-utils/dirs";
 import { getDbBusyTimeoutMs } from "@oh-my-pi/pi-utils/env";
 import * as logger from "@oh-my-pi/pi-utils/logger";
+import { tableHasColumn } from "./session-db-purge";
 import type { TimeWindow } from "./time-window";
 
 const SESSION_INDEX_DDL = `
@@ -59,6 +61,7 @@ CREATE TABLE IF NOT EXISTS composer_prediction_offers (
 	session_id TEXT NOT NULL,
 	turn_id TEXT NOT NULL,
 	text TEXT NOT NULL,
+	model TEXT,
 	UNIQUE (session_id, turn_id, text)
 );
 CREATE INDEX IF NOT EXISTS idx_composer_prediction_offers_path ON composer_prediction_offers(session_path);
@@ -127,6 +130,12 @@ function openSessionIndex(journalPath?: string): SessionIndexHandle | undefined 
 		// Install the busy handler BEFORE any lock-taking statement (see #2421).
 		db.run(`PRAGMA busy_timeout = ${getDbBusyTimeoutMs()}`);
 		db.run(`PRAGMA journal_mode=WAL;\nPRAGMA synchronous=NORMAL;\nPRAGMA foreign_keys=ON;\n${SESSION_INDEX_DDL}`);
+		// Checked again under the write lock: another process may add the column first.
+		const addModel = () => {
+			if (!tableHasColumn(db, "composer_prediction_offers", "model"))
+				db.run("ALTER TABLE composer_prediction_offers ADD COLUMN model TEXT");
+		};
+		if (!tableHasColumn(db, "composer_prediction_offers", "model")) db.transaction(addModel).immediate();
 		handle = {
 			dbPath,
 			identity: sqliteFileIdentity(dbPath),
@@ -240,15 +249,18 @@ export function recordPredictionOffers(
 	sessionId: string,
 	turnId: string,
 	choices: readonly string[],
+	model: string,
 ): number[] | undefined {
 	const index = openSessionIndex();
 	if (!index) return undefined;
 	try {
-		const insert = index.db.query<{ id: number }, [string, string, string, string]>(`
-INSERT INTO composer_prediction_offers (session_path, session_id, turn_id, text) VALUES (?, ?, ?, ?)
+		const insert = index.db.query<{ id: number }, [string, string, string, string, string]>(`
+INSERT INTO composer_prediction_offers (session_path, session_id, turn_id, text, model) VALUES (?, ?, ?, ?, ?)
 ${UPSERT_PREDICTION_OFFER}
 		`);
-		return index.db.transaction(() => choices.map(text => insert.get(sessionPath, sessionId, turnId, text)!.id))();
+		return index.db.transaction(() =>
+			choices.map(text => insert.get(sessionPath, sessionId, turnId, text, model)!.id),
+		)();
 	} catch (error) {
 		logger.debug("Composer prediction offers could not be saved", { sessionId, error: String(error) });
 		return undefined;
@@ -266,22 +278,32 @@ export function recordPredictionAcceptance(offerId: number): void {
 	}
 }
 
-/** Count logged alternatives and accepted offer IDs across the current profile, without creating a history store. */
-export function readPredictionCounts(): { offered: number; accepted: number } {
+/** Logged alternatives and how many of them were inserted. */
+export interface PredictionCounts {
+	/** `provider/model` that wrote them; null for those logged before the model was. */
+	model: string | null;
+	offered: number;
+	accepted: number;
+}
+
+/** Count logged alternatives per model across the current profile, most first, without creating a history store. */
+export function readPredictionCounts(): PredictionCounts[] {
 	const dbPath = getHistoryDbPath();
 	if (fs.statSync(dbPath, { throwIfNoEntry: false })) {
 		using db = new Database(dbPath, { readonly: true });
 		db.run(`PRAGMA busy_timeout = ${getDbBusyTimeoutMs()}`);
 		if (db.query("SELECT 1 FROM sqlite_master WHERE name = 'composer_prediction_offers'").get()) {
+			const model = tableHasColumn(db, "composer_prediction_offers", "model") ? "model" : "NULL";
 			return db
-				.query<{ offered: number; accepted: number }, []>(`
-SELECT (SELECT count(*) FROM composer_prediction_offers) AS offered,
-       (SELECT count(*) FROM composer_prediction_accepts) AS accepted
+				.query<PredictionCounts, []>(`
+SELECT ${model} AS model, count(*) AS offered, count(offer_id) AS accepted
+FROM composer_prediction_offers LEFT JOIN composer_prediction_accepts ON offer_id = id
+GROUP BY 1 ORDER BY offered DESC, model
 			`)
-				.get()!;
+				.all();
 		}
 	}
-	return { offered: 0, accepted: 0 };
+	return [];
 }
 
 /** One journaled idle recap. */
@@ -442,7 +464,12 @@ function salvagePredictions(
 		session_id: unknown;
 		turn_id: unknown;
 		text: unknown;
-	}>(source, "composer_prediction_offers", "id, session_path, session_id, turn_id, text");
+		model: unknown;
+	}>(
+		source,
+		"composer_prediction_offers",
+		`id, session_path, session_id, turn_id, text, ${tableHasColumn(source, "composer_prediction_offers", "model") ? "model" : "NULL AS model"}`,
+	);
 	const accepts = new Set(
 		exists.get("composer_prediction_accepts")
 			? readSalvageable<{ offer_id: unknown }>(source, "composer_prediction_accepts", "offer_id").map(
@@ -450,15 +477,15 @@ function salvagePredictions(
 				)
 			: [],
 	);
-	using insert = target.prepare<{ id: number }, [number, string, string, string, string]>(`
-INSERT INTO composer_prediction_offers (id, session_path, session_id, turn_id, text)
-VALUES (CASE WHEN EXISTS (SELECT 1 FROM composer_prediction_offers WHERE id = ?1) THEN NULL ELSE ?1 END, ?2, ?3, ?4, ?5)
+	using insert = target.prepare<{ id: number }, [number, string, string, string, string, string | null]>(`
+INSERT INTO composer_prediction_offers (id, session_path, session_id, turn_id, text, model)
+VALUES (CASE WHEN EXISTS (SELECT 1 FROM composer_prediction_offers WHERE id = ?1) THEN NULL ELSE ?1 END, ?2, ?3, ?4, ?5, ?6)
 ${UPSERT_PREDICTION_OFFER}
 	`);
 	using accept = target.prepare(ACCEPT_PREDICTION);
 	let predictionOffers = 0;
 	let predictionAccepts = 0;
-	for (const { id, session_path, session_id, turn_id, text } of offers) {
+	for (const { id, session_path, session_id, turn_id, text, model } of offers) {
 		if (
 			typeof id !== "number" ||
 			!Number.isSafeInteger(id) ||
@@ -469,7 +496,7 @@ ${UPSERT_PREDICTION_OFFER}
 		) {
 			continue;
 		}
-		const row = insert.get(id, session_path, session_id, turn_id, text)!;
+		const row = insert.get(id, session_path, session_id, turn_id, text, typeof model === "string" ? model : null)!;
 		predictionOffers++;
 		if (accepts.has(id)) {
 			accept.run(row.id);

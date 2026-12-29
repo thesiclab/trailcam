@@ -18,7 +18,8 @@ import type { Settings } from "../../config/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../tools/approval";
 import type { LearningOwners } from "./learning-owners";
 import { learningSession } from "./learning-journal";
-import { choosePage, masker, recentTurns } from "./page-picker";
+import { masker } from "../small-model";
+import { choosePage, recentTurns } from "./page-picker";
 import { rememberWord, wantsRemembered } from "./remember";
 import notes from "./session-notes.md" with { type: "text" };
 import identityInstructions from "./identity-instructions.md" with { type: "text" };
@@ -490,7 +491,9 @@ export class MemoryRuntime {
 		const key = JSON.stringify([state.session, last, texts]);
 		let asked = this.#rememberAsked;
 		if (asked?.key !== key) {
-			const answers = Promise.all(texts.map(text => wantsRemembered(ctx, text, branch, masker(ctx))));
+			const answers = Promise.all(
+				texts.map(text => wantsRemembered(ctx, this.settings(), text, branch, masker(ctx))),
+			);
 			// A yes decides; otherwise one missing answer leaves the turn unanswered.
 			asked = {
 				key,

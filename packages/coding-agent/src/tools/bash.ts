@@ -34,7 +34,8 @@ import {
 	type ShellCommands,
 	ShellDeadline,
 } from "@oh-my-pi/pi-natives";
-import { $which, isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
+import { $which, isCompiledBinary, isEnoent, logger, prompt } from "@oh-my-pi/pi-utils";
+import { protectedCmd } from "@oh-my-pi/pi-utils/bun-options";
 import { $env } from "@oh-my-pi/pi-utils/env";
 import {
 	compileNotifyPattern,
@@ -2112,7 +2113,7 @@ export class BashTool implements AgentTool<BashToolSchema, BashToolDetails> {
 		}
 
 		if (cfgWorktreeClone.get(this.session.settings)) {
-			const rewritten = rewriteGitWorktreeAdd(command, resolveCliEntryCmd());
+			const rewritten = rewriteGitWorktreeAdd(command, protectedCmd(resolveCliEntryCmd(), isCompiledBinary()));
 			if (rewritten !== command) {
 				pendingNotices.push("[ran as `trailcam worktree add`: CoW clone without .git or untracked .env]");
 				command = rewritten;

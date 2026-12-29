@@ -241,7 +241,6 @@ function emptyViewState(): SessionViewState {
 		todoPhases: [],
 		queuedMessages: { steering: [], followUp: [], liveSteered: 0 },
 		restorableQueue: { steering: [], followUp: [] },
-		ephemeralMaxTokensPreservesRequest: false,
 		settings: { base: null, layers: [] },
 		activeToolExecutionUpdates: [],
 	};
@@ -403,11 +402,13 @@ export class RemoteAgentSession implements AgentViewSession {
 			flush: () => this.#command("flushSession"),
 			ensureOnDisk: () => this.#command("ensureOnDisk"),
 			appendModelUsage: (usage, owner) => this.#notify("appendModelUsage", toWireData(usage), owner),
-			recordPredictionOffers: (leafId, choices) => {
+			recordPredictionOffers: (leafId, choices, model) => {
 				const { sessionFile, sessionId } = this.#state;
 				if (!sessionFile) return undefined;
 				const turnId = this.#entryIndex.predictionTurnId(leafId);
-				return turnId === undefined ? undefined : recordPredictionOffers(sessionFile, sessionId, turnId, choices);
+				return turnId === undefined
+					? undefined
+					: recordPredictionOffers(sessionFile, sessionId, turnId, choices, model);
 			},
 			recordPredictionAcceptance,
 			putBlob: (data: Buffer, options?: BlobPutOptions): Promise<BlobPutResult> => blobs().put(data, options),
@@ -860,10 +861,6 @@ export class RemoteAgentSession implements AgentViewSession {
 
 	runEphemeralTurn(args: EphemeralTurnOptions): Promise<EphemeralTurnResult> {
 		return this.#command("runEphemeralTurn", args);
-	}
-
-	ephemeralMaxTokensPreservesRequest(): boolean {
-		return this.#view.ephemeralMaxTokensPreservesRequest;
 	}
 
 	exportToHtml(outputPath?: string, useUserThemes?: boolean): Promise<string> {

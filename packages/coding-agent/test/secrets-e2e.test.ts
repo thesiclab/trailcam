@@ -520,7 +520,7 @@ describe("session secret boundaries", () => {
 		expect(cfgSecretsEnabled.get(Settings.isolated({ "secrets.enabled": legacy }))).toBe(mode);
 	});
 
-	it("expands unwrapped temporary pastes on submit while binding wrapped attachments and multi-turn images with unique wire IDs", async () => {
+	it("sends unwrapped temporary pastes inline while binding wrapped attachments and multi-turn images with unique wire IDs", async () => {
 		const model = createMockModel({
 			responses: [
 				{ content: ["Checked $$IMG1$$ and $$ATT1$$."] },
@@ -559,7 +559,9 @@ describe("session secret boundaries", () => {
 
 		const users = target.messages.filter(message => message.role === "user");
 		expect(users[0]?.richText).toEqual([
-			"fix relevant issues line a\nline b ",
+			"fix relevant issues ",
+			{ type: "paste", n: 1, content: ["line a\nline b"] },
+			" ",
 			{ type: "paste", n: 2, ref: 1, wrapped: true, content: ["long attached block"] },
 			" ",
 			{ type: "image", n: 1, ref: 1, dims: { w: 885, h: 200 } },

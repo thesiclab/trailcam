@@ -59,12 +59,7 @@ import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
 import { DEFAULT_FRAME_DATA_BYTES_BUDGET, frameDataBytesBudget } from "@oh-my-pi/snapcompact";
 import { discoverAdvisorConfigs } from "./advisor/config";
 import { cfgAdvisorEnabled } from "./advisor/settings";
-import {
-	discoverWatchdogFiles,
-	formatActiveRepoWatchdogPrompt,
-	formatAdvisorContextPrompt,
-	formatAdvisorMemoryPrompt,
-} from "./advisor/watchdog";
+import { discoverWatchdogFiles, formatActiveRepoWatchdogPrompt, formatAdvisorContextPrompt } from "./advisor/watchdog";
 import { AsyncJobManager, type AsyncJobManagerApi } from "./async";
 import { AutoLearnController, buildAutoLearnInstructions } from "./autolearn/controller";
 import { loadCapability, reset as resetCapabilities } from "./capability";
@@ -210,8 +205,6 @@ import { mapPromptArguments } from "./mcp/prompt-args";
 import { scopeMCPManager } from "./mcp/server-scope";
 import { MCP_CONNECTION_STATUS_EVENT_CHANNEL, type McpConnectionStatusEvent } from "./mcp/startup-events";
 import { resolveMCPToolAlias } from "./mcp/tool-bridge";
-import { createSessionMemoryRuntimeContext, resolveMemoryBackend } from "./memory-backend";
-import { cfgMemoryBackend } from "./memory-backend/settings";
 import autolearnCaptureRefused from "./prompts/system/autolearn-capture-refused.md" with { type: "text" };
 import mcpToolCommandGuidanceTemplate from "./prompts/system/mcp-tool-command-guidance.md" with { type: "text" };
 import lateDiagnosticTemplate from "./prompts/tools/lsp-late-diagnostic.md" with { type: "text" };
@@ -453,7 +446,7 @@ import {
 	cfgSessionToolGates,
 } from "./tools/settings";
 import { cfgToolsFormat, cfgToolsTextToolCalls } from "./session/context-settings";
-import { cfgAutolearnEnabled, cfgAutolearnMaxTurns } from "./autolearn/settings";
+import { cfgAutolearnMaxTurns } from "./autolearn/settings";
 import { cfgBrowserEnabled } from "./tools/browser/settings";
 import {
 	cfgDefaultThinkingLevel,
@@ -1544,7 +1537,7 @@ const TOOL_DEFINITION_MARKER = Symbol("__isToolDefinition");
 /** Matches the truncation applied to per-server instructions inside `rebuildSystemPrompt`. */
 const MAX_MCP_INSTRUCTIONS_LENGTH = 4000;
 /** Built-ins `createTools` force-includes into explicit tool lists; the active set mirrors them. */
-const SESSION_MANAGED_BUILTIN_TOOL_NAMES = ["manage_skill", "learn", "context_notes", "new_context"];
+const SESSION_MANAGED_BUILTIN_TOOL_NAMES = ["manage_skill", "context_notes", "new_context"];
 
 let sshCleanupRegistered = false;
 
@@ -1878,7 +1871,7 @@ export interface AutoLearnCaptureRunnerOptions {
 	/**
 	 * Reports a successful skill mutation performed by the capture turn. The capture runs on a
 	 * detached agent with no UI event bridge, so its tool cards are invisible; a host uses this to
-	 * surface the mutation the same way a foreground `learn` / `manage_skill` call would.
+	 * surface the mutation the same way a foreground `manage_skill` call would.
 	 */
 	onSkillMutated?: (mutation: { name: string; action: "create" | "update" | "delete" }) => void;
 }
@@ -1894,15 +1887,11 @@ function toolResultDetails(result: unknown): Record<string, unknown> | undefined
 	return details && typeof details === "object" ? (details as Record<string, unknown>) : undefined;
 }
 
-/**
- * The skill mutation a `learn` / `manage_skill` result reports, when it completed one. `manage_skill`
- * names the skill as `name`, `learn` as `skill`; a refused shadowed create carries no action.
- */
+/** The skill mutation a `manage_skill` result reports, when it completed one; a refused shadowed create carries no action. */
 function skillMutationFromDetails(
 	details: Record<string, unknown>,
 ): { name: string; action: "create" | "update" | "delete" } | undefined {
-	const name = typeof details.name === "string" ? details.name : details.skill;
-	const action = details.action;
+	const { name, action } = details;
 	if (typeof name !== "string" || (action !== "create" && action !== "update" && action !== "delete")) {
 		return undefined;
 	}
@@ -2023,7 +2012,7 @@ export function createAutoLearnCaptureRunner(
 				if (event.type !== "tool_execution_end" || event.isError) return;
 				const details = toolResultDetails(event.result);
 				if (!details) return;
-				if (event.toolName !== "learn" && event.toolName !== "manage_skill") return;
+				if (event.toolName !== "manage_skill") return;
 				const mutation = skillMutationFromDetails(details);
 				if (mutation) report(mutation);
 			});
@@ -2776,7 +2765,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		!autoThinking &&
 		!modelRegistry.hasLazyRuntimeMetadata(model.provider) &&
 		!cfgAdvisorEnabled.get(settings) &&
-		cfgMemoryBackend.get(settings) === "off" &&
 		!modelGrantAdvertisementNeedsCatalog(settings);
 	const startupCatalog = (async () => {
 		if (canDeferModelCaches) {
@@ -4334,7 +4322,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			cwd,
 			sessionManager,
 			modelRegistry,
-			() => (hasSession ? createSessionMemoryRuntimeContext(session, agentDir, cwd) : undefined),
 			settings,
 			localProtocolOptions,
 			{
@@ -4814,11 +4801,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			pruneToolDescriptions = prune;
 			if (agent) agent.pruneToolDescriptions = prune;
 		};
-		// Latest memory backend instructions rendered for advisor system prompts.
-		// Populated by the initial rebuildSystemPrompt below (before the session is
-		// constructed) and refreshed on every later rebuild via
-		// `setAdvisorMemoryPrompt`.
-		let advisorMemoryPrompt: string | undefined;
 		// The process agent dir uses the process-wide store; a session rooted in
 		// another agent dir keeps its own, closed when the session is disposed.
 		// Either opens only when a hint is first looked up, so a session that
@@ -4951,22 +4933,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					setActiveRules(nextActiveRules);
 				}
 			}
-			const memoryBackend = restrictToolNames ? undefined : await resolveMemoryBackend(settings);
-			const memoryInstructions = memoryBackend
-				? await memoryBackend.buildDeveloperInstructions(
-						agentDir,
-						sessionManager.getCwd(),
-						settings,
-						session,
-						taskDepth,
-						sessionManager,
-					)
-				: undefined;
-			// Advisors get the same memory block (sharpshooter decisions, local summary)
-			// wrapped as shared background knowledge; the tool-availability caveat
-			// lives in the wrapper template.
-			advisorMemoryPrompt = formatAdvisorMemoryPrompt(memoryInstructions);
-			if (hasSession) session.setAdvisorMemoryPrompt(advisorMemoryPrompt);
 			const inlineToolDescriptors = resolveInlineToolDescriptors();
 			// A fixed string or array in systemPrompt replaces all generated blocks.
 			// Preserve the bookkeeping above, but skip discovering or rendering a
@@ -4978,8 +4944,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				};
 			}
 
-			// Build combined append prompt: memory instructions + auto-learn guidance
-			// + mounted MCP route guidance + optional MCP server instructions. For UI
+			// Build combined append prompt: auto-learn guidance + mounted
+			// MCP route guidance + optional MCP server instructions. For UI
 			// sessions MCP discovery is deferred, so the initial registry and
 			// `getServerInstructions()` are empty until the background connect
 			// completes; the rebuild that `refreshMCPTools` triggers post-discovery
@@ -4996,10 +4962,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 						manageSkill: hasSession
 							? session.hasBuiltInTool("manage_skill")
 							: builtInRegistryToolNames.has("manage_skill"),
-						learn: hasSession ? session.hasBuiltInTool("learn") : builtInRegistryToolNames.has("learn"),
 					});
 			const appendParts: string[] = [];
-			if (memoryInstructions) appendParts.push(memoryInstructions);
 			if (autoLearnInstructions) appendParts.push(autoLearnInstructions);
 			// List each mounted MCP tool once. A routed tool that the command catalog
 			// would list carries its catalog summary on the route line and gets no
@@ -5144,7 +5108,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				secretsEnabled: isSecretsPasteEnabled(cfgSecretsEnabled.get(settings)),
 				workspaceTree: workspaceTreePromise ?? emptyWorkspaceTree,
 				includeWorkspaceTree,
-				memoryBackend: memoryBackend?.id,
 				securityEnabled: cfgSecurityEnabled.get(settings),
 				settingsApproval: toolSession.settingsApproval === true,
 				crossInstanceAgents: cfgTaskCrossInstance.get(settings),
@@ -5204,7 +5167,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		// tool in the registry, but an explicit `toolNames` list would otherwise
 		// drop it from the ACTIVE set — leaving the agent able to checkpoint but
 		// unable to rewind (or vice versa). Mirror the pairing here. Unlike the
-		// manage_skill/learn mirror above, this is a safety pairing — it applies
+		// manage_skill mirror above, this is a safety pairing — it applies
 		// to restricted sessions too.
 		if (explicitlyRequestedToolNames) {
 			if (builtInToolNames.includes("checkpoint") && !explicitlyRequestedToolNames.includes("rewind")) {
@@ -6177,7 +6140,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			costGate: options.costGate,
 			advisorWatchdogPrompt,
 			advisorContextPrompt,
-			advisorMemoryPrompt,
 			advisorSharedInstructions: discoveredAdvisors.sharedInstructions,
 			advisorSharedMaxNotesPerUpdate: discoveredAdvisors.sharedMaxNotesPerUpdate,
 			advisorConfigs: discoveredAdvisors.advisors,
@@ -6237,9 +6199,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				: undefined,
 			restrictToolNames,
 			allowRestrictedExtensionTools,
-			memoryEnabled: !restrictToolNames,
-			memoryAgentDir: agentDir,
-			memoryTaskDepth: taskDepth,
 			createThinkTool: async () => (await HIDDEN_TOOLS.think(toolSession)) ?? null,
 			createVideoReadTool: restrictToolNames
 				? undefined
@@ -7120,16 +7079,6 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			}
 		}
 
-		const startMemoryBackend = async () => {
-			const memoryBackend = await resolveMemoryBackend(settings);
-			await memoryBackend.start({
-				session,
-				settings,
-				modelRegistry,
-				agentDir,
-				taskDepth,
-			});
-		};
 		// Skill mutations the auto-learn capture reports, batched into one notice per run: the capture
 		// is detached from the UI, so without this a mint writes to disk with nothing visible.
 		const skillMutations: string[] = [];
@@ -7149,10 +7098,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			sourceAgent: agent,
 			settings,
 			primaryPromptCacheKey: model => session.sidePromptCacheKey(model),
-			captureTools: () =>
-				(["manage_skill", "learn"] as const)
-					.map(name => session.getToolByName(name))
-					.filter((tool): tool is AgentTool => tool !== undefined),
+			captureTools: () => {
+				const tool = session.getToolByName("manage_skill");
+				return tool ? [tool] : [];
+			},
 			onPayload,
 			onResponse,
 			// A stopped capture spent requests nobody saw; say why it ended.
@@ -7216,7 +7165,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					prepareToolExecutionArguments,
 					transformToolResult,
 					sanitizeToolText,
-					// No fallback resolver: only `learn`/`manage_skill` execute here (the rest are refused
+					// No fallback resolver: only `manage_skill` executes here (the rest are refused
 					// copies), and the primary's resolver could reach main-session MCP tools.
 					intentTracing: agent.intentTracing,
 					intentDescription: agent.intentDescription,
@@ -7228,37 +7177,18 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			},
 		});
 
-		// Auto-learn can immediately trigger a private capture after the first real
-		// stop. When it is enabled at startup and a memory backend is selected,
-		// install that backend's per-session state first so the capture turn's
-		// `learn` tool observes the same initialized state as normal memory tools.
-		// Other sessions keep memory startup in the background to preserve the
-		// existing startup profile; it runs in the session's memory transition
-		// queue, so a prompt sent before it finishes (`omp -p`, RPC) waits for the
-		// backend's state instead of skipping first-turn recall (#22729).
-		//
 		// The controller is installed for every top-level session and gates each
 		// stop on the live `autolearn.enabled`, so enabling or disabling it
 		// mid-session takes effect at the next stop; the tool registry reconciles
-		// `learn`/`manage_skill` on the same setting, and captures resolve those
-		// tools per run. The subscription lives for the session's lifetime; the
+		// `manage_skill` on the same setting, and captures resolve that tool per
+		// run. The subscription lives for the session's lifetime; the
 		// reference is intentionally discarded (the listener retains it).
-		if (!restrictToolNames) {
-			const memoryStartup = logger.time("startMemoryStartupTask", () =>
-				session.startMemoryBackend(startMemoryBackend),
-			);
-			if (cfgAutolearnEnabled.get(settings) && taskDepth === 0) {
-				await memoryStartup;
-			} else {
-				void memoryStartup;
-			}
-			if (taskDepth === 0) {
-				new AutoLearnController({
-					session,
-					settings,
-					capture: content => session.runAutolearnCapture(signal => runAutoLearnCapture(content, signal)),
-				});
-			}
+		if (!restrictToolNames && taskDepth === 0) {
+			new AutoLearnController({
+				session,
+				settings,
+				capture: content => session.runAutolearnCapture(signal => runAutoLearnCapture(content, signal)),
+			});
 		}
 
 		// MCP manager wiring has two ownership models:

@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import * as vcs from "@oh-my-pi/pi-natives/vcs";
 import { prompt } from "@oh-my-pi/pi-utils";
 import { CONFIG_DIR_NAME, getActiveProfile, pathIsWithinLexical } from "@oh-my-pi/pi-utils/dirs";
 import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
@@ -14,7 +15,8 @@ import { BUILTIN_CONTEXT_FILE_NAMES, cfgContextFilesExtra } from "../../session/
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { insideRepository } from "../../utils/active-repo-context";
 import { EssenceProfile } from "../essence/consent";
-import { askYesNo, clip, masker } from "../essence/page-picker";
+import { askYesNo } from "../essence/page-picker";
+import { clip, masker } from "../small-model";
 import { launchHome } from "../trust-store";
 import { tellUserOnce } from "./ask";
 import questionPrompt from "./notes-guard-question.md" with { type: "text" };
@@ -23,12 +25,15 @@ import {
 	agreedFiles,
 	allowChange,
 	askAboutChange,
+	callKey,
 	changeText,
 	editParts,
+	giveReason,
 	type Target,
 	targetPath,
 	targetsOf,
 	touched,
+	wildcard,
 } from "./protected-files";
 import { shippedHookOn } from "./shipped";
 import { managedSkillTarget, skillTargets } from "./skill-files";
@@ -98,10 +103,39 @@ function essenceStore(cwd: string, home: string): string | undefined {
 	}
 }
 
-function inRepository(file: string): boolean {
+/** The deepest folder of `file` that exists. */
+function folderOf(file: string): string {
 	let folder = path.dirname(file);
 	while (!fs.existsSync(folder) && folder !== path.dirname(folder)) folder = path.dirname(folder);
-	return insideRepository(folder);
+	return folder;
+}
+
+/** Whether `target` is in a repository with a remote, also when that cannot be told. */
+async function mayHaveRemote(target: Target): Promise<boolean> {
+	const file = targetPath(target);
+	// The same command can clone it.
+	if (target.repositories?.some(made => pathIsWithinLexical(approvalCacheKeyForPath(made), file))) return true;
+	const folder = folderOf(file);
+	if (!insideRepository(folder)) return false;
+	try {
+		return (await vcs.requireGit(folder).remoteList()).length > 0;
+	} catch {
+		return true;
+	}
+}
+
+/** Whether `file`, a path with its links resolved, can still change a file in another place. */
+function leadsElsewhere(file: string): boolean {
+	try {
+		const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+		if (stat?.isFile()) return stat.nlink > 1;
+		// Only a link to something that does not exist yet is left in the path.
+		for (let part = file; part !== path.dirname(part); part = path.dirname(part))
+			if (fs.lstatSync(part, { throwIfNoEntry: false })?.isSymbolicLink()) return true;
+		return false;
+	} catch {
+		return true;
+	}
 }
 
 async function fileText(file: string | undefined): Promise<string> {
@@ -161,6 +195,9 @@ function essenceToolText(tool: string, input: Record<string, unknown>): string |
 
 type Place = "own page" | "store" | "skill" | "instructions" | "elsewhere" | "essence" | "free";
 
+/** The calls that went back for a reason after the small model read a rule in them, by {@link callKey}. */
+const judgedRules = new Set<number | bigint>();
+
 /**
  * Keeps an agent's notes in the places for them: a note elsewhere, a file that agents load as instructions, a skill,
  * and the Essence pages outside the folders for notes need a yes from the person at the terminal. So does text for
@@ -186,8 +223,16 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 
 		const store = essenceStore(ctx.cwd, home);
 		const skills = await skillTargets(targets, ctx);
-		// Not through a link in its place.
-		const drafts = path.join(approvalCacheKeyForPath(os.tmpdir()), draftsFolder);
+		const systemTemp = approvalCacheKeyForPath(os.tmpdir());
+		const drafts = path.join(systemTemp, draftsFolder);
+		// Not through a link in the place of ~/tmp.
+		const temporary = [systemTemp, path.join(approvalCacheKeyForPath(home), "tmp")];
+		const shared = new Set<Target>();
+		for (const target of targets) {
+			const file = targetPath(target);
+			if (!temporary.some(folder => pathIsWithinLexical(folder, file)) || !isInstructions(file, agentDir)) continue;
+			if (await mayHaveRemote(target)) shared.add(target);
+		}
 		const placeOf = (target: Target): Place => {
 			const file = targetPath(target);
 			const within = (folder: string) => pathIsWithinLexical(folder, file);
@@ -203,9 +248,12 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			if (skills.has(target)) return "skill";
 			const instructions = isInstructions(file, agentDir);
 			if (target.removes || !(instructions || isNote(file, target.own))) return "free";
-			if ([drafts, ...sessionFolders(ctx)].some(within)) return "free";
-			if (instructions) return "instructions";
-			if (inRepository(file)) return "free";
+			if (sessionFolders(ctx).some(within)) return "free";
+			// A wildcard can also match a link or a checkout.
+			const known = !target.indirect && !(target.pattern && wildcard.test(file));
+			const scratch = known && temporary.some(within) && !leadsElsewhere(file);
+			if (instructions) return scratch && !shared.has(target) ? "free" : "instructions";
+			if (scratch || insideRepository(folderOf(file))) return "free";
 			return target.repositories?.some(made => within(approvalCacheKeyForPath(made))) ? "free" : "elsewhere";
 		};
 		const hits = targets.flatMap(target => {
@@ -238,6 +286,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 				allow,
 			});
 			if (answer === "yes") return undefined;
+			if (answer === "no reason") return giveReason;
 			return answer === "no"
 				? "It did not get their yes, which only the person at the terminal can give."
 				: "It is too long to show the person in one question.";
@@ -254,6 +303,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			const some = open.filter(hit => hit.place === place && !allowed.has(key(hit.file)));
 			if (!some.length) continue;
 			const why = await refused(some, wants, "Allow this file for this session");
+			if (why === giveReason) return { block: true, reason: why };
 			if (why) {
 				const essence = `${essenceFolders.join(", ")} in the Essence store${store ? ` (${store})` : ""}`;
 				return {
@@ -272,6 +322,7 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			const some = open.filter(hit => hit.place === place);
 			if (!some.length) continue;
 			const why = await refused(some, wants, allowChange);
+			if (why === giveReason) return { block: true, reason: why };
 			if (why) {
 				return {
 					block: true,
@@ -284,13 +335,18 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		const text =
 			toolText ?? [...new Set(await Promise.all(kept.map(hit => addedText(input, hit, ctx.cwd))))].join("\n").trim();
 		if (!text) return;
-		const rule = await askYesNo(
-			ctx,
-			name,
-			systemPrompt,
-			() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead, true) }),
-			limitMs,
-		);
+		const call = callKey(event, ctx);
+		// Another answer to the same call must not save the rule without the person.
+		const rule =
+			judgedRules.has(call) ||
+			(await askYesNo(
+				ctx,
+				findScopedSettings(),
+				name,
+				systemPrompt,
+				() => prompt.render(questionPrompt, { text: clip(masker(ctx)(text), maxRead, true) }),
+				limitMs,
+			));
 		if (rule === undefined) await tellUserOnce(unchecked);
 		if (!rule) return;
 		const why = await refused(
@@ -300,6 +356,10 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 			await Promise.all(kept.map(({ from }) => fileText(from))),
 		);
 		if (!why) return;
+		if (why === giveReason) {
+			judgedRules.add(call);
+			return { block: true, reason: why };
+		}
 		return {
 			block: true,
 			reason: `Blocked: this text tells you how to behave with the person, or who you are, and the person decides about that. ${why} Facts, product decisions, steps and technical traps can be saved without it. Tell the person which rule you wanted to keep and why.`,

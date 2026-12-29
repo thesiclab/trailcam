@@ -46,6 +46,7 @@ import {
 	splitAssistantMessageToolTimeline,
 } from "../../session/transcript/transcript-render-helpers";
 import { executeBuiltinSlashCommand, lookupBuiltinSlashCommand } from "../../slash-commands/builtin-registry";
+import { commandPromptInput } from "../../slash-commands/helpers/draft";
 import { parseSlashCommand } from "../../slash-commands/helpers/parse";
 import { STEP_SUMMARY_PURPOSE, stepSummariesFromUsage } from "../../step-summary/step-summarizer";
 import type { QueuedMessageGroup } from "../../ui/dock/queue";
@@ -84,7 +85,6 @@ import {
 	materializeImageReferenceLinks,
 	materializeImageReferenceLinksSync,
 } from "../view-model/prompt/image-references";
-import { stripDraftPrefix } from "../view-model/prompt/queue-input";
 import { ExecRun } from "../../ui/transcript/exec-run";
 import { continuesConversation } from "./conversation-position";
 import { closeOpenWait, displaceableBy, joinNotify, settleOpenWait } from "./displaceable";
@@ -1621,7 +1621,7 @@ export class UiHelpers {
 		text: string,
 		mode: "steer" | "followUp",
 		images?: ImageContent[],
-		options?: { preserveDraft?: boolean; richText?: readonly RichTextPart[] },
+		options?: { preserveDraft?: boolean; richText?: readonly RichTextPart[]; typed?: string },
 	): void {
 		const queuedImages = images?.length ? images : undefined;
 		const richText = options?.richText;
@@ -1630,6 +1630,7 @@ export class UiHelpers {
 			mode,
 			images: queuedImages,
 			...(richText === undefined ? {} : { richText }),
+			...(options?.typed === undefined ? {} : { typed: options.typed }),
 		});
 		this.ctx.composer.addToHistory(text, richText);
 		if (!options?.preserveDraft) this.ctx.composer.clearDraft({ recall: false });
@@ -1667,9 +1668,7 @@ export class UiHelpers {
 			const forwarded = await this.ctx.session.prompt(builtin, {
 				streamingBehavior: message.mode,
 				images: message.images,
-				richText: text.endsWith(builtin)
-					? stripDraftPrefix(message.richText, text.length - builtin.length)
-					: undefined,
+				...commandPromptInput(text, message.richText, builtin),
 				onPromptQueued: onQueued,
 			});
 			this.#parkLoopOnLocalConsume(message.text, forwarded);
@@ -1692,7 +1691,7 @@ export class UiHelpers {
 			this.#parkLoopOnLocalConsume(message.text, forwarded);
 			return;
 		}
-		const options = { onPromptQueued: onQueued, richText: message.richText };
+		const options = { onPromptQueued: onQueued, richText: message.richText, typed: message.typed };
 		await this.ctx.withLocalSubmission(
 			message.text,
 			() =>
@@ -1898,6 +1897,7 @@ export class UiHelpers {
 						streamingBehavior: first.mode === "followUp" ? "followUp" : "steer",
 						images: first.images,
 						richText: first.richText,
+						typed: first.typed,
 						onPromptQueued: onFirstQueued,
 						onPromptAdmitted: onFirstAdmitted,
 					})

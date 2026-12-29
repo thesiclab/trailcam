@@ -136,9 +136,7 @@ export async function skillTargets(targets: Target[], ctx: Pick<ExtensionContext
 
 /** The skill file that a tool for managed skills writes or deletes. */
 export function managedSkillTarget(tool: string, input: Record<string, unknown>): Target[] {
-	const skill =
-		tool === "manage_skill" ? input : tool === "learn" ? (input.skill as typeof input | undefined) : undefined;
-	if (typeof skill?.name !== "string") return [];
-	const file = path.join(getManagedSkillsDir(), skill.name.trim().toLowerCase(), "SKILL.md");
-	return [{ path: file, own: true, removes: skill.action === "delete" }];
+	if (tool !== "manage_skill" || typeof input.name !== "string") return [];
+	const file = path.join(getManagedSkillsDir(), input.name.trim().toLowerCase(), "SKILL.md");
+	return [{ path: file, own: true, removes: input.action === "delete" }];
 }

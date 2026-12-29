@@ -1,8 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseEnv } from "node:util";
+import { commandEnv } from "./bun-options";
 import { getAgentDir, getConfigRootDir, getProjectDir, refreshDirsFromEnv } from "./dirs";
-import { homeDir, launchProjectDir } from "./dotenv-pin";
+import { getDotenvProjectDir, homeDir, launchProjectDir } from "./dotenv-pin";
 import { isBunTestRuntime } from "./test-runtime";
 
 export * from "./test-runtime";
@@ -141,7 +142,15 @@ export function getLaunchShellEnv(): Record<string, string> | undefined {
 	if (!launchEnvValues) return undefined;
 	const env = Object.fromEntries(launchEnvValues);
 	stripGitRepoLocationEnv(env);
-	return env;
+	// The IPC channel to the program that started Trailcam is not the child's: Node would open it and crash.
+	delete env.NODE_CHANNEL_FD;
+	delete env.NODE_CHANNEL_SERIALIZATION_MODE;
+	return commandEnv(env);
+}
+
+/** {@link getLaunchShellEnv} for a command that runs either way: without a launch snapshot, the child-shell environment. */
+export function launchCommandEnv(): Record<string, string> {
+	return getLaunchShellEnv() ?? commandEnv(filterChildShellEnv(Bun.env, getDotenvProjectDir()));
 }
 
 function expandDotenvValues(values: Record<string, string>, env: Record<string, string>): Record<string, string> {
@@ -391,7 +400,11 @@ export function withOmpOtelEnv<T>(fn: () => T): T {
 for (const file of [projectEnv, agentEnv, piEnv, homeEnv]) {
 	for (const key in file) {
 		if (isMacosMallocStackLoggingEnvName(key)) continue;
+		// Bun reads it at launch only, and commands get the value the user launched with.
+		if (key.toUpperCase() === "BUN_OPTIONS") continue;
 		if (file !== projectEnv && claimOmpOtelEnvFileEntry(key, file[key])) continue;
+		// Guards let agents write in the temporary folder, so a project cannot choose it.
+		if (file === projectEnv && /^(?:TMPDIR|TMP|TEMP)$/i.test(key)) continue;
 		if (!Bun.env[key]) {
 			Bun.env[key] = file[key];
 			if (file === projectEnv) projectEnvNamesLoadedByOmp.add(key);

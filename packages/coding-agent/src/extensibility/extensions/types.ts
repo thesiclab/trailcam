@@ -106,7 +106,6 @@ import type { ExecOptions, ExecResult } from "../../exec/exec";
 import type * as PiCodingAgent from "../../index";
 import type { LocalProtocolOptions } from "../../internal-urls/local-protocol";
 import type { LoopLimitConfig } from "../../modes/loop-limit";
-import type { MemoryRuntimeContext } from "../../memory-backend";
 import type { AsyncJobManagerApi, BackgroundJobListener } from "../../async/job-manager";
 import type { AsyncJobSnapshot, SendUserMessageOptions } from "../../session/agent-session";
 import type { ExtensionAgentAccess } from "./agent-run";
@@ -1142,8 +1141,6 @@ export interface ExtensionContext {
 		spec: ExtensionAgentSpec,
 		run: (agent: ExtensionAgentRunContext) => Promise<string>,
 	): Promise<ExtensionAgentStarted>;
-	/** Structured memory runtime for status/search/save across the configured backend. */
-	memory?: MemoryRuntimeContext;
 	/** `/annotate` as an API: build or collect annotation feedback on text and diffs. */
 	annotations: ExtensionAnnotationsAPI;
 	/**
@@ -1866,6 +1863,11 @@ interface ToolCallEventBase extends ToolEventIdentity {
 	type: "tool_call";
 	/** The tool's own approval targets for this input, when known. Includes edit move destinations. */
 	getApprovalTargets?(): readonly string[] | undefined;
+	/**
+	 * What the agent says the call is for: its `i` field. Empty when it could say so and did not; undefined when the
+	 * call cannot carry one, such as a call from eval or with intent tracing off.
+	 */
+	intent?: string;
 }
 
 export interface BashToolCallEvent extends ToolCallEventBase {

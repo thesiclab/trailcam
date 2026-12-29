@@ -62,17 +62,19 @@ See [Built-in guards](guards.md) for what the guards check.
 A note is a `.md` file, or a `.txt` file whose text the agent wrote itself: with the write or edit tool, `echo`, `printf` or a heredoc. A command's output, a copied `.txt` file and lists that programs read, such as `requirements.txt`, `CMakeLists.txt` and `robots.txt`, are not notes. An agent may create and change notes in these places:
 
 - the `sketchbook`, `landscapes`, `cards`, `strokes` and `brushes` folders of your [Essence](essence.md) store
-- `trailcam-drafts` in the system's temporary folder, for texts on their way to GitHub
+- the system's temporary folder and `tmp` in your home folder, except with a shell command that makes a link or has `..` in a path. Texts on their way to GitHub go in `trailcam-drafts` in the system's temporary folder
 - a git repository or worktree, also one that the same command clones or creates. The Essence store is never free for this reason
 
 A popup asks you about the changes below. **No**, Enter alone and closing the popup refuse. Only the person at the terminal can answer, also when a started agent asks. Without a person at the terminal, such as with `-p`, the answer is no.
+
+The line **Why** is the agent's own reason, which Trailcam does not check and cuts at about 300 characters. A call with a reason under 8 words goes back to the agent once, to say why; after that the popup shows whatever reason it gives. Without any reason the line is "the agent gave no reason". A call that cannot carry one, such as a call from eval, shows that at once.
 
 **Allow this one change** covers that change only:
 
 - **The always page and the portrait** of your Essence store, `always.md` and `portrait.md`. Deleting, moving and `git checkout` ask too.
 - **A skill:** `SKILL.md` and the other `.md` files in its folder, in every place Trailcam loads skills from, in repositories and in your own folders. Deleting, moving and copying files into the skill ask too, also with a pattern or a whole folder. A `git checkout` that does not name the skill does not ask.
-- **A file that agents load as instructions**, such as `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, a file in `.claude/rules`, or a name in your `contextFiles.extra` setting. `SYSTEM.md`, `RULES.md` and similar names count only in the folders Trailcam loads them from, such as `.omp`, `.agents` and your agent folder. Deleting or moving these files does not ask.
-- **A rule for the agent in Essence.** Before a text is saved in the Essence folders above, by an Essence tool or directly, a small model of your chat model's own company reads the text that is added. When it tells the agent how to behave with you, or who it is, you are asked. Facts, product decisions, steps and technical traps are saved without a question. Known secrets and secret-shaped values are hidden from the model, and of a text over 24,000 characters it reads the start and the end. Without a usable answer within 5 seconds the text is saved, and you are told once per session.
+- **A file that agents load as instructions**, such as `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, a file in `.claude/rules`, or a name in your `contextFiles.extra` setting. `SYSTEM.md`, `RULES.md` and similar names count only in the folders Trailcam loads them from, such as `.omp`, `.agents` and your agent folder. Deleting or moving these files does not ask. In the two temporary folders these files are free too, except in a git checkout or worktree that has a remote or that the same command makes.
+- **A rule for the agent in Essence.** Before a text is saved in the Essence folders above, by an Essence tool or directly, a small model of your chat model's own company reads the text that is added. When it tells the agent how to behave with you, or who it is, you are asked. Facts, product decisions, steps and technical traps are saved without a question. Known secrets and secret-shaped values are hidden from the model, and of a text over 24,000 characters it reads the start and the end. For a local Ollama chat, a model in Ollama's cloud does not read it, and with `models.offline` on none there does. Without a usable answer within 5 seconds the text is saved, and you are told once per session.
 
 **Allow this file for this session** covers that file for that agent until its session ends:
 

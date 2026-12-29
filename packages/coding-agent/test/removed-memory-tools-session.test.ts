@@ -1,6 +1,6 @@
 /**
- * Sessions saved while Trailcam still had the Hindsight and Mnemopi engines hold calls to their tools and
- * recall records. Those tools are gone; the sessions must still open and show what was said.
+ * Sessions saved while Trailcam still had memory engines hold calls to their tools, recall records and
+ * memory snapshots. Those tools are gone; the sessions must still open and show what was said.
  */
 import { afterEach, beforeAll, beforeEach, expect, it } from "bun:test";
 import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
@@ -15,6 +15,7 @@ const CALLS = [
 	{ name: "recall", arguments: { query: "indentation" }, result: "Found 1 relevant memory." },
 	{ name: "reflect", arguments: { query: "How do we indent?" }, result: "The project indents with tabs." },
 	{ name: "memory_edit", arguments: { op: "forget", id: "mem-1" }, result: "Memory mem-1 forgotten." },
+	{ name: "learn", arguments: { memory: "Pin the test clock." }, result: "Lesson stored." },
 ];
 
 let dir: TempDir;
@@ -35,6 +36,7 @@ it("opens a session with calls to the removed memory tools and shows them", asyn
 	const timestamp = Date.now();
 	saved.appendMessage({ role: "user", content: "remember our style", timestamp });
 	saved.appendCustomEntry("memory_recall", { block: "<memories>old recall</memories>" });
+	saved.appendCustomEntry("memory-snapshot", { root: "/old/root", summary: "old summary" });
 	saved.appendCustomMessageEntry("memory-recall-changes", "Recalled memories changed.", false);
 	saved.appendMessage({
 		role: "assistant",

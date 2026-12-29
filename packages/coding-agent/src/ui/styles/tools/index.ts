@@ -11,7 +11,6 @@ import "./find";
 import "./lsp";
 import "./web-search";
 import "./mcp";
-import "./memory";
 import "./goal";
 import "./debug";
 import "./github";

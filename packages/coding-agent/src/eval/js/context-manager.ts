@@ -10,7 +10,8 @@ function workerThreads(): typeof WorkerThreads {
 	if (!workerThreadsCache) workerThreadsCache = require("node:worker_threads") as typeof WorkerThreads;
 	return workerThreadsCache;
 }
-import { isRecord, logger, raiseOomScore, Snowflake, workerHostEntry } from "@oh-my-pi/pi-utils";
+import { isCompiledBinary, isRecord, logger, raiseOomScore, Snowflake, workerHostEntry } from "@oh-my-pi/pi-utils";
+import { protectedCmd } from "@oh-my-pi/pi-utils/bun-options";
 import {
 	createWorkerHandle,
 	createWorkerSubprocess,
@@ -1044,8 +1045,10 @@ function spawnBunWorker(): JsEvalWorkerHandle {
 }
 
 function spawnJsProcess(sessionId?: string): JsEvalWorkerHandle {
+	const { cmd, cwd } = resolveWorkerSpawnCmd(JS_EVAL_PROCESS_ARG, { sameBuild: true });
 	const spawned = createWorkerSubprocess<WorkerOutbound>({
-		spawnCommand: resolveWorkerSpawnCmd(JS_EVAL_PROCESS_ARG, { sameBuild: true }),
+		// `jsKernelEnv` is a command's environment, so the kernel is protected by its arguments.
+		spawnCommand: { cmd: protectedCmd(cmd, isCompiledBinary()), cwd },
 		env: jsKernelEnv(workerEnvFromParent()),
 		exitLabel: "JS eval worker",
 		detached: shouldDetachKernel(process.platform),

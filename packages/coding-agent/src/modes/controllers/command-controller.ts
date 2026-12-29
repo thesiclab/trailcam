@@ -30,7 +30,6 @@ import { type LoadedCustomShare, loadCustomShare } from "../../export/custom-sha
 import { parseExportArgs } from "../../export/html/args";
 import { shareSession } from "../../export/share";
 import type { CompactOptions } from "../../extensibility/extensions/types";
-import { memoryStatsUnavailableMessage, resolveMemoryBackend } from "../../memory-backend";
 import { jobDisplayLabel } from "../../async/job-label";
 import { promptCacheDetails } from "../view-model/status-line/prompt-cache";
 import { type MoveOverlayResult } from "../view-model/overlays/move-overlay";
@@ -1161,89 +1160,6 @@ export class CommandController {
 		});
 	}
 
-	async handleMemoryCommand(text: string): Promise<void> {
-		const argumentText = text.slice(7).trim();
-		const action = argumentText.split(/\s+/, 1)[0]?.toLowerCase() || "view";
-		const session = this.ctx.commandSession();
-		if (!session) return;
-		const { settings } = session;
-		const cwd = session.sessionManager.getCwd();
-		const agentDir = settings.getAgentDir();
-		const backend = await resolveMemoryBackend(settings);
-
-		if (action === "view") {
-			const payload = await backend.buildDeveloperInstructions(agentDir, cwd, settings, session);
-			if (!payload) {
-				this.ctx.showWarning("Memory payload is empty (memory backend off, disabled, or no memory available).");
-				return;
-			}
-			this.#showMarkdownPanel("Memory Injection Payload", payload);
-			return;
-		}
-
-		if (action === "reset" || action === "clear") {
-			try {
-				await backend.clear(agentDir, cwd, session);
-				// Cleared memory must leave the prompt now, even while the cache is warm.
-				await session.forceHeadFold();
-				this.ctx.showStatus("Memory data cleared and system prompt refreshed.");
-			} catch (error) {
-				this.ctx.showError(`Memory clear failed: ${error instanceof Error ? error.message : String(error)}`);
-			}
-			return;
-		}
-
-		if (action === "enqueue" || action === "rebuild") {
-			try {
-				await backend.enqueue(agentDir, cwd, session);
-				this.ctx.showStatus("Memory consolidation enqueued.");
-			} catch (error) {
-				this.ctx.showError(`Memory enqueue failed: ${error instanceof Error ? error.message : String(error)}`);
-			}
-			return;
-		}
-		if (action === "queue") {
-			try {
-				const payload = await backend.queuePreview?.({ agentDir, cwd, session });
-				if (!payload) {
-					this.ctx.showWarning(`Memory queue is not available for the ${backend.id} backend.`);
-					return;
-				}
-				this.#showMarkdownPanel("Memory Queue", payload);
-			} catch (error) {
-				this.ctx.showError(`Memory queue failed: ${error instanceof Error ? error.message : String(error)}`);
-			}
-			return;
-		}
-
-		if (action === "sync") {
-			try {
-				await backend.enqueue(agentDir, cwd, session);
-				this.ctx.showStatus("Memory consolidation ran.", feedback.receipt);
-			} catch (error) {
-				this.ctx.showError(`Memory sync failed: ${error instanceof Error ? error.message : String(error)}`);
-			}
-			return;
-		}
-
-		if (action === "stats" || action === "diagnose") {
-			const hook = action === "stats" ? backend.stats : backend.diagnose;
-			try {
-				const payload = await hook?.(agentDir, cwd, session);
-				if (!payload) {
-					this.ctx.showWarning(memoryStatsUnavailableMessage(backend.id, action));
-					return;
-				}
-				this.#showMarkdownPanel(`Memory ${action === "stats" ? "Stats" : "Diagnostics"}`, payload);
-			} catch (error) {
-				this.ctx.showError(`Memory ${action} failed: ${error instanceof Error ? error.message : String(error)}`);
-			}
-			return;
-		}
-
-		this.ctx.showError("Usage: /memory <view|stats|diagnose|clear|reset|enqueue|rebuild|queue|sync>");
-	}
-
 	async #runNewSessionFlow(options?: NewSessionOptions, label?: string): Promise<void> {
 		if (this.ctx.session.isCompacting) {
 			this.ctx.session.abortCompaction();
@@ -1466,6 +1382,8 @@ export class CommandController {
 					XDG_DATA_HOME: environment.XDG_DATA_HOME,
 					XDG_STATE_HOME: environment.XDG_STATE_HOME,
 					XDG_CACHE_HOME: environment.XDG_CACHE_HOME,
+					// The fork is Trailcam itself: it keeps the protection from project Bun settings.
+					BUN_OPTIONS: environment.BUN_OPTIONS,
 				}),
 				...dependencies.resolveCliEntryCmd(),
 				...childArgs,

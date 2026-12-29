@@ -103,6 +103,8 @@ import type { ContextUsage } from "./view-model/status-line/types";
 export type CompactionQueuedMessage = {
 	text: string;
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote `text`; see `PromptOptions.typed`. */
+	typed?: string;
 	mode: "steer" | "followUp";
 	images?: ImageContent[];
 };
@@ -125,6 +127,8 @@ export type YieldCompaction = ConversationPosition & {
 export type SubmittedUserInput = {
 	text: string;
 	richText?: readonly RichTextPart[];
+	/** The person's own words when Trailcam wrote `text`; see `PromptOptions.typed`. */
+	typed?: string;
 	/** Submission time shared by the optimistic prompt bubble and its persisted turn. */
 	submittedAt?: number;
 	images?: ImageContent[];
@@ -871,7 +875,7 @@ export interface InteractiveModeContext {
 		text: string,
 		mode: "steer" | "followUp",
 		images?: ImageContent[],
-		options?: { preserveDraft?: boolean; richText?: readonly RichTextPart[] },
+		options?: { preserveDraft?: boolean; richText?: readonly RichTextPart[]; typed?: string },
 	): void;
 	flushCompactionQueue(options?: { willRetry?: boolean }): Promise<void>;
 	/** Start the compaction queued for the next yield, if any; it runs once the session is idle. */
@@ -910,6 +914,7 @@ export interface InteractiveModeContext {
 		input: {
 			text: string;
 			richText?: readonly RichTextPart[];
+			typed?: string;
 			images?: ImageContent[];
 			imageLinks?: (string | undefined)[];
 			audios?: AudioContent[];
@@ -1079,7 +1084,6 @@ export interface InteractiveModeContext {
 	handleWorktreeCommand(branch?: string, options?: { keepChanges?: boolean }): Promise<void>;
 	withBtwSessionMove(operation: () => Promise<boolean>): Promise<boolean>;
 	handleRenameCommand(title: string): Promise<void>;
-	handleMemoryCommand(text: string): Promise<void>;
 	/** Start a `/record` screen capture, or stop the running one. */
 	toggleRecording(): Promise<void>;
 	executeCompaction(

@@ -144,7 +144,6 @@ import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-
 import { frameDataBytesBudget, readerIncludesThinking } from "@oh-my-pi/snapcompact";
 import type { AdvisorConfig } from "../advisor/advisor-config-types";
 import {
-	expandUnwrappedPastes,
 	type MentionChipHost,
 	obfuscateRichText,
 	parseTypedRichText,
@@ -153,6 +152,7 @@ import {
 	richTextToLlmText,
 	richTextToPlainCopy,
 	SessionAtomRefs,
+	typedDocumentText,
 } from "../atoms";
 import type { ModelRoleLookup } from "../modes/view-model/overlays/model-browser";
 import { ASYNC_NOTIFY_MESSAGE_TYPE } from "./transcript/messages";
@@ -307,8 +307,6 @@ import {
 	agentTranscriptStorage,
 } from "../registry/agent-registry";
 import { cfgSecretsEnabled, isSecretsScannerEnabled } from "../secrets/settings";
-import { releaseSharpshooterSession } from "../sharpshooter/backend";
-import { flushSharpshooterExtraction } from "../sharpshooter/extract";
 import { toolReadsSkillUris } from "../system-prompt";
 import { AUTO_THINKING, parseConfiguredThinkingLevel, shouldDisableReasoning } from "../thinking/levels";
 import { type ConfiguredThinkingLevel } from "../utils/render-utils";
@@ -377,6 +375,7 @@ import {
 } from "../utils/title-card";
 import { generateSessionTitle, nerdGlyphsActive } from "../utils/title-generator";
 import { buildNamedToolChoice, isToolChoiceActive } from "../utils/tool-choice";
+import { schemaDeclaresIntentField } from "../utils/tool-schema";
 import type { PreciseModeState } from "../precise/state";
 import type { VibeModeState } from "../vibe/state";
 import type { AgentSessionEvent, AgentSessionEventListener, WakeSources } from "./agent-session-events";
@@ -657,7 +656,6 @@ import {
 	SessionManager,
 } from "./session-manager";
 import { customSessionStorage } from "./session-storage";
-import { SessionMemory, type SessionMemoryHost } from "./session-memory";
 import { lookupSessionTitle } from "./session-index";
 import { buildSessionMetadata } from "./session-metadata";
 import { SessionProviderBoundary, type SessionProviderBoundaryHost } from "./session-provider-boundary";
@@ -691,18 +689,6 @@ export type { AdvisorStats, AdvisorStatusOverviewEntry, PerAdvisorStat } from ".
 
 const SESSION_STOP_CONTINUATION_CAP = 8;
 
-/**
- * What the owner typed in a submitted composer document: no pastes, secrets or
- * attachments, and the command line rather than the template it expands to. Only
- * the composer submits a document; text from extensions, guests, scripts and
- * other agents has none and is not the owner's.
- */
-function typedDocumentText(richText: readonly RichTextPart[] | undefined): string | undefined {
-	const text = richText
-		?.map(part => (typeof part === "string" ? part : part.type === "md" ? part.data : " "))
-		.join("");
-	return text?.trim() || undefined;
-}
 /** Hidden notice carrying image descriptions that settled after their images were sent. */
 const IMAGE_DESCRIPTION_NOTICE_MESSAGE_TYPE = "image-description-notice";
 /** Assistant thinking+reply words a deferred auto-title waits for before retitling from context. */
@@ -1284,8 +1270,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	readonly restrictToolNames: boolean;
 	/** Restricted session that admits its bound extensions' tools; revived restricted subagents inherit it. */
 	readonly allowRestrictedExtensionTools: boolean;
-	/** Session-start policy, independent of the selected project memory backend. */
-	readonly memoryEnabled: boolean;
 	#costGate: CostGateApi;
 	/** False for a subagent, whose gate belongs to its session tree's root. */
 	readonly #ownsCostGate: boolean;
@@ -1743,11 +1727,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#postPromptTasksResolve: (() => void) | undefined = undefined;
 	#postPromptTasksAbortController = new AbortController();
 	/**
-	 * Cancels the current turn's pre-dispatch setup (memory-backend auto-recall and
-	 * other awaited preparation in {@link #prepareAgentStart}) when {@link abort} runs.
+	 * Cancels the current turn's pre-dispatch setup (the awaited preparation in
+	 * {@link #prepareAgentStart}) when {@link abort} runs.
 	 * Bumping {@link #promptGeneration} only makes the cooperative `isCurrent()` checks
-	 * return false; a blocking network recall cannot observe that until it resolves, so
-	 * Esc would otherwise stall for the full recall timeout (issue #12668).
+	 * return false; blocking work cannot observe that until it resolves, so Esc would
+	 * otherwise stall until then (issue #12668).
 	 */
 	#promptSetupAbortController: AbortController | undefined;
 	/**
@@ -1890,7 +1874,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	readonly #promptCacheDispatch = new WeakMap<Context, () => void>();
 	/** {@link #branchPromptCacheObservation}'s fold of the current branch view. */
 	#branchPromptCacheScan: BranchPromptCacheScan | undefined;
-	readonly #memory: SessionMemory;
 	readonly rawSseDebugBuffer: RawSseDebugBuffer;
 	/** The main loop's provider request in flight, traced for the transcript's connection line. */
 	readonly requests = new RequestMonitor();
@@ -2758,7 +2741,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.#mcpNamespaces = config.mcpNamespaces;
 		this.restrictToolNames = config.restrictToolNames === true;
 		this.allowRestrictedExtensionTools = this.restrictToolNames && config.allowRestrictedExtensionTools === true;
-		this.memoryEnabled = config.memoryEnabled ?? true;
 		this.#modelRegistry = config.modelRegistry;
 		this.#allowSessionModelFallback = config.allowSessionModelFallback === true;
 		this.#disableModelFallback = config.disableModelFallback === true;
@@ -3104,20 +3086,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			model: () => this.model,
 		};
 		this.#stats = new SessionStatsTracker(statsHost);
-		const memoryHost: SessionMemoryHost = {
-			settings: this.settings,
-			modelRegistry: this.#modelRegistry,
-			isDisposed: () => this.#isDisposed,
-			addDisposer: dispose => this.addDisposer(dispose),
-			emitNotice: (level, message, source) => this.emitNotice(level, message, source),
-			memoryBackendSession: () => this,
-			proposeHeadRefresh: () => this.#tools.proposeHeadRefresh(),
-		};
-		this.#memory = new SessionMemory(memoryHost, {
-			memoryEnabled: this.memoryEnabled,
-			memoryAgentDir: config.memoryAgentDir,
-			memoryTaskDepth: config.memoryTaskDepth,
-		});
 		// Resolve the wire service-tier per request so the Fireworks Priority
 		// toggle scopes priority to Fireworks alone, without mutating the shared
 		// session `serviceTier` that drives `/fast` and OpenAI/Anthropic priority.
@@ -3679,7 +3647,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			sharedInstructions: config.advisorSharedInstructions,
 			sharedMaxNotesPerUpdate: config.advisorSharedMaxNotesPerUpdate,
 			contextPrompt: config.advisorContextPrompt,
-			memoryPrompt: config.advisorMemoryPrompt,
 			configs: config.advisorConfigs,
 			configWarnings: config.advisorConfigWarnings,
 			configDir: config.advisorConfigDir,
@@ -7317,6 +7284,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const eventArgs = computer
 			? { actions: computer.actions, pendingSafetyChecks: computer.pendingSafetyChecks }
 			: ctx.args;
+		const takesIntent =
+			this.agent.intentTracing &&
+			Bun.env.PI_NO_INTENT !== "1" &&
+			// A freeform call is raw text, without fields.
+			ctx.toolCall.customWireName === undefined &&
+			ctx.tool.intent !== "omit" &&
+			typeof ctx.tool.intent !== "function" &&
+			!schemaDeclaresIntentField(toolWireSchema(ctx.tool));
 		runner.markToolCallEmitted(ctx.toolCall.id, ctx.tool.name);
 		let callResult: Awaited<ReturnType<ExtensionRunner["emitToolCall"]>>;
 		try {
@@ -7327,6 +7302,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					toolCallId: ctx.toolCall.id,
 					input: normalizeToolEventInput(ctx.tool.name, resolveToolEventInput(ctx.tool, eventArgs)),
 					getApprovalTargets: () => ctx.tool.approvalCacheTargets?.(eventArgs),
+					intent: ctx.toolCall.intent ?? (takesIntent ? "" : undefined),
 				},
 				signal,
 			);
@@ -8640,7 +8616,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		if (this.agent.prepareQueuedMessages === this.#prepareQueuedUserMessages) {
 			this.agent.prepareQueuedMessages = undefined;
 		}
-		this.#memory.cancelLocalMemoryStartup();
 		this.#titleGenerationAbortController.abort();
 		this.#abortAutolearnCapture();
 		this.#irc.flushPending();
@@ -8845,16 +8820,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			logger.warn("Post-prompt tasks still draining at dispose deadline", { error: String(error) });
 		}
 		await this.#drainAutolearnCapture();
-		await this.#memory.transition;
-
-		// Bound the wait for a just-fired sharpshooter extraction before dropping
-		// its subscriptions, so print-mode exits don't cut queued-delta writes.
-		const sharpshooterFlushed = flushSharpshooterExtraction(this, options.memoryFlushTimeoutMs);
-		try {
-			releaseSharpshooterSession(this);
-		} catch (error) {
-			logger.warn("Session dispose: Sharpshooter release failed", { error: String(error) });
-		}
 		const advisorRecorderClosed = this.#advisors.recorderClosed();
 		await this.#leftoverProcesses.reap();
 		releaseShellSessions(this.sessionManager.getSessionId());
@@ -8866,7 +8831,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			this.#disconnectOwnedMcp(),
 			advisorRecorderClosed,
 			this.#advisors.behaviorLogFlushed(),
-			sharpshooterFlushed,
 		]);
 		for (const result of results) {
 			if (result.status === "rejected") {
@@ -9747,40 +9711,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	getAdvertisedPerCallModel(): PerCallModelAdvertisement {
 		return this.#tools.advertisedPerCallModel;
-	}
-
-	/** Cancels the local rollout-memory startup owned by this session. */
-	cancelLocalMemoryStartup(): void {
-		this.#memory.cancelLocalMemoryStartup();
-	}
-
-	/** Starts a new local rollout-memory generation and cancels its predecessor. */
-	beginLocalMemoryStartup(): AbortSignal {
-		return this.#memory.beginLocalMemoryStartup();
-	}
-
-	/** Releases the local startup slot if `signal` still owns it. */
-	endLocalMemoryStartup(signal: AbortSignal): void {
-		this.#memory.endLocalMemoryStartup(signal);
-	}
-
-	/**
-	 * Runs the session's initial memory backend start, called once by `createAgentSession`.
-	 * Prompts and disposal wait for it.
-	 */
-	startMemoryBackend(start: () => Promise<void>): Promise<void> {
-		return this.#memory.start(start);
-	}
-
-	/** Restart the selected memory backend for the current settings and cwd. */
-	applyMemoryBackend(): Promise<void> {
-		if (!this.memoryEnabled) return Promise.resolve();
-		return this.#memory.applyMemoryBackend();
-	}
-
-	/** Resolves once every memory-setting edit so far, and the backend transitions it started, has settled. */
-	settleMemoryBackend(): Promise<void> {
-		return this.#memory.settle();
 	}
 
 	/**
@@ -11172,7 +11102,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	/**
 	 * Expand `text` — typed as `richText` describes, or a command's rewrite of it — keeping the atoms
 	 * the user chose explicitly: they are masked so the expansion cannot mangle or re-resolve them.
-	 * Text that `expand` leaves as typed keeps its whole document.
+	 * Text that `expand` leaves as typed keeps its whole document. A command's text is kept as a paste:
+	 * the model and the transcript read it inline, and nothing takes it for the user's own words.
 	 */
 	#expandKeepingAtoms(
 		text: string,
@@ -11189,9 +11120,13 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const input = masked?.text ?? text;
 		const expanded = expand(input);
 		if (expanded === input && text === typed) return { text, richText };
-		if (!masked) return { text: expanded, richText: undefined };
-		const parts = unmaskAtoms(expanded, masked.atoms);
-		return { text: richTextToLlmText(parts), richText: parts };
+		const parts = masked ? unmaskAtoms(expanded, masked.atoms) : [expanded];
+		// Mentions in the command's text and arguments still count; those in a paste are not looked for later.
+		const content = this.#parseUserAtoms(parts);
+		return {
+			text: masked ? richTextToLlmText(parts) : expanded,
+			richText: [{ type: "paste", n: 1, content }],
+		};
 	}
 
 	async #prepareUserInput(
@@ -11202,7 +11137,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	) {
 		const sessionId = this.sessionId;
 		let parts = user ? this.#parseUserAtoms(document ?? text) : flattenRichText(document ?? text);
-		if (user) parts = expandUnwrappedPastes(parts);
 		if (
 			user &&
 			this.#secrets.enabled &&
@@ -11364,7 +11298,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				}
 			}
 		}
-		const reply = replyTo && { replyTo, ...(reaction && { reaction }) };
+		const extras = {
+			...(replyTo && { replyTo, ...(reaction && { reaction }) }),
+			...this.#typedField(options?.typed),
+		};
 
 		// If streaming, queue via steer()/followUp()/aside based on option
 		if (this.isStreaming) {
@@ -11389,7 +11326,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				onPromptQueued: options?.onPromptQueued,
 				onPromptAdmitted: onPromptQueuedAdmitted,
 				preparedInput: input,
-				reply,
+				extras,
 				promptGeneration: queueGeneration,
 			});
 			outcome.sessionClaimed = queued;
@@ -11469,7 +11406,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				audios: options?.audios,
 				preprocessed: { images: normalizedImages },
 				preparedInput: input,
-				reply,
+				extras,
 				onPromptAdmitted: onPromptQueuedAdmitted,
 				onPromptQueued: options?.onPromptQueued,
 			});
@@ -11498,7 +11435,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					role: "user" as const,
 					content: userContent,
 					...(input.richText && { richText: input.richText }),
-					...reply,
+					...extras,
 					attribution: promptAttribution,
 					timestamp: submittedAt,
 				};
@@ -11921,7 +11858,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	/**
 	 * Stage extension results; committing them must remain synchronous with delivery validation.
 	 *
-	 * `signal` cancels awaited setup (memory auto-recall) for both direct and queued turns.
+	 * `signal` cancels awaited setup (the wait for MCP discovery) for both direct and queued turns.
 	 * `origin` decides the disposal contract: a direct prompt admitted before {@link beginDispose}
 	 * still runs to a settled turn, while a queued turn never starts on a disposed session.
 	 */
@@ -11963,8 +11900,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 		laps.lap("mcpMs");
 		for (let attempt = 0; attempt < AGENT_START_POLICY_MAX_ATTEMPTS; attempt++) {
-			await this.#memory.transition;
-			laps.lap("memoryMs");
 			if (!isCurrent()) return cancelled;
 			const sourceBase = this.#tools.baseSystemPrompt;
 			const result = await this.#extensionRunner?.emitBeforeAgentStart(prompt, images, sourceBase, "prompt", typed);
@@ -12626,6 +12561,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			timestamp: submittedAt,
 			attribution: options?.attribution,
 			richText: expanded.richText,
+			extras: this.#typedField(options?.typed),
 			audios: options?.audios,
 			rawText: text,
 			ownerText: options?.attribution === "agent" ? undefined : typedDocumentText(options?.richText),
@@ -12694,6 +12630,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				timestamp: submittedAt,
 				attribution: options?.attribution,
 				richText: expanded.richText,
+				extras: this.#typedField(options?.typed),
 				audios: options?.audios,
 				rawText: text,
 				ownerText: options?.attribution === "agent" ? undefined : typedDocumentText(options?.richText),
@@ -12831,6 +12768,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 	}
 
+	#typedField(typed: string | undefined): Pick<UserMessage, "typed"> | undefined {
+		return typed === undefined ? undefined : { typed: this.#providerBoundary.obfuscateText(typed) ?? typed };
+	}
+
 	async #queueUserMessage(
 		text: string,
 		images: ImageContent[] | undefined,
@@ -12847,7 +12788,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			rawText?: string;
 			/** Original structured prompt for raw queue admission, or a previously prepared input. */
 			richText?: readonly RichTextPart[];
-			reply?: Pick<UserMessage, "replyTo" | "reaction">;
+			extras?: Pick<UserMessage, "replyTo" | "reaction" | "typed">;
 			audios?: AudioContent[];
 			preparedInput?: {
 				richText?: readonly RichTextPart[];
@@ -12968,7 +12909,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				role: "user",
 				content,
 				...(richText && { richText }),
-				...options?.reply,
+				...options?.extras,
 				attribution,
 				timestamp: timestamp ?? Date.now(),
 			};
@@ -12994,7 +12935,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			timestamp ?? Date.now(),
 			rawText,
 			richText,
-			options?.reply,
+			options?.extras,
 		);
 		if (options?.ownerText) this.#ownerText.set(queued.at(-1)!, options.ownerText);
 		options?.onPromptQueued?.(queued);
@@ -13020,14 +12961,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		timestamp: number,
 		rawText: string,
 		richText?: readonly RichTextPart[],
-		reply?: Pick<UserMessage, "replyTo" | "reaction">,
+		extras?: Pick<UserMessage, "replyTo" | "reaction" | "typed">,
 	): AgentMessage[] {
 		this.#allowQueuedMessageDrainRetry();
 		const userMessage: AgentMessage = {
 			role: "user",
 			content,
 			...(richText && { richText }),
-			...reply,
+			...extras,
 			...(mode === "steer" && { steering: true }),
 			attribution,
 			timestamp,
@@ -19955,15 +19896,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	setAdvisorContextPrompt(contextPrompt: string | undefined): void {
 		this.#advisors.setContextPrompt(contextPrompt);
-	}
-
-	/**
-	 * Refresh the memory backend instructions advisor sessions run against.
-	 * Store-only: live advisors pick the new value up at their next runtime
-	 * build (compaction, reset, toggle) — see `SessionAdvisors#setMemoryPrompt`.
-	 */
-	setAdvisorMemoryPrompt(memoryPrompt: string | undefined): void {
-		this.#advisors.setMemoryPrompt(memoryPrompt);
 	}
 
 	/**
