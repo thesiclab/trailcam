@@ -1,7 +1,7 @@
 /** Item 17 Home as a page of the fullscreen panel (`ui/scene/page.ts`). */
 import { signal } from "@thesiclab/trailcam-tui";
 import type { InteractiveModeContext } from "../modes/types";
-import { pickIn, type ScenePage, type StandView } from "../ui/scene/page";
+import type { ScenePage, StandView } from "../ui/scene/page";
 import { clock, ITEM17_ASK, ITEM17_STATE, type Item17Home, item17HomeRows, type Item17State } from "./item17-home";
 import { item17Host } from "./item17-home-widget";
 
@@ -34,9 +34,15 @@ export function item17ScenePage(ctx: Pick<InteractiveModeContext, "eventBus" | "
 	const home = signal<Item17Home>({ host: undefined });
 	const standing = (): StandView[] => things(home().state ?? {});
 	const count = (): number => standing().length;
-	const { picked, at } = pickIn(count);
+	const at = signal(0);
 	return {
-		stand: { count, picked, view: index => standing()[index]!, pick: index => at.set(index) },
+		stand: {
+			count,
+			// Things come and go with what is known.
+			picked: () => Math.min(at(), count() - 1),
+			view: index => standing()[index]!,
+			pick: index => at.set(index),
+		},
 		// The panel scrolls, so every waiting request is listed.
 		body: ({ width, theme }) => ({ rows: item17HomeRows(home(), width, Infinity, theme, Date.now(), "") }),
 		open() {
