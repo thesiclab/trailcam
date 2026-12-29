@@ -344,7 +344,7 @@ Final stored summary is merged as:
 2. Serialize with `serializeConversationForSummary()` using the target model's preferred dialect.
 3. Wrap in `<conversation>...</conversation>`.
 4. Optionally include `<previous-summary>...</previous-summary>`.
-5. Optionally inject extension hook context and active memory-backend compaction context as `<additional-context>` entries.
+5. Optionally inject extension hook context as `<additional-context>` entries.
 6. Execute summarization prompt with `SUMMARIZATION_SYSTEM_PROMPT`.
 
 Oversized local-summary input is folded through budgeted conversation windows, carrying each summary into the next update. Provider context-overflow rejections halve and re-plan the rejected window down to a minimum input budget; other failures surface normally.

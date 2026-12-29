@@ -47,7 +47,6 @@ import type {
 	ToolResultEvent,
 } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
 import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import type { MemoryRuntimeContext } from "@oh-my-pi/pi-coding-agent/memory-backend/types";
 import {
 	deobfuscateToolArguments,
 	obfuscateToolArguments,
@@ -74,7 +73,6 @@ type InlineHandler = (event: never) => unknown;
 interface RunnerOptions {
 	settings?: Settings;
 	sessionManager?: SessionManager;
-	memory?: () => MemoryRuntimeContext | undefined;
 }
 
 const collectErrors = (runner: ExtensionRunner): ExtensionError[] => {
@@ -276,7 +274,6 @@ describe("ExtensionRunner", () => {
 			tempDir.path(),
 			options.sessionManager ?? sessionManager,
 			modelRegistry,
-			options.memory,
 			options.settings,
 		);
 
@@ -1526,26 +1523,6 @@ describe("ExtensionRunner", () => {
 	});
 
 	describe("runtime APIs", () => {
-		it("exposes the lazy memory runtime after initialization", async () => {
-			const { runner } = await setup(
-				{
-					"memory.ts": ext(
-						`pi.on("session_start", async (_event, ctx) => { globalThis.__rec.push(await ctx.memory.status()); });`,
-					),
-				},
-				{
-					memory: () => ({
-						status: async () => ({ backend: "sharpshooter", active: true, writable: true, searchable: true }),
-						search: async query => ({ backend: "sharpshooter", query, count: 0, items: [] }),
-						save: async () => ({ backend: "sharpshooter", stored: 1 }),
-					}),
-				},
-			);
-			init(runner);
-			await runner.emit({ type: "session_start" });
-			expect(rec).toMatchObject([{ backend: "sharpshooter", active: true, searchable: true }]);
-		});
-
 		it("returns a detached service tier snapshot, forwards valid changes, and rejects invalid family tiers", async () => {
 			const { runner, errors } = await setup({
 				"tiers.ts": ext(`

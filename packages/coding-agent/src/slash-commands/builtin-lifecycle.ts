@@ -6,7 +6,6 @@ import { CompactionCancelledError, ManualCompactionNoOpError } from "@oh-my-pi/p
 import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
 import { errorMessage, logger, setProjectDir } from "@oh-my-pi/pi-utils";
 import { rescopeSessionToCwd } from "../session/cwd-rescope";
-import { memoryStatsUnavailableMessage, resolveMemoryBackend } from "../memory-backend";
 import type { InteractiveModeContext } from "../modes/types";
 import { continuesConversation } from "../modes/utils/conversation-position";
 import { feedback } from "../modes/view-model/chrome/status-notice";
@@ -393,47 +392,6 @@ async function resolvePinTarget(
 	return runtime.sessionManager.getSessionId() || usage(`No active session to ${verb}.`, runtime);
 }
 
-/** `/memory` in ACP mode; the TUI has its own controller. */
-async function handleMemory(command: ParsedSlashCommand, runtime: SlashCommandRuntime): Promise<SlashCommandResult> {
-	const { session, settings, cwd } = runtime;
-	const verb = (command.args.trim().split(/\s+/)[0] ?? "").toLowerCase() || "view";
-	const backend = await resolveMemoryBackend(settings);
-	const agentDir = settings.getAgentDir();
-	switch (verb) {
-		case "view": {
-			const payload = await backend.buildDeveloperInstructions(agentDir, cwd, settings, session);
-			await runtime.output(payload || "Memory payload is empty.");
-			return;
-		}
-		case "clear":
-		case "reset":
-			await backend.clear(agentDir, cwd, session);
-			await session.forceHeadFold();
-			await runtime.output("Memory cleared.");
-			return;
-		case "enqueue":
-		case "rebuild":
-		case "sync":
-			await backend.enqueue(agentDir, cwd, session);
-			await runtime.output(verb === "sync" ? "Memory consolidation ran." : "Memory consolidation enqueued.");
-			return;
-		case "queue": {
-			const payload = await backend.queuePreview?.({ agentDir, cwd, session });
-			await runtime.output(payload ?? `Memory queue is not available for the ${backend.id} backend.`);
-			return;
-		}
-		case "stats":
-		case "diagnose": {
-			const hook = verb === "stats" ? backend.stats : backend.diagnose;
-			const payload = await hook?.(agentDir, cwd, session);
-			await runtime.output(payload ?? memoryStatsUnavailableMessage(backend.id, verb));
-			return;
-		}
-		default:
-			return usage("Usage: /memory <view|stats|diagnose|clear|reset|enqueue|rebuild|queue|sync>", runtime);
-	}
-}
-
 /**
  * `/reload [tree] [keep]`. A main session first runs the host's plugin reload (plugin roots, task
  * agents, file commands, TUI MCP servers); a subagent reloads only its own skills and commands. Then
@@ -785,27 +743,6 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 			const tool = command.args.trim();
 			return tool ? ctx.runDebugTool(tool) : ctx.showDebugSelector();
 		}),
-	},
-	{
-		name: "memory",
-		icon: "memory",
-		description: "Inspect and operate memory maintenance",
-		acpDescription: "Manage memory",
-		acpInputHint: "<subcommand>",
-		subcommands: subcommands({
-			view: "Show current memory injection payload",
-			stats: "Show memory backend statistics",
-			diagnose: "Run memory backend diagnostics",
-			queue: "Show pending memory deltas awaiting consolidation",
-			sync: "Run memory consolidation now",
-			clear: "Clear persisted memory data and artifacts",
-			reset: "Alias for clear",
-			enqueue: "Enqueue memory consolidation maintenance",
-			rebuild: "Alias for enqueue",
-		}),
-		allowArgs: true,
-		handle: handleMemory,
-		handleTui: clearThen((ctx, command) => ctx.handleMemoryCommand(command.text)),
 	},
 	{
 		name: "rename",

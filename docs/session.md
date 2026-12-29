@@ -244,7 +244,7 @@ identified by `purpose`.
   the cache answered instead (not billed, not in `answers`). A judgment answered
   wholly from the cache writes no entry; a failed request has empty `answers`.
 - `completion`: a text side channel (title generation, recaps, commit
-  messages, memory extraction, …). `prompt` is the dynamic user-turn text the
+  messages, …). `prompt` is the dynamic user-turn text the
   model was sent; it is absent when the request read the conversation at the
   entry's `parentId` (`title-fork`, `recap`, `btw`). `reply` is the raw reply
   before parsing, or the tool arguments as JSON when the call answered through

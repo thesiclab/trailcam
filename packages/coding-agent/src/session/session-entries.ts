@@ -513,7 +513,7 @@ export interface PersistedSessionInit {
 	spawns?: string;
 	/** The agent's `readSummarize` setting (`false` = read summarization disabled); absent uses the session default. */
 	readSummarize?: boolean;
-	/** The agent's `memory` setting (`false` = memory backend and autolearn off); absent uses the session default. */
+	/** The agent's `memory` setting (`false` = autolearn off); absent uses the session default. */
 	memory?: boolean;
 	/**
 	 * Names of the skills the subagent was given, recorded when its agent declares a `skills` allowlist; cold revival

@@ -23,7 +23,7 @@ import { expandDelimitedPathEntries, resolveToCwd } from "../../tools/path-utils
 import { clip } from "../small-model";
 import { displayPath, launchHome } from "../trust-store";
 import { askUser } from "./ask";
-import { type ShellWrite, shellPath, shellWrites } from "./shell";
+import { goesUp, type ShellWrite, shellPath, shellWrites } from "./shell";
 import { shippedHook } from "./shipped";
 import { recordFired } from "./state";
 
@@ -90,6 +90,8 @@ export interface Target {
 	git?: boolean;
 	/** The repositories that the same command makes first. */
 	repositories?: string[];
+	/** The shell command makes a link or has `..` in a path. */
+	indirect?: boolean;
 	/** What `ast_edit` replaces in it, as pattern and replacement. */
 	rewrites?: Record<string, string>;
 	/** A shell command wrote it as an internal address, such as `local://plan.md`. */
@@ -213,7 +215,8 @@ export async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: str
 				save || write.tool === "trailcam" ? [{ path: configFile(agentDir), save }] : writtenFiles(write);
 			const own = write.ownText || write.tool === "sed" || write.tool === "perl";
 			const { text: part, repositories } = write;
-			targets.push(...written.map(target => ({ ...target, part, own, repositories })));
+			const indirect = write.indirect || (typeof input.cwd === "string" && goesUp(input.cwd));
+			targets.push(...written.map(target => ({ ...target, part, own, repositories, indirect })));
 		}
 		return targets;
 	}

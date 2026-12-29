@@ -4,11 +4,7 @@ import type { AssistantMessage } from "@oh-my-pi/pi-ai";
 import * as AIError from "@oh-my-pi/pi-ai/error";
 import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import { runPrintMode } from "@oh-my-pi/pi-coding-agent/modes/print-mode";
-import {
-	type AgentSession,
-	type AgentSessionDisposeOptions,
-	SHUTDOWN_CONSOLIDATE_BUDGET_MS,
-} from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
 import { SILENT_ABORT_MARKER } from "@oh-my-pi/pi-coding-agent/session/messages";
 import * as telemetryExport from "../src/telemetry-export";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
@@ -24,7 +20,7 @@ const message = (overrides: Partial<AssistantMessage>): AssistantMessage => ({
  * `messages[0]` until the session goes idle, then `settledAs` (a recovery that finished after the run).
  */
 function mockSession(messages: AssistantMessage[], settledAs?: AssistantMessage) {
-	const disposed: Array<AgentSessionDisposeOptions | undefined> = [];
+	const dispose = vi.fn(async () => {});
 	let settled = false;
 	const session = {
 		state: { messages },
@@ -49,11 +45,9 @@ function mockSession(messages: AssistantMessage[], settledAs?: AssistantMessage)
 			await Promise.resolve();
 			settled = true;
 		},
-		dispose: async (options?: AgentSessionDisposeOptions) => {
-			disposed.push(options);
-		},
+		dispose,
 	} as unknown as AgentSession;
-	return { session, disposed };
+	return { session, dispose };
 }
 
 describe("Print-mode exit status", () => {
@@ -92,14 +86,12 @@ describe("Print-mode exit status", () => {
 		expect(exitSpy).not.toHaveBeenCalled();
 	});
 
-	it("writes a real error to stderr, returns 1 without exiting, and bounds final consolidation", async () => {
-		const { session, disposed } = mockSession([
-			message({ stopReason: "error", errorMessage: "Rate limit exceeded" }),
-		]);
+	it("writes a real error to stderr, returns 1 without exiting, and disposes the session", async () => {
+		const { session, dispose } = mockSession([message({ stopReason: "error", errorMessage: "Rate limit exceeded" })]);
 		expect(await runPrintMode(session, { mode: "text", messages: ["hello"] })).toBe(1);
 		expect(stderr.join("")).toContain("Rate limit exceeded");
 		expect(exitSpy).not.toHaveBeenCalled();
-		expect(disposed[0]?.memoryFlushTimeoutMs).toBe(SHUTDOWN_CONSOLIDATE_BUDGET_MS);
+		expect(dispose).toHaveBeenCalledTimes(1);
 	});
 
 	it("returns 1 for the terminal error a length-stop recovery leaves behind", async () => {

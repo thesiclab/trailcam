@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import { ASYNC_JOB_MANAGER_SHUTDOWN_REASON, AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import * as sharpshooterExtract from "@oh-my-pi/pi-coding-agent/sharpshooter/extract";
 import { logger } from "@oh-my-pi/pi-utils";
 import type { AgentSessionConfig } from "../src/session/agent-session-types";
 import { useSessionHarness } from "./helpers/agent-session-8";
@@ -64,8 +63,7 @@ describe("AgentSession concurrent disposal", () => {
 			await writer("async")();
 			return true;
 		});
-		const session = createSession({ ownedAsyncJobManager: owned });
-		vi.spyOn(sharpshooterExtract, "flushSharpshooterExtraction").mockImplementation(writer("sharpshooter"));
+		const session = createSession({ ownedAsyncJobManager: owned, disconnectOwnedMcpManager: writer("mcp") });
 		vi.spyOn(session.sessionManager, "close").mockImplementation(async () => {
 			order.push("session:close");
 		});
@@ -77,9 +75,9 @@ describe("AgentSession concurrent disposal", () => {
 		gate.resolve();
 		await dispose;
 
-		expect(startedTogether).toEqual(["async:start", "sharpshooter:start"]);
+		expect(startedTogether).toEqual(["async:start", "mcp:start"]);
 		const closeAt = order.indexOf("session:close");
-		for (const end of ["async:end", "sharpshooter:end"]) {
+		for (const end of ["async:end", "mcp:end"]) {
 			expect(closeAt).toBeGreaterThan(order.indexOf(end));
 		}
 	});

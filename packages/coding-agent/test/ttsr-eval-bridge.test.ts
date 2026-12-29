@@ -42,15 +42,7 @@ async function writeThroughEval(id: string, cwd: string, files: { path: string; 
 		"compaction.enabled": false,
 		"tools.approvalMode": "yolo",
 	});
-	const extensionRunner = new ExtensionRunner(
-		[],
-		new ExtensionRuntime(),
-		cwd,
-		manager,
-		modelRegistry,
-		undefined,
-		settings,
-	);
+	const extensionRunner = new ExtensionRunner([], new ExtensionRuntime(), cwd, manager, modelRegistry, settings);
 	const code = files.map(file => `await tool.write(${JSON.stringify(file)})`).join(";\n");
 	const mock = createMockModel({
 		responses: [

@@ -25,14 +25,13 @@ export const BUILTIN_TOOL_NAMES = [
 	"todo",
 	"web_search",
 	"write",
-	"learn",
 	"manage_skill",
 ] as const;
 
 export type BuiltinToolName = (typeof BUILTIN_TOOL_NAMES)[number];
 
 /** Tools of the removed memory engines. A script may still name them in `--tools`. */
-export const REMOVED_MEMORY_TOOL_NAMES: readonly string[] = ["retain", "recall", "reflect", "memory_edit"];
+export const REMOVED_MEMORY_TOOL_NAMES: readonly string[] = ["retain", "recall", "reflect", "memory_edit", "learn"];
 
 /** CLI help entry: summary and whether default settings activate the tool (`detected`: only when `detectedWhen` holds). */
 export type BuiltinToolHelp =
@@ -68,7 +67,6 @@ export const BUILTIN_TOOL_HELP: Record<BuiltinToolName, BuiltinToolHelp> = {
 	rewind: { summary: "Rewind to a saved checkpoint", defaultState: "off" },
 	context_notes: { summary: "Read or replace the session's persistent context notes", defaultState: "off" },
 	new_context: { summary: "Request a fresh context window after the current turn", defaultState: "off" },
-	learn: { summary: "Capture reusable lessons in long-term memory", defaultState: "off" },
 	manage_skill: { summary: "Create, update, or delete managed skills", defaultState: "off" },
 	security_scan: { summary: "Run security scans", defaultState: "off" },
 };

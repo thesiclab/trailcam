@@ -209,6 +209,28 @@ it("stripGitRepoLocationEnv matches case-insensitively on win32 and exactly on P
 	expect(posixEnv).toEqual({ git_dir: "b", KEEP: "d" });
 });
 
+it.skipIf(onWindows)("a project .env cannot move the temporary folder, which guards leave open to agents", async () => {
+	const cwd = tempProject("TMPDIR=/moved\nTMP=/moved\nTEMP=/moved\nPLAIN_PROBE_PROJECT=project");
+	const script = [
+		importEnv("$env"),
+		'import * as os from "node:os";',
+		"process.stdout.write(JSON.stringify([os.tmpdir(), $env.PLAIN_PROBE_PROJECT]));",
+	].join("\n");
+	const env = {
+		HOME: cwd + "/home",
+		PI_CODING_AGENT_DIR: cwd + "/agent",
+		TMPDIR: undefined,
+		TMP: undefined,
+		TEMP: undefined,
+	};
+	const [folder, plain] = (await runFresh(["--no-install", "--no-env-file", "--eval", script], {
+		cwd,
+		env,
+	})) as string[];
+	expect(folder).not.toBe("/moved");
+	expect(plain).toBe("project");
+});
+
 describe("isBunTestRuntime", () => {
 	const probe = (env: Record<string, string | undefined>, probePath: string) =>
 		runFresh([probePath], {

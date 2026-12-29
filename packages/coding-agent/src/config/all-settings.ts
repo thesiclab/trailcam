@@ -9,9 +9,6 @@ import * as sessionSettings from "../session/settings";
 import * as advisorSettings from "../advisor/settings";
 import * as configModelSettings from "./model-settings";
 import * as sessionContextSettings from "../session/context-settings";
-import * as memoryBackendSettings from "../memory-backend/settings";
-import * as memoriesSettings from "../memories/settings";
-import * as sharpshooterSettings from "../sharpshooter/settings";
 import * as autolearnSettings from "../autolearn/settings";
 import * as exportTtsrSettings from "../export/ttsr-settings";
 import * as editSettings from "../edit/settings";
@@ -56,9 +53,6 @@ const DOMAINS: readonly Readonly<Record<string, unknown>>[] = [
 	telemetrySettings,
 	advisorSettings,
 	sessionContextSettings,
-	memoryBackendSettings,
-	memoriesSettings,
-	sharpshooterSettings,
 	autolearnSettings,
 	exportTtsrSettings,
 	editSettings,
