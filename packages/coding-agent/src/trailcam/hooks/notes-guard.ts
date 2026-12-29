@@ -14,6 +14,7 @@ import { cfgEditFuzzyMatch, cfgEditFuzzyThreshold } from "../../edit/settings";
 import type { ExtensionAPI, ExtensionContext, ToolCallEvent } from "../../extensibility/extensions/types";
 import { resolveLocalRoot } from "../../internal-urls/local-root";
 import { BUILTIN_CONTEXT_FILE_NAMES, cfgContextFilesExtra } from "../../session/context-settings";
+import { formatApprovalArguments } from "../../tools/approval";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { resolveToCwd } from "../../tools/path-utils";
 import { insideRepository } from "../../utils/active-repo-context";
@@ -156,8 +157,23 @@ async function fileText(file: string | undefined): Promise<string> {
 	return file && stat?.isFile() && stat.size <= maxFile ? await Bun.file(file).text() : "";
 }
 
+/** Whether an edit has fields of more than one format: only the edit tool knows which of them it reads. */
+function mixedFormats(input: Record<string, unknown>): boolean {
+	const has = (item: Record<string, unknown>, ...names: string[]) =>
+		names.some(field => (item[field] ?? null) !== null);
+	const edits = Array.isArray(input.edits) ? input.edits.filter(isRecord) : [];
+	const formats = [has(input, "old_string", "new_string"), has(input, "edits"), has(input, "input", "_input")];
+	return (
+		formats.filter(Boolean).length > 1 ||
+		(edits.some(edit => has(edit, "old_string", "new_string")) &&
+			edits.some(edit => has(edit, "op", "diff", "rename")))
+	);
+}
+
 /** What a call adds to `file`: its new lines, without those that are on the page already. */
 async function addedText(input: Record<string, unknown>, { file, from, part }: Target & { file: string }, cwd: string) {
+	// Any of its fields can be the one that is saved.
+	if (mixedFormats(input)) return formatApprovalArguments(input, { maxChars: Infinity }).join("\n");
 	const added: string[] = [];
 	const old = [await fileText(file)];
 	/** The lines that a diff adds. */
@@ -199,8 +215,15 @@ async function addedText(input: Record<string, unknown>, { file, from, part }: T
 	return lines.join("\n").trim();
 }
 
-/** The text of `file` after an edit, from the edit engine itself, which writes nothing here. */
-async function editedText(input: Record<string, unknown>, file: string, cwd: string): Promise<string | undefined> {
+/**
+ * The text of `file` after an edit, from the edit engine itself, which writes nothing here. Null when the edit was made
+ * for an older read of a file.
+ */
+async function editedText(
+	input: Record<string, unknown>,
+	file: string,
+	cwd: string,
+): Promise<string | null | undefined> {
 	const settings = findScopedSettings();
 	const store = new EditStore();
 	// A hashline edit names the text it was made for: only the page as it is now is known here.
@@ -224,10 +247,14 @@ async function editedText(input: Record<string, unknown>, file: string, cwd: str
 	try {
 		session.setArgsJson(JSON.stringify(input));
 		session.finish();
-		await session.apply({ lspFlush: false }, async (_error, { path: written, content = "" }) => {
-			if (approvalCacheKeyForPath(written) === approvalCacheKeyForPath(file)) text = content;
-			return { written: content };
-		});
+		const { errorKind } = await session.apply(
+			{ lspFlush: false },
+			async (_error, { path: written, content = "" }) => {
+				if (approvalCacheKeyForPath(written) === approvalCacheKeyForPath(file)) text = content;
+				return { written: content };
+			},
+		);
+		if (errorKind === "unknown_tag" || errorKind === "stale_tag") return null;
 	} finally {
 		session.close();
 		store.close();
@@ -241,25 +268,27 @@ const plainReplacement =
 
 /**
  * The whole lines that a direct change of an existing page rewords or takes away, and those it adds; lines that stay on
- * the page count as neither. Undefined when the call does not say for certain what the page becomes.
+ * the page count as neither. Undefined when the call does not say for certain what the page becomes, null when it was
+ * made for an older read of the page.
  */
 async function directChange(
 	event: ToolCallEvent,
 	{ file, part }: Target & { file: string },
 	cwd: string,
-): Promise<ChangedLines | undefined> {
+): Promise<ChangedLines | null | undefined> {
 	const input = event.input as Record<string, unknown>;
 	const tool = event.toolName.toLowerCase();
 	const page = await fileText(file);
 	if (!page) return undefined;
-	let next: string | undefined;
+	let next: string | null | undefined;
 	if (tool === "write" && typeof input.path === "string" && typeof input.content === "string") {
 		// `page.md:part` is not the page itself.
 		const whole = approvalCacheKeyForPath(resolveToCwd(input.path, cwd)) === approvalCacheKeyForPath(file);
 		next = whole ? input.content : undefined;
 	} else if (tool === "edit") {
-		next = await editedText(input, file, cwd).catch(() => undefined);
-	} else if (part) {
+		next = mixedFormats(input) ? undefined : await editedText(input, file, cwd).catch(() => undefined);
+	} else if (part && typeof input.command === "string" && input.command.trim() === part.trim()) {
+		// Only as the whole command: the lines do not show what the rest of a longer one does.
 		const [, , , old, added, all] = plainReplacement.exec(part.trim()) ?? [];
 		if (old !== undefined) {
 			const find = new RegExp(old, all ? "gu" : "u");
@@ -269,6 +298,7 @@ async function directChange(
 				.join("\n");
 		}
 	}
+	if (next === null) return null;
 	if (next === undefined || next === page) return undefined;
 	const { before, after } = linesBetween(page, next);
 	const without = (lines: string, other: string) => {
@@ -451,13 +481,13 @@ export function notesGuard(pi: ExtensionAPI, agentDir: string, home = launchHome
 		if (lines) checkedLines.set(checkedKey(ctx.sessionManager.getSessionId(), event.toolCallId), lines);
 		const direct = await Promise.all(
 			kept.map(async hit => {
-				// Of two changes to one page in one command, the second does not start from the page as it is now.
-				const once = hit.part === undefined || kept.filter(({ file }) => file === hit.file).length === 1;
-				const change = once ? await directChange(event, hit, ctx.cwd) : undefined;
-				return change ?? { before: "", after: await addedText(input, hit, ctx.cwd) };
+				const change = await directChange(event, hit, ctx.cwd);
+				return change === undefined ? { before: "", after: await addedText(input, hit, ctx.cwd) } : change;
 			}),
 		);
-		const joined = (side: keyof ChangedLines) => [...new Set(direct.map(change => change[side]))].join("\n").trim();
+		if (direct.includes(null)) return { block: true, reason: readAgain };
+		const joined = (side: keyof ChangedLines) =>
+			[...new Set(direct.map(change => change?.[side] ?? ""))].join("\n").trim();
 		const before = lines?.before ?? joined("before");
 		const text = lines?.after ?? toolText ?? joined("after");
 		if (!text.trim() && !before.trim()) return;

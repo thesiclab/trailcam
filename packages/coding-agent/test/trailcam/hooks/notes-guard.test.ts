@@ -6,6 +6,7 @@ import * as ai from "@oh-my-pi/pi-ai";
 import { buildModel } from "@oh-my-pi/pi-catalog/build";
 import { Settings, withActiveSettings } from "@oh-my-pi/pi-coding-agent/config/settings";
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
+import { EditStore } from "@oh-my-pi/pi-natives";
 import { TempDir } from "@oh-my-pi/pi-utils";
 import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils/dirs";
 import { refreshShellConfigCache } from "@oh-my-pi/pi-utils/procmgr";
@@ -90,6 +91,8 @@ afterEach(() => {
 	return dir.remove();
 });
 
+/** The tag that a read of `file` as it is now gives a hashline edit. */
+const tagOf = (file: string) => new EditStore().recordSnapshotFile(file);
 const allow = () => asked.mockImplementation(async (_title, options) => options[1]);
 const title = () => asked.mock.lastCall![0];
 const seenByModel = () => JSON.stringify(model.mock.lastCall![1].messages);
@@ -831,7 +834,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 					{ input: `@@:open ${card}\n@@:find\n${rule}\n@@:rep\n${rule}\n${fact}\nThe shed is green.\n` },
 					[card],
 				),
-			() => call("edit", { input: `[${card}#A1B2]\nPUT >2:\n+${fact}\n+The shed is green.\n` }, [card]),
+			() => call("edit", { input: `[${card}#${tagOf(card)}]\nPUT >2:\n+${fact}\n+The shed is green.\n` }, [card]),
 			() => bash(`cat >> ${card} <<'EOF'\n${fact}\nThe shed is green.\nEOF`),
 		];
 		for (const [index, save] of saves.entries()) {
@@ -890,6 +893,48 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(asked).not.toHaveBeenCalled();
 		allow();
 		expect(await changes[0]![0]()).toBeUndefined();
+	});
+
+	test("the model reads the whole of a command that also replaces words on a page", async () => {
+		const card = path.join(store, "cards/home.md");
+		await Bun.write(card, `# Home\n\n- ${fact}\n`);
+		const { bash } = open();
+		const replace = `sed -i 's/blue/red/' ${card}`;
+		for (const command of [`${replace} && echo "${rule}"`, `echo "${rule}"; ${replace}`]) {
+			await bash(command);
+			expect(seenByModel()).toContain(rule);
+		}
+		await bash(replace);
+		expect(seenByModel()).toContain(`<before>\\n- ${fact}`);
+	});
+
+	test("of an edit with fields of two formats the model reads all of them", async () => {
+		const card = path.join(store, "cards/home.md");
+		await Bun.write(card, `# Home\n\n- ${fact}\n`);
+		const input = (added: string) => `@@:open ${card}\n@@:find\n- ${fact}\n@@:rep\n- ${added}\n`;
+		for (const [new_string, added] of [
+			["red", rule],
+			[rule, "The shed is green."],
+		] as const) {
+			await open().call("edit", { path: card, old_string: "blue", new_string, input: input(added) }, [card]);
+			expect(seenByModel()).toContain(rule);
+			expect(seenByModel()).not.toContain("<before>");
+		}
+	});
+
+	test("an edit made for an older read of an Essence page goes back to read it again", async () => {
+		const card = path.join(store, "cards/home.md");
+		const other = path.join(store, "sketchbook/data.json");
+		for (const file of [card, other]) await Bun.write(file, `# Home\n\n- ${fact}\n`);
+		const { call } = open();
+		const cut = (file: string, tag: string | null) => call("edit", { input: `[${file}#${tag}]\nCUT 3\n` }, [file]);
+		const old = tagOf(card);
+		await Bun.write(card, `# Home\n\n- ${rule}\n`);
+		expect((await cut(card, old))?.reason).toContain("Read the page");
+		expect(model).not.toHaveBeenCalled();
+		expect(await cut(other, "A1B2")).toBeUndefined();
+		expect(await cut(card, tagOf(card))).toBeUndefined();
+		expect(seenByModel()).toContain(rule);
 	});
 
 	test("switched off in /hooks it neither asks nor reads", async () => {
