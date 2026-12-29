@@ -32,7 +32,7 @@ Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows 
 - [**Item 17**](docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.
 - [**Built-in guards**](docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](docs/trailcam/item17.md#github-tokens), and the [access map](extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now.
 - [**Hooks**](docs/trailcam/hooks.md): Switch the shipped guards on or off and run your own commands and modules at seven moments of a session. `/hooks` lists them all.
-- [**Essence**](docs/trailcam/essence.md): The portrait, landscapes, and sketchbook carry memory across sessions. On by default when the Essence companion is installed.
+- [**Essence**](docs/trailcam/essence.md): Memory carries across sessions. Trailcam looks up relevant notes as it works, before actions and when tools fail. On by default when the Essence companion is installed.
 - **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](docs/trailcam/bridge.md). Use [`/inbox`](docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
 - [**Hermes room**](docs/trailcam/room.md): Pair your personal Hermes agent with the terminal, address either agent or both, and see the shared replies in Trailcam.
 

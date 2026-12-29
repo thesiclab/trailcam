@@ -48,11 +48,11 @@ let replyVersion: number,
 	targetPadding: number,
 	recordReply: (() => unknown) | undefined,
 	replyEdits: ((prompt: { targets: { documentId: string; baseHash: string }[] }) => unknown[]) | undefined;
-function append(content: string, synthetic = false) {
+function append(content: string, synthetic = false, timestamp = new Date().toISOString()) {
 	const entry: SessionEntry = {
 		type: "message",
 		id: `m${entries.length}`,
-		timestamp: header.timestamp,
+		timestamp,
 		parentId: entries.at(-1)?.id ?? null,
 		message: {
 			role: "user",
@@ -309,6 +309,75 @@ test("shutdown captures refs only; next eligible launch sends one new visible ra
 		{ role: "user", text: "I prefer short summaries." },
 	]);
 });
+test("previewing a standalone recall correction does not count it; consuming it counts once without synthesis", async () => {
+	await enable();
+	append("You should already know this. This should already be in a landscape for you.");
+	append("I already told you this.", true);
+	runtime.capture(ctx, "PreCompact");
+	runtime.capture(ctx, "SessionEnd");
+	const titles: string[] = [];
+	let choice = "Preview next range";
+	Object.assign(ctx.ui, {
+		select: async (title: string) => {
+			titles.push(title);
+			return choice;
+		},
+	});
+	await runtime.menu(ctx, saved, engine);
+	await runtime.menu(ctx, saved, engine);
+	expect(titles.every(title => !title.includes("Recall misses?"))).toBeTrue();
+	idle = true;
+	await runtime.drainIdle();
+	await runtime.drainIdle();
+	choice = "Back";
+	await runtime.menu(ctx, saved, engine);
+	expect(titles.at(-1)).toContain("Recall misses? 7d: 1 (topic matches: 0), prior 7d: 0");
+	expect(bodies).toEqual([]);
+	expect(calls).not.toContain("proposal.prepare");
+	expect(calls).not.toContain("proposal.record");
+	const counts = fs.readFileSync(path.join(dir(), "essence-learning", "recall-counts.v1.json"), "utf8");
+	expect(JSON.parse(counts)).toEqual({ revision: "epoch-one", days: [[expect.any(Number), 1, 0]] });
+});
+
+test("a delayed Learning range counts each correction on the day the user made it", async () => {
+	await enable();
+	const day = 86_400_000;
+	const today = Math.floor(Date.now() / day);
+	for (const age of [15, 8, 7, 2])
+		append("You should already know this.", false, new Date((today - age) * day).toISOString());
+	runtime.capture(ctx, "SessionEnd");
+	runtime.stop(true);
+	await runtime.start(ctx, saved, engine);
+	idle = true;
+	await runtime.drainIdle();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	expect(q.recallTrend("epoch-one")).toEqual({ recent: 1, prior: 2, matched: 0 });
+	expect(bodies).toEqual([]);
+});
+
+test("Learning removes the signal, keeps the person's other words, and distinguishes possible topic matches", async () => {
+	await enable();
+	landscapeItems = [{ id: "landscape:publishing", triggers: ["paperback"] }];
+	append("Paperback covers are matte. This should already be in a landscape for you.");
+	append("You should already know this!");
+	append("We already covered that: use invoices for orders.");
+	append("A quoted example: “You should already know this.”");
+	runtime.capture(ctx, "SessionEnd");
+	idle = true;
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(prepareArgs[0].messages).toEqual([
+		{ role: "user", text: "Paperback covers are matte." },
+		{ role: "user", text: "use invoices for orders." },
+		{ role: "user", text: "A quoted example: “You should already know this.”" },
+	]);
+	expect(new LearningQueue(dir(), profile.learningKey()).recallTrend("epoch-one")).toEqual({
+		recent: 3,
+		prior: 0,
+		matched: 2,
+	});
+});
+
 test("a queued range with a revoked grant never reaches a provider", async () => {
 	await enable();
 	append("Not authorized anymore");

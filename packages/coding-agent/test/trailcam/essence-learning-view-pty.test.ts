@@ -9,6 +9,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 const cli = process.env.TRAILCAM_TEST_NATIVE_CLI;
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 const preference = "I prefer short summaries.";
+const correction = "You should already know this.";
 
 function sse(events: object[]) {
 	return new Response(
@@ -18,7 +19,7 @@ function sse(events: object[]) {
 		},
 	);
 }
-function reply(model: string, text: string) {
+function reply(model: string, text: string, readTool?: string) {
 	return sse([
 		{
 			type: "message_start",
@@ -33,10 +34,26 @@ function reply(model: string, text: string) {
 				usage: { input_tokens: 3, output_tokens: 0 },
 			},
 		},
-		{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
-		{ type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+		{
+			type: "content_block_start",
+			index: 0,
+			content_block: readTool
+				? { type: "tool_use", id: "toolu_discover", name: readTool, input: {} }
+				: { type: "text", text: "" },
+		},
+		{
+			type: "content_block_delta",
+			index: 0,
+			delta: readTool
+				? { type: "input_json_delta", partial_json: JSON.stringify({ path: "reference.txt", i: "Read reference" }) }
+				: { type: "text_delta", text },
+		},
 		{ type: "content_block_stop", index: 0 },
-		{ type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 3 } },
+		{
+			type: "message_delta",
+			delta: { stop_reason: readTool ? "tool_use" : "end_turn", stop_sequence: null },
+			usage: { output_tokens: 3 },
+		},
 		{ type: "message_stop" },
 	]);
 }
@@ -52,12 +69,21 @@ test.skipIf(!cli || process.platform === "win32")(
 		const model = "chat";
 		const models = [{ id: model, name: model, contextWindow: 65536, maxTokens: 2048, reasoning: false }];
 		const synthesis: string[] = [];
+		const chat: string[] = [];
 		using server = Bun.serve({
 			hostname: "127.0.0.1",
 			port: 0,
 			async fetch(req) {
 				if (req.method === "GET") return Response.json({ object: "list", data: models });
-				const body = (await req.json()) as { messages: { content: string | { text?: string }[] }[] };
+				const body = (await req.json()) as {
+					messages: { content: string | { text?: string }[] }[];
+					tools?: { name: string }[];
+				};
+				const read = body.tools?.find(t => /^_?read$/i.test(t.name));
+				if (read) {
+					chat.push(JSON.stringify(body));
+					return reply(model, "Noted.", chat.length === 1 ? read.name : undefined);
+				}
 				const last = body.messages.at(-1)?.content;
 				const text = typeof last === "string" ? last : (last?.[0]?.text ?? "");
 				let prompt: { requestHash?: string; targets?: { documentId: string; baseHash: string }[] };
@@ -181,7 +207,8 @@ test.skipIf(!cli || process.platform === "win32")(
 			// Then it asks once which model picks the memory page; filter the list down to "Off".
 			await see("Which model picks the memory page");
 			terminal.write("word ranking");
-			await see("❯ Off: word ranking alone");
+			await see("Off: word ranking alone");
+			await see("1 of 1 (");
 			terminal.write("\r");
 			await see("Which model picks the memory page", false);
 			const store = join(home, ".trailcam-essence/default/essence-store");
@@ -211,9 +238,16 @@ test.skipIf(!cli || process.platform === "win32")(
 			terminal.write("\x1b");
 			await see("No memory matches", false);
 
-			// 2. A learning run: the range is captured at shutdown and learned on the next launch.
-			await command(preference);
+			// Only the read result introduces the orchard. Recall must reach the very next request, not the transcript.
+			await Bun.write(join(cwd, "reference.txt"), "Check the apple orchard before harvest.");
+			await command(`${correction} ${preference}`);
 			await see("Noted.");
+			expect(chat).toHaveLength(2);
+			expect(chat[0]).not.toContain("The deadline is Friday.");
+			expect(chat[1]).toContain("The deadline is Friday.");
+			expect(screen()).not.toContain("The deadline is Friday.");
+
+			// 2. A learning run: the range is captured at shutdown and learned on the next launch.
 			await command("/quit");
 			expect(await proc.exited).toBe(0);
 			expect(synthesis).toEqual([]);
@@ -221,11 +255,21 @@ test.skipIf(!cli || process.platform === "win32")(
 			proc = launch("--continue");
 			await see("Essence learning: saved · 1 change applied", true, 20000);
 			expect(synthesis).toHaveLength(1);
+			expect(synthesis[0]).not.toContain(correction);
+			expect(synthesis[0]).not.toContain("The deadline is Friday.");
+			expect(synthesis[0]).not.toContain("Check the apple orchard");
 			await capture("learning-outcome");
 			// The card is quiet: the next key press takes it down and still reaches the composer.
 			terminal.write("x");
 			await see("Essence learning: saved", false);
 			terminal.write("\x7f");
+
+			await command("/essence");
+			await pick("Essence: on", "Learning");
+			await see("Recall misses? 7d: 1 (topic matches: 1), prior 7d: 0");
+			await capture("recall-misses");
+			terminal.write("\x1b");
+			await see("Recall", false);
 
 			// 3. Changes: what was learned, why, and the source conversation read from this computer.
 			await command("/essence");
@@ -237,7 +281,7 @@ test.skipIf(!cli || process.platform === "win32")(
 			await see("Reason: The person asked for short summaries.");
 			await see(preference);
 			await see("Source conversation (read from this computer):");
-			await see(`You: ${preference}`);
+			await see(`You: ${correction} ${preference}`);
 			await capture("learned-change");
 			terminal.write("\x1b");
 			expect(await fs.readFile(join(store, "landscapes/summaries.md"), "utf8")).toContain(preference);

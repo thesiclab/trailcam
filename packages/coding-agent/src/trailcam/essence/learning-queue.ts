@@ -6,6 +6,7 @@ import { isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { withFileLockSync } from "@thesiclab/trailcam-utils/file-lock";
 import { writeFileAtomicallySync } from "../../utils/atomic-file";
 import type { LearningInterval } from "./learning-slice";
+import { type RecallObservation, recallBuckets } from "./recall-misses";
 import { trustedDirectory } from "./trusted-path";
 
 export const MAX_LEARNING_SPAN = 512;
@@ -150,6 +151,7 @@ export class LearningQueue {
 	readonly #dir: string;
 	readonly #file: string;
 	readonly #seal: string;
+	readonly #recall: string;
 	readonly #identity: string;
 	constructor(
 		profileDir: string,
@@ -163,6 +165,7 @@ export class LearningQueue {
 			throw new Error("unsafe_queue");
 		this.#identity = `${dir.dev}:${dir.ino}`;
 		this.#file = path.join(this.#dir, "queue.v2.sqlite");
+		this.#recall = path.join(this.#dir, "recall-counts.v1.json");
 		// Keep the latest seal and lock outside the replaceable queue directory.
 		this.#seal = path.join(profileDir, "essence-learning.seal");
 	}
@@ -255,7 +258,7 @@ export class LearningQueue {
 			fs.closeSync(fd);
 		}
 	}
-	#access<T>(fn: (db: Database) => T): T {
+	#access<T>(fn: (db: Database) => T, afterPublish?: () => void): T {
 		this.#checkDirectory();
 		const priorLock = this.#checkLock();
 		return withFileLockSync(
@@ -334,6 +337,8 @@ export class LearningQueue {
 								fs.closeSync(fd);
 							}
 						}
+						// The work is durable first: a crash can lose a count, never repeat a claim to recover it.
+						afterPublish?.();
 					}
 					return result;
 				} finally {
@@ -532,10 +537,28 @@ export class LearningQueue {
 			).changes === 1
 		);
 	}
-	attempt(w: Work): Work | undefined {
-		return this.#access(db => this.#transition(db, w, "ready", "attempted"))
-			? { ...w, sent: 1, version: w.version + 1 }
-			: undefined;
+	/** Count only on the durable claim: a preview, stale worker or retry cannot add another observation. */
+	#claim(w: Work, state: "done" | "attempted", misses?: readonly RecallObservation[]): boolean {
+		return this.#access(
+			db => {
+				if (!this.#transition(db, w, "ready", state)) return false;
+				if (state === "done") this.#prune(db);
+				return true;
+			},
+			misses?.length ? () => recallBuckets(this.#recall, w.revision, misses) : undefined,
+		);
+	}
+	attempt(w: Work, misses?: readonly RecallObservation[]): Work | undefined {
+		return this.#claim(w, "attempted", misses) ? { ...w, sent: 1, version: w.version + 1 } : undefined;
+	}
+	finishCorrections(w: Work, misses: readonly RecallObservation[]): boolean {
+		return this.#claim(w, "done", misses);
+	}
+	recallTrend(revision: string) {
+		return this.#access(db => {
+			if (db.query("SELECT 1 FROM control WHERE revision=?").get(revision))
+				return recallBuckets(this.#recall, revision);
+		});
 	}
 	current(w: Work, state: "attempted" | "failed" | "ready" | "quarantined" = "attempted"): boolean {
 		return this.#access(

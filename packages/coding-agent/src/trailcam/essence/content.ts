@@ -153,11 +153,17 @@ export class Content {
 		private check: (write: boolean) => void,
 	) {}
 	/** `first` runs under the same lock as the write. */
-	private async call(op: Operation, args: Record<string, unknown>, write = false, first?: () => Promise<void>) {
+	private async call(
+		op: Operation,
+		args: Record<string, unknown>,
+		write = false,
+		first?: () => Promise<void>,
+		signal?: AbortSignal,
+	) {
 		const invoke = async () => {
 			await first?.();
 			this.check(write);
-			const value = await this.client.request(op, { ...args, path: this.path });
+			const value = await this.client.request(op, { ...args, path: this.path }, signal);
 			this.check(false);
 			return obj(value);
 		};
@@ -314,9 +320,9 @@ export class Content {
 		sketchBytes = 0,
 		cards = false,
 		listBytes = 0,
-		ranking?: Ranking,
+		{ signal, ...ranking }: Ranking & { signal?: AbortSignal } = {},
 	) {
-		const res = await this.call("context.select", {
+		const args = {
 			event,
 			budgetBytes: bytes,
 			...(actionLandscape && { actionLandscape }),
@@ -325,7 +331,8 @@ export class Content {
 			...(cards && { cards }),
 			...(listBytes && { listBytes }),
 			...ranking,
-		});
+		};
+		const res = await this.call("context.select", args, false, undefined, signal);
 		if (!Array.isArray(res.items) || !Array.isArray(res.omittedIds)) invalid();
 		const list = listBytes ? res.landscapeList : "";
 		if (typeof list !== "string" || Buffer.byteLength(list) > listBytes) invalid();
