@@ -61,7 +61,7 @@ async function pack(args: readonly string[]): Promise<void> {
 	const manifest = {
 		name: TRAILCAM_PACKAGE,
 		version,
-		description: "The SiC Lab’s terminal coding agent for working with code and local tools",
+		description: "The SiC Lab’s coding agent for running multiple sessions in one terminal",
 		keywords: [...keywords, "harness"],
 		license,
 		author,
