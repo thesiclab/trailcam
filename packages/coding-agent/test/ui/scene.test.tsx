@@ -6,6 +6,8 @@ import { type Step, stepTitle, viewStep } from "../../src/ui/scene/steps";
 import { initTheme } from "../../src/ui/theme/service";
 import { Transcript } from "../../src/ui/shell/transcript";
 import { ToolBlock, ToolCall } from "../../src/ui/transcript/tool-block";
+import { KeyRows, type KeysModel, Scene, type SceneModel } from "../../src/ui/scene/scene";
+import type { Item17State } from "../../src/trailcam/item17-home";
 import { ToolDetails } from "../../src/ui/transcript/tool-details";
 
 beforeAll(() => {
@@ -33,7 +35,10 @@ describe("a step", () => {
 			ms: undefined,
 		});
 		settle(edit, 1000, true);
-		expect(viewStep(step(read, edit), undefined, () => 9000)).toMatchObject({ status: "failed", fact: "1 of 2 failed" });
+		expect(viewStep(step(read, edit), undefined, () => 9000)).toMatchObject({
+			status: "failed",
+			fact: "1 of 2 failed",
+		});
 		expect(viewStep(step(read), undefined, () => 9000)).toMatchObject({ name: "Read", status: "done", fact: "1.5s" });
 	});
 
@@ -86,7 +91,7 @@ describe("the tool pane's steps", () => {
 		);
 	};
 	const key = (id: string) => {
-		const used = details.key({ id, kind: "press", raw: "" }, 120);
+		const used = details.key({ id, kind: "press", raw: "" }, 160);
 		term.render();
 		return used;
 	};
@@ -102,7 +107,7 @@ describe("the tool pane's steps", () => {
 		add("three", "bash", 2000);
 		add("three:change:0", "edit", 2900);
 		term = createTestTerminal(() => ({ main: () => transcript.nodes() }), {
-			columns: 120,
+			columns: 160,
 			rows: 60,
 			screen: () => "fullscreen",
 			sidePane: columns => details.pane(columns),
@@ -123,7 +128,7 @@ describe("the tool pane's steps", () => {
 		expect(details.trail.picked()).toBe(1);
 		key("shift+f7");
 		expect(details.trail.picked()).toBe(0);
-		expect(screen()).toContain("Step 1: one");
+		expect(screen()).toContain("Step 1 of 2");
 		expect(screen()).toContain("two body");
 		expect(screen()).not.toContain("three body");
 		key("f7");
@@ -133,13 +138,93 @@ describe("the tool pane's steps", () => {
 		expect(screen()).toContain("Pinned: grep");
 		key("f9");
 		expect(details.trail.picked()).toBe(-1);
-		expect(screen()).toContain("Following live");
+		expect(screen()).toContain("Tool calls, live");
 	});
 
 	it("heads each step with its summary once that arrives", () => {
-		expect(screen()).toContain("Step 1  one");
+		expect(screen()).toMatch(/│ {2}one$/m);
 		captions.set(new Map([[1000, "Found the typo"]]));
 		term.render();
-		expect(screen()).toContain("Step 1  Found the typo");
+		expect(screen()).toMatch(/│ {2}Found the typo$/m);
+	});
+});
+
+describe("the bar under the photo", () => {
+	const bar = (item17: Item17State | undefined, columns = 160): string => {
+		const model: SceneModel = {
+			trail: () => undefined,
+			places: () => undefined,
+			place: () => "chat",
+			item17: () => item17,
+			facts: () => undefined,
+			waiting: () => undefined,
+			working: () => false,
+			helpers: () => 2,
+			screenRows: () => 46,
+			folded: () => true,
+		};
+		const term = createTestTerminal(() => ({ head: <Scene model={model} />, main: [] }), {
+			columns,
+			rows: 20,
+			screen: () => "fullscreen",
+		});
+		const row = term.screen()[3]!;
+		term.dispose();
+		return row;
+	};
+
+	it("says that an Item 17 request needs the user", () => {
+		const until = Date.now() + 3600_000;
+		const waiting = [{ who: "job", operation: "Publish", tier: "touch" }];
+		const row = bar({ approvals: { windowUntil: until, waiting }, sas: { on: false } });
+		expect(row).toContain("! NEEDS YOU  1 Item 17 request waiting for you");
+		expect(row).toMatch(/2 helpers {3}Window open until \d\d:\d\d {3}Sas Mode off/);
+	});
+
+	it("leaves out what Item 17 did not say", () => {
+		expect(bar(undefined)).toContain("ALL QUIET");
+		expect(bar(undefined)).not.toMatch(/Window|Sas/);
+		expect(bar({ sas: { on: true, until: Date.now() - 1 } })).not.toMatch(/Window|Sas/);
+	});
+});
+
+describe("the keys at the bottom", () => {
+	let term: TestTerminal;
+	afterEach(() => term.dispose());
+	it("names the keys that work now and presses the one clicked", () => {
+		const place = signal<ReturnType<KeysModel["place"]>>("home");
+		const typing = signal<ReturnType<KeysModel["typing"]>>("empty");
+		const pressed: string[] = [];
+		const model: KeysModel = {
+			place,
+			trail: () => undefined,
+			typing,
+			working: () => false,
+			pane: () => undefined,
+			screen: () => ({ columns: 160, rows: 40 }),
+			interrupt: () => "escape",
+			clear: () => "ctrl+c",
+			press: key => pressed.push(key),
+		};
+		term = createTestTerminal(() => ({ main: [], foot: <KeyRows model={model} /> }), {
+			columns: 160,
+			rows: 40,
+			screen: () => "fullscreen",
+		});
+		const text = () => term.screen().join("\n");
+		expect(text()).toContain("Enter open");
+		typing.set("draft");
+		term.render();
+		expect(text()).toContain("Enter start this job");
+		const height = term.screen().findIndex(row => row.startsWith("─"));
+		place.set("helpers");
+		typing.set("empty");
+		term.render();
+		expect(text()).toContain("F7/F8 previous or next");
+		expect(text()).toContain("Enter show its chat");
+		expect(height).toBeGreaterThan(0);
+		const row = term.screen().findIndex(line => line.includes("F2 next tab"));
+		term.mouse({ row, col: term.screen()[row]!.indexOf("F2"), button: "left", action: "press", mods: [] });
+		expect(pressed).toEqual(["f2"]);
 	});
 });

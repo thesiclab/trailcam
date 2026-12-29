@@ -108,6 +108,20 @@ export interface FullscreenSidePane {
 export interface ScreenPage {
 	readonly bg: string;
 	readonly fg: string;
+	/**
+	 * Where the text stands, with margins at its sides; undefined: from edge to edge. The scrollbar is a
+	 * thumb without a track in the column after the chat, so a pane beside the chat starts after that one.
+	 */
+	readonly text?: (columns: number, split: boolean) => TextColumns;
+}
+
+/** Columns of a fullscreen screen's text. */
+export interface TextColumns {
+	readonly left: number;
+	/** All of it: the foot's columns. */
+	readonly width: number;
+	/** The chat's and the dock's: less than `width` beside a pane. */
+	readonly chat: number;
 }
 
 /** Adjust the active transcript selection from the keyboard. */
@@ -138,6 +152,8 @@ interface SessionWindow {
 	readonly top: ScrollAnchor | undefined;
 	/** Screen row it starts on, under the head. */
 	readonly screenTop: number;
+	/** Screen column it starts on. */
+	readonly left: number;
 	/** Transcript rows on screen (the indicator row included). */
 	readonly rows: number;
 	readonly width: number;
@@ -1790,19 +1806,24 @@ export class TermBackend {
 	): { rows: string[]; cursor: Cell | null; head: number } {
 		let cursor: Cell | null = null;
 		const search = this.#search;
-		const foot = search ? [] : (this.#surface.foot?.() ?? []).map(node => this.#paint(node, screenWidth));
-		const footRows = foot.reduce((sum, block) => sum + block.rows.length, 0);
 		const pane = search ? undefined : this.#options.sidePane?.(screenWidth);
 		const left = pane ? Math.max(0, screenWidth - pane.width) : screenWidth;
+		const text = this.#options.page?.()?.text?.(screenWidth, pane !== undefined && left > 0);
+		const inset = text?.left ?? 0;
+		const margin = " ".repeat(inset);
+		const foot = search
+			? []
+			: (this.#surface.foot?.() ?? []).map(node => this.#paint(node, text?.width ?? screenWidth));
+		const footRows = foot.reduce((sum, block) => sum + block.rows.length, 0);
 		// A narrow details view covers chat without unmounting its document or losing its anchor.
-		const chatWidth = left || screenWidth;
+		const chatWidth = text?.chat ?? (left || screenWidth);
 		const dock: Placed[] = [];
 		let dockRows = search ? 1 : 0;
 		for (const block of search ? [] : this.#paintDock(chatWidth, Math.max(1, height - footRows))) {
 			// Inline dock painters include breathing room between the ledger and controls.
 			// On the fixed screen give leading, purely decorative blank rows back to the transcript.
 			let skip = 0;
-			if (!dockRows && block.rows[0] === "" && !block.covering && !block.rows.some(holdsImage)) {
+			if (!text && !dockRows && block.rows[0] === "" && !block.covering && !block.rows.some(holdsImage)) {
 				while (
 					block.rows[skip] === "" &&
 					block.cursor?.row !== skip &&
@@ -1823,13 +1844,18 @@ export class TermBackend {
 			for (const row of block.rows) head.push(row);
 		}
 		const headHits = hits.length;
-		const room = Math.max(0, height - head.length - footRows - dockRows);
+		const space = Math.max(0, height - head.length - footRows - dockRows);
+		// A blank row between the head and the text, where there is room for it.
+		const lead = text && space > 6 ? 1 : 0;
+		const room = space - lead;
 		// Where a screen too short for everything cuts: the head goes first.
-		const over = Math.max(0, head.length + room + dockRows + footRows - height);
-		const screenTop = head.length - over;
+		const over = Math.max(0, head.length + space + dockRows + footRows - height);
+		const headRows = head.length;
+		const chatTop = headRows + lead;
+		const screenTop = chatTop - over;
 		const main = this.#surface.main();
 		const lane = chatWidth > 1 && (this.#options.scrollbar?.() ?? true);
-		const width = lane ? chatWidth - 1 : chatWidth;
+		const width = lane && !text ? chatWidth - 1 : chatWidth;
 		const doc = this.#document(width);
 		const size = (i: number): number => doc.entry(main[i]!)?.size ?? 0;
 
@@ -1889,11 +1915,11 @@ export class TermBackend {
 			}
 			if (block.cursor && this.#surface.focused()) {
 				const row = top + block.cursor.row;
-				if (row >= 0 && row < window.length) cursor = { row: head.length + row, col: block.cursor.col };
+				if (row >= 0 && row < window.length) cursor = { row: chatTop + row, col: inset + block.cursor.col };
 			}
 			for (const hit of block.hits ?? []) {
 				if (top + hit.row >= 0 && top + hit.row + hit.height <= window.length)
-					hits.push({ hit, top: head.length + top, left: 0 });
+					hits.push({ hit, top: chatTop + top, left: inset });
 			}
 		}
 		dropCutImages(window, 0);
@@ -1905,6 +1931,7 @@ export class TermBackend {
 		this.#window = {
 			top: index < main.length ? { node: main[index]!, row: skip } : undefined,
 			screenTop,
+			left: inset,
 			rows: room,
 			width,
 			wheel,
@@ -1918,39 +1945,40 @@ export class TermBackend {
 				content: Math.min(content, doc.rows - offset),
 				width,
 				scrollbar: lane && room > 0 && doc.rows > room,
+				track: !text,
 			},
 			window,
 			this.#options.theme(),
 			below > 0 && !search,
 		);
 		if (left && !search) {
-			if (gutterJumpRow !== undefined) this.#mainJump = { row: screenTop + gutterJumpRow, col: width };
-			else if (indicator) this.#mainJump = { row: screenTop + room - 1, col: 0 };
+			if (gutterJumpRow !== undefined) this.#mainJump = { row: screenTop + gutterJumpRow, col: inset + width };
+			else if (indicator) this.#mainJump = { row: screenTop + room - 1, col: inset };
 		}
 		const rows = head;
-		const headRows = head.length;
+		if (lead) rows.push("");
 		if (search) {
 			const bar = search.bar(this.#driver.columns, room);
-			for (const row of window) rows.push(row);
+			for (const row of window) rows.push(margin + row);
 			rows.push(bar.text);
-			return { rows, cursor: { row: headRows + room, col: bar.col }, head: headRows };
+			return { rows, cursor: { row: chatTop + room, col: bar.col }, head: headRows };
 		}
 		if (pane && !left) {
 			// It stands in the chat's place: the dock under it stays.
-			const { rows: details, actions } = pane.rows(screenWidth, room, (node, cols) => this.#paint(node, cols));
+			const { rows: details, actions } = pane.rows(screenWidth, space, (node, cols) => this.#paint(node, cols));
 			hits.length = headHits;
 			cursor = null;
-			for (let y = 0; y < room; y++) window[y] = details[y] ?? "";
-			this.#side = { pane, left, top: screenTop, height: room, actions };
-		}
-		for (const row of window) rows.push(row);
+			rows.length = headRows;
+			for (let y = 0; y < space; y++) rows.push(details[y] ?? "");
+			this.#side = { pane, left, top: headRows - over, height: space, actions };
+		} else for (const row of window) rows.push(margin + row);
 		const dockTop = rows.length;
 		for (const placed of dock) {
 			for (let row = Math.max(0, -placed.top); row < placed.block.rows.length; row++)
-				rows.push(placed.block.rows[row]!);
+				rows.push(margin + placed.block.rows[row]!);
 			if (placed.block.cursor)
-				cursor = { row: dockTop + placed.top + placed.block.cursor.row, col: placed.block.cursor.col };
-			for (const hit of placed.block.hits ?? []) hits.push({ hit, top: dockTop + placed.top, left: 0 });
+				cursor = { row: dockTop + placed.top + placed.block.cursor.row, col: inset + placed.block.cursor.col };
+			for (const hit of placed.block.hits ?? []) hits.push({ hit, top: dockTop + placed.top, left: inset });
 		}
 		if (pane && left) {
 			const tall = rows.length - headRows;
@@ -1959,11 +1987,11 @@ export class TermBackend {
 			);
 			for (let y = 0; y < tall; y++)
 				rows[headRows + y] = `${padTo(rows[headRows + y]!, left)}\x1b[0m${details[y] ?? ""}`;
-			this.#side = { pane, left, top: screenTop, height: tall, actions };
+			this.#side = { pane, left, top: headRows - over, height: tall, actions };
 		}
 		for (const block of foot) {
-			for (const hit of block.hits ?? []) hits.push({ hit, top: rows.length, left: 0 });
-			for (const row of block.rows) rows.push(row);
+			for (const hit of block.hits ?? []) hits.push({ hit, top: rows.length, left: inset });
+			for (const row of block.rows) rows.push(margin + row);
 		}
 		// A screen too short for its dock keeps the bottom rows (the editor).
 		if (over > 0) {
@@ -1972,7 +2000,7 @@ export class TermBackend {
 			if (cursor) cursor = cursor.row >= over ? { row: cursor.row - over, col: cursor.col } : null;
 			for (const entry of hits) entry.top -= over;
 		}
-		return { rows, cursor, head: Math.max(0, screenTop) };
+		return { rows, cursor, head: Math.max(0, headRows - over) };
 	}
 
 	#regions(): UiNode[] {
@@ -2070,6 +2098,8 @@ export class TermBackend {
 		const pointer =
 			this.#window?.wheel && (!this.#hitLayer?.length || this.#searchable()) ? this.#pointer : undefined;
 		const windowRow = viewportRow - (this.#window?.screenTop ?? 0);
+		// A drag that starts in the left margin takes its row from the start.
+		const inWindow = this.#window?.left ? { ...mouse, col: Math.max(0, mouse.col - this.#window.left) } : mouse;
 		const pressed = this.#pressedAction;
 		this.#pressedAction = undefined;
 		// Resolve a click before the same release can copy a selection, but only against drawn hits.
@@ -2081,7 +2111,7 @@ export class TermBackend {
 			pressed.row === viewportRow &&
 			pressed.col === mouse.col &&
 			this.#driver.frameCurrent?.() !== false;
-		if (!release && pointer?.capture(mouse, windowRow)) return;
+		if (!release && pointer?.capture(inWindow, windowRow)) return;
 		const cover =
 			(pointer || pressed || !this.#window) &&
 			this.#pointerCovers.findLast(
@@ -2149,7 +2179,7 @@ export class TermBackend {
 							row: viewportRow,
 							col: mouse.col,
 						};
-					if (!cover && windowRow >= 0) pointer?.input(mouse, windowRow);
+					if (!cover && windowRow >= 0) pointer?.input(inWindow, windowRow);
 					return;
 				}
 				break;
@@ -2177,7 +2207,7 @@ export class TermBackend {
 			}
 		}
 		if (pointer && !cover && windowRow >= 0) {
-			if (!release || !pointer.capture(mouse, windowRow)) pointer.input(mouse, windowRow);
+			if (!release || !pointer.capture(inWindow, windowRow)) pointer.input(inWindow, windowRow);
 		}
 	}
 

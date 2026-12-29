@@ -59,4 +59,36 @@ describe("a fullscreen session with a head, a foot and a side pane", () => {
 		expect(term.screen().at(-2)).toBe("dock");
 		expect(term.screen()[1]).toBe("|pane 0");
 	});
+
+	it("puts the text between margins, with a thumb but no track, and copies from its columns", () => {
+		const copied: string[] = [];
+		term = createTestTerminal(
+			() => ({
+				head: <rows lines={["HEAD"]} />,
+				main: <rows lines={lines("chat", 60)} />,
+				dock: <rows lines={["dock"]} />,
+				foot: <rows lines={["FOOT"]} />,
+			}),
+			{
+				columns: 80,
+				rows: 20,
+				screen: () => "fullscreen",
+				copySelection: text => copied.push(text),
+				page: () => ({ bg: "", fg: "", text: () => ({ left: 10, width: 60, chat: 60 }) }),
+			},
+		);
+		const screen = term.screen();
+		expect(screen[0]).toBe("HEAD");
+		expect(screen[1]).toBe("");
+		expect(screen.at(-1)).toBe(`${" ".repeat(10)}FOOT`);
+		expect(screen.at(-2)).toBe(`${" ".repeat(10)}dock`);
+		expect(screen.join("\n")).not.toContain("│");
+		const row = screen.findIndex(line => line.includes("┃"));
+		expect(screen[row]!.indexOf("┃")).toBe(70);
+		const at = screen.findIndex(line => line.includes("chat 50"));
+		term.mouse({ row: at, col: 10, button: "left", action: "press", mods: [] });
+		term.mouse({ row: at, col: 16, button: "left", action: "drag", mods: [] });
+		term.mouse({ row: at, col: 16, button: "left", action: "release", mods: [] });
+		expect(copied).toEqual(["chat 50"]);
+	});
 });

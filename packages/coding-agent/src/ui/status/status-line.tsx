@@ -238,6 +238,8 @@ function jobGlancePieces(view: JobWidgetView): LookPiece[] {
 export function createStatusLine(props: StatusLineProps): {
 	readonly panel: JSXNode;
 	readonly chrome: StatusChrome;
+	/** The bar's segments. */
+	bar(): readonly UiNode[];
 	/** The bar as a shape shows it: in its top `attachment`, or the full standalone bar without one. */
 	preview(attachment: StatusAttachment | undefined): UiNode;
 } {
@@ -342,7 +344,7 @@ export function createStatusLine(props: StatusLineProps): {
 			</Index>
 		</col>
 	);
-	return { panel, chrome, preview: attachment => (attachment ? tops[attachment] : bottoms.full) };
+	return { panel, chrome, bar: barSegs, preview: attachment => (attachment ? tops[attachment] : bottoms.full) };
 }
 
 /** Where the standalone bar goes for a composer `shape` (its top chrome takes the status through `composerStatus`). */

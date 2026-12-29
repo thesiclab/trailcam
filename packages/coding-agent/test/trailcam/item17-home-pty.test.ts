@@ -169,7 +169,8 @@ for (const [columns, rows] of [
 					/tracker .*free window/,
 				);
 				await see(/Add or remove a door +\/doors/, /Change a tier +\/approvals tiers/);
-				expect(vt.text()).not.toMatch(/Sas Mode +on until/);
+				// The bar under the photo says Sas Mode too; its command stands on the Home page only.
+				expect(vt.text()).not.toMatch(/\/sas renew/);
 				await Bun.write(
 					path.join(doors, "wiki.json"),
 					JSON.stringify({ v: 2, door: "wiki", service: "The wiki", rows: [{ id: "wiki-read", tier: "free" }] }),
