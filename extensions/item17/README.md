@@ -23,6 +23,12 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 Enter `/item17` to open or close a page above the input with the window, Sas Mode, the number of doors and the waiting requests. It shows what this extension already reads: Sas Mode needs `sasStatus` and the number of doors needs `access` with `doors` in `site.json`; without them these say **unknown**. A copy of this extension from an older release does not send its state, and the page says so.
 
+`/item17 doors` lists the doors in the `doors` folder. Their tiers come from the `tiers` file when `site.json` names one, otherwise from the door files. The install test comes from `<door>.probe.json`; a door without that file says **unknown**. Trailcam does not test doors itself.
+
+`/item17 jobs` lists the job files in the `jobs` folder. Without `access.jobs` in `site.json` it says **unknown**.
+
+The **Item 17** tab of the fullscreen screen shows the same facts, with a page for each door and job. What was decided comes from the results that this session saw, and starts empty in each session. When the window was opened comes from `access.window`.
+
 ## Sas Mode
 
 Use `/sas on [length]` to turn on Sas Mode with the desk YubiKey. While it is on, use `/sas renew [length]`, choose **Renew** in the `/sas` popup, or press **Ctrl+Alt+R** to renew. Set `sasRenewShortcut` in `site.json` to change the chord. The cards ask for a YubiKey touch and show the result. `/sas off` turns it off with no touch.
@@ -43,6 +49,7 @@ Set optional `access` in `site.json` and the extension keeps `access.md` for the
 
 - `tiers`: the tier list (`tiers.json`). `window` and `lockup`: the approval window and the last lock up, as the gate reads them.
 - `doors`: the folder the site installs door files into (the framework's [doors guide](https://github.com/thesiclab/item17/blob/main/docs/doors.md)): `<door>.json` gives the service, its tier rows and optional `limits` (what does not work, one line each); `<door>.probe.json` is the read-only probe run at install (`path`, `status` as an HTTP status or `ok`/`failed`/`declared`, `at`, `access`, `account`, `note`). The map tells the agent to call a door with its `client` command (with the door's `test` read when it has one), or a framework-built door with `<doorTool> <door> GET <test path>`. A door with neither is reached through the session's MCP tools. A door whose `users` leave out `session` is listed with who can call it instead.
+- `jobs`: the folder with the installed job files (`<job>.toml`). Only the `/item17` page uses it; the map does not list jobs.
 - `doorTool`: the framework's door client, e.g. `/usr/local/lib/trailcam-fw/tools/item17-door`.
 - `keep`: the vault keep list (`items` with `item`, `fields`, `deliver`, `row`, `needed_by`).
 - `keys`: a file with `{"count": N}`, the keys exposed in this session.

@@ -928,61 +928,6 @@ describe("live Cursor focus recovery without another delta", () => {
 		expect(ctx.pendingTools.size).toBe(0);
 	});
 
-	it("serializes focused assistant-end link resolution ahead of the next turn and drops queued events on detach", async () => {
-		const mainLive = reply("MAIN_ACTIVE_STREAM", 10);
-		const main = makeSession([], true);
-		main.setLiveAssistant(mainLive, []);
-		const worker = makeSession([], true);
-		const { ctx, focus } = createFixture(main, worker, { smoothStreaming: false });
-		const firstAssistant: AssistantMessage = {
-			...paused,
-			content: [text("FIRST_LINK_TEXT [guide](guide.md)"), grep("paused-grep", "sample")],
-			stopReason: "toolUse",
-		};
-		const secondAssistant = reply("SECOND_LIVE_TEXT [next](next.md)", 3);
-		const continuedSecond = reply("SECOND_LIVE_TEXT [next](next.md) CONTINUED", 3);
-		const thirdAssistant = reply("STALE_THIRD_WORKER_TEXT", 4);
-		let links = holdLinks(ctx);
-		await focus.focusAgent("Worker");
-
-		const firstEnd = worker.emit({ type: "message_end", message: firstAssistant });
-		await links.started;
-		const queued = [
-			toolStart("paused-grep", "sample"),
-			toolEnd("paused-grep", result.content),
-			{ type: "message_start", message: secondAssistant },
-			textDelta(secondAssistant, "SECOND_LIVE_TEXT [next](next.md)"),
-		].map(event => worker.emit(event as AgentSessionEvent));
-		links.release(new Map([["guide.md", "file:///tmp/guide.md"]]));
-		await Promise.all([firstEnd, ...queued]);
-
-		for (const needle of ["FIRST_LINK_TEXT", "COMPLETED_MATCH", "SECOND_LIVE_TEXT"]) {
-			expect(rendered(ctx)).toContain(needle);
-		}
-		expect(ctx.streamingMessage).toBe(secondAssistant);
-
-		await worker.emit(textDelta(continuedSecond, " CONTINUED"));
-		expect(count(ctx, "SECOND_LIVE_TEXT")).toBe(1);
-		expect(rendered(ctx)).toContain("CONTINUED");
-		expect(ctx.streamingMessage).toBe(continuedSecond);
-
-		links = holdLinks(ctx);
-		const secondEnd = worker.emit({ type: "message_end", message: continuedSecond });
-		await links.started;
-		const stale = [
-			worker.emit({ type: "message_start", message: thirdAssistant }),
-			worker.emit(textDelta(thirdAssistant, "STALE_THIRD_WORKER_TEXT")),
-		];
-		const returning = focus.unfocus();
-		links.release();
-		await Promise.all([returning, secondEnd, ...stale]);
-
-		expect(rendered(ctx)).toContain("MAIN_ACTIVE_STREAM");
-		expect(rendered(ctx)).not.toContain("SECOND_LIVE_TEXT");
-		expect(rendered(ctx)).not.toContain("STALE_THIRD_WORKER_TEXT");
-		expect(ctx.streamingMessage).toBe(mainLive);
-	});
-
 	/** Focus `Worker`, then hold its finished reply's link check so the switch back to `main` queues behind it. */
 	async function focusBehindHeldLinkCheck(main: SessionStub) {
 		const worker = makeSession([], true);

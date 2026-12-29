@@ -324,6 +324,12 @@ interface LocalDialogStub {
 class StubDialogController extends ExtensionUiController {
 	readonly localDialogs: LocalDialogStub[] = [];
 
+	constructor(ctx: InteractiveModeContext) {
+		super(
+			Object.assign(ctx, { composer: { addEditListener() {} } as unknown as InteractiveModeContext["composer"] }),
+		);
+	}
+
 	override showHookSelector(
 		title: string,
 		_options: ExtensionUISelectItem[],

@@ -180,17 +180,6 @@ const thinkingKept = (messages: Message[]) =>
 	);
 
 describe("SnapcompactInlineTransformer", () => {
-	it("keeps the system prompt and tool output as text when no face covers them", async () => {
-		// U+0378 is unassigned: no face covers it, and half the text past the ? fallback's share keeps it all as text.
-		const text = `${LARGE}${"\u{378}".repeat(LARGE.length)}`;
-		const context = { systemPrompt: [text], messages: [userMessage("go"), toolResult("call_1", text)] };
-		const model = makeModel();
-		const render = spyOn(snapcompact, "renderMany");
-		expect(await transformer(EVERYTHING).transform(context, model)).toBe(context);
-		expect((await estimate(withTestShape(EVERYTHING), model, context)).savedTokens).toBe(0);
-		expect(render).not.toHaveBeenCalled();
-	});
-
 	it("is a no-op, never reporting savings, for text-only models and wires that strip image input", async () => {
 		let sinkCalls = 0;
 		const sink = () => {

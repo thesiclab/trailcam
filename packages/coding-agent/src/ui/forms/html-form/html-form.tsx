@@ -6,6 +6,7 @@
  * terminal draws the card from the model (`../../styles/forms/html-form.ts`).
  */
 import { computed, effect, type JSXNode, signal, untrack } from "@thesiclab/trailcam-tui";
+import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { TspSpan } from "@thesiclab/trailcam-wire";
@@ -50,6 +51,8 @@ export interface HtmlFormProps {
 	readonly timeout?: number;
 	/** Whether the terminal's cursor marks the caret (`showHardwareCursor`), so the card draws none of its own. */
 	readonly terminalCursor?: () => boolean;
+	/** False while the host still gives the answer keys to a draft. */
+	readonly ready?: () => boolean;
 }
 
 /** TSP token of each form span style; a new style fails to compile until it has one. */
@@ -534,6 +537,15 @@ export function HtmlFormDialog(props: HtmlFormProps): JSXNode {
 	});
 	// The countdown restarts on every key; when it runs out the draft is sent as it is.
 	const { remaining, restart } = idleCountdown(props.timeout, props.now ?? Date.now, () => model.timeout());
+	/** A click on an answer does what its key does: a radio is taken as by Enter, a checkbox flips, Other opens its box. */
+	const click = (index: number, item: string): void => {
+		if (untrack(model.note)) return;
+		model.select(index, item, false);
+		const field = model.field(index);
+		if (field.kind !== "choice" || field.multi || item === "other") return;
+		if (untrack(model.active) !== index || `o${untrack(model.row)}` !== item) return;
+		model.key({ id: getKeybindings().keysFor("tui.select.confirm")[0] ?? "enter", kind: "press", raw: "\r" });
+	};
 	const look = (): HtmlFormLook => ({
 		look: "omp.html-form",
 		model,
@@ -560,6 +572,15 @@ export function HtmlFormDialog(props: HtmlFormProps): JSXNode {
 				return true;
 			}}
 			onAction={(act, event) => {
+				const answer = /^answer:(\d+):(\w+)$/.exec(act);
+				if (answer) {
+					// A click on the split screen's card, where the keys may still belong to a draft.
+					if (untrack(() => props.ready?.() ?? true)) {
+						restart();
+						click(Number(answer[1]), answer[2]!);
+					}
+					return;
+				}
 				restart();
 				model.action(act, event.key);
 			}}

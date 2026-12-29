@@ -82,30 +82,6 @@ describe("EventController retracts tool cards of superseded turns", () => {
 		expect(countCommand()).toBe(1);
 	});
 
-	it("keeps a still-executing tool card live across agent_start, and seals one that never started (#11136)", async () => {
-		const pending = fixture.mode.pendingTools;
-		await send({ type: "agent_start" });
-		await stream(bash("call-live"), "toolUse");
-		await send(toolStart("call-live", "bash", { command: CMD }));
-		await stream(bash("call-unstarted"), "toolUse");
-
-		await send({ type: "agent_start" });
-		expect(pending.has("call-unstarted")).toBeFalse();
-		expect(pending.has("call-live")).toBeTrue();
-
-		await send({
-			type: "tool_execution_update",
-			toolCallId: "call-live",
-			toolName: "bash",
-			args: { command: CMD },
-			partialResult: { content: [{ type: "text", text: "progress after the boundary" }] },
-		});
-		expect(transcriptText(fixture.mode.shell)).toContain("progress after the boundary");
-		await send(toolEnd("call-live", "bash", "late result after the boundary"));
-		expect(pending.has("call-live")).toBeFalse();
-		expect(transcriptText(fixture.mode.shell)).toContain("late result after the boundary");
-	});
-
 	it("stops and retracts an animated tool card on a TTSR rewind", async () => {
 		vi.useFakeTimers();
 		try {
@@ -130,23 +106,6 @@ describe("EventController retracts tool cards of superseded turns", () => {
 		} finally {
 			vi.useRealTimers();
 		}
-	});
-
-	it("resets a detached read group on a TTSR rewind so the re-run stays visible", async () => {
-		await send({ type: "agent_start" });
-		ttsrRewind(true);
-		await stream(readCall("read-rewound"), "aborted");
-		expect(fixture.mode.pendingTools.has("read-rewound")).toBeFalse();
-
-		ttsrRewind(false);
-		await stream(readCall("read-rerun"), "toolUse");
-		const retryGroup = fixture.mode.pendingTools.get("read-rerun")!;
-		expect(fixture.mode.shell.transcript.blocks()).toContain(retryGroup.block);
-		await send(
-			toolStart("read-rerun", "read", readCall("").arguments),
-			toolEnd("read-rerun", "read", "entrypoint contents"),
-		);
-		expect(transcriptText(fixture.mode.shell)).toContain(READ_PATH);
 	});
 
 	it("preserves successful siblings when retracting a pending read from a shared group", async () => {

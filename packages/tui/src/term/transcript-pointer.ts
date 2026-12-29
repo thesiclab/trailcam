@@ -18,6 +18,8 @@ interface PointerWindow {
 	/** Actual visible document rows, excluding padding, indicator and dock. */
 	readonly content: number;
 	readonly scrollbar: boolean;
+	/** Draw the line the scrollbar's thumb moves on. */
+	readonly track: boolean;
 }
 
 interface PointerHost {
@@ -169,7 +171,7 @@ export class TranscriptPointer {
 		}
 		if (!view.scrollbar) return;
 		const { start, size } = thumb(view);
-		const track = theme.fg("dim", "│");
+		const track = view.track ? theme.fg("dim", "│") : " ";
 		const handle = theme.fg(this.#grab === undefined ? "muted" : "accent", this.#grab === undefined ? "┃" : "█");
 		let jumpRow: number | undefined;
 		for (let y = view.rows - 1; y >= 0; y--) {

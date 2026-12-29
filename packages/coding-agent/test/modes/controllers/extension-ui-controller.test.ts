@@ -18,6 +18,7 @@ import type {
 import type { ExtensionRows } from "../../../src/extensibility/extensions/render-types";
 import { ExtensionUiController } from "../../../src/modes/controllers/extension-ui-controller";
 import { InputController } from "../../../src/modes/controllers/input-controller";
+import { cfgDisplaySplitToolDetails } from "../../../src/modes/settings";
 import { withPrivateDialog } from "../../../src/modes/controllers/private-dialog";
 import type { InteractiveModeContext } from "../../../src/modes/types";
 import { initTheme } from "../../../src/ui/theme/service";
@@ -660,6 +661,25 @@ describe("ExtensionUiController custom view", () => {
 	});
 });
 
+describe("ExtensionUiController corner cards", () => {
+	it.each([false, true])("stand over the input only on the split screen (split: %p)", async split => {
+		const settings = Settings.isolated({ "display.splitToolDetails": split });
+		const h = makeHarness(settings);
+		Object.defineProperty(h.ctx, "splitToolDetails", { get: () => cfgDisplaySplitToolDetails.get(settings) });
+		const ui = await h.init();
+		const inDock = () => h.ctx.hud.widgets.above().length;
+		const inCorner = () => h.ctx.shell.overlays.nodes().length;
+		ui.setCornerCards!("a", [{ text: "backup — waiting" }]);
+		expect([inDock(), inCorner()]).toEqual(split ? [1, 0] : [0, 1]);
+		expect(h.screen()).toContain("backup — waiting");
+		expect(h.composerFocused()).toBe(true);
+		h.controller.clearHookWidgets();
+		expect([inDock(), inCorner()]).toEqual(split ? [1, 0] : [0, 1]);
+		ui.setCornerCards!("a", undefined);
+		expect([inDock(), inCorner()]).toEqual([0, 0]);
+	});
+});
+
 describe("ExtensionUiController tool approval", () => {
 	const prompt = {
 		full: "Allow tool: bash\nCommand: rm -rf build",
@@ -729,6 +749,36 @@ describe("ExtensionUiController tool approval", () => {
 		expect(await review).toBe("deny");
 		expect(h.composerFocused()).toBe(true);
 	});
+
+	it.each(["default", "strict"] as const)(
+		"passes keys the draft has no use for on to the screen, unanswered (%s)",
+		async keys => {
+			const settings = Settings.isolated({ "tools.approvalKeys": keys });
+			for (const draft of ["", "wait"]) {
+				const { h, pending } = approving({}, settings);
+				let answered = false;
+				void pending.then(() => (answered = true));
+				const reached: string[] = [];
+				const stop = h.ctx.addGlobalKeyHandler(key => {
+					reached.push(key.id);
+					return true;
+				});
+				if (draft) h.term.type(draft);
+				h.press("f2", "f4", "f6");
+				if (keys === "strict") h.press("enter");
+				await flushMicrotasks();
+				expect(reached).toEqual(["f2", "f4", "f6"]);
+				expect(h.composer.text()).toBe(draft);
+				expect(h.approvalSlot()).toBe(true);
+				expect(answered).toBe(false);
+				stop();
+				// With a draft, Ctrl+C only clears it; Esc is the denial.
+				h.press("escape");
+				expect(await pending).toBe("deny");
+				h.composer.clearDraft();
+			}
+		},
+	);
 
 	it("lists the choices over the live composer: the arrows and Enter take the session approval", async () => {
 		const { h, pending } = approving({ session: "Approve bash for this session" });

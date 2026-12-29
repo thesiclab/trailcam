@@ -28,6 +28,7 @@ const STARTUP_DEFAULTS: StartupPreferences = {
 	vim: false,
 	imeSafeCursor: false,
 	screen: "inline",
+	split: false,
 };
 
 /** Inputs available at the CLI prepaint boundary before command modules load. */
@@ -106,11 +107,14 @@ function startFrame(options: PrepaintComposerOptions) {
 		shape: preferences.composerShape,
 		quiet: preferences.quiet,
 		intro: true,
+		// Only a launch without a prompt or a session to go on with paints this early.
+		place: "home",
 		vim: preferences.vim,
 		autocompleteMaxVisible: preferences.autocompleteMaxVisible,
 		imeSafeCursor: preferences.imeSafeCursor,
 	});
 	frame.screen.set(preferences.screen);
+	frame.splitDetails.set(preferences.split);
 	// The session dispatches submissions after hooks and draft restoration.
 	frame.composer.holdStartupSubmissions();
 	// The bar and border a fresh session here will show; the interactive mode swaps in the live ones.
@@ -130,6 +134,8 @@ function startFrame(options: PrepaintComposerOptions) {
 	// forward-deletes in a draft and exits (0) on an empty one, so a raw-mode user can always abort.
 	// Ahead of the focused composer, which takes both keys for its own editing.
 	const deferred: InputEvent[] = [];
+	// The woods screen's keys: its tabs are on screen before the pages that answer them.
+	const screenKeys: InputEvent[] = [];
 	const removeStartupKeys = frame.shell.interceptInput(event => {
 		// Never let an uninspected paste (or keys after it) into the prepaint document.
 		if (event.type === "paste") {
@@ -151,14 +157,22 @@ function startFrame(options: PrepaintComposerOptions) {
 				return true;
 			}
 		}
+		if (
+			event.key.kind !== "release" &&
+			frame.splitDetails.peek() &&
+			/^(?:(?:shift\+)?f2|f[346])$/.test(event.key.id)
+		) {
+			screenKeys.push(event);
+			return true;
+		}
 		if (deferred.length === 0) return false;
 		deferred.push(event);
 		return true;
 	});
 	const releaseKeys = (replay?: boolean) => {
 		removeStartupKeys();
-		if (replay) for (const event of deferred) frame.shell.input(event);
-		deferred.length = 0;
+		if (replay) for (const event of [...deferred, ...screenKeys]) frame.shell.input(event);
+		deferred.length = screenKeys.length = 0;
 	};
 	const started = frame.start({
 		clearHistory: true,

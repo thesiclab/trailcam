@@ -118,6 +118,9 @@ export class Dock {
 	 */
 	held: Accessor<boolean> = () => true;
 
+	/** How the plain terminal draws the waiting ask, when a page may draw it instead. */
+	wrapAsk: ((ask: JSXNode) => JSXNode) | undefined;
+
 	/** The slot at `name`. */
 	slot(name: DockSlot): Slot {
 		let slot = this.#slots.get(name);
@@ -138,7 +141,12 @@ export class Dock {
 		return TERMINAL_DOCK.map(name =>
 			COVERING.includes(name)
 				? jsx("col", { role: "omp.dock.covering", children: this.slot(name).view }, name)
-				: this.slot(name).view,
+				: name === "ask"
+					? () => {
+							const ask = this.slot("ask").view();
+							return ask === undefined || !this.wrapAsk ? ask : this.wrapAsk(ask);
+						}
+					: this.slot(name).view,
 		);
 	}
 }

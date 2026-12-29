@@ -138,7 +138,7 @@ esac
 			}
 		}
 		try {
-			await see("❯");
+			await see("› ");
 			terminal.write("/doors\r");
 			await see("Add a door");
 			await see("Track service · missing credential");

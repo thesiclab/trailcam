@@ -8,7 +8,7 @@
  * `omp.overlay.hook-confirm`, whose options the terminal lists all the same).
  */
 import type { UiNode } from "@thesiclab/trailcam-tui";
-import { defineRolePainter, type Block, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { defineRolePainter, type Block, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
 import {
 	boxBottom,
 	boxRow,
@@ -18,7 +18,19 @@ import {
 } from "@thesiclab/trailcam-tui/term/painters/picker";
 import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
-import { bindingGlyph, selectNavGlyphs } from "../panels/common";
+import {
+	answerHit,
+	answerKey,
+	answerRows,
+	askRoom,
+	askRows,
+	bindingGlyph,
+	reasonColumn,
+	selectNavGlyphs,
+	wrapLine,
+} from "../panels/common";
+import "../panels/ask-column";
+import { isLabTheme } from "../../scene/lab";
 import { hangingWrap } from "../tools/frame";
 import { caretField, inlineMarkdown } from "./common";
 
@@ -28,6 +40,8 @@ export interface HookLookOption {
 	readonly description?: string;
 	readonly literalDescription?: boolean;
 	readonly disabled: boolean;
+	/** What a click on it sends, on the split screen. */
+	readonly act?: string;
 	readonly marker?: { readonly kind: "radio" | "checkbox"; readonly checked: boolean };
 	/** Glyph before the label, in a two-cell slot. */
 	readonly icon?: string;
@@ -49,7 +63,16 @@ export type HookLookTerm = PickerTerm & {
 	/** The heading (first title line, with the countdown's seconds). */
 	readonly title: string;
 	readonly details: readonly string[];
-	readonly detailWindow?: (width: number, budget: number) => { rows: string[]; page: number; lastPage: number };
+	/** A page of the wrapped details, in a box or (`lab`) on the split screen's page, and where it stands in them. */
+	readonly detailWindow?: (
+		width: number,
+		budget: number,
+		lab?: Theme,
+	) => { rows: string[]; page: number; lastPage: number; start: number; total: number };
+	/** Rows of the terminal, which the split screen's card leaves room in. */
+	readonly screenRows?: number;
+	/** The keys answer; false while they still go to a draft. */
+	readonly ready?: boolean;
 	readonly slider?: {
 		readonly caption?: string;
 		readonly segments: readonly { readonly label: string; readonly detail?: string }[];
@@ -297,7 +320,145 @@ export function paintHookPanel(theme: Theme, width: number, term: HookLookTerm, 
 function paintHook(node: UiNode, cx: PaintContext): Block {
 	const term = (node.props() as { term?: HookLookTerm }).term;
 	if (!term || cx.width < 4) return { rows: [] };
+	if (isLabTheme(cx.theme)) return { ...paintHookCard(node, cx, term), fittable: true };
 	return { rows: paintHookPanel(cx.theme, cx.width, term, cx.height), fittable: term.detailWindow !== undefined };
+}
+
+/** The split screen's card: the question, its details, the numbered answers with their reasons, the keys. */
+function paintHookCard(node: UiNode, cx: PaintContext, term: HookLookTerm): Block {
+	const focused = cx.focused(node);
+	const { theme, width } = cx;
+	const inner = Math.max(1, width - 4);
+	const height = askRoom(term.screenRows ?? Number.POSITIVE_INFINITY, cx.height);
+	const symbols = theme.symbols;
+	const head = wrap(theme.style("strong", term.title), inner);
+	const slider = term.slider ? sliderRows(theme, term.slider, inner) : [];
+
+	const digits = String(term.options.length).length;
+	const items = term.options.map((option, i) => {
+		const selected = i === term.cursor;
+		// A label that starts with its digit is picked by that key; the other numbers are only names.
+		const digit = term.query.text === "" ? /^([1-9])\. /.exec(option.label)?.[1] : undefined;
+		const number =
+			digit && option.marker?.kind !== "checkbox"
+				? answerKey(theme, digit, focused && term.ready !== false && !option.disabled)
+				: theme.fg("muted", ` ${String(i + 1).padStart(digits)} `);
+		let lead = `${selected ? theme.fg("accent", symbols.symbol("nav.cursor")) : " "} ${number} `;
+		if (option.marker) {
+			const { kind, checked } = option.marker;
+			const on = kind === "radio" ? selected : checked;
+			const glyph =
+				kind === "radio"
+					? on
+						? "radio.selected"
+						: "radio.unselected"
+					: on
+						? "checkbox.checked"
+						: "checkbox.unchecked";
+			lead += `${theme.fg(on ? "accent" : "dim", symbols.symbol(glyph))} `;
+		}
+		if (option.icon) lead += `${theme.fg("muted", padTo(option.icon, 2))} `;
+		const color = option.disabled ? "dim" : selected ? "accent" : "text";
+		const text = digit ? option.label.slice(3) : option.label;
+		const label = option.field
+			? fieldLabel(theme, option.field, selected, Math.max(1, inner - visibleWidth(lead)))
+			: replaceTabs(inlineMarkdown(theme, text, color));
+		const said = option.description ?? "";
+		const why = option.field?.error
+			? theme.fg("error", replaceTabs(option.field.error))
+			: said &&
+				replaceTabs(option.literalDescription ? theme.fg("muted", said) : inlineMarkdown(theme, said, "muted"));
+		return { lead, label, why };
+	});
+	const leadWidth = Math.max(0, ...items.map(item => visibleWidth(item.lead)));
+	const column = term.options.some(option => option.field)
+		? undefined
+		: reasonColumn(
+				items.map(item => ({
+					label: visibleWidth(item.label),
+					why: item.why.includes("\n") ? width : visibleWidth(item.why),
+				})),
+				inner - leadWidth,
+			);
+	const draw = (whole: boolean): string[][] =>
+		items.map(({ lead, label, why }, i) =>
+			answerRows(padTo(lead, leadWidth), label, whole || i === term.cursor ? why : "", column, inner),
+		);
+
+	let help = wrap(
+		theme.fg(
+			"dim",
+			term.help ??
+				`${selectNavGlyphs(theme)} choose · ${bindingGlyph("tui.select.confirm", "enter", theme)} select · ${bindingGlyph("tui.select.cancel", "escape", theme)} cancel`,
+		),
+		inner,
+	);
+	const count = (blocks: readonly string[][]): number => blocks.reduce((sum, block) => sum + block.length, 0);
+	const fixed = 1 + head.length + slider.length + (term.status ? 1 : 0);
+	const least = term.detailWindow ? 2 : 0;
+	if (height - fixed - help.length - least < 3) help = [];
+	const searching = term.query.text.length > 0;
+	const search = searching || term.searchable || term.placeholder !== undefined;
+	const budget = Math.max(1, Math.min(Math.max(term.maxVisible, items.length), height - fixed - help.length - least));
+	const room = budget - (search ? 1 : 0);
+	let blocks = draw(true);
+	const short = count(blocks) > room;
+	if (short) blocks = draw(false);
+	const hidden = short && blocks.length > 0;
+	const span = hidden
+		? menuWindow(
+				blocks.map(block => block.length),
+				term.cursor,
+				Math.max(1, search ? room : budget - 1),
+			)
+		: { start: 0, end: blocks.length };
+	const answers = blocks.slice(span.start, span.end).flat();
+	if (blocks.length === 0 && !term.status) answers.push(theme.fg("dim", `  ${term.empty ?? "No matching options"}`));
+	if (term.status) answers.push(theme.fg(term.status.tone, `  ${term.status.text}`));
+	if (hidden || search) {
+		const of = items.length === term.total ? `${items.length}` : `${items.length} (${term.total} in all)`;
+		const at = theme.fg(hidden ? "warning" : "dim", `  ${items.length ? term.cursor + 1 : 0} of ${of}`);
+		answers.push(
+			searching
+				? `${at}  ${caretField(theme, "Search: ", term.query.text, term.query.cursor, Math.max(9, inner - visibleWidth(at) - 2))}`
+				: `${at}${theme.fg("dim", search ? `  ${term.placeholder ?? "Type to search"}` : `  ${selectNavGlyphs(theme)} shows the rest`)}`,
+		);
+	}
+
+	const details: string[] = [];
+	if (term.detailWindow) {
+		const space = Math.max(
+			2,
+			Math.min(Math.max(4, term.maxVisible - answers.length), height - fixed - help.length - answers.length),
+		);
+		const { rows, start, total } = term.detailWindow(inner, space, theme);
+		details.push(...rows);
+		if (rows.length < total) {
+			const below = total - start - rows.length;
+			const keys = `${bindingGlyph("tui.select.pageUp", "pageUp", theme)}/${bindingGlyph("tui.select.pageDown", "pageDown", theme)}`;
+			const said = [...(below > 0 ? [`↓ ${below} more rows`] : []), ...(start > 0 ? [`↑ ${start} rows above`] : [])];
+			details.push(truncate(theme.fg("warning", `${said.join(" · ")} · ${keys} scroll`), inner, symbols.ellipsis));
+		}
+	} else for (const line of term.details) details.push(...wrapLine(theme, line, inner));
+	const rows = askRows(theme, "", [...head, ...details, ...slider, ...answers, ...help], width, "?");
+	const air = cx.height === undefined && term.maxVisible >= 15 && rows.length < height;
+	if (air) rows.splice(1 + head.length + details.length + slider.length, 0, "");
+	const hits: Hit[] = [];
+	if (rows.length <= height) {
+		let at = 1 + head.length + details.length + slider.length + (air ? 1 : 0);
+		for (let i = span.start; i < span.end; i++) {
+			const act = term.options[i]!.act;
+			if (act) hits.push(answerHit(node, act, at, blocks[i]!.length, width));
+			at += blocks[i]!.length;
+		}
+		return { rows, hits };
+	}
+	// Not even that fits: what is asked, the sign for its hidden rows and the marked answer.
+	const own = blocks[term.cursor]?.[0] ?? answers[0] ?? "";
+	const tight = [head[0] ?? "", ...(details.at(-1) ? [details.at(-1)!] : []), own];
+	const act = term.options[term.cursor]?.act;
+	if (act && tight.length <= height) hits.push(answerHit(node, act, tight.length - 1, 1, width));
+	return { rows: askRows(theme, "", tight, width, "?").slice(1, 1 + height), hits };
 }
 
 definePickerLook("omp.hook", paintHook);

@@ -252,6 +252,9 @@ describe.skipIf(!installed)(
 				await upgraded.init(profile);
 				const cli = upgraded.launch(profile);
 				await cli.pick(notice, "Turn Essence off");
+				// The notice goes to Chat, not the Home page shown at startup.
+				await cli.see("Start a new job");
+				cli.key("\x1bOS"); // F4
 				await cli.see("Essence is off.");
 				await cli.quit();
 				verify();
@@ -521,7 +524,17 @@ describe.skipIf(!installed)(
 			const manual = `${doc.text()}\nThe person edited this later.\n`;
 			f.file("write", path.join(f.store(profile), "landscapes/drawings.md"), manual);
 			s.key("u");
-			await s.see("No files were overwritten");
+			// The warning can wrap at the divider between Chat and tool calls.
+			await eventually(
+				() => s.text(),
+				frame =>
+					frame
+						.split("\n")
+						.map(row => row.split("│", 1)[0]!.trim())
+						.join(" ")
+						.includes("No files were overwritten"),
+				"Waiting for the undo conflict warning in Chat",
+			);
 			expect(await doc.text()).toBe(manual);
 			expect((await f.cursors(third.source)).accepted).toEqual([third.source]);
 		}, 120_000);

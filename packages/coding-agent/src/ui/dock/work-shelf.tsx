@@ -16,6 +16,15 @@ interface Result {
 	readonly observedAt: number;
 }
 
+/** One agent that works or worked for this chat. */
+export interface HelperView {
+	readonly id: string;
+	readonly status: "running" | Outcome;
+	readonly description?: string;
+	/** The call a running one is in. */
+	readonly doing?: string;
+}
+
 /** Render the current plan and observer roster, not a second log of work transitions. */
 export class WorkShelf {
 	readonly #roster = signal<{ sessions: readonly ObservableSession[]; refs: readonly AgentRecordLike[] } | undefined>(
@@ -100,6 +109,17 @@ export class WorkShelf {
 		}
 		return results;
 	});
+
+	/** The running agents, then the ones that ended. */
+	readonly helpers = computed((): readonly HelperView[] => [
+		...this.agents.entries().map(({ id, description, preview, call }) => ({
+			id,
+			status: "running" as const,
+			description: description ?? preview,
+			...(call ? { doing: `${call.tool}${call.detail ? `: ${singleLine(call.detail)}` : ""}` } : {}),
+		})),
+		...[...this.#results()].map(([id, { status, description }]) => ({ id, status, description })),
+	]);
 
 	report(): string {
 		const rows: string[] = [];

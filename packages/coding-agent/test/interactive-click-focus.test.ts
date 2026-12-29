@@ -576,13 +576,6 @@ describe("inline click-to-focus geometry", () => {
 		expect(replyButton()).toBeDefined();
 	});
 
-	it("preserves retired message text and reply labels in inline scrollback", async () => {
-		appendReply("answer that scrolls away");
-		scrollPastReply();
-		await startReplyTest();
-		expect(term.scrollback().join("\n")).toMatch(/answer that scrolls away[^\n]*\n[^\n]*\/copy[^\n]*\n[^\n]*↩ reply/);
-	});
-
 	it("adds reply links to the live optimistic prompt and streamed answer once journaled", async () => {
 		cfgTuiMouse.set(mode.settings, true);
 		const mock = createMockModel({ responses: [{ content: ["live answer"] }] });

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- A surface can have a `head` and a `foot`, drawn across a fullscreen terminal session, and `page` sets the colors under the head ([#729](https://github.com/thesiclab/trailcam/issues/729)).
+
+### Changed
+
+- A fullscreen side pane stands beside the dock too, not only beside the transcript ([#729](https://github.com/thesiclab/trailcam/issues/729)).
+
 ### Removed
 
 - Removed `TspConnection.audioEndpoints`, the editor's `caretGlyph` and the `icon.mic` symbol, which only voice used ([#727](https://github.com/thesiclab/trailcam/issues/727)).

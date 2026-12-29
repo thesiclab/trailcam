@@ -25,9 +25,15 @@ import {
 import type { ResizeScrollback, TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
 import { setBlobFiles } from "@thesiclab/trailcam-tui/native/blobs";
 import { floats } from "@thesiclab/trailcam-tui/native/reconcile";
-import { DEFAULT_SPINNER_INTERVAL_MS, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import {
+	DEFAULT_SPINNER_INTERVAL_MS,
+	defineRolePainter,
+	EMPTY_BLOCK,
+	staticEnvironment,
+} from "@thesiclab/trailcam-tui/term/paint";
 import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
 import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { getBlobsDir } from "@thesiclab/trailcam-utils";
 import { BlobStore, terminalBlobFiles } from "../../session/blob-store";
@@ -37,6 +43,7 @@ import { getKeybindings } from "../../config/keybindings/keybindings";
 import { configuredProviderIcon, PROVIDER_ICON_SIDE, ternLogo } from "../../config/provider-icons";
 import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
+	type CredentialBadge,
 	credentialStatusInstalled,
 	formatCredentialBadge,
 	watchCredentialBadge,
@@ -44,6 +51,7 @@ import {
 import type { ComposerBarItem } from "../../config/status-line-schema";
 import { Composer, ComposerChips } from "../../ui/composer";
 import { editInEditorLive, getTernEditorCommand } from "../../utils/external-editor";
+import { waitingOnUser } from "../../utils/run-status";
 import {
 	DeferredCommand,
 	DeferredCommandModel,
@@ -74,6 +82,10 @@ import {
 	TrayModel,
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
+import { labOf, labTheme } from "../../ui/scene/lab";
+import { type Place, type Places, SPLIT_MIN, textColumns } from "../../ui/scene/page";
+import { KeyRows, type KeysModel, Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
+import type { Item17State } from "../../trailcam/item17-home";
 import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
 import { holdSettle, type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
 import {
@@ -85,7 +97,8 @@ import {
 import type { StatusContext } from "../../ui/status/facts";
 import { type ActivityFooter, createStatusLine, shapePlacement } from "../../ui/status/status-line";
 import { paintActivityFooter } from "../../ui/styles/dock/status";
-import { composerShape, type StatusAttachment } from "../../ui/styles/composer/shapes";
+import { termOf } from "../../ui/styles/messages/fill";
+import { composerShape, SCREEN_SHAPE, type StatusAttachment } from "../../ui/styles/composer/shapes";
 import { welcomeTip } from "../../ui/welcome/tips";
 import { Welcome, WelcomeModel } from "../../ui/welcome/welcome";
 import type { DockModels, StatusLineView } from "../types";
@@ -114,6 +127,13 @@ const TRANSCRIPT_SELECTION_KEYS: readonly (readonly [Keybinding, SelectionMotion
 	["app.transcript.clearSelection", "clear"],
 ];
 
+/** See {@link AppFrame.places}: a dialog that the open page draws takes no rows in the dock. */
+defineRolePainter("col", "trailcam.dialog", (node, cx) => {
+	const child = node.children()[0];
+	if (!child || termOf<{ held(): boolean }>(node).held?.()) return EMPTY_BLOCK;
+	return cx.paint(child, cx.width, cx.height);
+});
+
 /** How the frame starts. */
 export interface AppFrameOptions {
 	readonly version: string;
@@ -121,6 +141,8 @@ export interface AppFrameOptions {
 	readonly shape: string;
 	/** `startup.quiet`: no welcome card. */
 	readonly quiet?: boolean;
+	/** The tab the woods screen starts on (`chat`). */
+	readonly place?: Place;
 	/**
 	 * The welcome intro is due: the interactive mode plays it ({@link AppFrame.playWelcomeIntro})
 	 * or skips it, and the card stays live until then.
@@ -145,6 +167,9 @@ export interface AppFrameOptions {
 		readonly clock?: Accessor<number>;
 	};
 }
+
+/** What the photo and its bar say already; the row under the keys leaves it out. */
+const SAID_ABOVE: ReadonlySet<string> = new Set(["session_name", "context_pct", "context_total"]);
 
 /** What the live session adds to the bar ({@link AppFrame.setStatusLine}): its controls' routes and its own inputs. */
 interface LiveBar {
@@ -213,10 +238,31 @@ export class AppFrame {
 	/** `tui.screen`: where the terminal renderer draws the session. */
 	readonly screen: Signal<ScreenMode> = signal<ScreenMode>("inline");
 	readonly splitDetails = signal(false);
+	/** The scene's steps; undefined until the session mounts its tool pane. */
+	readonly trail = signal<Trail | undefined>(undefined);
+	/** The tabs of the screen; undefined until the session made their pages. */
+	readonly places = signal<Places | undefined>(undefined);
+	/** What Item 17 last said; undefined where it is not installed. */
+	readonly item17 = signal<Item17State | undefined>(undefined);
+	/** The newest notice that went to the chat while another tab was open. */
+	readonly unseen = signal<{ readonly text: string; readonly warns: boolean } | undefined>(undefined);
+	/** The tab the screen starts on, until the session made the pages. */
+	readonly firstPlace: Place;
+	/** The open tab. */
+	readonly place: Accessor<Place> = () => this.places()?.place() ?? this.firstPlace;
+	/** The woods are off (F3), for this run only. */
+	readonly woodsFolded = signal(false);
+	readonly #facts = signal<StatusLineView["facts"] | undefined>(undefined);
+	/** Whether the woods screen shows: the split view on a plain terminal. */
+	readonly #scenic = computed(() => this.splitDetails() && !this.shell.native());
 	readonly workShelf: WorkShelf;
 	readonly pinnedError = signal<string | undefined>(undefined);
 	/** Undefined until a status reader reports; even an unavailable source then has a visible badge. */
-	readonly #credentialBadge = signal<string | undefined>(undefined);
+	readonly credentials = signal<CredentialBadge | undefined>(undefined);
+	readonly #credentialBadge = computed(() => {
+		const badge = this.credentials();
+		return badge && formatCredentialBadge(badge, chalk.level > 0);
+	});
 	readonly #fixedActivity = computed(
 		() => !this.shell.native() && (this.splitDetails() || this.#credentialBadge() !== undefined),
 	);
@@ -226,7 +272,7 @@ export class AppFrame {
 		const watch =
 			this.#terminal?.watchCredentials ?? (credentialStatusInstalled() ? watchCredentialBadge : undefined);
 		if (!watch) return () => {};
-		return watch(badge => this.#credentialBadge.set(formatCredentialBadge(badge, chalk.level > 0)));
+		return watch(badge => this.credentials.set(badge));
 	}
 	readonly copyOnSelect: Signal<boolean> = signal(true);
 	readonly wheelLines: Signal<number> = signal(0);
@@ -246,10 +292,12 @@ export class AppFrame {
 
 	constructor(options: AppFrameOptions) {
 		this.#terminal = options.terminal;
+		this.firstPlace = options.place ?? "chat";
 		this.#shape = signal(options.shape);
 		this.#quiet = signal(options.quiet === true);
 		this.composer = new Composer({
 			shape: options.shape,
+			screenShape: () => (this.#scenic() ? SCREEN_SHAPE : undefined),
 			vim: options.vim === true,
 			caret: options.hardwareCursor === false ? "drawn" : "terminal",
 			imeSafeCursor: options.imeSafeCursor === true,
@@ -274,6 +322,8 @@ export class AppFrame {
 		this.composer.addKeyHandler(key => {
 			if (key.kind === "release" || this.composer.completing()) return false;
 			if (!this.shell.host || this.shell.host.native) return false;
+			// A page in the chat's place has the chat's keys.
+			if (untrack(this.#scenic) && this.places.peek()?.key(key)) return true;
 			const bindings = getKeybindings();
 			if (bindings.matches(key, "tui.input.submit")) {
 				this.shell.scrollTranscript("end");
@@ -327,7 +377,13 @@ export class AppFrame {
 		// Terminals that read our files (kitty `t=f`) get images as paths into the blob store.
 		setBlobFiles(terminalBlobFiles(new BlobStore(getBlobsDir())));
 		await this.shell.start({
-			theme: currentTheme,
+			theme: () => (this.#scenic() ? labTheme(currentTheme()) : currentTheme()),
+			page: () => {
+				if (!this.#scenic()) return undefined;
+				const theme = currentTheme();
+				const { page, ink } = labOf(theme);
+				return { bg: bgSgr(page, theme.depth), fg: fgSgr(ink, theme.depth), text: textColumns };
+			},
 			// Tern draws omp's session (its composer, omp roles) for this role.
 			role: "omp.session",
 			...(options.title ? { title: options.title } : {}),
@@ -386,6 +442,7 @@ export class AppFrame {
 	 */
 	setStatusLine(statusLine: StatusLineView | undefined, live: LiveBar | null): void {
 		this.#barLive.set(live ?? undefined);
+		this.#facts.set(statusLine?.facts);
 		if (!statusLine) {
 			this.#barLine = undefined;
 			this.composer.setStatus(undefined);
@@ -416,20 +473,28 @@ export class AppFrame {
 				};
 			}),
 		};
-		const placement = computed(() => shapePlacement(composerShape(this.#shape()), this.composer.completing()));
+		const placement = computed(() =>
+			this.#scenic()
+				? { bar: "full" as const, gap: false, autocomplete: false }
+				: shapePlacement(composerShape(this.#shape()), this.composer.completing()),
+		);
 		const status = StatusContent({ model: this.hud.status });
 		const footer: ActivityFooter = (cx, bar) => {
 			const todo = !this.splitDetails() && this.hud.todo.compact() ? this.hud.todo.window() : undefined;
 			const compacting = this.hud.status.row() && this.hud.status.background.visible();
 			const details = todo ? `TODO ${todo.closed}/${todo.total}` : "";
 			const error = this.pinnedError();
+			const unseen = this.#scenic() && this.place() !== "chat" ? this.unseen() : undefined;
+			const says = unseen && cx.theme.fg(unseen.warns ? "warning" : "muted", unseen.text);
 			return paintActivityFooter(
 				cx,
 				status,
-				error ? cx.theme.fg("error", `Error: ${error}`) : this.hud.status.idleTrailer(),
+				error
+					? cx.theme.fg("error", `Error: ${error}`)
+					: (says ?? (this.#scenic() ? undefined : this.hud.status.idleTrailer())),
 				compacting ? `Compacting… ${details}`.trimEnd() : details,
 				this.#credentialBadge() ?? "",
-				bar,
+				bar && this.#scenic() ? facts : bar,
 			);
 		};
 		const line = createStatusLine({
@@ -438,10 +503,28 @@ export class AppFrame {
 			placement,
 			footer: () => (this.#fixedActivity() ? footer : undefined),
 		});
+		const facts = (
+			<status
+				role="omp.status"
+				term={() => {
+					const draft = view.facts().draft !== undefined;
+					const folder = this.shell.size().columns >= SPLIT_MIN && this.place() !== "home";
+					return {
+						groups: "both",
+						separator: "none",
+						segs: line.bar().filter(seg => {
+							const key = seg.key() ?? "";
+							// A draft's mode takes the brand's place.
+							return !SAID_ABOVE.has(key) && (key !== "pi" || draft) && (key !== "path" || !folder);
+						}),
+					};
+				}}
+			/>
+		) as UiNode;
 		this.composer.setStatus(line.chrome.composerStatus);
 		this.#statusPreview = line.preview;
 		this.#statusPanel.set(line.panel);
-		const facts = composerFacts({
+		const composer = composerFacts({
 			settings: view.settings,
 			facts: view.facts,
 			items: () => this.#barLive()?.bar?.(),
@@ -463,7 +546,7 @@ export class AppFrame {
 		// A paste's pen button edits it in a Tern file block beside this pane, each save updating the chip.
 		const ternEditor = getTernEditorCommand();
 		this.composer.setSlots({
-			context: facts.context,
+			context: composer.context,
 			chips: (
 				<ComposerChips
 					composer={this.composer}
@@ -488,12 +571,12 @@ export class AppFrame {
 					role="omp.composer.model"
 					align="center"
 					gap="xs"
-					tone={facts.modelTone}
+					tone={composer.modelTone}
 					title={() => keyedTitle("Switch model", "app.model.selectTemporary")}
 					actions={{ click: "status.model" }}
 				>
 					{() => {
-						const level = facts.effort();
+						const level = composer.effort();
 						return level !== undefined && view.settings().compactThinkingLevel ? (
 							<effort
 								key="effort"
@@ -524,12 +607,12 @@ export class AppFrame {
 							<icon key="provider" name={mark.icon ?? "model"} />
 						);
 					}}
-					<text key="name" spans={facts.model} wrap="none" />
+					<text key="name" spans={composer.model} wrap="none" />
 					<icon key="chev" name="chev" />
 				</row>
 			),
 			effort: () => {
-				const level = facts.effort();
+				const level = composer.effort();
 				if (level === undefined || view.settings().compactThinkingLevel) return undefined;
 				return (
 					<row
@@ -551,9 +634,9 @@ export class AppFrame {
 					<rate key="rate" role="omp.composer.rate" value={value} unit="tok/s" title="Generation rate" />
 				);
 			},
-			extras: facts.extras,
-			usage: facts.usage,
-			hostChips: facts.hostChips,
+			extras: composer.extras,
+			usage: composer.usage,
+			hostChips: composer.hostChips,
 		});
 	}
 
@@ -611,8 +694,9 @@ export class AppFrame {
 				// The start screen (and its intro) repaint until the conversation has content: the block settles as the masthead.
 				holdSettle(() => this.#startScreen() || this.welcome.live());
 				const mark = currentTheme().json.symbols?.overrides?.["icon.omp"];
+				// The photo over the chat is the picture of the woods screen.
 				return (
-					<col>
+					<col hidden={() => this.#scenic()}>
 						<spacer size="sm" />
 						{() =>
 							this.#startScreen() ? (
@@ -694,9 +778,67 @@ export class AppFrame {
 		this.welcomeBlock = undefined;
 	}
 
+	/** `dialog` as the dock draws it: no rows while the open page draws it, and still there for its keys. */
+	#unlessHeld(dialog: JSXNode): JSXNode {
+		return (
+			<col
+				role="trailcam.dialog"
+				term={{ held: () => dialog !== undefined && this.places()?.page()?.holds?.() === dialog }}
+			>
+				{dialog}
+			</col>
+		);
+	}
+
 	#mountDock(): void {
 		const { dock } = this.shell;
 		const hud = this.hud;
+		const scene: SceneModel = {
+			trail: this.trail,
+			places: this.places,
+			place: this.place,
+			item17: this.item17,
+			facts: () => this.#facts()?.(),
+			// A background review holds up no call and reports no blocked run, but it does wait for the user.
+			waiting: () =>
+				waitingOnUser() ??
+				(dock.slot("approval").occupied() ? { state: "blocked", kind: "permission", callIds: [] } : undefined),
+			working: () => hud.status.current()?.kind === "working",
+			helpers: () => hud.subagents.entries().length,
+			screenRows: () => this.shell.size().rows,
+			folded: this.woodsFolded,
+		};
+		this.shell.head.set(() => () => (this.#scenic() ? <Scene model={scene} /> : undefined));
+		const keys: KeysModel = {
+			place: this.place,
+			trail: this.trail,
+			typing: () =>
+				this.shell.focused() !== this.composer.field
+					? undefined
+					: this.composer.text() === "" && this.composer.pendingImages.length === 0
+						? "empty"
+						: "draft",
+			working: scene.working,
+			pane: () => {
+				const { columns } = this.shell.size();
+				const width = this.place() === "chat" ? this.shell.sidePane()?.(columns)?.width : undefined;
+				return width === undefined ? undefined : width < columns ? "beside" : "over";
+			},
+			screen: this.shell.size,
+			interrupt: () => getKeybindings().keysFor("app.interrupt")[0],
+			clear: () => getKeybindings().keysFor("app.clear")[0],
+			press: id => this.shell.input({ type: "key", key: { id, kind: "press", raw: id === "enter" ? "\r" : "" } }),
+		};
+		this.shell.foot.set(
+			() => () =>
+				this.#scenic() ? (
+					<col>
+						<KeyRows model={keys} />
+						{() => this.#statusPanel()}
+					</col>
+				) : undefined,
+		);
+		dock.wrapAsk = ask => this.#unlessHeld(ask);
 		dock.held = () => hud.status.current()?.kind === "working";
 		dock.slot("pendingShell").set(() => <PendingShellRuns runs={this.pendingShellRuns} />);
 		dock.slot("pendingMessages").set(() => <QueuedMessages model={hud.queue} />);
@@ -705,7 +847,7 @@ export class AppFrame {
 			.set(
 				() => () =>
 					this.splitDetails() && !this.shell.native() ? (
-						this.workShelf.view(this.shell.size())
+						this.workShelf.view({ rows: this.shell.size().rows, columns: this.shell.chatColumns() })
 					) : (
 						<TodoHud model={hud.todo} />
 					),
@@ -728,9 +870,13 @@ export class AppFrame {
 			.slot("editorGap")
 			.set(
 				() => () =>
-					this.splitDetails() &&
-					!hud.widgets.above().length &&
-					(this.workShelf.active() || this.workShelf.summary()) ? undefined : (
+					this.#scenic() ? (
+						this.shell.size().rows >= 34 ? (
+							<spacer size="sm" />
+						) : undefined
+					) : this.splitDetails() &&
+					  !hud.widgets.above().length &&
+					  (this.workShelf.active() || this.workShelf.summary()) ? undefined : (
 						<EditorGap
 							widgets={hud.widgets}
 							statusOccupied={() => (!this.#fixedActivity() && hud.status.occupied()) || hud.jobs.occupied()}
@@ -741,13 +887,13 @@ export class AppFrame {
 		dock.slot("widgetsAbove").set(() => <HookWidgets model={hud.widgets} placement="aboveEditor" />);
 		dock.slot("widgetsBelow").set(() => <HookWidgets model={hud.widgets} placement="belowEditor" />);
 		dock.slot("composer").set(() => (
-			<col key="composer" transition="layout">
+			<col key="composer" transition="layout" term={{ role: "omp.dock.ask-column" }}>
 				{/* A waiting tool approval shares the composer's column, over the editor that takes its typing. */}
 				{() => this.#approvalView()}
 				{() => this.#dialogView()}
 				{() => (this.shell.native() ? this.composer.node : (this.editorArea() ?? this.composer.node))}
 				{/* Tern draws omp's composer with its own bar: the terminal status bar is the terminal's. */}
-				{() => (this.shell.native() ? undefined : this.#statusPanel())}
+				{() => (this.shell.native() || this.#scenic() ? undefined : this.#statusPanel())}
 			</col>
 		));
 		dock.slot("pills").set(() => <HudPills model={hud.pills} />);
@@ -777,7 +923,7 @@ export class AppFrame {
 	 */
 	#approvalView(): JSXNode {
 		const approval = this.shell.dock.slot("approval");
-		if (!this.shell.native()) return approval.view();
+		if (!this.shell.native()) return approval.occupied() ? this.#unlessHeld(approval.view()) : undefined;
 		if (!approval.occupied()) return undefined;
 		return (
 			<col key="approval" role="omp.dock.dialog" motionKey="dialog">

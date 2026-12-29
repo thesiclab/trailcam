@@ -7,6 +7,7 @@
 import { describe, expect, it, vi } from "bun:test";
 import type { TspNode, TspPickerProps } from "@thesiclab/trailcam-wire";
 import { DEBUG_TOOLS, type DebugTool } from "../src/debug/menu";
+import { APPROVE_ARM_MS } from "../src/modes/view-model/overlays/approval-dialog";
 import { executeBuiltinSlashCommand } from "../src/slash-commands/builtin-registry";
 import { HistorySearch } from "../src/ui/overlays/pickers/history-search";
 import { ResetUsageSelector } from "../src/ui/overlays/pickers/reset-usage-selector";
@@ -423,25 +424,32 @@ describe("inline selectors in a Tern terminal", () => {
 		expect(composer(ui).p.folded).toBeUndefined();
 	});
 
-	it("hook input and editor sit over the folded composer with the keyboard; the draft waits under them", async () => {
+	it("hook input leaves the keys with the draft until a pause; the draft survives the answer and editor", async () => {
 		await using ui = await nativeShell(h.mode.shell);
 		h.mode.composer.setText("draft");
 		const input = h.mode.showHookInput("Name the thing", "e.g. widget");
 		expect(find(overComposer(ui), "input")).toBeDefined();
+		ui.type(" continued");
+		ui.type(ENTER);
+		expect(ui.node("input").p.text).toBe("");
+		expect(ui.node("editor", "input").p.text).toBe("draft continued");
+
+		await Bun.sleep(APPROVE_ARM_MS + 1);
 		ui.type("gadget");
 		expect(ui.node("input").p.text).toBe("gadget");
 		ui.type(ENTER);
 		expect(await input).toBe("gadget");
 		expect(composer(ui).p.folded).toBeUndefined();
-		expect(ui.node("editor", "input").p.text).toBe("draft");
+		expect(ui.node("editor", "input").p.text).toBe("draft continued");
 
 		const editor = h.mode.showHookEditor("Describe the thing", "first line");
 		const area = find(overComposer(ui), "editor")!;
 		// The editor may fill the pane less the rows its chrome and the status rows take.
 		expect(area.p).toMatchObject({ text: "first line", maxLines: Math.max(3, h.mode.shell.size().rows - 12) });
+		await Bun.sleep(APPROVE_ARM_MS + 1);
 		ui.type(ESCAPE);
 		expect(await editor).toBeUndefined();
-		expect(ui.node("editor", "input").p.text).toBe("draft");
+		expect(ui.node("editor", "input").p.text).toBe("draft continued");
 		expect(composer(ui).p.folded).toBeUndefined();
 	});
 });

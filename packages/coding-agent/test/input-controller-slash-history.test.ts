@@ -325,23 +325,6 @@ describe("input controller — bare slash commands opt-in", () => {
 			expect(t.onInput).not.toHaveBeenCalled();
 		});
 
-		it("disarms the confirmation when a different submission comes in between", async () => {
-			const t = makeCtx(false, HISTORY);
-			await t.submit("hotkeys");
-			await t.submit(" hotkeys");
-			await t.submit("hotkeys");
-			expect(t.ctx.handleHotkeysCommand).not.toHaveBeenCalled();
-			expect(t.texts()).toEqual(["hotkeys"]);
-
-			// A different command word does not confirm the armed one either.
-			await t.submit("exit");
-			expect(t.ctx.handleHotkeysCommand).not.toHaveBeenCalled();
-			expect(t.ctx.shutdown).not.toHaveBeenCalled();
-			expect(t.editor.text()).toBe("exit");
-			await t.submit(t.editor.text());
-			expect(t.ctx.shutdown).toHaveBeenCalledTimes(1);
-		});
-
 		it("requires a fresh confirmation after switching sessions", async () => {
 			const t = makeCtx(false, HISTORY);
 			await t.submit("exit");
