@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 
 const sessionPath = process.argv[2];
 const deleteAttemptPath = process.argv[3];

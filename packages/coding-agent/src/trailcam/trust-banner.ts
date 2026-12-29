@@ -1,8 +1,8 @@
-import type { ExtensionAPI, ExtensionContext, ExtensionUIContext } from "@oh-my-pi/pi-coding-agent";
-import { sanitizeText } from "@oh-my-pi/pi-utils/sanitize-text";
+import type { ExtensionAPI, ExtensionContext, ExtensionUIContext } from "@thesiclab/trailcam-coding-agent";
+import { sanitizeText } from "@thesiclab/trailcam-utils/sanitize-text";
 import { quotePosixArgument } from "../utils/shell-quote";
 import * as fs from "node:fs";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { askApproval } from "./hooks/ask";
 import { approve, displayPath, fingerprint } from "./trust-store";
 

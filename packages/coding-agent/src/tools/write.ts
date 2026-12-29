@@ -1,14 +1,14 @@
 import { Database } from "bun:sqlite";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import type {
 	AgentTool,
 	AgentToolContext,
 	AgentToolResult,
 	AgentToolUpdateCallback,
 	ToolApprovalDecision,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import {
 	BINARY_SNIFF_BYTES,
 	errorMessage,
@@ -18,7 +18,7 @@ import {
 	prompt,
 	untilAborted,
 	withFileLock,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import {
 	type ArchiveMemberContent,
 	archiveFormatFromPath,
@@ -28,8 +28,8 @@ import {
 	parseArchivePathCandidates,
 	readArchiveEntries,
 	writeArchive,
-} from "@oh-my-pi/pi-utils/ar";
-import { assertNotHeldOpen } from "@oh-my-pi/pi-utils/held-file";
+} from "@thesiclab/trailcam-utils/ar";
+import { assertNotHeldOpen } from "@thesiclab/trailcam-utils/held-file";
 import { readSnapshot } from "../commit/selective/journal";
 import { detectLineEnding, normalizeToLF, restoreLineEndings } from "../edit/normalize";
 import { InternalUrlRouter, sessionResolveContext, sessionWriteContext } from "../internal-urls";

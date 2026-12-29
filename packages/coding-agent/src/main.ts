@@ -2,11 +2,11 @@ import * as fsSync from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
 import * as tty from "node:tty";
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import type { AudioContent, ImageContent, Model } from "@oh-my-pi/pi-ai";
-import { getModelPricingStatus, modelsAreEqual, routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
-import type { ModelKind } from "@oh-my-pi/pi-catalog/types";
-import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir } from "@oh-my-pi/pi-utils";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import type { AudioContent, ImageContent, Model } from "@thesiclab/trailcam-ai";
+import { getModelPricingStatus, modelsAreEqual, routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
+import type { ModelKind } from "@thesiclab/trailcam-catalog/types";
+import { ensureSqliteLockShim, errorMessage, hasFsCode, isEnoent, isEnotdir } from "@thesiclab/trailcam-utils";
 import { bindAgentMesh } from "./irc/mesh";
 import {
 	APP_NAME,
@@ -17,12 +17,12 @@ import {
 	normalizePathForComparison,
 	setProjectDir,
 	VERSION,
-} from "@oh-my-pi/pi-utils/dirs";
-import { $env, getLaunchShellEnv, isBunTestRuntime, setInteractiveHost } from "@oh-my-pi/pi-utils/env";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
+} from "@thesiclab/trailcam-utils/dirs";
+import { $env, getLaunchShellEnv, isBunTestRuntime, setInteractiveHost } from "@thesiclab/trailcam-utils/env";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
 import { fuzzyFilter } from "./utils/fuzzy";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { reset as resetCapabilities } from "./capability";
 import {
 	type Args,

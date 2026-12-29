@@ -5,9 +5,9 @@ import type {
 	AgentToolResult,
 	AgentToolUpdateCallback,
 	ToolApprovalDecision,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 
-import { formatBytes, prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { formatBytes, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import githubDescription from "../prompts/tools/github.md" with { type: "text" };
 import { github } from "../utils/github";
 import type { ToolSession } from ".";

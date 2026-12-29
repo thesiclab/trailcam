@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 
 test("MiniMax relogin stores each distinct API key once and logout removes one", async () => {
 	const authStorage = await AuthStorage.create(":memory:");

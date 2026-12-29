@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { applyAnthropicUsageExtras } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { parseChunkUsage } from "@oh-my-pi/pi-ai/providers/openai-completions";
+import { applyAnthropicUsageExtras } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { parseChunkUsage } from "@thesiclab/trailcam-ai/providers/openai-completions";
 import {
 	calculateOpenAIUsageAccounting,
 	populateResponsesUsageFromResponse,
-} from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { assistant, emptyUsage } from "./helpers/uai5";
 
 const OPENAI_MODEL: Model<"openai-completions"> = buildModel({

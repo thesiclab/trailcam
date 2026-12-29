@@ -7,11 +7,11 @@
  * normal tool pipeline — validation, approval tiering, execution, rendering,
  * journaling, provider replay — runs it unchanged.
  */
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { AssistantMessageRequest } from "@oh-my-pi/pi-agent-core";
-import { mintToolCallId } from "@oh-my-pi/pi-ai/dialect";
-import { restoreToolMarkup } from "@oh-my-pi/pi-ai/utils/tool-markup-defuse";
-import { extractInlineSloppyRegions } from "@oh-my-pi/pi-natives";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { AssistantMessageRequest } from "@thesiclab/trailcam-agent-core";
+import { mintToolCallId } from "@thesiclab/trailcam-ai/dialect";
+import { restoreToolMarkup } from "@thesiclab/trailcam-ai/utils/tool-markup-defuse";
+import { extractInlineSloppyRegions } from "@thesiclab/trailcam-natives";
 
 /**
  * Convert stray sloppy payloads in `message`'s text blocks into one synthetic

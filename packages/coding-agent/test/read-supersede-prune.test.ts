@@ -1,17 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import * as path from "node:path";
-import { type AgentMessage, type AgentToolResult, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { type AgentMessage, type AgentToolResult, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import {
 	pruneSupersededToolResults,
 	readToolSupersedeKey,
 	type SessionEntry,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { isCompleteReadResult } from "@oh-my-pi/pi-coding-agent/tools/read-supersede";
-import type { ReadToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/read";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { isCompleteReadResult } from "@thesiclab/trailcam-coding-agent/tools/read-supersede";
+import type { ReadToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/read";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 // Real `ReadTool` results through the supersede pass, exercising each completeness signal end to end.

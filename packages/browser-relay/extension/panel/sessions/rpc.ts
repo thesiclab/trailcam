@@ -10,8 +10,8 @@
  * High-rate events (`message_update`, `tool_execution_update`) are published at most once per animation frame;
  * everything else publishes synchronously.
  */
-import type { ActiveTool, ConnectionPhase, Notice } from "@oh-my-pi/collab-web/src/lib/client";
-import { compactionNotice } from "@oh-my-pi/collab-web/src/lib/compaction";
+import type { ActiveTool, ConnectionPhase, Notice } from "@thesiclab/trailcam-collab-web/src/lib/client";
+import { compactionNotice } from "@thesiclab/trailcam-collab-web/src/lib/compaction";
 import type {
 	AgentSnapshot,
 	AssistantMessage,
@@ -25,7 +25,7 @@ import type {
 	SubagentLifecyclePayload,
 	SubagentProgressPayload,
 	WireMessage,
-} from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-wire";
 import type {
 	AbortAndRestoreQueueResult,
 	AgentEndEvent,
@@ -58,7 +58,7 @@ import type {
 	ToolExecutionUpdateEvent,
 } from "../../../../coding-agent/src/modes/rpc/wire/rpc-wire.generated";
 import { shakeDeltaMarker } from "../../../../coding-agent/src/session/compaction/transcript-label";
-import { errorMessage, isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { errorMessage, isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import type { RpcSessionInfo } from "../../messages";
 import type { PanelModel, PanelSession, PanelSnapshot, PanelThinking, PanelWorker, QueuedDraft } from "../session";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import type { FramePlan } from "@oh-my-pi/pi-tui/driver/contract";
-import { FrameWriter } from "@oh-my-pi/pi-tui/driver/output/writer";
+import type { FramePlan } from "@thesiclab/trailcam-tui/driver/contract";
+import { FrameWriter } from "@thesiclab/trailcam-tui/driver/output/writer";
 import { KittyTerminal } from "kitty-vt-wasm";
 import { lines, Vt } from "./vt";
 

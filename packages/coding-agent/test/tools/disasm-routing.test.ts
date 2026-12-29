@@ -3,18 +3,18 @@ import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgDisasmBackend } from "@oh-my-pi/pi-coding-agent/disasm/active";
-import { DISASM_BACKENDS, type DisasmBackendId } from "@oh-my-pi/pi-coding-agent/disasm/backend";
-import * as client from "@oh-my-pi/pi-coding-agent/disasm/client";
-import { locateDatabase, prepareStoreDir } from "@oh-my-pi/pi-coding-agent/disasm/store";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { readBinary } from "@oh-my-pi/pi-coding-agent/tools/read-binary";
-import { parseSel } from "@oh-my-pi/pi-coding-agent/tools/read-selector";
-import type { ReadToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/read";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgDisasmBackend } from "@thesiclab/trailcam-coding-agent/disasm/active";
+import { DISASM_BACKENDS, type DisasmBackendId } from "@thesiclab/trailcam-coding-agent/disasm/backend";
+import * as client from "@thesiclab/trailcam-coding-agent/disasm/client";
+import { locateDatabase, prepareStoreDir } from "@thesiclab/trailcam-coding-agent/disasm/store";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { readBinary } from "@thesiclab/trailcam-coding-agent/tools/read-binary";
+import { parseSel } from "@thesiclab/trailcam-coding-agent/tools/read-selector";
+import type { ReadToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/read";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils";
 
 const BOUNDARY = "analysis boundary reached";
 

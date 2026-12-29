@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { Agent, AgentEvent } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool, getEditStore } from "@oh-my-pi/pi-coding-agent/edit";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { StreamingEditGuard } from "@oh-my-pi/pi-coding-agent/session/stream-guards";
-import { formatHashlineHeader } from "@oh-my-pi/pi-coding-agent/tools/hashline-format";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { Agent, AgentEvent } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool, getEditStore } from "@thesiclab/trailcam-coding-agent/edit";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { StreamingEditGuard } from "@thesiclab/trailcam-coding-agent/session/stream-guards";
+import { formatHashlineHeader } from "@thesiclab/trailcam-coding-agent/tools/hashline-format";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { fileToolSession } from "./helpers/Ucodingagen24";
 
 const id = "call-edit-1";

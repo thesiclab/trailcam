@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { rankSessionSearchMatches } from "./helpers/session-selector";
-import type { SessionInfo } from "@oh-my-pi/pi-coding-agent/session/session-listing";
+import type { SessionInfo } from "@thesiclab/trailcam-coding-agent/session/session-listing";
 import { SessionSelector, type SessionSelectorProps } from "../src/ui/overlays/pickers/session-selector";
 import { firstOfKind, type LayerTerminal, mountLayer } from "./helpers/layer-terminal";
 

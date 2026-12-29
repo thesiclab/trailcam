@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { createSnapcompactSavingsRecorder } from "@oh-my-pi/pi-coding-agent/session/snapcompact-savings-journal";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { createSnapcompactSavingsRecorder } from "@thesiclab/trailcam-coding-agent/session/snapcompact-savings-journal";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 function model() {
 	const bundled = getBundledModel("anthropic", "claude-sonnet-4-5");

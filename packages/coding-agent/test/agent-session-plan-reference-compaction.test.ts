@@ -3,7 +3,7 @@
  * history, so the auto-continuation turn right after compaction must carry it again (re-read from disk).
  */
 import { describe, expect, it, vi } from "bun:test";
-import * as compactionModule from "@oh-my-pi/pi-agent-core/compaction";
+import * as compactionModule from "@thesiclab/trailcam-agent-core/compaction";
 import { convertToLlm } from "../src/session/messages";
 import {
 	assistantMessage,

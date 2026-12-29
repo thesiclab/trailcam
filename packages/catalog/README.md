@@ -1,4 +1,4 @@
-# @oh-my-pi/pi-catalog
+# @thesiclab/trailcam-catalog
 
 Model catalog for [Trailcam](https://github.com/thesiclab/trailcam): bundled model database, provider discovery, model identity, classification, and equivalence.
 
@@ -17,7 +17,7 @@ Model catalog for [Trailcam](https://github.com/thesiclab/trailcam): bundled mod
 | `wire`                          | Wire-level helpers: Codex, Gemini headers, GitHub Copilot                                                                                                                                                                                    |
 | `effort`                        | Reasoning-effort level definitions                                                                                                                                                                                                           |
 
-Import from subpaths (`@oh-my-pi/pi-catalog/<module>`) or the root barrel.
+Import from subpaths (`@thesiclab/trailcam-catalog/<module>`) or the root barrel.
 
 ## models.json and rules.json are generated
 
@@ -29,12 +29,6 @@ bun run gen:models   # upstream sources + rules -> src/models.json
 ```
 
 Model- or provider-conditional policy (identity, effort ladders, wire quirks, modality/limit/pricing corrections, API routing, roster exclusions) lives in the KDL tree — see `src/compat/rules/README.md` for the grammar and axis vocabulary. TypeScript changes are only for transport mechanics: provider entries in `provider-models/descriptors.ts`, discovery/request plumbing in `provider-models/openai-compat.ts`, and generator wiring in `scripts/generate-models.ts`. Commit `rules.json` (and a rebaked `models.json` when values change) alongside the `.kdl` edit.
-
-## Install
-
-```sh
-bun add @oh-my-pi/pi-catalog
-```
 
 Ships TypeScript source directly (no build step); requires Bun ≥ 1.4.4.
 

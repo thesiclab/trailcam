@@ -8,8 +8,8 @@
  * SVG as an ```svg fence, which it draws in the palette it shows, so a chart
  * follows theme switches like the prose around it.
  */
-import { logger } from "@oh-my-pi/pi-utils";
-import { lexMarkdown, linkDefinitions, type Token, type Tokens } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import { logger } from "@thesiclab/trailcam-utils";
+import { lexMarkdown, linkDefinitions, type Token, type Tokens } from "@thesiclab/trailcam-tui/text/markdown/lexer";
 import { buildChart, type ChartPlan, planChart, shouldJudge, worthCharting } from "../../auto-graph/chart-plan";
 import { renderChartSvg } from "../../auto-graph/chart-svg";
 import { analyzeTable, type TableAnalysis } from "../../auto-graph/table-data";

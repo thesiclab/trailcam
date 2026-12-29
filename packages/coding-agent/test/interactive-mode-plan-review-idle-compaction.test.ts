@@ -3,7 +3,7 @@
  * user's answer in Plan Review; once the review is answered the idle stretch re-arms (#20662).
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import { useModeHarness } from "./helpers/tcodingagen19";
 
 const IDLE_TIMEOUT_MS = 60_000;

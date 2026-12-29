@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import { expect } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import type { AssistantMessage, Context } from "@oh-my-pi/pi-ai/types";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import type { AssistantMessage, Context } from "@thesiclab/trailcam-ai/types";
 
 export function assistantTurn(
 	turn: Pick<AssistantMessage, "api" | "provider" | "model" | "content"> & Partial<AssistantMessage>,

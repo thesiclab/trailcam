@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { encodeArchive } from "@oh-my-pi/pi-utils/ar";
+import { encodeArchive } from "@thesiclab/trailcam-utils/ar";
 import { EpubConverter } from "../src/markit/converters/epub";
 
 async function convertBook(title: string) {

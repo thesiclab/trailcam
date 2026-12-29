@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import { register } from "../../config/registry";
 import type { Settings } from "../../config/settings";
 import { trustedDirectory } from "../essence/trusted-path";

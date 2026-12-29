@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { escapeXmlAttribute } from "@oh-my-pi/pi-utils";
-import { flattenRichText, type RichText, type RichTextAtom } from "@oh-my-pi/pi-wire";
+import { escapeXmlAttribute } from "@thesiclab/trailcam-utils";
+import { flattenRichText, type RichText, type RichTextAtom } from "@thesiclab/trailcam-wire";
 import {
 	buildWireReferenceResolver,
 	collectSecretIdsFromRichText,

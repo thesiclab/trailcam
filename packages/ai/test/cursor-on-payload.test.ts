@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { buildGrpcRequest, type CursorOptions } from "@oh-my-pi/pi-ai/providers/cursor";
-import { AgentClientMessageSchema } from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { fromBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+import { buildGrpcRequest, type CursorOptions } from "@thesiclab/trailcam-ai/providers/cursor";
+import { AgentClientMessageSchema } from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { fromBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { modelFixture, userContext } from "./helpers/uai9";
 
 const model = modelFixture({

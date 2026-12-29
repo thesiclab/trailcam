@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Process } from "@oh-my-pi/pi-natives";
-import { isBunTestRuntime } from "@oh-my-pi/pi-utils/env";
+import { Process } from "@thesiclab/trailcam-natives";
+import { isBunTestRuntime } from "@thesiclab/trailcam-utils/env";
 import {
 	$which,
 	compareVersions,
@@ -15,9 +15,9 @@ import {
 	untilAborted,
 	WhichCachePolicy,
 	withTimeout,
-} from "@oh-my-pi/pi-utils";
-import type * as BrowsersNs from "@oh-my-pi/pi-utils/browsers";
-import { chromeUserAgent } from "@oh-my-pi/pi-utils/headers";
+} from "@thesiclab/trailcam-utils";
+import type * as BrowsersNs from "@thesiclab/trailcam-utils/browsers";
+import { chromeUserAgent } from "@thesiclab/trailcam-utils/headers";
 import type { BunFile } from "bun";
 import type {
 	Browser,
@@ -374,7 +374,7 @@ export function loadedNetworkConditions(): Readonly<Record<string, NetworkCondit
 let browsersModule: typeof BrowsersNs | undefined;
 async function loadBrowsers(): Promise<typeof BrowsersNs> {
 	if (!browsersModule) {
-		browsersModule = await import("@oh-my-pi/pi-utils/browsers");
+		browsersModule = await import("@thesiclab/trailcam-utils/browsers");
 	}
 	return browsersModule;
 }

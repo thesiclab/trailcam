@@ -23,7 +23,7 @@ import {
 	type SpeculativeToolReference,
 	type ToolSpeculationFinalizeContext,
 	type ToolSpeculationStreamSession,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import type { TaskParams } from "./task-details";
 import type { SpawnRun } from "./spawn-run";
 

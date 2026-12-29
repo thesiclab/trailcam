@@ -12,8 +12,8 @@ import {
 	listCollabHosts,
 	publishCollabHost,
 	resolveCollabHostLink,
-} from "@oh-my-pi/pi-coding-agent/collab/registry";
-import { IpcConnection, IpcServer, ipcEndpoint } from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-coding-agent/collab/registry";
+import { IpcConnection, IpcServer, ipcEndpoint } from "@thesiclab/trailcam-natives";
 
 const cleanupDirs: string[] = [];
 const openPublications: CollabHostPublication[] = [];

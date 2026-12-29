@@ -1,8 +1,8 @@
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { glob } from "@oh-my-pi/pi-natives";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { glob } from "@thesiclab/trailcam-natives";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import {
 	isEnoent,
 	isRecord,
@@ -12,8 +12,8 @@ import {
 	ptree,
 	stableStringifyJson,
 	untilAborted,
-} from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+} from "@thesiclab/trailcam-utils";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { encodeMessageFrame, readFramedMessages } from "../jsonrpc/message-framing";
 import { ToolAbortError, ToolError, throwIfAborted } from "../tools/tool-errors";
 import { resolveSyscallTarget } from "../tools/path-utils";

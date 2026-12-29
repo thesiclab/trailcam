@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { canonicalQuery, formatAmzDate, getSigningKey, signRequest, toHex } from "@oh-my-pi/pi-ai/providers/aws-sigv4";
+import {
+	canonicalQuery,
+	formatAmzDate,
+	getSigningKey,
+	signRequest,
+	toHex,
+} from "@thesiclab/trailcam-ai/providers/aws-sigv4";
 
 const CREDS = {
 	accessKeyId: "AKIDEXAMPLE",

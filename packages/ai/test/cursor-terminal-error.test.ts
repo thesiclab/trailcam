@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as http2 from "node:http2";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { type CursorOptions, streamCursor } from "@oh-my-pi/pi-ai/providers/cursor";
-import type { CursorExecHandlers, Model, ToolResultMessage } from "@oh-my-pi/pi-ai/types";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { type CursorOptions, streamCursor } from "@thesiclab/trailcam-ai/providers/cursor";
+import type { CursorExecHandlers, Model, ToolResultMessage } from "@thesiclab/trailcam-ai/types";
 import {
 	type AgentServerMessage,
 	AgentServerMessageSchema,
@@ -28,8 +28,8 @@ import {
 	TurnEndedUpdateSchema,
 	UpdateTodosArgsSchema,
 	UpdateTodosToolCallSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 import { testModel, toolResultMessage } from "./helpers/uai2";
 
 const CONNECT_END_STREAM_FLAG = 0b00000010;

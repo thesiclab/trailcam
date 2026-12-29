@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import type { MessageReplyTarget } from "@oh-my-pi/pi-ai";
-import type { JSXNode, UiProps } from "@oh-my-pi/pi-tui";
-import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { shortenHomeIn, singleLine, stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import type { MessageReplyTarget } from "@thesiclab/trailcam-ai";
+import type { JSXNode, UiProps } from "@thesiclab/trailcam-tui";
+import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { shortenHomeIn, singleLine, stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 
 const ROLE = "omp.reply-quote";
 const JUMP = "jump-to-quote";

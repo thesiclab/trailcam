@@ -1,8 +1,13 @@
-import { type } from "@oh-my-pi/omptype";
-import type { AgentTool, AgentToolContext, AgentToolResult, AgentToolUpdateCallback } from "@oh-my-pi/pi-agent-core";
-import type { ToolExample } from "@oh-my-pi/pi-ai";
-import { type AstFindMatch, type AstFindOptions, type AstFindResult, astGrep } from "@oh-my-pi/pi-natives";
-import { prompt, untilAborted } from "@oh-my-pi/pi-utils";
+import { type } from "@thesiclab/trailcam-omptype";
+import type {
+	AgentTool,
+	AgentToolContext,
+	AgentToolResult,
+	AgentToolUpdateCallback,
+} from "@thesiclab/trailcam-agent-core";
+import type { ToolExample } from "@thesiclab/trailcam-ai";
+import { type AstFindMatch, type AstFindOptions, type AstFindResult, astGrep } from "@thesiclab/trailcam-natives";
+import { prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import { earlierCalls, OBSERVED_BY } from "./earlier-calls";
 import { getEditStore } from "../edit/store";
 import { sessionResolveContext } from "../internal-urls/context";

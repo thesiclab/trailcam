@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { getProjectAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { getProjectAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 import { resolveAgentModelSelection } from "../../src/config/model-resolver";
 import { Settings } from "../../src/config/settings";
 import { createModelBrowserSource } from "../../src/modes/model-browser-source";

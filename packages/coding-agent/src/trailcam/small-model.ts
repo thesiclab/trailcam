@@ -1,6 +1,6 @@
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
+import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import { resolveModelOverride, rolePriorityDefaults } from "../config/model-resolver";
 import type { Settings } from "../config/settings";

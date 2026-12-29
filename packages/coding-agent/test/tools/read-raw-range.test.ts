@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import type { ClientBridge } from "@oh-my-pi/pi-coding-agent/session/client-bridge";
-import { getConflictHistory } from "@oh-my-pi/pi-coding-agent/tools/conflict-detect";
-import { wrapToolWithMetaNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { formatTruncationMetaNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta-format";
-import { DEFAULT_MAX_BYTES } from "@oh-my-pi/pi-coding-agent/tools/streaming-output";
-import { writeArchive } from "@oh-my-pi/pi-utils/ar";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import type { ClientBridge } from "@thesiclab/trailcam-coding-agent/session/client-bridge";
+import { getConflictHistory } from "@thesiclab/trailcam-coding-agent/tools/conflict-detect";
+import { wrapToolWithMetaNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { formatTruncationMetaNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta-format";
+import { DEFAULT_MAX_BYTES } from "@thesiclab/trailcam-coding-agent/tools/streaming-output";
+import { writeArchive } from "@thesiclab/trailcam-utils/ar";
 
 import { resultText as getTextOutput, toolSession } from "../helpers/Ucodingagen5";
 

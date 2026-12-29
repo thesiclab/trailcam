@@ -1,13 +1,13 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Collaboration blocks: a guest's prompt as a user bubble headed by its
  * sender, and the join link with its QR code.
  *
  * Terminal looks: `src/ui/styles/figures/collab.ts`.
  */
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { computed, type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { computed, type JSXNode, type Reactive, read } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { encodeQr, qrHalfBlocks } from "./qr";
 
 /** A collab guest's prompt as the session records it (`customType: "collab"`). */

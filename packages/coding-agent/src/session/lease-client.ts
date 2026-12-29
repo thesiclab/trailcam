@@ -1,9 +1,9 @@
 import * as fs from "node:fs";
 import { MessageChannel, receiveMessageOnPort } from "node:worker_threads";
-import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
-import { isBunTestRuntime } from "@oh-my-pi/pi-utils/env";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import { workerHostEntry } from "@oh-my-pi/pi-utils/worker-host";
+import { getSessionsDir } from "@thesiclab/trailcam-utils/dirs";
+import { isBunTestRuntime } from "@thesiclab/trailcam-utils/env";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import { workerHostEntry } from "@thesiclab/trailcam-utils/worker-host";
 import { SESSION_LEASE_WORKER_ARG } from "../cli/worker-selectors";
 import { daemonDir, daemonEndpoint } from "../daemon/paths";
 import { DAEMON_DIR_ENV, DAEMON_TCP_ENV, type DaemonClient } from "../daemon/protocol";

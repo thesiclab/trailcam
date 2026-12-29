@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { writesToolCallsAsText } from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { writesToolCallsAsText } from "@thesiclab/trailcam-ai/utils/stream-markup-healing";
 import { offlineFetch, useRegistryFixture, writeProviders } from "./helpers/t-model-3";
 
 const DEEPSEEK = "deepseek-ai/DeepSeek-V4.1-Flash";

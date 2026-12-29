@@ -1,5 +1,5 @@
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { registerMessageCacheInvalidator } from "@oh-my-pi/pi-agent-core/compaction/message-cache";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { registerMessageCacheInvalidator } from "@thesiclab/trailcam-agent-core/compaction/message-cache";
 import type {
 	AnthropicCompactionPayload,
 	AssistantMessage,
@@ -8,9 +8,9 @@ import type {
 	ProviderPayload,
 	ToolResultMessage,
 	UserContentBlock,
-} from "@oh-my-pi/pi-ai";
-import { dropReasoningDetailsEnvelopes } from "@oh-my-pi/pi-ai/utils/reasoning-source";
-import { isRecord } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { dropReasoningDetailsEnvelopes } from "@thesiclab/trailcam-ai/utils/reasoning-source";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import type { JsonValue, SecretObfuscator } from "./obfuscator";
 import { collectJsonRegexSecretValues, mapJsonStrings } from "./placeholder-scan";
 import { SecretValueSet } from "./placeholder";

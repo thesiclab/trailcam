@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { acquireBrowser, releaseBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { acquireTab, releaseTab, runInTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { acquireBrowser, releaseBrowser } from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { acquireTab, releaseTab, runInTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 import { chromiumAvailable } from "./chromium-probe";
 
 const CHROMIUM_AVAILABLE = await chromiumAvailable();

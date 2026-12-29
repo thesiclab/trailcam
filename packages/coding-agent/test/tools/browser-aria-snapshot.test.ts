@@ -3,7 +3,7 @@ import {
 	diffAriaSnapshot,
 	parseAriaRefSelector,
 	postProcessAriaSnapshot,
-} from "@oh-my-pi/pi-coding-agent/tools/browser";
+} from "@thesiclab/trailcam-coding-agent/tools/browser";
 
 describe("parseAriaRefSelector", () => {
 	it("reads aria-ref prefixes and bare eN/@eN ids, and no other selector", () => {

@@ -15,14 +15,14 @@
  * native trees through the picker helpers ({@link ModelBrowserState.pickerItems},
  * {@link ModelBrowserState.pickerOrder}) or the row facts.
  */
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { providerEntry } from "@oh-my-pi/pi-catalog/compat/providers";
-import { getFactoryDroidCreditRate } from "@oh-my-pi/pi-catalog/models";
-import { batch, type KeyEvent, type Signal, signal } from "@oh-my-pi/pi-tui";
-import { presetSymbols } from "@oh-my-pi/pi-tui/theme/symbols";
-import { sanitizeText, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspPickerGroup, TspPickerItem, TspText } from "@oh-my-pi/pi-wire";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { providerEntry } from "@thesiclab/trailcam-catalog/compat/providers";
+import { getFactoryDroidCreditRate } from "@thesiclab/trailcam-catalog/models";
+import { batch, type KeyEvent, type Signal, signal } from "@thesiclab/trailcam-tui";
+import { presetSymbols } from "@thesiclab/trailcam-tui/theme/symbols";
+import { sanitizeText, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspPickerGroup, TspPickerItem, TspText } from "@thesiclab/trailcam-wire";
 import {
 	buildSearchAffinity,
 	formatCostDetail,
@@ -56,7 +56,7 @@ import {
 	tieredPerf,
 	thinkingDotToken,
 } from "../../../modes/view-model/overlays/model-browser";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { fuzzyHits, fuzzyRank } from "../../../utils/fuzzy";
 import type { ConfiguredThinkingLevel } from "../../../utils/render-utils";
 import { editLine, type LineState } from "../settings/line-edit";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `omp predict`: type a prompt and watch every word-completion engine's ghost
  * text side by side.
@@ -22,8 +22,8 @@ import {
 	nativeSupports,
 	signal,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { closeDaemonClient } from "../daemon/client";
 import {
 	type WordCompletionEngine,

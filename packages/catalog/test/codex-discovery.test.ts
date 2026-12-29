@@ -1,18 +1,21 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { shouldSendServiceTier } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { fetchCodexModels } from "@oh-my-pi/pi-catalog/discovery/codex";
-import { Effort, type StandardEffort } from "@oh-my-pi/pi-catalog/effort";
-import { readModelCache, writeModelCache, writeModelCacheAsync } from "@oh-my-pi/pi-catalog/model-cache";
-import { createModelManager, resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { getSupportedEfforts, getSupportedStandardEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { type OpenAICodexAccount, openaiCodexModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/special";
-import { type Model, modelKind, type ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { getCodexClientVersion } from "@oh-my-pi/pi-catalog/wire/codex-version";
-import { resolveProviderModelReference } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
+import { shouldSendServiceTier } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { fetchCodexModels } from "@thesiclab/trailcam-catalog/discovery/codex";
+import { Effort, type StandardEffort } from "@thesiclab/trailcam-catalog/effort";
+import { readModelCache, writeModelCache, writeModelCacheAsync } from "@thesiclab/trailcam-catalog/model-cache";
+import { createModelManager, resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { getSupportedEfforts, getSupportedStandardEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import {
+	type OpenAICodexAccount,
+	openaiCodexModelManagerOptions,
+} from "@thesiclab/trailcam-catalog/provider-models/special";
+import { type Model, modelKind, type ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { getCodexClientVersion } from "@thesiclab/trailcam-catalog/wire/codex-version";
+import { resolveProviderModelReference } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
 import { card, modelSpec, withTempDir } from "./helpers/tcatalog2";
 
 type CodexSpec = ModelSpec<"openai-codex-responses">;

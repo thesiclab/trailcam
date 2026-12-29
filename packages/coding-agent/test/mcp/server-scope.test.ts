@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { TSchema } from "@oh-my-pi/pi-ai";
+import type { TSchema } from "@thesiclab/trailcam-ai";
 import type { CustomTool } from "../../src/extensibility/custom-tools/types";
 import { MCPManager } from "../../src/mcp/manager";
 import { intersectMCPServers, scopeMCPManager, unscopeMCPManager } from "../../src/mcp/server-scope";

@@ -1,4 +1,4 @@
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import { TOOL_TIMEOUTS } from "../tools/tool-timeouts";
 import type { LspIdentitySplit } from "./mux/protocol";
 import type { WatchedFilesForwarder } from "./watched-files";

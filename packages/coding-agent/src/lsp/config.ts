@@ -8,8 +8,8 @@ import {
 	pathIsWithinLexical,
 	WhichCachePolicy,
 	type WhichOptions,
-} from "@oh-my-pi/pi-utils";
-import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
+} from "@thesiclab/trailcam-utils";
+import { launchCommandEnv } from "@thesiclab/trailcam-utils/env";
 import { YAML } from "bun";
 import type { ClaudePluginRoot } from "../discovery/helpers";
 import {

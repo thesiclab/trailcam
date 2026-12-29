@@ -12,9 +12,9 @@ import type {
 	AgentToolUpdateCallback,
 	ToolApprovalDecision,
 	ToolTier,
-} from "@oh-my-pi/pi-agent-core";
-import type { UserContentBlock } from "@oh-my-pi/pi-ai";
-import type { ShellFsDirEntry } from "@oh-my-pi/pi-natives";
+} from "@thesiclab/trailcam-agent-core";
+import type { UserContentBlock } from "@thesiclab/trailcam-ai";
+import type { ShellFsDirEntry } from "@thesiclab/trailcam-natives";
 import type { Settings } from "../config/settings";
 import type { Rule } from "../capability/rule";
 import type { Skill } from "../extensibility/skills";

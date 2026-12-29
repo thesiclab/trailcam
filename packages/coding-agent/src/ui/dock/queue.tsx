@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Messages queued while the agent works (`pendingMessages` slot): steering
  * messages (Enter) and those waiting for the turn to yield (Ctrl+Q).
@@ -13,11 +13,11 @@
  *   group a muted `Steering · 1` heading over dim numbered rows, then the dim
  *   hint `└ ⌥↑ to edit`; every row cut to one line.
  */
-import { type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import type { RichText } from "@oh-my-pi/pi-wire";
+import { type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import type { RichText } from "@thesiclab/trailcam-wire";
 import { richTextToSpans } from "../../atoms";
 import "../styles/dock";
-import { kbdKeys } from "@oh-my-pi/pi-tui/theme/keys";
+import { kbdKeys } from "@thesiclab/trailcam-tui/theme/keys";
 import { formatTooltipKey } from "../keys/hints";
 
 /** Queued messages under one heading. */

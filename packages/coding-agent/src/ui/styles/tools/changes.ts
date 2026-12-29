@@ -4,9 +4,9 @@
  * each with its `+a -r`, {@link FOLDED_ROWS} rows at most; unfolded, the head over each file's own
  * edit or write card.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { ChangedFile, ChangesTerm } from "../../tools/changes";
 import { fileLink } from "./file-common";
 import { defineToolLook, isExpanded, toolProps } from "./look";

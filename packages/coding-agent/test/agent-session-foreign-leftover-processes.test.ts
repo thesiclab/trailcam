@@ -1,9 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as services from "@oh-my-pi/pi-coding-agent/launch/services";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as services from "@thesiclab/trailcam-coding-agent/launch/services";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import type { Subprocess } from "bun";
 import { useSessionHarness } from "./helpers/agent-session-9";
 

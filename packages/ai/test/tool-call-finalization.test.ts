@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { streamBedrock } from "@oh-my-pi/pi-ai/providers/amazon-bedrock";
-import { streamAppleFoundationModels } from "@oh-my-pi/pi-ai/providers/apple-foundation-models";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai/types";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import * as natives from "@oh-my-pi/pi-natives";
+import { streamBedrock } from "@thesiclab/trailcam-ai/providers/amazon-bedrock";
+import { streamAppleFoundationModels } from "@thesiclab/trailcam-ai/providers/apple-foundation-models";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai/types";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import * as natives from "@thesiclab/trailcam-natives";
 import { BEDROCK_TEST_CONTEXT, bedrockEvent, bedrockTestModel } from "./helpers/bedrock-stream";
 import { testModel } from "./helpers/uai2";
 

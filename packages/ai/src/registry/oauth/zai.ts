@@ -13,7 +13,7 @@
  * {@link OAuthCredentials.refresh} to issue the next one.
  */
 
-import { ptree } from "@oh-my-pi/pi-utils";
+import { ptree } from "@thesiclab/trailcam-utils";
 import * as AIError from "../../error";
 import type { FetchImpl } from "../../types";
 import type { AfterExchangeHook, RefreshHook } from "../hooks/types";

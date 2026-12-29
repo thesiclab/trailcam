@@ -15,9 +15,9 @@ import {
 	type BlobUnitParams,
 	blobBrokerConfigKey,
 	type EnsureBlobResponse,
-} from "@oh-my-pi/pi-coding-agent/blob-broker/protocol";
-import { canonicalProjectDir, daemonClient } from "@oh-my-pi/pi-coding-agent/daemon/client";
-import { type DaemonClient, type DaemonTunnel, projectScope } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
+} from "@thesiclab/trailcam-coding-agent/blob-broker/protocol";
+import { canonicalProjectDir, daemonClient } from "@thesiclab/trailcam-coding-agent/daemon/client";
+import { type DaemonClient, type DaemonTunnel, projectScope } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
 import { IsolatedDaemon, waitFor } from "../fixtures/daemon-harness";
 
 setDefaultTimeout(60_000);

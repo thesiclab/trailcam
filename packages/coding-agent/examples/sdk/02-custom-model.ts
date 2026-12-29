@@ -3,9 +3,9 @@
  *
  * Shows how to select a specific model and thinking level.
  */
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { createAgentSession, discoverAuthStorage, ModelRegistry } from "@oh-my-pi/pi-coding-agent";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { createAgentSession, discoverAuthStorage, ModelRegistry } from "@thesiclab/trailcam-coding-agent";
 
 // Set up auth storage and model registry
 const authStorage = await discoverAuthStorage();

@@ -1,4 +1,4 @@
-import { Shell } from "@oh-my-pi/pi-natives";
+import { Shell } from "@thesiclab/trailcam-natives";
 import { attachRestartSupervisor } from "../../src/cli/restart-supervisor";
 
 // Run as the supervisor's IPC child; report what a bash-tool child sees.

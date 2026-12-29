@@ -4,9 +4,9 @@ import * as fs from "node:fs";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import { touchHookEnv } from "@oh-my-pi/pi-coding-agent/eval/touch-hook/env";
-import { touchHookDir } from "@oh-my-pi/pi-coding-agent/eval/touch-hook/stage";
-import { getAgentDir, setAgentDir, TempDir } from "@oh-my-pi/pi-utils";
+import { touchHookEnv } from "@thesiclab/trailcam-coding-agent/eval/touch-hook/env";
+import { touchHookDir } from "@thesiclab/trailcam-coding-agent/eval/touch-hook/stage";
+import { getAgentDir, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
 
 // Probe a missing byte name: even Unix filesystems that forbid non-UTF-8 names can run this.
 const js = `const fs = require("node:fs");
@@ -350,8 +350,8 @@ it.skipIf(process.platform !== "linux" && process.platform !== "darwin")(
 				"-e",
 				`import * as os from "node:os";
 import * as path from "node:path";
-import { touchHookDir } from "@oh-my-pi/pi-coding-agent/eval/touch-hook/stage";
-import { setAgentDir } from "@oh-my-pi/pi-utils/dirs";
+import { touchHookDir } from "@thesiclab/trailcam-coding-agent/eval/touch-hook/stage";
+import { setAgentDir } from "@thesiclab/trailcam-utils/dirs";
 const config = path.join(process.env.OMP_HOOK_TEST_ROOT, "config");
 process.env.PI_CONFIG_DIR = path.relative(os.homedir(), config);
 setAgentDir(path.join(config, "agent"));

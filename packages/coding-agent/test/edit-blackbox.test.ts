@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool, getEditStore, type PatchParams } from "@oh-my-pi/pi-coding-agent/edit";
-import { formatHashlineHeader } from "@oh-my-pi/pi-coding-agent/tools/hashline-format";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import type { EditMode } from "@oh-my-pi/pi-coding-agent/tools/details/edit";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool, getEditStore, type PatchParams } from "@thesiclab/trailcam-coding-agent/edit";
+import { formatHashlineHeader } from "@thesiclab/trailcam-coding-agent/tools/hashline-format";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import type { EditMode } from "@thesiclab/trailcam-coding-agent/tools/details/edit";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 import { resultText, toolSession } from "./helpers/Ucodingagen27";
 
 const MODEL = "openai/gpt-5.6";

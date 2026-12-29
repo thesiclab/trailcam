@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { YAML } from "bun";
 import type { CustomToolContext } from "../../extensibility/custom-tools/types";
 import type { ExtensionContext } from "../../extensibility/extensions/types";

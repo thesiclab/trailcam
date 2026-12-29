@@ -1,18 +1,18 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
-import * as capability from "@oh-my-pi/pi-coding-agent/capability";
-import type { SSHHost } from "@oh-my-pi/pi-coding-agent/capability/ssh";
-import type { CapabilityResult } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls/router";
-import { SshProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/ssh-protocol";
-import { closeConnection, ensureConnection } from "@oh-my-pi/pi-coding-agent/ssh/connection-manager";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { GrepTool } from "@oh-my-pi/pi-coding-agent/tools/grep";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { ptree, readLines, TempDir } from "@oh-my-pi/pi-utils";
+import * as capability from "@thesiclab/trailcam-coding-agent/capability";
+import type { SSHHost } from "@thesiclab/trailcam-coding-agent/capability/ssh";
+import type { CapabilityResult } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls/router";
+import { SshProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/ssh-protocol";
+import { closeConnection, ensureConnection } from "@thesiclab/trailcam-coding-agent/ssh/connection-manager";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { GrepTool } from "@thesiclab/trailcam-coding-agent/tools/grep";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { ptree, readLines, TempDir } from "@thesiclab/trailcam-utils";
 
 // Live integration against `ssh localhost`. Skips automatically where key-based
 // localhost SSH is unavailable (CI without sshd). Capability lookup is mocked

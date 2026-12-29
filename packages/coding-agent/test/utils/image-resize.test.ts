@@ -5,8 +5,8 @@ import {
 	readImageHeaderDimensions,
 	readRgba,
 	resizeImage,
-} from "@oh-my-pi/pi-coding-agent/utils/image-resize";
-import { encodeRawPng } from "@oh-my-pi/pi-coding-agent/utils/png-encode";
+} from "@thesiclab/trailcam-coding-agent/utils/image-resize";
+import { encodeRawPng } from "@thesiclab/trailcam-coding-agent/utils/png-encode";
 
 describe("readImageHeaderDimensions", () => {
 	it.each([

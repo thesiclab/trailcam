@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { type AuthCredential, AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import type { UsageFetchParams, UsageLimit, UsageProvider, UsageReport } from "@oh-my-pi/pi-ai/usage";
+import { type AuthCredential, AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import type { UsageFetchParams, UsageLimit, UsageProvider, UsageReport } from "@thesiclab/trailcam-ai/usage";
 import { defaultRankingStrategy } from "../src/usage/registry";
 import { withEnv } from "./helpers";
 import { oauthCredential, seededAuthStore } from "./helpers/uai1";

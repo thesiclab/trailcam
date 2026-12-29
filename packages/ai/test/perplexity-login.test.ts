@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { AuthStorage } from "@oh-my-pi/pi-ai/auth-storage";
-import { LoginCancelledError, OAuthError, ProviderHttpError } from "@oh-my-pi/pi-ai/error";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import type { OAuthController, OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
+import { LoginCancelledError, OAuthError, ProviderHttpError } from "@thesiclab/trailcam-ai/error";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import type { OAuthController, OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 
 const SECURE = "Path=/; HttpOnly; Secure";
 const noBrowser = async (): Promise<string> => {

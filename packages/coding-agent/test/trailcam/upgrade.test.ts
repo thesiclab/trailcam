@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import { SOURCE_PATHS } from "../../src/discovery/helpers";
 import { importedMemory } from "../../src/trailcam/claude-import/memory";

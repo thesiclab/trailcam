@@ -6,7 +6,7 @@ import {
 	launchHeadlessBrowser,
 	STEALTH_SCRIPTS,
 	type StealthState,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import { browserFixture } from "../../helpers/Ucodingagen15";
 
 /** The locale patch alone, and the bootstrap with no patch for the raw native control. */

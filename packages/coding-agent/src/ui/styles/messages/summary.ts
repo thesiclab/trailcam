@@ -2,10 +2,10 @@
  * History-collapse summaries (`omp.compaction`, `omp.handoff`, `omp.branch`) and a subagent's shared context
  * (`omp.task.context`): a centered ruled label, the detail when expanded.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { renderMarkdownFrame } from "@oh-my-pi/pi-tui/text/markdown/index";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import type { SummaryTerm } from "../../transcript/messages/summaries";
 import { expandKeyLabel } from "../../keys/hints";
 import { fillRow, propsOf, termOf } from "./fill";

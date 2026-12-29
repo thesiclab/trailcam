@@ -1,5 +1,5 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { signal } from "@oh-my-pi/pi-tui";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { signal } from "@thesiclab/trailcam-tui";
 import {
 	CustomMessageBlock,
 	type FramedMessage,

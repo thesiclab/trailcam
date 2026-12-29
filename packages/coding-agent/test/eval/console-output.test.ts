@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import { collectHooks, sharedJsRuntime } from "../helpers/codingagen-11";
 
 const cellGlobals = ["found", "ompEchoItems", "ompA", "ompEchoParen", "ompEchoAfter", "await"];

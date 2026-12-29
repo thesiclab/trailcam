@@ -11,8 +11,8 @@
  * - `hud`: one row, `☑ 4/13` and the active item.
  * - `reminder`: the open items, each on a row, after the note.
  */
-import { romanNumeral } from "@oh-my-pi/pi-utils/format";
-import type { TspChecklistItem, TspChecklistPhase, TspChecklistProps, TspSpan } from "@oh-my-pi/pi-wire";
+import { romanNumeral } from "@thesiclab/trailcam-utils/format";
+import type { TspChecklistItem, TspChecklistPhase, TspChecklistProps, TspSpan } from "@thesiclab/trailcam-wire";
 import type { Theme } from "../../theme/contract";
 import { truncate, visibleWidth, wrap } from "../../text/width";
 import { definePainter, EMPTY_BLOCK } from "../paint";

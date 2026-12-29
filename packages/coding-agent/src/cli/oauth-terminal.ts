@@ -14,9 +14,9 @@ import {
 	type OAuthProviderId,
 	type OAuthProviderInfo,
 	PASTE_CODE_LOGIN_PROVIDERS,
-} from "@oh-my-pi/pi-ai";
-import { providerDisplayName, providerLoginNotice, providerManageUrl } from "@oh-my-pi/pi-catalog/compat/auth";
-import { APP_NAME } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { providerDisplayName, providerLoginNotice, providerManageUrl } from "@thesiclab/trailcam-catalog/compat/auth";
+import { APP_NAME } from "@thesiclab/trailcam-utils";
 import { openPath } from "../utils/open";
 
 /**

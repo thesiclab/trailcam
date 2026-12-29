@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * SVG figures and fenced figures.
  *
@@ -20,9 +20,9 @@ import {
 	type Signal,
 	signal,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-tui";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { holdSettle } from "../../shell/transcript";
 import {
 	closePartialSvg,

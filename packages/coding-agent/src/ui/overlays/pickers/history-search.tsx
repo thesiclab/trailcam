@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Prompt history search: past prompts, newest first, filtered as you type
  * (each word must appear), with query hits marked. Enter (or `insert`, or a
@@ -10,9 +10,9 @@
  * it; navigation and picks finish a pending search first so they act on the
  * current query's results.
  */
-import { batch, type JSXNode, type KeyEvent, onCleanup, signal } from "@oh-my-pi/pi-tui";
-import { shortenHome } from "@oh-my-pi/pi-tui/text/sanitize";
-import type { TspPickerAction, TspPickerItem } from "@oh-my-pi/pi-wire";
+import { batch, type JSXNode, type KeyEvent, onCleanup, signal } from "@thesiclab/trailcam-tui";
+import { shortenHome } from "@thesiclab/trailcam-tui/text/sanitize";
+import type { TspPickerAction, TspPickerItem } from "@thesiclab/trailcam-wire";
 import "../../styles/pickers/history";
 import type { HistoryLookTerm } from "../../styles/pickers/history";
 import { tokenHits } from "../../styles/pickers/common";

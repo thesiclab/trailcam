@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The advisor-configuration overlay: one `WATCHDOG.yml` (project or user) as
  * an editable roster of advisors plus the shared instructions.
@@ -15,8 +15,8 @@
  * editor); native page, picker and editor events arrive as UI events; the
  * look's pointer input arrives as `action pointer`.
  */
-import type { UsageReport } from "@oh-my-pi/pi-ai";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
+import type { UsageReport } from "@thesiclab/trailcam-ai";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
 import {
 	batch,
 	computed,
@@ -26,9 +26,9 @@ import {
 	signal,
 	type UiEvent,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspPickerAction, TspPickerItem, TspPrefsProps, TspPrefsRow } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspPickerAction, TspPickerItem, TspPrefsProps, TspPrefsRow } from "@thesiclab/trailcam-wire";
 import {
 	ADVISOR_REVIEW_MODES,
 	ADVISOR_SYNC_BACKLOG_MODES,

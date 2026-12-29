@@ -12,10 +12,10 @@
  * Looks read the node's props and its children's props directly: the body's
  * nodes carry the data, the look decides the rows.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { logger } from "@oh-my-pi/pi-utils";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import type { TspTone, TspToolProps } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { logger } from "@thesiclab/trailcam-utils";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import type { TspTone, TspToolProps } from "@thesiclab/trailcam-wire";
 import type { HubRecentLine } from "../pickers/agent-hub";
 
 /** Terminal-only facts on a `tool` node's `term` prop (the tool block's plus the view's). */

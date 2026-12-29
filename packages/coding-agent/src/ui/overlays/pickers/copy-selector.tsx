@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Shared transcript picker used by `/copy` and annotation session sources: a
  * `timeline` picker of the branch's turns.
@@ -15,10 +15,10 @@
  * blocks (`./transcript-turns`; ^O expands them), the outlined turn boxed, or
  * the turn's blocks in its place once descended.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { type Accessor, batch, computed, type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
-import { lexMarkdown } from "@oh-my-pi/pi-tui/text/markdown/lexer";
-import type { TspPickerAction, TspPickerItem } from "@oh-my-pi/pi-wire";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { type Accessor, batch, computed, type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
+import { lexMarkdown } from "@thesiclab/trailcam-tui/text/markdown/lexer";
+import type { TspPickerAction, TspPickerItem } from "@thesiclab/trailcam-wire";
 import { sanitizeDisplaySingleLine } from "../../../extensibility/inventory/display-text";
 import { cancelKbd } from "../../keys/hints";
 import { previewLine, TRUNCATE_LENGTHS } from "../../../utils/render-utils";

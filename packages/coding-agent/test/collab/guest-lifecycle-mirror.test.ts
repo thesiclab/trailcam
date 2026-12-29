@@ -8,17 +8,17 @@
  */
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import * as fsp from "node:fs/promises";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import type { CollabFrame } from "@oh-my-pi/pi-coding-agent/collab/protocol";
-import { resetSettingsForTest, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { MappedExtensionEvent } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/lifecycle-mirror";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { cfgTerminalShowProgress } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import * as runStatus from "@oh-my-pi/pi-coding-agent/utils/run-status";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import type { CollabFrame } from "@thesiclab/trailcam-coding-agent/collab/protocol";
+import { resetSettingsForTest, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { MappedExtensionEvent } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/lifecycle-mirror";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { cfgTerminalShowProgress } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import * as runStatus from "@thesiclab/trailcam-coding-agent/utils/run-status";
 import { createInteractiveModeContext } from "../helpers/interactive-mode-context";
 import { assistantMessage, runDeferred, type ScriptedRoom, scriptedRoom } from "../helpers/tcodingagen21";
 import { installInMemoryRelay, uninstallInMemoryRelay } from "./helpers/in-memory-relay";

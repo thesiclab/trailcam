@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { buildTransformedCodexRequestBody } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
+import { buildTransformedCodexRequestBody } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
 import {
 	createOpenAIEffortControlState,
 	planStableOpenAIEffort,
-} from "@oh-my-pi/pi-ai/providers/openai-configuration-update";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import type { Context, FetchImpl, Model, ProviderSessionState } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import * as piUtils from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/providers/openai-configuration-update";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import type { Context, FetchImpl, Model, ProviderSessionState } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import * as piUtils from "@thesiclab/trailcam-utils";
 import { createCodexModel } from "./helpers";
 import { assistant as testAssistant, sseResponse } from "./helpers/uai5";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { hasCorpus, loadCase } from "@oh-my-pi/pi-tui/testing/corpus";
-import { padTo, replaceTabs, spaces, truncate, wrap } from "@oh-my-pi/pi-tui/text/width";
+import { hasCorpus, loadCase } from "@thesiclab/trailcam-tui/testing/corpus";
+import { padTo, replaceTabs, spaces, truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 
 type TextInputs = { text: string; paddingX?: number; paddingY?: number };
 const ACCENT = "\x1b[38;2;254;188;56m";

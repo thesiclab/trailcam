@@ -1,4 +1,4 @@
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import * as AIError from "../error";
 import { readBoundedRequestBody } from "../utils/request-body";
 import type { EmbeddingRequest, EmbeddingResult } from "../embeddings/types";

@@ -2,16 +2,16 @@ import { afterEach, describe, expect, it } from "bun:test";
 import { IsolatedDaemon } from "./fixtures/daemon-harness";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EVAL_STATE_CONTEXT_TYPE } from "@oh-my-pi/pi-coding-agent/eval/state";
-import { createSessionTeardown } from "@oh-my-pi/pi-coding-agent/modes/session-teardown";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EVAL_STATE_CONTEXT_TYPE } from "@thesiclab/trailcam-coding-agent/eval/state";
+import { createSessionTeardown } from "@thesiclab/trailcam-coding-agent/modes/session-teardown";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	collectPendingToolCalls,
 	createInterruptedToolResults,
@@ -22,10 +22,10 @@ import {
 	SESSION_EXIT_CUSTOM_TYPE,
 	sessionExitFollowsLastMessage,
 	TOOL_EXECUTION_START_CUSTOM_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/exit-diagnostics";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { postmortem, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/exit-diagnostics";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { postmortem, TempDir } from "@thesiclab/trailcam-utils";
 
 const SESSION_MANAGER_MODULE = path.join(import.meta.dir, "../src/session/session-manager.ts");
 const ARGS = { command: "bun run check:ts" };

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { createRoot } from "@oh-my-pi/pi-tui";
-import { staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { describeTree } from "@oh-my-pi/pi-tui/testing/corpus";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { createRoot } from "@thesiclab/trailcam-tui";
+import { staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { describeTree } from "@thesiclab/trailcam-tui/testing/corpus";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import "../../../src/ui/styles/tools/edit";
 import type { EditToolDetails } from "../../../src/tools/details/edit";
 import type { ToolPresenter } from "../../../src/ui/tools/contract";

@@ -4,15 +4,15 @@
 // it reads that text better (DeepSeek V4.1 Flash), and a model that reads another frame shape best the archive
 // re-rendered in its own. The original stays intact.
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage, Message, Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { setRuntimeProviderRule } from "@oh-my-pi/pi-catalog/compat/cascade";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import type { AssistantMessage, Message, Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { setRuntimeProviderRule } from "@thesiclab/trailcam-catalog/compat/cascade";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import * as harness from "./helpers/t-agent-session-7";
 

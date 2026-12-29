@@ -1,16 +1,22 @@
 import { deserialize, serialize } from "bun:jsc";
 import * as path from "node:path";
-import type { ApiKeyResolver, CredentialSource, FetchImpl, ResolvedApiKey, UsageProvider } from "@oh-my-pi/pi-ai";
-import { type AuthApiKeyOptions, type AuthPeekOptions, oauthAccountKey } from "@oh-my-pi/pi-ai/auth-storage";
-import { registerCustomApi, unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { getProviderHooks, type ProviderHooks, setProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { registerOAuthProvider, unregisterOAuthProvider, unregisterOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import type { OAuthCredentials, OAuthLoginCallbacks } from "@oh-my-pi/pi-ai/oauth/types";
-import { setCodexAttestationProvider } from "@oh-my-pi/pi-ai/providers/openai-codex-attestation";
-import { getProviderDefinition } from "@oh-my-pi/pi-ai/registry";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { OAuthRefreshUnavailableError } from "@oh-my-pi/pi-ai/error";
-import { serviceTierOffersByAccount } from "@oh-my-pi/pi-ai/types";
+import type {
+	ApiKeyResolver,
+	CredentialSource,
+	FetchImpl,
+	ResolvedApiKey,
+	UsageProvider,
+} from "@thesiclab/trailcam-ai";
+import { type AuthApiKeyOptions, type AuthPeekOptions, oauthAccountKey } from "@thesiclab/trailcam-ai/auth-storage";
+import { registerCustomApi, unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { getProviderHooks, type ProviderHooks, setProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
+import { registerOAuthProvider, unregisterOAuthProvider, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import type { OAuthCredentials, OAuthLoginCallbacks } from "@thesiclab/trailcam-ai/oauth/types";
+import { setCodexAttestationProvider } from "@thesiclab/trailcam-ai/providers/openai-codex-attestation";
+import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { OAuthRefreshUnavailableError } from "@thesiclab/trailcam-ai/error";
+import { serviceTierOffersByAccount } from "@thesiclab/trailcam-ai/types";
 import type {
 	Api,
 	Context,
@@ -20,36 +26,43 @@ import type {
 	SimpleStreamOptions,
 	StreamOptions,
 	ThinkingConfig,
-} from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/types";
 import type {
 	ImageGenerationOptions,
 	ImageGenerationRequest,
 	ImageGenerationResult,
-} from "@oh-my-pi/pi-ai/images/types";
-import type { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { litellmUsageProvider } from "@oh-my-pi/pi-ai/usage/litellm";
-import { buildDiscoveredModel, buildModel, nextBuildPriceChange } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/images/types";
+import type { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { litellmUsageProvider } from "@thesiclab/trailcam-ai/usage/litellm";
+import { buildDiscoveredModel, buildModel, nextBuildPriceChange } from "@thesiclab/trailcam-catalog/build";
 import {
 	cascadeRulesRevision,
 	catalogAxisProviders,
 	hasRuntimeProviderRules,
 	setRuntimeProviderRule,
-} from "@oh-my-pi/pi-catalog/compat/cascade";
-import { setFallbackProviderImageBudget } from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-catalog/compat/cascade";
+import { setFallbackProviderImageBudget } from "@thesiclab/trailcam-snapcompact";
 import {
 	collapseBuiltVariants,
 	collapsedVariantAliasRevision,
 	reviewedCollapseTable,
-} from "@oh-my-pi/pi-catalog/compat/collapse";
-import { readEndpointTypeDetection, writeEndpointTypeDetection } from "@oh-my-pi/pi-catalog/compat/endpoint-detection";
+} from "@thesiclab/trailcam-catalog/compat/collapse";
+import {
+	readEndpointTypeDetection,
+	writeEndpointTypeDetection,
+} from "@thesiclab/trailcam-catalog/compat/endpoint-detection";
 import {
 	clampCodexContextWindow,
 	clampsContextOverride,
 	resolveMaxContextWindow,
-} from "@oh-my-pi/pi-catalog/compat/context-window";
-import { hasVertexUrlTemplate, vertexUrlTemplateValues } from "@oh-my-pi/pi-catalog/hosts";
-import { getBundledModelReferenceIndex } from "@oh-my-pi/pi-catalog/identity/bundled";
-import { applyCatalogMetrics, CatalogMetricsIndex, catalogMetricsOf } from "@oh-my-pi/pi-catalog/identity/metrics";
+} from "@thesiclab/trailcam-catalog/compat/context-window";
+import { hasVertexUrlTemplate, vertexUrlTemplateValues } from "@thesiclab/trailcam-catalog/hosts";
+import { getBundledModelReferenceIndex } from "@thesiclab/trailcam-catalog/identity/bundled";
+import {
+	applyCatalogMetrics,
+	CatalogMetricsIndex,
+	catalogMetricsOf,
+} from "@thesiclab/trailcam-catalog/identity/metrics";
 import {
 	areModelCacheRowsAbsent,
 	type CacheEntry,
@@ -63,7 +76,7 @@ import {
 	retainModelCacheConnection,
 	staticCatalogSources,
 	writeComposedCatalog,
-} from "@oh-my-pi/pi-catalog/model-cache";
+} from "@thesiclab/trailcam-catalog/model-cache";
 import {
 	createModelManager,
 	DEFAULT_CACHE_TTL_MS,
@@ -72,13 +85,13 @@ import {
 	type ModelRefreshStrategy,
 	resolveProviderModels,
 	shouldFetchRemoteSources,
-} from "@oh-my-pi/pi-catalog/model-manager";
+} from "@thesiclab/trailcam-catalog/model-manager";
 import {
 	getBundledCatalogHash,
 	getBundledModels,
 	getBundledModelSlice,
 	getBundledProviders,
-} from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-catalog/models";
 import {
 	isCredentialScopedModelCacheProvider,
 	kiroModelManagerOptions,
@@ -91,12 +104,12 @@ import {
 	resolveModelCacheProviderId,
 	resolveOllamaModelCacheProviderId,
 	resolvePiNativeModelCacheProviderId,
-} from "@oh-my-pi/pi-catalog/provider-models";
-import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
-import { withThinkingCapability } from "@oh-my-pi/pi-catalog/thinking-capability";
-import { apiServesKind, modelKind, type ModelKind } from "@oh-my-pi/pi-catalog/types";
-import { isOfficialCodexApiUrl } from "@oh-my-pi/pi-catalog/wire/codex";
-import { getAgentDir, isBunTestRuntime, logger, wrapFetchForExtraCa } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/provider-models";
+import { toModelSpec } from "@thesiclab/trailcam-catalog/provider-models/bundled-references";
+import { withThinkingCapability } from "@thesiclab/trailcam-catalog/thinking-capability";
+import { apiServesKind, modelKind, type ModelKind } from "@thesiclab/trailcam-catalog/types";
+import { isOfficialCodexApiUrl } from "@thesiclab/trailcam-catalog/wire/codex";
+import { getAgentDir, isBunTestRuntime, logger, wrapFetchForExtraCa } from "@thesiclab/trailcam-utils";
 import { groupModelCandidates, resolveProviderModelReference } from "../config/model-resolver";
 import { generateCodexAttestation } from "./codex-attestation";
 import type { AuthStorage } from "../session/auth-storage";

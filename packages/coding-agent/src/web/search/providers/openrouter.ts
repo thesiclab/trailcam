@@ -1,7 +1,7 @@
-import { type Api, type AuthStorage, getOpenRouterHeaders, type Model, withAuth } from "@oh-my-pi/pi-ai";
-import { mergeHeaders } from "@oh-my-pi/pi-ai/providers/anthropic-headers";
+import { type Api, type AuthStorage, getOpenRouterHeaders, type Model, withAuth } from "@thesiclab/trailcam-ai";
+import { mergeHeaders } from "@thesiclab/trailcam-ai/providers/anthropic-headers";
 import type { SearchCitation, SearchResponse, SearchSource, SearchUsage } from "../types";
-import { asRecord } from "@oh-my-pi/pi-utils";
+import { asRecord } from "@thesiclab/trailcam-utils";
 import { SearchProviderError } from "../../../web/search/types";
 import type { SearchParams } from "./base";
 import { SearchProvider } from "./base";

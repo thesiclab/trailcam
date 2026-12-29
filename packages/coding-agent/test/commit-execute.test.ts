@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { abortOnGitFailure, CommitAbortedError, pushOrAbort } from "../src/commit/execute";
 
 import { initGitWithCommit, runGit } from "./helpers/Ucodingagen29";

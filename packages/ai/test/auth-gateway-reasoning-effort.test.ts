@@ -5,11 +5,11 @@
  * The gateway must serve the nearest supported tier instead of failing.
  */
 import { describe, expect, it } from "bun:test";
-import type { Api, Model } from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ThinkingBudgets, ThinkingConfig } from "@oh-my-pi/pi-catalog/types";
+import type { Api, Model } from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ThinkingBudgets, ThinkingConfig } from "@thesiclab/trailcam-catalog/types";
 import { withOfficialAnthropicEndpoint } from "./helpers";
 import { anthropicChunks, type CapturedRequest, captureFetch, completionsChunks } from "./helpers/factory-droid";
 import { startGateway } from "./helpers/tai7";

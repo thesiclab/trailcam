@@ -4,8 +4,8 @@
  * renderer's frame timer, so a row left to that timer shows only once the work is done.
  */
 import { describe, expect, it, vi } from "bun:test";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { assistantMessage, useSessionHarness, userMessage } from "../../helpers/agent-session-8";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 

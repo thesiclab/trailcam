@@ -1,16 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { MemorySessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import type { ExecutorOptions } from "@oh-my-pi/pi-coding-agent/task/executor";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import * as nameGenerator from "@oh-my-pi/pi-coding-agent/task/name-generator";
-import type { VibeCli } from "@oh-my-pi/pi-coding-agent/tools/details/vibe";
-import { VibeSessionRegistry } from "@oh-my-pi/pi-coding-agent/vibe/runtime";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { MemorySessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import type { ExecutorOptions } from "@thesiclab/trailcam-coding-agent/task/executor";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import * as nameGenerator from "@thesiclab/trailcam-coding-agent/task/name-generator";
+import type { VibeCli } from "@thesiclab/trailcam-coding-agent/tools/details/vibe";
+import { VibeSessionRegistry } from "@thesiclab/trailcam-coding-agent/vibe/runtime";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 import { finishedVibeRun, vibeParent } from "../helpers/Ucodingagen20";
 

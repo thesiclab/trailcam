@@ -1,7 +1,7 @@
 import * as os from "node:os";
 import * as path from "node:path";
-import { $flag, $which, logger } from "@oh-my-pi/pi-utils";
-import { launchCommandEnv } from "@oh-my-pi/pi-utils/env";
+import { $flag, $which, logger } from "@thesiclab/trailcam-utils";
+import { launchCommandEnv } from "@thesiclab/trailcam-utils/env";
 import { TOML } from "bun";
 
 /**

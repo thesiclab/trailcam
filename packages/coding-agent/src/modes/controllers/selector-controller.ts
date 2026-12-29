@@ -1,10 +1,10 @@
-import { type AgentMessage, type AgentToolResult, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { MessageReplyTarget, Model, UsageReport } from "@oh-my-pi/pi-ai";
-import { LoginCancelledError } from "@oh-my-pi/pi-ai/error";
+import { type AgentMessage, type AgentToolResult, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { MessageReplyTarget, Model, UsageReport } from "@thesiclab/trailcam-ai";
+import { LoginCancelledError } from "@thesiclab/trailcam-ai/error";
 import * as path from "node:path";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { createRoot, effect, type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { TspPickerItem, TspSpan } from "@oh-my-pi/pi-wire";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { createRoot, effect, type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@thesiclab/trailcam-tui";
+import type { TspPickerItem, TspSpan } from "@thesiclab/trailcam-wire";
 import { legacyTextToRichText, shiftImageAtoms } from "../../atoms";
 import { actionKey, formatKeyHint } from "../../ui/keys/hints";
 import {
@@ -14,7 +14,7 @@ import {
 	logger,
 	normalizePathForComparison,
 	sanitizeText,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { ADVISOR_DEFAULT_TOOL_NAMES } from "../../advisor/advise-tool";
 import { loadWatchdogConfigFile, resolveAdvisorConfigEditPath, saveWatchdogConfigFile } from "../../advisor/config";
 import { reset as resetCapabilities } from "../../capability";
@@ -32,7 +32,7 @@ import {
 	unsavedModelPresetWarning,
 } from "../../config/model-presets";
 import { resolveAdvisorRoleSelection, resolveModelOverride, resolveModelRoleValue } from "../../config/model-resolver";
-import { routedModelsAreEqual } from "@oh-my-pi/pi-catalog/models";
+import { routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
 import { formatModelSelectorValue } from "../../config/model-selector";
 import { getRoleInfo } from "../../config/model-roles";
 import { connectOllamaAddress, OLLAMA_PROVIDER_ID, ollamaAddressLines } from "../../config/ollama-address";
@@ -89,7 +89,7 @@ import { SessionManager } from "../../session/session-manager";
 import { loadPinnedSessionIds, setSessionPinned } from "../../session/session-pins";
 import { FileSessionStorage } from "../../session/session-storage";
 import { listLogoutAccounts, logoutCredential } from "../../slash-commands/helpers/logout";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import type { LogoutAccount, LogoutAccountAction } from "../view-model/overlays/logout-account-selector";
 import { describeRedeemOutcome, toResetUsageAccounts } from "../../slash-commands/helpers/reset-usage";
 import { toSessionPinAccounts } from "../../slash-commands/helpers/session-pin";
@@ -198,14 +198,14 @@ import { cfgDefaultThinkingLevel, cfgRetryFallbackChains, cfgSessionWorktreeScop
 import { cfgTreeFilterMode } from "../settings";
 import { cfgTaskAgentModelOverrides } from "../../task/settings";
 import { previewTheme } from "../../ui/theme/service";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { listThemes } from "@oh-my-pi/pi-tui/theme/loader";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { listThemes } from "@thesiclab/trailcam-tui/theme/loader";
 
 /** First-use boundary for the provider auth catalog. */
 async function loadProviderAuthUi() {
 	const [{ PASTE_CODE_LOGIN_PROVIDERS }, oauth] = await Promise.all([
-		import("@oh-my-pi/pi-ai"),
-		import("@oh-my-pi/pi-ai/oauth"),
+		import("@thesiclab/trailcam-ai"),
+		import("@thesiclab/trailcam-ai/oauth"),
 	]);
 	return {
 		PASTE_CODE_LOGIN_PROVIDERS,

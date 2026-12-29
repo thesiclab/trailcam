@@ -6551,84 +6551,6 @@ Policy: Allow list
 LICENSE: text 386
 
 -------------------------------------------------------------------------------
-npm: @oh-my-pi/browser-relay 0.1.0 (workspace:packages/browser-relay)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/collab-web 16.3.6 (workspace:packages/collab-web)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/omp-stats 19.8.2 (workspace:packages/stats)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/omptype 19.8.2 (workspace:packages/omptype)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-agent-core 19.8.2 (workspace:packages/agent)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 389
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-ai 19.8.2 (workspace:packages/ai)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 390
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-catalog 19.8.2 (workspace:packages/catalog)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-coding-agent 19.8.2 (workspace:packages/coding-agent)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 389
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-natives 19.8.2 (workspace:packages/natives)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-tui 19.8.2 (workspace:packages/tui)
-Declared license: MIT
-Policy: Allow list
-No package license/notice text collected; verify against the source before distribution.
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-utils 19.8.2 (workspace:packages/utils)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/pi-wire 19.8.2 (workspace:packages/wire)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
-npm: @oh-my-pi/snapcompact 19.8.2 (workspace:packages/snapcompact)
-Declared license: MIT
-Policy: Allow list
-LICENSE: text 223
-
--------------------------------------------------------------------------------
 npm: @opentelemetry/api 1.10.0 (npm registry)
 Declared license: Apache-2.0
 Policy: Allow list
@@ -6950,7 +6872,85 @@ No package license/notice text collected; verify against the source before distr
 npm: @sinclair/typebox 0.34.52 (npm registry)
 Declared license: MIT
 Policy: Allow list
-license: text 391
+license: text 389
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-agent-core 19.8.2 (workspace:packages/agent)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 390
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-ai 19.8.2 (workspace:packages/ai)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 391
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-browser-relay 0.1.0 (workspace:packages/browser-relay)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-catalog 19.8.2 (workspace:packages/catalog)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-coding-agent 19.8.2 (workspace:packages/coding-agent)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 390
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-collab-web 16.3.6 (workspace:packages/collab-web)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-natives 19.8.2 (workspace:packages/natives)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-omptype 19.8.2 (workspace:packages/omptype)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-snapcompact 19.8.2 (workspace:packages/snapcompact)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-stats 19.8.2 (workspace:packages/stats)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-tui 19.8.2 (workspace:packages/tui)
+Declared license: MIT
+Policy: Allow list
+No package license/notice text collected; verify against the source before distribution.
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-utils 19.8.2 (workspace:packages/utils)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
+
+-------------------------------------------------------------------------------
+npm: @thesiclab/trailcam-wire 19.8.2 (workspace:packages/wire)
+Declared license: MIT
+Policy: Allow list
+LICENSE: text 223
 
 -------------------------------------------------------------------------------
 npm: @ts-morph/common 0.29.0 (npm registry)
@@ -27699,6 +27699,33 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 --- Text 389 ---
+TypeBox
+
+Json Schema Type Builder with Static Type Resolution for TypeScript 
+
+The MIT License (MIT)
+
+Copyright (c) 2017-2026 Haydn Paterson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+--- Text 390 ---
 MIT License
 
 Copyright (c) 2025 Mario Zechner
@@ -27723,7 +27750,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Text 390 ---
+--- Text 391 ---
 MIT License
 
 Copyright (c) 2025 Mario Zechner
@@ -27754,33 +27781,6 @@ Notice for forks: the Google AI Ultra plan sign-in (`google-ai-ultra`) uses a
 Google OAuth client approved for omp alone. Forks and redistributions must
 register their own Google OAuth client and replace omp's client ID and secret
 (packages/ai/src/registry/oauth/google-ai-ultra.ts); they may not use omp's.
-
---- Text 391 ---
-TypeBox
-
-Json Schema Type Builder with Static Type Resolution for TypeScript 
-
-The MIT License (MIT)
-
-Copyright (c) 2017-2026 Haydn Paterson
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
 
 --- Text 392 ---
 The MIT License (MIT)

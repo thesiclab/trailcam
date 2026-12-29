@@ -2,7 +2,7 @@
  * The idle countdown of an ask dialog (the HTML form, the swipe deck): any key or pointer action restarts it,
  * and when it runs out the dialog sends what it holds.
  */
-import { effect, signal, untrack } from "@oh-my-pi/pi-tui";
+import { effect, signal, untrack } from "@thesiclab/trailcam-tui";
 
 /** A running {@link idleCountdown}. */
 export interface IdleCountdown {

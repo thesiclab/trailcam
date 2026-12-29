@@ -8,7 +8,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
+import { isEnoent } from "@thesiclab/trailcam-utils";
 import { createDocsCorpus, indexFromBodies } from "../internal-urls/docs-index";
 
 /** Repo root of a source checkout. */

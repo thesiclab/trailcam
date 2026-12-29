@@ -12,10 +12,10 @@ import {
 	resolveCopilotIntegrationIdOverride,
 	resolveCopilotRequestIdentity,
 	wrapFetchForCopilotFallback,
-} from "@oh-my-pi/pi-ai/providers/github-copilot-headers";
-import type { Message } from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { COPILOT_CHAT_INTEGRATION_ID as CHAT } from "@oh-my-pi/pi-catalog/wire/github-copilot";
+} from "@thesiclab/trailcam-ai/providers/github-copilot-headers";
+import type { Message } from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { COPILOT_CHAT_INTEGRATION_ID as CHAT } from "@thesiclab/trailcam-catalog/wire/github-copilot";
 import { captureFetch, jsonResponse } from "./helpers/tai10-copilot";
 
 const CLI = "copilot-developer-cli";

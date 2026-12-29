@@ -18,11 +18,11 @@
  * of the presented tools, the SDK appends {@link MCPEvalNamespaceCatalog.preludes}
  * to the session's eval preludes, and the eval tool bridge serves the calls.
  */
-import type { AgentTool, AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { jsonSchemaToTypeScript, toolWireSchema } from "@oh-my-pi/pi-ai";
+import type { AgentTool, AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { jsonSchemaToTypeScript, toolWireSchema } from "@thesiclab/trailcam-ai";
 import { blobExtensionForImageMimeType, normalizeBlobExtension } from "../utils/image-format";
 import { ToolError } from "../tools/tool-errors";
-import { isRecord, logger, prompt, Snowflake } from "@oh-my-pi/pi-utils";
+import { isRecord, logger, prompt, Snowflake } from "@thesiclab/trailcam-utils";
 import type { EvalPreludeDefinition } from "../eval/preludes";
 import { resolveLocalUrlToPath } from "../internal-urls/local-protocol";
 import type { LocalProtocolOptions } from "../internal-urls/local-root";

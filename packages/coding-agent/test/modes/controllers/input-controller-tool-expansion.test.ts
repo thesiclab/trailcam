@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "bun:test";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { cfgDisplayToolActivity } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { cfgDisplayToolActivity } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
 
 describe("InputController tool output expansion", () => {
 	it.each([

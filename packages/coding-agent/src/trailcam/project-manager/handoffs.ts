@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import type { CrewPipelineReceipt, ProjectObservation, ProjectRequest, ProjectReservation, ProjectStep } from "./domain";
 import { ProjectQueueRevisionError, type ProjectSession, type ProjectStore } from "./store";
 import type { WorkBoardOwner, WorkBoardPort, WorkBoardRow } from "./work-board";

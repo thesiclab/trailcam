@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { paintNode } from "@oh-my-pi/pi-tui/term/paint";
-import { corpusEnvironment } from "@oh-my-pi/pi-tui/testing/corpus";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { ThemeSymbols } from "@oh-my-pi/pi-tui/theme/symbols";
+import { paintNode } from "@thesiclab/trailcam-tui/term/paint";
+import { corpusEnvironment } from "@thesiclab/trailcam-tui/testing/corpus";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { ThemeSymbols } from "@thesiclab/trailcam-tui/theme/symbols";
 import {
 	formatIdleCompactionLabel,
 	isIdleCompactionMarkerInfo,

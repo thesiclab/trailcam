@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
-import type { Api, Model } from "@oh-my-pi/pi-ai";
-import * as ai from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { type GeneratedProvider, getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { formatModelStringWithRouting, resolveModelOverride } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { DEFAULT_TITLE_SPINNER_INTERVAL_MS } from "@oh-my-pi/pi-coding-agent/config/spinner-interval";
-import { tinyTitleClient } from "@oh-my-pi/pi-coding-agent/tiny/title-client";
+import type { Api, Model } from "@thesiclab/trailcam-ai";
+import * as ai from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { type GeneratedProvider, getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import {
+	formatModelStringWithRouting,
+	resolveModelOverride,
+} from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { DEFAULT_TITLE_SPINNER_INTERVAL_MS } from "@thesiclab/trailcam-coding-agent/config/spinner-interval";
+import { tinyTitleClient } from "@thesiclab/trailcam-coding-agent/tiny/title-client";
 import titleSystemPrompt from "../src/prompts/system/title-system.md" with { type: "text" };
 import {
 	disposeTerminalTitleState,
@@ -19,9 +22,9 @@ import {
 	setTerminalTitleSpinnerStyle,
 	setTerminalTitleState,
 	TERMINAL_TITLE_SPINNER_STYLES,
-} from "@oh-my-pi/pi-coding-agent/utils/title-generator";
-import { setNativeRenderingForTest as setNativeRendering } from "@oh-my-pi/pi-tui";
-import { isWsl, logger, setTerminalHeadless } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/utils/title-generator";
+import { setNativeRenderingForTest as setNativeRendering } from "@thesiclab/trailcam-tui";
+import { isWsl, logger, setTerminalHeadless } from "@thesiclab/trailcam-utils";
 import { mockWindowsConsoleTitle, type WindowsConsoleTitleMock } from "./terminal-title-test-utils";
 
 function bundled(provider: GeneratedProvider, id: string): Model<Api> {

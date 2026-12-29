@@ -26,12 +26,15 @@ import {
 	type JudgmentImageInput,
 	judgmentImagePatches,
 	resolveJudgmentImageInput,
-} from "@oh-my-pi/pi-catalog/compat/judgment-images";
-import { resolveJudgmentBasePath, resolveJudgmentQuestionsMax } from "@oh-my-pi/pi-catalog/compat/judgment-questions";
-import { TYPESAFE_DEFAULT_BASE_URL } from "@oh-my-pi/pi-catalog/discovery";
-import type { Api, FetchImpl } from "@oh-my-pi/pi-catalog/types";
-import { parseGitHubCopilotApiKey } from "@oh-my-pi/pi-catalog/wire/github-copilot";
-import { $env, isRecord, parseImageMetadata, tryParseJson } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/compat/judgment-images";
+import {
+	resolveJudgmentBasePath,
+	resolveJudgmentQuestionsMax,
+} from "@thesiclab/trailcam-catalog/compat/judgment-questions";
+import { TYPESAFE_DEFAULT_BASE_URL } from "@thesiclab/trailcam-catalog/discovery";
+import type { Api, FetchImpl } from "@thesiclab/trailcam-catalog/types";
+import { parseGitHubCopilotApiKey } from "@thesiclab/trailcam-catalog/wire/github-copilot";
+import { $env, isRecord, parseImageMetadata, tryParseJson } from "@thesiclab/trailcam-utils";
 import { type ApiKey, withAuth } from "../auth-retry";
 import * as AIError from "../error";
 import { validateImageInput } from "../images/shared";

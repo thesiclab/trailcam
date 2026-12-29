@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import type { MockHandler } from "@oh-my-pi/pi-ai/providers/mock";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as daemonClient from "@oh-my-pi/pi-coding-agent/daemon/client";
-import type { DaemonClient } from "@oh-my-pi/pi-coding-agent/daemon/protocol";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { WaitTool } from "@oh-my-pi/pi-coding-agent/tools/wait";
-import { untilAborted } from "@oh-my-pi/pi-utils";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import type { MockHandler } from "@thesiclab/trailcam-ai/providers/mock";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as daemonClient from "@thesiclab/trailcam-coding-agent/daemon/client";
+import type { DaemonClient } from "@thesiclab/trailcam-coding-agent/daemon/protocol";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { WaitTool } from "@thesiclab/trailcam-coding-agent/tools/wait";
+import { untilAborted } from "@thesiclab/trailcam-utils";
 import { useSessionHarness } from "./helpers/agent-session-8";
 
 /**

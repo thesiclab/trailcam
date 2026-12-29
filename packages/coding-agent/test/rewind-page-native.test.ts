@@ -4,9 +4,9 @@
  * and a reset leaves the welcome card over the new session's first line.
  */
 import { beforeEach, describe, expect, it } from "bun:test";
-import type { AssistantMessage, ToolResultMessage, UserMessage } from "@oh-my-pi/pi-ai";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { CustomMessage } from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
+import type { AssistantMessage, ToolResultMessage, UserMessage } from "@thesiclab/trailcam-ai";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { CustomMessage } from "@thesiclab/trailcam-coding-agent/session/transcript/messages";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { type NativeNode, nativeShell } from "./helpers/native-shell";
 import { interactiveFixture } from "./helpers/ucodingagen25";

@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { Context, ToolCall } from "@oh-my-pi/pi-ai/types";
+import type { Context, ToolCall } from "@thesiclab/trailcam-ai/types";
 import { bedrockTestModel } from "./helpers/bedrock-stream";
 import { assistant } from "./helpers/tai7";
 import { toolResult } from "./helpers/tai8";

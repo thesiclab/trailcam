@@ -10,7 +10,7 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { $which, APP_NAME } from "@oh-my-pi/pi-utils";
+import { $which, APP_NAME } from "@thesiclab/trailcam-utils";
 import type { Env } from "./mux/detect";
 import type { TerminalNotification } from "./notify";
 

@@ -11,9 +11,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, test, vi } from 
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { createBrowserPrelude, resolveBrowserKind } from "@oh-my-pi/pi-coding-agent/tools/browser";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { createBrowserPrelude, resolveBrowserKind } from "@thesiclab/trailcam-coding-agent/tools/browser";
 import {
 	attachPageWithTimeout,
 	buildSpawnArgs,
@@ -26,29 +26,29 @@ import {
 	probeCdpStatus,
 	waitForCdp,
 	waitForMainFrame,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
 import {
 	ensureChromiumExecutable,
 	loadPuppeteer,
 	privateTargetId,
 	RENDERER_PRIORITY_ARGS,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import {
 	acquireBrowser,
 	type BrowserHandle,
 	normalizeConnectedCdpUrl,
 	type PuppeteerBrowserHandle,
 	releaseBrowser,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
 import {
 	acquireTab,
 	getTab,
 	listTabs,
 	releaseTabsForOwner,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import { Process, ProcessStatus } from "@oh-my-pi/pi-natives";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import { Process, ProcessStatus } from "@thesiclab/trailcam-natives";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import {
 	type Browser,
 	type ConnectionTransport,

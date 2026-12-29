@@ -6,9 +6,9 @@ import {
 	classifySource,
 	fetchMarketplace,
 	parseMarketplaceCatalog,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { removeSyncWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { removeSyncWithRetries } from "@thesiclab/trailcam-utils";
 
 const FIXTURE_DIR = path.join(import.meta.dir, "fixtures", "valid-marketplace");
 

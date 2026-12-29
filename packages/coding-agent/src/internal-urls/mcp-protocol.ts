@@ -1,4 +1,4 @@
-import { untilAborted, withTimeout } from "@oh-my-pi/pi-utils";
+import { untilAborted, withTimeout } from "@thesiclab/trailcam-utils";
 import { MCPManager, type MCPManagerApi } from "../mcp/manager";
 import { scopeMCPManager } from "../mcp/server-scope";
 import type { MCPElicitHandler, MCPResourceReadResult } from "../mcp/types";

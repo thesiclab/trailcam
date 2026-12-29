@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import { getBundledModels } from "@oh-my-pi/pi-catalog/models";
-import { DEFAULT_MODEL_PER_PROVIDER } from "@oh-my-pi/pi-catalog/provider-models/descriptors";
-import { buildXaiOAuthStaticSeed } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
+import { DEFAULT_MODEL_PER_PROVIDER } from "@thesiclab/trailcam-catalog/provider-models/descriptors";
+import { buildXaiOAuthStaticSeed } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 
 const provider = "xai-oauth";
 const bundled = new Map(getBundledModels(provider).map(model => [model.id, model]));

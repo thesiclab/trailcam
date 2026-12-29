@@ -11,9 +11,9 @@
  * massage shapes the LLM almost got right.
  */
 
-import { type Type, type } from "@oh-my-pi/omptype";
-import { parseLocalRefPointer } from "@oh-my-pi/omptype";
-import { isRecord, structuredCloneJSON } from "@oh-my-pi/pi-utils";
+import { type Type, type } from "@thesiclab/trailcam-omptype";
+import { parseLocalRefPointer } from "@thesiclab/trailcam-omptype";
+import { isRecord, structuredCloneJSON } from "@thesiclab/trailcam-utils";
 import * as AIError from "../error";
 import { customToolInput } from "../providers/grammar";
 import type { Tool, ToolCall } from "../types";

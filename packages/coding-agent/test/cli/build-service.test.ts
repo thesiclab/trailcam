@@ -8,13 +8,13 @@ import {
 	OMP_BUILD,
 	parseBuildAnswer,
 	resolveBuildHost,
-} from "@oh-my-pi/pi-coding-agent/cli/build-service";
+} from "@thesiclab/trailcam-coding-agent/cli/build-service";
 import {
 	type BuildManifest,
 	encodeBuildManifest,
 	verifyBuildManifest,
-} from "@oh-my-pi/pi-coding-agent/cli/build-manifest";
-import { TempDir, VERSION } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/cli/build-manifest";
+import { TempDir, VERSION } from "@thesiclab/trailcam-utils";
 import {
 	type SignedManifestOptions,
 	signManifestBytes,

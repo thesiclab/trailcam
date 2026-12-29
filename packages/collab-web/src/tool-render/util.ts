@@ -2,7 +2,7 @@
  * Pure helpers shared by tool renderers. Host-agnostic; no DOM beyond
  * `globalThis` feature probes, no host package imports.
  */
-import { parseJsonStringArray } from "@oh-my-pi/pi-utils/json";
+import { parseJsonStringArray } from "@thesiclab/trailcam-utils/json";
 import type { ToolResultImage, ToolResultLike } from "./types";
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

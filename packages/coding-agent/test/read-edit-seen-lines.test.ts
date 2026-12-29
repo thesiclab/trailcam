@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EditTool } from "@oh-my-pi/pi-coding-agent/edit";
-import { getEditStore } from "@oh-my-pi/pi-coding-agent/edit/store";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { GrepTool } from "@oh-my-pi/pi-coding-agent/tools/grep";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES } from "@oh-my-pi/pi-coding-agent/tools/streaming-output";
-import { generateFileMentionMessages } from "@oh-my-pi/pi-coding-agent/utils/file-mentions";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EditTool } from "@thesiclab/trailcam-coding-agent/edit";
+import { getEditStore } from "@thesiclab/trailcam-coding-agent/edit/store";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { GrepTool } from "@thesiclab/trailcam-coding-agent/tools/grep";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES } from "@thesiclab/trailcam-coding-agent/tools/streaming-output";
+import { generateFileMentionMessages } from "@thesiclab/trailcam-coding-agent/utils/file-mentions";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const NEVER_DISPLAYED = "never displayed";
 const textOutput = (result: AgentToolResult<unknown>) =>

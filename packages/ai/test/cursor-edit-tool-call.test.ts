@@ -8,16 +8,16 @@ import {
 	handleServerMessage,
 	processInteractionUpdate,
 	type ToolCallState,
-} from "@oh-my-pi/pi-ai/providers/cursor";
-import { CursorExecOrder } from "@oh-my-pi/pi-ai/providers/cursor/exec-order";
+} from "@thesiclab/trailcam-ai/providers/cursor";
+import { CursorExecOrder } from "@thesiclab/trailcam-ai/providers/cursor/exec-order";
 import type {
 	AssistantMessage,
 	CursorExecHandlers,
 	CursorToolResultHandler,
 	ToolResultMessage,
-} from "@oh-my-pi/pi-ai/types";
-import { kCursorExecResolved, kStreamingBlockKind } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
+} from "@thesiclab/trailcam-ai/types";
+import { kCursorExecResolved, kStreamingBlockKind } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import {
 	AgentClientMessageSchema,
 	type AgentServerMessage,
@@ -31,8 +31,8 @@ import {
 	ShellArgsSchema,
 	ToolCallSchema,
 	WriteArgsSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 const EDIT_ID = "tool_7aef3020-f275-4579-887c-34106e146f7";
 const ENVELOPE_ID = "call-edit-1";

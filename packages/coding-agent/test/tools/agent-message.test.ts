@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import { AgentProtocolHandler } from "@oh-my-pi/pi-coding-agent/internal-urls/agent-protocol";
-import { AgentLifecycleManager } from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { AgentRegistry, type AgentRegistryApi } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import { AgentProtocolHandler } from "@thesiclab/trailcam-coding-agent/internal-urls/agent-protocol";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import { AgentRegistry, type AgentRegistryApi } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { toolSession } from "../helpers/ucodingagen7";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import type { IrcMessage } from "@oh-my-pi/pi-coding-agent/irc/irc-types";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import type { IrcMessage } from "@thesiclab/trailcam-coding-agent/irc/irc-types";
 
 const received = new Map<string, IrcMessage[]>();
 let registry: AgentRegistryApi;

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import { printRows } from "@oh-my-pi/pi-coding-agent/ui/print-rows";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import { printRows } from "@thesiclab/trailcam-coding-agent/ui/print-rows";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import { acpSlash, tuiSlash } from "../helpers/codingagen-29";
 
 const sessionManager = {

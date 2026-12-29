@@ -2,7 +2,7 @@
  * `omp skill <action>` handlers. All of them work offline on local files.
  */
 import * as path from "node:path";
-import { CliUsageError } from "@oh-my-pi/pi-utils/cli";
+import { CliUsageError } from "@thesiclab/trailcam-utils/cli";
 import { uninstallSkillPackages } from "../skillshare/installed";
 import { bumpVersion } from "../skillshare/version";
 import { handleSkillList } from "./skill-list";

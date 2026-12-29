@@ -2,18 +2,18 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { disableProvider, enableProvider } from "@oh-my-pi/pi-coding-agent/capability";
-import { clearCache as clearFsCache } from "@oh-my-pi/pi-coding-agent/capability/fs";
-import { clearAgentPluginRootCache } from "@oh-my-pi/pi-coding-agent/discovery/agent-plugin-format";
-import { clearClaudePluginRootsCache, injectPluginDirRoots } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
+import { disableProvider, enableProvider } from "@thesiclab/trailcam-coding-agent/capability";
+import { clearCache as clearFsCache } from "@thesiclab/trailcam-coding-agent/capability/fs";
+import { clearAgentPluginRootCache } from "@thesiclab/trailcam-coding-agent/discovery/agent-plugin-format";
+import { clearClaudePluginRootsCache, injectPluginDirRoots } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
 import {
 	clearOmpExtensionCliRoots,
 	injectOmpExtensionCliRoots,
-} from "@oh-my-pi/pi-coding-agent/discovery/omp-extension-roots";
-import * as agentParser from "@oh-my-pi/pi-coding-agent/task/agents";
-import { discoverAgents } from "@oh-my-pi/pi-coding-agent/task/discovery";
-import { createAgentFileCache } from "@oh-my-pi/pi-coding-agent/task/discovery-cache";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
+import * as agentParser from "@thesiclab/trailcam-coding-agent/task/agents";
+import { discoverAgents } from "@thesiclab/trailcam-coding-agent/task/discovery";
+import { createAgentFileCache } from "@thesiclab/trailcam-coding-agent/task/discovery-cache";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 function markdown(
 	name: string,

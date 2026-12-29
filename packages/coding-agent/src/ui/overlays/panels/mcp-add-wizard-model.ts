@@ -8,12 +8,12 @@
  * wizard shows them; stepping back makes a test that settles later stale.
  */
 import * as path from "node:path";
-import type { Accessor, TextEdit } from "@oh-my-pi/pi-tui";
-import { signal } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { getMCPConfigPath, getProjectDir } from "@oh-my-pi/pi-utils";
-import type { TspText } from "@oh-my-pi/pi-wire";
+import type { Accessor, TextEdit } from "@thesiclab/trailcam-tui";
+import { signal } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { getMCPConfigPath, getProjectDir } from "@thesiclab/trailcam-utils";
+import type { TspText } from "@thesiclab/trailcam-wire";
 import { shortenPath } from "../../../utils/render-utils";
 import { listKeyId } from "../../../config/keybindings/matchers";
 import { getKeybindings } from "../../../config/keybindings/keybindings";

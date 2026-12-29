@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Shell calls (`bash`, and shell-like tools built with {@link shellPresenter}):
  * one run box with the command line (`cd <dir> && NAME="…" command`), the
@@ -6,11 +6,11 @@
  *
  * Terminal look: `bash` (`src/ui/styles/tools/bash.ts`), fed by {@link BashTerm}.
  */
-import { INTENT_FIELD, toolIntentLabel } from "@oh-my-pi/pi-wire";
-import { sanitizeText, spillUrl } from "@oh-my-pi/pi-utils";
-import type { JSXNode, UiEvent } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import type { ShellVizPresentation } from "@oh-my-pi/pi-wire";
+import { INTENT_FIELD, toolIntentLabel } from "@thesiclab/trailcam-wire";
+import { sanitizeText, spillUrl } from "@thesiclab/trailcam-utils";
+import type { JSXNode, UiEvent } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import type { ShellVizPresentation } from "@thesiclab/trailcam-wire";
 import type { OutputMeta } from "../../tools/output-meta-format";
 import { stripOutputNotice, stripTrailingNotice } from "../../tools/output-meta-format";
 import {

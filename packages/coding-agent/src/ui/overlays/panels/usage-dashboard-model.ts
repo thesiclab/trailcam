@@ -6,12 +6,12 @@
  * both read {@link UsageDashboardModel}.
  */
 import * as os from "node:os";
-import { resolveUsedFraction, type UsageLimit, type UsageReport } from "@oh-my-pi/pi-ai";
-import { signal, untrack } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { formatDuration, sanitizeText } from "@oh-my-pi/pi-utils";
+import { resolveUsedFraction, type UsageLimit, type UsageReport } from "@thesiclab/trailcam-ai";
+import { signal, untrack } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { formatDuration, sanitizeText } from "@thesiclab/trailcam-utils";
 import type { UnavailableUsageAccount } from "../../../modes/view-model/overlays/usage-dashboard";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { formatRemainingOnlyTotal, isUsedOnlyAbsoluteAmount } from "../../../slash-commands/helpers/usage-amounts";
 import {
 	bindExhaustedUsageWindows,

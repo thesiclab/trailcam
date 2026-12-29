@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs/promises";
-import { outputMeta } from "@oh-my-pi/pi-coding-agent/tools/output-meta";
-import { formatOutputNotice } from "@oh-my-pi/pi-coding-agent/tools/output-meta-format";
-import { OutputSink, type OutputSummary } from "@oh-my-pi/pi-coding-agent/tools/streaming-output";
-import { sanitizeText, TempDir } from "@oh-my-pi/pi-utils";
+import { outputMeta } from "@thesiclab/trailcam-coding-agent/tools/output-meta";
+import { formatOutputNotice } from "@thesiclab/trailcam-coding-agent/tools/output-meta-format";
+import { OutputSink, type OutputSummary } from "@thesiclab/trailcam-coding-agent/tools/streaming-output";
+import { sanitizeText, TempDir } from "@thesiclab/trailcam-utils";
 import { flush } from "./helpers/fake-clock";
 import { spillTo } from "./helpers/spill";
 import { toolText } from "./helpers/tool-text";

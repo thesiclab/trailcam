@@ -1,8 +1,8 @@
-import { toClinePassWireModelId } from "@oh-my-pi/pi-catalog/cline-pass-model-id";
-import type { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { toFirepassWireModelId, toFireworksWireModelId } from "@oh-my-pi/pi-catalog/fireworks-model-id";
-import { minimumSupportedEffort } from "@oh-my-pi/pi-catalog/model-thinking";
-import { calculateCost } from "@oh-my-pi/pi-catalog/models";
+import { toClinePassWireModelId } from "@thesiclab/trailcam-catalog/cline-pass-model-id";
+import type { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { toFirepassWireModelId, toFireworksWireModelId } from "@thesiclab/trailcam-catalog/fireworks-model-id";
+import { minimumSupportedEffort } from "@thesiclab/trailcam-catalog/model-thinking";
+import { calculateCost } from "@thesiclab/trailcam-catalog/models";
 import type {
 	CatalogPolicyInputs,
 	OpenAICompat,
@@ -13,19 +13,19 @@ import type {
 	ResolvedOpenAIResponsesCompat,
 	ResolvedOpenAISharedCompat,
 	VercelGatewayRouting,
-} from "@oh-my-pi/pi-catalog/types";
-import { parseAlibabaTokenPlanCredential } from "@oh-my-pi/pi-catalog/wire/alibaba-token-plan";
-import { parseOtariCredential } from "@oh-my-pi/pi-catalog/wire/otari";
+} from "@thesiclab/trailcam-catalog/types";
+import { parseAlibabaTokenPlanCredential } from "@thesiclab/trailcam-catalog/wire/alibaba-token-plan";
+import { parseOtariCredential } from "@thesiclab/trailcam-catalog/wire/otari";
 import { resolveXiaomiRequestBaseUrl } from "../registry/oauth/xiaomi";
 import {
 	COREWEAVE_PROJECT_HEADER,
 	coreWeaveProjectHeaders,
 	hasCoreWeaveProjectHeader,
 	removeBlankCoreWeaveProjectHeaders,
-} from "@oh-my-pi/pi-catalog/wire/coreweave";
-import { parseGitHubCopilotApiKey, resolveCopilotTokenBilling } from "@oh-my-pi/pi-catalog/wire/github-copilot";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { resolveOpenAISamplingParameters } from "@oh-my-pi/pi-catalog/compat/resolve";
+} from "@thesiclab/trailcam-catalog/wire/coreweave";
+import { parseGitHubCopilotApiKey, resolveCopilotTokenBilling } from "@thesiclab/trailcam-catalog/wire/github-copilot";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { resolveOpenAISamplingParameters } from "@thesiclab/trailcam-catalog/compat/resolve";
 import {
 	$env,
 	classifyJsonPrefix,
@@ -37,7 +37,7 @@ import {
 	type ServerSentEvent,
 	stringifyJson,
 	USER_AGENT,
-} from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-utils";
 import { NO_AUTH_SENTINEL } from "../auth-retry";
 import * as AIError from "../error";
 import { parseToolCallArguments, replayableToolCallArguments } from "../utils/tool-call-arguments";

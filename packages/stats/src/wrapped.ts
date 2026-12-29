@@ -11,14 +11,14 @@
 import { Database } from "bun:sqlite";
 import * as os from "node:os";
 import * as path from "node:path";
-import { classifyModel } from "@oh-my-pi/pi-catalog/compat/taxonomy";
+import { classifyModel } from "@thesiclab/trailcam-catalog/compat/taxonomy";
 import {
 	bareModelId,
 	getBundledModelReferenceIndex,
 	resolveModelReference,
 	stripBracketedModelIdAffixes,
-} from "@oh-my-pi/pi-catalog/identity";
-import { getHistoryDbPath, logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-catalog/identity";
+import { getHistoryDbPath, logger } from "@thesiclab/trailcam-utils";
 import { initDb } from "./db";
 import { refreshRollups } from "./rollup";
 import type { WrappedDayCount, WrappedReport, WrappedSpan } from "./shared-types";

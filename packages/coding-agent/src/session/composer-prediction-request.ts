@@ -2,10 +2,10 @@
  * The question behind the composer's next-message guess: a short system text and the last few messages,
  * sent to a small model of the chat model's own company, or to the model the user set as `modelRoles.tiny`.
  */
-import { isExcludedFromContext } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { prompt } from "@oh-my-pi/pi-utils";
+import { isExcludedFromContext } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { prompt } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import { normalizeModelPatternList, resolveModelOverride } from "../config/model-resolver";
 import { roleCandidatePool } from "../config/model-roles";

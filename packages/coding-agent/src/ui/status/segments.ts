@@ -4,13 +4,13 @@
  * or nothing while it has nothing to show.
  */
 import { pathToFileURL } from "node:url";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
-import { nativeRendering } from "@oh-my-pi/pi-tui";
-import type { SymbolSet } from "@oh-my-pi/pi-tui/theme/contract";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { thinkingColor } from "@oh-my-pi/pi-tui/theme/schema";
-import { formatDuration, formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
+import { nativeRendering } from "@thesiclab/trailcam-tui";
+import type { SymbolSet } from "@thesiclab/trailcam-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { thinkingColor } from "@thesiclab/trailcam-tui/theme/schema";
+import { formatDuration, formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import type { StatusLineSegmentId } from "../../config/status-line-schema";
 import { STATUS_LINE_PRESETS } from "../../modes/view-model/status-line/presets";
 import type { StatusLineSegmentOptions, StatusLineSettings } from "../../modes/view-model/status-line/types";

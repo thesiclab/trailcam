@@ -1,5 +1,5 @@
-import type { Api, Model } from "@oh-my-pi/pi-catalog/types";
-import { type } from "@oh-my-pi/omptype";
+import type { Api, Model } from "@thesiclab/trailcam-catalog/types";
+import { type } from "@thesiclab/trailcam-omptype";
 import { withAuth } from "../auth-retry";
 import * as AIError from "../error";
 import {

@@ -1,6 +1,6 @@
-import type { AgentEvent, AgentMessage, ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import type { CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
-import type { Effort } from "@oh-my-pi/pi-ai";
+import type { AgentEvent, AgentMessage, ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import type { CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
+import type { Effort } from "@thesiclab/trailcam-ai";
 import type { Rule } from "../capability/rule";
 import type { RetryErrorUpdate } from "../extensibility/shared-events";
 import type { Goal } from "../tools/details/goal";

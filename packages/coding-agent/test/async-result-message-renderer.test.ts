@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { jsx } from "@oh-my-pi/pi-tui";
+import { jsx } from "@thesiclab/trailcam-tui";
 import "../src/ui/styles/messages";
 import { printRows } from "../src/ui/print-rows";
 import { AsyncResult, asyncResultRows } from "../src/ui/transcript/messages/async-cards";

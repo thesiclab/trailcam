@@ -1,11 +1,11 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The native `/perf` report (`perf/report.ts`): headline figures, a busy meter per thread, the
  * attributed-vs-inclusive CPU scatter, file rollup, compressed hot paths and worst stalls.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { formatDuration, formatPercent } from "@oh-my-pi/pi-utils";
-import type { TspChartPoint, TspSpan, TspTableColumn, TspTone } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { formatDuration, formatPercent } from "@thesiclab/trailcam-utils";
+import type { TspChartPoint, TspSpan, TspTableColumn, TspTone } from "@thesiclab/trailcam-wire";
 import {
 	busyShare,
 	FREEZE_MS,

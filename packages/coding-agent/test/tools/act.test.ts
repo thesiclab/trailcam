@@ -1,25 +1,25 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { cfgModelRoles } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as judgmentBridge from "@oh-my-pi/pi-coding-agent/eval/judgment-bridge";
-import type { ChainJudge } from "@oh-my-pi/pi-coding-agent/judgment";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { cfgModelRoles } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as judgmentBridge from "@thesiclab/trailcam-coding-agent/eval/judgment-bridge";
+import type { ChainJudge } from "@thesiclab/trailcam-coding-agent/judgment";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
 import {
 	type ActCandidate,
 	intentParent,
 	shortlistCandidates,
 	unresolvedLookAlikes,
-} from "@oh-my-pi/pi-coding-agent/tools/act/candidates";
+} from "@thesiclab/trailcam-coding-agent/tools/act/candidates";
 import {
 	assertActEnabled,
 	isActEnabled,
 	type PickScreen,
 	pickTarget,
-} from "@oh-my-pi/pi-coding-agent/tools/act/decide";
-import { snapshotCandidates } from "@oh-my-pi/pi-coding-agent/tools/browser/act";
-import { axCandidates } from "@oh-my-pi/pi-coding-agent/tools/computer/act";
+} from "@thesiclab/trailcam-coding-agent/tools/act/decide";
+import { snapshotCandidates } from "@thesiclab/trailcam-coding-agent/tools/browser/act";
+import { axCandidates } from "@thesiclab/trailcam-coding-agent/tools/computer/act";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 
 /** A Wolt-style "Your orders" panel: three "Order again" buttons, two of them told apart only by their card. */

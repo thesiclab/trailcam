@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import { createRoot, isUiNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { firstCellDiff } from "@oh-my-pi/pi-tui/testing/cells";
-import { corpusEnvironment, describeTree, firstDiff, stageNative } from "@oh-my-pi/pi-tui/testing/corpus";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { createRoot, isUiNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { firstCellDiff } from "@thesiclab/trailcam-tui/testing/cells";
+import { corpusEnvironment, describeTree, firstDiff, stageNative } from "@thesiclab/trailcam-tui/testing/corpus";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import "../../../src/ui/styles/tools/irc";
 import { type IrcMessage, IrcMessageCard } from "../../../src/ui/tools/irc";
 import { loadScreenCase, screenCaseFiles } from "./screens";

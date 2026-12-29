@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { hashAuthGatewayToken } from "@oh-my-pi/pi-ai/auth-gateway";
-import { createAuthGatewayClientsReloader } from "@oh-my-pi/pi-coding-agent/cli/auth-gateway-cli";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { hashAuthGatewayToken } from "@thesiclab/trailcam-ai/auth-gateway";
+import { createAuthGatewayClientsReloader } from "@thesiclab/trailcam-coding-agent/cli/auth-gateway-cli";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 describe("auth-gateway serve --clients reload", () => {
 	it("applies edits, refuses every client while the file is invalid, and recovers once it is fixed", async () => {

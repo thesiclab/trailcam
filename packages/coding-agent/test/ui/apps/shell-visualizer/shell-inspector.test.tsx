@@ -1,8 +1,8 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /** The bash card's shell inspector in Tern: `inspect` opens it as a page; Escape, `q` or close bring the session back. */
 import { describe, expect, it } from "bun:test";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { ShellVizPresentation } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { ShellVizPresentation } from "@thesiclab/trailcam-wire";
 import { presentShellInspector } from "../../../../src/ui/apps/shell-visualizer";
 import { Shell } from "../../../../src/ui/shell/shell";
 import "../../../../src/ui/tools";

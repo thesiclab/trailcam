@@ -1,17 +1,17 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, test } from "bun:test";
-import { createRoot, createSurface, isUiNode, type JSXNode, settle, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TerminalCapabilities } from "@oh-my-pi/pi-tui/driver/contract";
-import { RESERVED_ROW } from "@oh-my-pi/pi-tui/driver/images/anchor";
-import { kittyPlacementRows, kittyTransmit } from "@oh-my-pi/pi-tui/driver/images/kitty";
-import { TerminalImages, type TerminalImagesOptions } from "@oh-my-pi/pi-tui/driver/images/store";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { driverImages, TermBackend } from "@oh-my-pi/pi-tui/term/backend";
-import { type PaintEnvironment, paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import "@oh-my-pi/pi-tui/term/painters/index";
-import { startProcessDriver } from "@oh-my-pi/pi-tui/testing/process-driver";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, createSurface, isUiNode, type JSXNode, settle, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TerminalCapabilities } from "@thesiclab/trailcam-tui/driver/contract";
+import { RESERVED_ROW } from "@thesiclab/trailcam-tui/driver/images/anchor";
+import { kittyPlacementRows, kittyTransmit } from "@thesiclab/trailcam-tui/driver/images/kitty";
+import { TerminalImages, type TerminalImagesOptions } from "@thesiclab/trailcam-tui/driver/images/store";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { driverImages, TermBackend } from "@thesiclab/trailcam-tui/term/backend";
+import { type PaintEnvironment, paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import "@thesiclab/trailcam-tui/term/painters/index";
+import { startProcessDriver } from "@thesiclab/trailcam-tui/testing/process-driver";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 
 import { PNG_1PX, terminalCapabilities } from "../helpers/Utui1";
 

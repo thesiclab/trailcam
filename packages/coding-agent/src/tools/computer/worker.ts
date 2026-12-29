@@ -36,14 +36,14 @@ import type {
 	DesktopWindow,
 	OpenedApplication,
 	PointerOptions,
-} from "@oh-my-pi/pi-natives";
-import { isEnoent } from "@oh-my-pi/pi-utils/fs-error";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import { truncate } from "@oh-my-pi/pi-utils/format";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
-import { sanitizeText } from "@oh-my-pi/pi-utils/sanitize-text";
+} from "@thesiclab/trailcam-natives";
+import { isEnoent } from "@thesiclab/trailcam-utils/fs-error";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import { truncate } from "@thesiclab/trailcam-utils/format";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
+import { sanitizeText } from "@thesiclab/trailcam-utils/sanitize-text";
 import backgroundMoveNote from "../../prompts/tools/computer-background-move.md" with { type: "text" };
 import openInFrontNote from "../../prompts/tools/computer-open-in-front.md" with { type: "text" };
 import { JsRuntime, type RuntimeHooks } from "../../eval/js/shared/runtime";
@@ -2252,7 +2252,7 @@ export class ComputerWorkerCore {
 				// The worker must answer its readiness handshake without loading the native
 				// addon; normal CLI startup and selector pings never execute desktop code.
 				const createSession =
-					this.#createSession ?? (await import("@oh-my-pi/pi-natives/desktop")).createDesktopSession;
+					this.#createSession ?? (await import("@thesiclab/trailcam-natives/desktop")).createDesktopSession;
 				const session = await createSession({
 					display: snapshot.display,
 					escapeStopKey: escape.key,

@@ -1,11 +1,11 @@
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { ImageContent, UserMessage } from "@oh-my-pi/pi-ai";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import type { PendingTool } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { CustomMessage } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { isSettled } from "@oh-my-pi/pi-tui";
+import type { ImageContent, UserMessage } from "@thesiclab/trailcam-ai";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import type { PendingTool } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { CustomMessage } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { isSettled } from "@thesiclab/trailcam-tui";
 import { recapBlock } from "../../../src/modes/controllers/event-blocks";
 import { initTheme } from "../../../src/ui/theme/service";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";

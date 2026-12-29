@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
-import type { UiEvent } from "@oh-my-pi/pi-tui";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
+import type { UiEvent } from "@thesiclab/trailcam-tui";
 import { fullscreenMenuView } from "../../../../src/modes/controllers/selector-views";
 import { nativeShell } from "../../../helpers/native-shell";
 import type { TranscriptEntryLike } from "../../../../src/session/transcript/transcript-entry";

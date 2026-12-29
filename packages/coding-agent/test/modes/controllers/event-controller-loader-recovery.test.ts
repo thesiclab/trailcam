@@ -4,10 +4,10 @@
  * row comes back. Also the OSC 9;4 progress bracket around those transitions.
  */
 import { afterEach, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import { settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { cfgTerminalShowProgress } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import { settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { cfgTerminalShowProgress } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { type WorkingSpec, workingMessage } from "../../../src/ui/dock/working";
 import { createInteractiveModeContext } from "../../helpers/interactive-mode-context";
 import {

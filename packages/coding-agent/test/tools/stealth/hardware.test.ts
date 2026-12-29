@@ -4,7 +4,7 @@ import {
 	buildStealthInjectionScriptForTest,
 	STEALTH_SCRIPTS,
 	type StealthState,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import type { Page } from "puppeteer-core";
 import { browserFixture } from "../../helpers/Ucodingagen15";
 

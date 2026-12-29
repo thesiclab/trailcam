@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { type OAuthCredential, type UsageProvider, resolvedApiKeyBearer, withAuth } from "@oh-my-pi/pi-ai";
-import * as oauth from "@oh-my-pi/pi-ai/oauth";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/oauth/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { removeSyncWithRetries, Snowflake } from "@oh-my-pi/pi-utils";
+import { type OAuthCredential, type UsageProvider, resolvedApiKeyBearer, withAuth } from "@thesiclab/trailcam-ai";
+import * as oauth from "@thesiclab/trailcam-ai/oauth";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/oauth/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { removeSyncWithRetries, Snowflake } from "@thesiclab/trailcam-utils";
 import { createApiKeyResolver } from "../src/config/api-key-resolver";
 
 const cred = (access: string): OAuthCredential => ({

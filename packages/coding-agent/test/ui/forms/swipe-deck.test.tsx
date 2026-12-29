@@ -1,13 +1,13 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The swipe deck: a `<booldeck>` form answered card by card from keys, Tern's buttons and pointer throws, and
  * drawn in the terminal.
  */
 import { describe, expect, it, vi } from "bun:test";
-import { createRoot, resolveChildren } from "@oh-my-pi/pi-tui";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
+import { createRoot, resolveChildren } from "@thesiclab/trailcam-tui";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import type { HtmlFormResult } from "../../../src/tools/html-form/data";
 import { parseHtmlForm } from "../../../src/tools/html-form/parse";
 import { SwipeDeckDialog, SwipeDeckModel } from "../../../src/ui/forms/html-form";

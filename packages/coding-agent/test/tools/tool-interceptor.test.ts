@@ -1,18 +1,21 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { AgentTool, AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import type { Judge, JudgmentRequest, JudgmentResult, Questions } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/runner";
-import { ExtensionToolWrapper } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/wrapper";
-import { CodingAgentSpeculativeExecutionHost } from "@oh-my-pi/pi-coding-agent/speculation/host";
-import type { Tool, ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
+import type { AgentTool, AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import type { Judge, JudgmentRequest, JudgmentResult, Questions } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/runner";
+import { ExtensionToolWrapper } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
+import { CodingAgentSpeculativeExecutionHost } from "@thesiclab/trailcam-coding-agent/speculation/host";
+import type { Tool, ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
 import {
 	cfgToolInterceptorRules,
 	DEFAULT_TOOL_INTERCEPTOR_RULES,
 	type ToolInterceptorRule,
-} from "@oh-my-pi/pi-coding-agent/tools/settings";
-import { checkToolInterception, formatInterceptionDenyReason } from "@oh-my-pi/pi-coding-agent/tools/tool-interceptor";
+} from "@thesiclab/trailcam-coding-agent/tools/settings";
+import {
+	checkToolInterception,
+	formatInterceptionDenyReason,
+} from "@thesiclab/trailcam-coding-agent/tools/tool-interceptor";
 
 const ALL_DEDICATED_TOOLS = ["read", "write", "edit", "grep", "glob", "bash"];
 

@@ -1,4 +1,4 @@
-import { $env } from "@oh-my-pi/pi-utils";
+import { $env } from "@thesiclab/trailcam-utils";
 import type { ToolSession } from "../tools";
 import { cfgTaskMaxRecursionDepth } from "./settings";
 import { canSpawnAtDepth } from "./types";

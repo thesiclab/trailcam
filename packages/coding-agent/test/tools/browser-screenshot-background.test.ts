@@ -2,15 +2,22 @@ import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { findFreeCdpPort, gracefulKillTreeOnce, waitForCdp } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
-import { ensureChromiumExecutable, RENDERER_PRIORITY_ARGS } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
+import {
+	findFreeCdpPort,
+	gracefulKillTreeOnce,
+	waitForCdp,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
+import {
+	ensureChromiumExecutable,
+	RENDERER_PRIORITY_ARGS,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
 import {
 	acquireBrowser,
 	type PuppeteerBrowserHandle,
 	releaseBrowser,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { decodePng } from "@oh-my-pi/pi-coding-agent/tools/browser/screenshot";
-import { acquireTab, releaseTab, runInTab } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { decodePng } from "@thesiclab/trailcam-coding-agent/tools/browser/screenshot";
+import { acquireTab, releaseTab, runInTab } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
 import type { Page } from "puppeteer-core";
 import { chromiumAvailable } from "./chromium-probe";
 import { toolSession } from "../helpers/ucodingagen7";

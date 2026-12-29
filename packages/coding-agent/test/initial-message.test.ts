@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { buildInitialMessage } from "@oh-my-pi/pi-coding-agent/cli/initial-message";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { buildInitialMessage } from "@thesiclab/trailcam-coding-agent/cli/initial-message";
 
 it("prepends stdin and file content and consumes exactly the first CLI message", () => {
 	const parsed = parseArgs(["first", "second"]);

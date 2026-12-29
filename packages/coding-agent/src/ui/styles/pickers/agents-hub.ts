@@ -10,13 +10,13 @@
  * footer chips (`chip:<index>`); the hub's widget turns pointer input into
  * the events the hub handles natively.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, type Hit, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { definePickerLook, PICKER_HOVER, type PickerTerm } from "@oh-my-pi/pi-tui/term/painters/picker";
-import { defineRoleWidget, nodeState, type Widget } from "@oh-my-pi/pi-tui/term/widgets";
-import { replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, type Hit, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { definePickerLook, PICKER_HOVER, type PickerTerm } from "@thesiclab/trailcam-tui/term/painters/picker";
+import { defineRoleWidget, nodeState, type Widget } from "@thesiclab/trailcam-tui/term/widgets";
+import { replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { GeneratedAgentSpec } from "../../overlays/pickers/agents-hub";
 import type { ModelBrowserState } from "../../overlays/pickers/model-browser-state";
 import { keyGlyph } from "../panels/common";

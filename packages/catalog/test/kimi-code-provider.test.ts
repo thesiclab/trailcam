@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
-import { calculateCost } from "@oh-my-pi/pi-catalog/models";
-import { kimiCodeModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
+import { calculateCost } from "@thesiclab/trailcam-catalog/models";
+import { kimiCodeModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { applyGeneratedModelPolicies } from "../scripts/generated-policies";
 
 const LIVE_K3 = {

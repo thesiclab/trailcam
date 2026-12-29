@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The OAuth sign-in sheet (`omp.overlay.login`): a modal glass sheet over the
  * composer. Top to bottom: one sentence saying what to do, the device code
@@ -13,17 +13,17 @@
  * terminal draws the flow's transcript in a titled box, the sign-in link
  * under it unframed so it copies cleanly.
  */
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/oauth";
-import type { OAuthPrompt } from "@oh-my-pi/pi-ai/oauth/types";
-import { type JSXNode, nativeRendering, type Signal, signal, type TextEdit, untrack } from "@oh-my-pi/pi-tui";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
+import type { OAuthPrompt } from "@thesiclab/trailcam-ai/oauth/types";
+import { type JSXNode, nativeRendering, type Signal, signal, type TextEdit, untrack } from "@thesiclab/trailcam-tui";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import "../../styles/panels/login-dialog";
 import { editLine } from "../settings/line-edit";
 import { ActionButton, applyEdit, applyMaskedEdit } from "./common";
 import { matchesSelectCancel } from "../../../config/keybindings/matchers";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
-import { keyHintPlatform } from "@oh-my-pi/pi-tui/theme/keys";
+import { keyHintPlatform } from "@thesiclab/trailcam-tui/theme/keys";
 import { actionKbd, actionKeyId, formatKeyHint, kbdOf } from "../../keys/hints";
 import { bindingGlyph, keyTitle } from "../../styles/panels/common";
 

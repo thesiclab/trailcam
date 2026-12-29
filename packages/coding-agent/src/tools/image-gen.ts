@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises";
-import { type } from "@oh-my-pi/omptype";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
 import {
 	type GeneratedImage,
 	generateImage,
@@ -9,11 +9,11 @@ import {
 	type ImageGenerationResult,
 	isImageGenerationApi,
 	type Model,
-} from "@oh-my-pi/pi-ai";
-import { ProviderHttpError } from "@oh-my-pi/pi-ai/error";
+} from "@thesiclab/trailcam-ai";
+import { ProviderHttpError } from "@thesiclab/trailcam-ai/error";
 import { ToolError } from "./tool-errors";
-import { getEffectiveTokenCost } from "@oh-my-pi/pi-catalog/models";
-import { isEnoent, logger, parseImageMetadata, prompt, ptree, truncate, untilAborted } from "@oh-my-pi/pi-utils";
+import { getEffectiveTokenCost } from "@thesiclab/trailcam-catalog/models";
+import { isEnoent, logger, parseImageMetadata, prompt, ptree, truncate, untilAborted } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import { type RoleChainCandidate, resolveModelRoleValue, resolveRoleChain } from "../config/model-resolver";
 import { roleCandidatePool } from "../config/model-roles";

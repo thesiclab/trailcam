@@ -3,7 +3,7 @@
  * chip `@` completion inserts) is sent to that agent, not the viewed session. The mention leads
  * the draft; what follows it is the message.
  */
-import type { TspTrayStatus } from "@oh-my-pi/pi-wire";
+import type { TspTrayStatus } from "@thesiclab/trailcam-wire";
 import { trimTokenPunctuation } from "../../session/model-mention-syntax";
 
 /** A draft's leading agent mention. */

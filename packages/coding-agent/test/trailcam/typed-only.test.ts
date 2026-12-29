@@ -1,8 +1,8 @@
 import { afterEach, expect, test, vi } from "bun:test";
 import * as path from "node:path";
-import { unregisterCustomApis } from "@oh-my-pi/pi-ai/api-registry";
-import { createMockModel, registerMockApi } from "@oh-my-pi/pi-ai/providers/mock";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
+import { unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
+import { createMockModel, registerMockApi } from "@thesiclab/trailcam-ai/providers/mock";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import type { EvalPreludeDefinition } from "../../src/eval/preludes";
 import { submitInteractiveInput } from "../../src/main";
 import type { AgentSession } from "../../src/session/agent-session";

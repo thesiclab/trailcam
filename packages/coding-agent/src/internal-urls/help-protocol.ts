@@ -1,4 +1,4 @@
-import { prompt } from "@oh-my-pi/pi-utils";
+import { prompt } from "@thesiclab/trailcam-utils";
 import { isSubagentToolSession } from "../irc/messaging";
 import { ToolError } from "../tools/tool-errors";
 import { getEnabledEvalPreludes } from "../eval/preludes";

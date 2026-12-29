@@ -7,12 +7,12 @@ import {
 	SESSION_TITLE_SLOT_BYTES,
 	type SessionHeader,
 	TITLE_CHANGE_ENTRY_TYPE,
-} from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { closeSessionIndex } from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { loadEntriesFromFile } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { getConfigRootDir, removeSyncWithRetries, setAgentDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { closeSessionIndex } from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { loadEntriesFromFile } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { getConfigRootDir, removeSyncWithRetries, setAgentDir } from "@thesiclab/trailcam-utils";
 
 import { makeAssistantMessage } from "./helpers";
 

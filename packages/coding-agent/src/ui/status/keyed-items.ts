@@ -1,4 +1,4 @@
-import { type Accessor, computed } from "@oh-my-pi/pi-tui";
+import { type Accessor, computed } from "@thesiclab/trailcam-tui";
 
 /**
  * Splits a keyed item list into a key → item lookup and a key list that only

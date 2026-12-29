@@ -69,7 +69,7 @@ CustomTool.execute(toolCallId, params, onUpdate, ctx, signal)
 A custom tool module must export a function (default export preferred):
 
 ```ts
-import type { CustomToolFactory } from "@oh-my-pi/pi-coding-agent";
+import type { CustomToolFactory } from "@thesiclab/trailcam-coding-agent";
 
 const factory: CustomToolFactory = pi => ({
 	name: "repo_stats",
@@ -110,7 +110,7 @@ const factory: CustomToolFactory = pi => ({
 export default factory;
 ```
 
-Value imports of `@oh-my-pi/*` host packages (and their legacy `@mariozechner/*` / `@earendil-works/*` scopes) resolve to the copy Trailcam itself runs, including in the compiled binary; the tool's other dependencies resolve from its own location. A tool module and its relative imports are evaluated once per process; each session calls the factory again.
+Value imports of the host packages (such as `@thesiclab/trailcam-utils`), also under their older `pi-*` and `omptype` names in the `oh-my-pi`, `mariozechner` and `earendil-works` scopes, resolve to the copy Trailcam itself runs, including in the compiled binary; the tool's other dependencies resolve from its own location. A tool module and its relative imports are evaluated once per process; each session calls the factory again.
 
 Parameter schemas may use the Zod-compatible omptype builder (`pi.zod`), native omptype builder (`pi.arktype`), or legacy-compatible TypeBox shim (`pi.typebox`) and flow through the shared validation/wire pipeline.
 
@@ -132,7 +132,7 @@ From `types.ts` and `loader.ts`:
 - `arktype`: injected omptype `type(...)` builder
 - `zod`: injected Zod-compatible omptype builder
 - `typebox`: compatibility shim for legacy TypeBox-style schemas
-- `pi`: injected `@oh-my-pi/pi-coding-agent` exports
+- `pi`: injected `@thesiclab/trailcam-coding-agent` exports
 - `pushPendingAction(action)`: stage a preview action that is finalized by running the `resolve` or `reject` command with a plain-text reason
 
 The loader starts with a no-op UI context and `hasUI: false`. Library hosts can
@@ -178,7 +178,7 @@ Optional rendering hooks:
 - `renderCall(args, options, theme)`
 - `renderResult(result, options, theme)`
 
-Each returns pi-tui nodes (JSX from `@oh-my-pi/pi-tui`), a rows object `{ render(width): string[] }`, or `undefined`; see [extension rendering](./extensions.md#migrating-from-pi-tui). The `theme` is pi-tui's theme plus `bold`, `italic`, `underline`, `strikethrough` and `inverse`.
+Each returns pi-tui nodes (JSX from `@thesiclab/trailcam-tui`), a rows object `{ render(width): string[] }`, or `undefined`; see [extension rendering](./extensions.md#migrating-from-pi-tui). The `theme` is pi-tui's theme plus `bold`, `italic`, `underline`, `strikethrough` and `inverse`.
 
 The normal SDK and filesystem-discovery paths wrap custom tools as extensions. On those paths, `renderResult` receives only the three arguments above; the bridge does not forward the original tool arguments. The public `CustomTool` type retains an optional fourth `args` parameter for direct `CustomToolAdapter` consumers.
 

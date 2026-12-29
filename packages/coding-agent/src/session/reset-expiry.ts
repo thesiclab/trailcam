@@ -9,13 +9,13 @@ import type {
 	UsageResetCredit,
 	UsageResetCreditDetail,
 	UsageResetCredits,
-} from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-ai";
 import { truncateToWidth } from "../utils/text-width";
 import { bankedResetCreditExpiryMs } from "./usage-display";
-import { formatDuration, sanitizeText } from "@oh-my-pi/pi-utils";
+import { formatDuration, sanitizeText } from "@thesiclab/trailcam-utils";
 import type { Settings } from "../config/settings";
 import { formatActiveAccountLabel, usageReportIdentity } from "../slash-commands/helpers/active-oauth-account";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import {
 	type ClaudeResetAction,
 	type ClaudeResetSkip,

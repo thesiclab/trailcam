@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { Effort, type Model } from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { Effort, type Model } from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	acquireModelRoleMutation,
 	applyModelPreset,
@@ -19,33 +19,33 @@ import {
 	saveModelPreset,
 	saveSessionModelPreset,
 	startupSessionModelPreset,
-} from "@oh-my-pi/pi-coding-agent/config/model-presets";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
+} from "@thesiclab/trailcam-coding-agent/config/model-presets";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import {
 	formatModelString,
 	formatModelStringWithRouting,
 	resolveModelScope,
-} from "@oh-my-pi/pi-coding-agent/config/model-resolver";
+} from "@thesiclab/trailcam-coding-agent/config/model-resolver";
 import {
 	cfgModelPreset,
 	cfgModelPresets,
 	cfgModelRoles,
 	type ModelPreset,
 	type SessionModelPreset,
-} from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CfgProtocolHandler, setCfgApprovalHost } from "@oh-my-pi/pi-coding-agent/internal-urls/cfg-protocol";
-import { parseInternalUrl } from "@oh-my-pi/pi-coding-agent/internal-urls/parse";
-import type { InternalWriteResult } from "@oh-my-pi/pi-coding-agent/internal-urls/types";
-import { createAgentSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { AgentSessionConfig } from "@oh-my-pi/pi-coding-agent/session/agent-session-types";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { cfgDefaultThinkingLevel } from "@oh-my-pi/pi-coding-agent/session/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { CfgProtocolHandler, setCfgApprovalHost } from "@thesiclab/trailcam-coding-agent/internal-urls/cfg-protocol";
+import { parseInternalUrl } from "@thesiclab/trailcam-coding-agent/internal-urls/parse";
+import type { InternalWriteResult } from "@thesiclab/trailcam-coding-agent/internal-urls/types";
+import { createAgentSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { AgentSessionConfig } from "@thesiclab/trailcam-coding-agent/session/agent-session-types";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { cfgDefaultThinkingLevel } from "@thesiclab/trailcam-coding-agent/session/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { assistantMessage, sonnet, stubTool, useSessionHarness } from "./helpers/agent-session-9";
 import { bareSessionOptions } from "./helpers/sdk-bare-session";
 import { useSettingsSandbox, writeYaml } from "./helpers/tcodingagen35-settings";

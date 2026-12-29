@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "bun:test";
-import { registerOAuthProvider, unregisterOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
+import { registerOAuthProvider, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
 import { diskAuthFixture } from "./helpers/uai1";
 
 const PROVIDER = "unit-noop-persist-oauth";

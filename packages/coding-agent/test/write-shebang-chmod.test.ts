@@ -1,11 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as lspConfig from "@oh-my-pi/pi-coding-agent/lsp/config";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as lspConfig from "@thesiclab/trailcam-coding-agent/lsp/config";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /** `lsp` settings turn LSP on for the session; without them its writes bypass LSP. */
 function createSession(cwd: string, lsp?: Record<string, unknown>): ToolSession {

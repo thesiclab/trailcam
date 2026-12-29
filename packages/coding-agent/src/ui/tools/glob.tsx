@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Glob: `Glob src/*.{ts,tsx}  25 files · in src` (the globs' wildcards, classes
  * and alternations highlighted), then the files: a few as path rows, more
@@ -7,7 +7,7 @@
  * Terminal look: `glob` (`src/ui/styles/tools/glob.ts`): a head line and a
  * branch tree of paths with file-type icons.
  */
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import type { ToolHead, ToolPresenter, ToolView } from "./contract";
 import { splitUrlScheme } from "../../internal-urls/url-scheme";
 import { globSearchPath } from "../../tools/details/glob";

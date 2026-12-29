@@ -1,6 +1,6 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
-import { formatAge } from "@oh-my-pi/pi-utils/format";
-import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import { formatAge } from "@thesiclab/trailcam-utils/format";
+import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { editUserHooks, hooksFilePath, readSwitch, type UserHooksFile } from "./file";
 import { chooseHelperModel, prOpenedHook } from "./pr-opened";

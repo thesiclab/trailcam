@@ -1,5 +1,5 @@
-import type { Api, Model, ToolChoice } from "@oh-my-pi/pi-ai";
-import { allowsForcedToolChoice } from "@oh-my-pi/pi-ai/utils/tool-choice";
+import type { Api, Model, ToolChoice } from "@thesiclab/trailcam-ai";
+import { allowsForcedToolChoice } from "@thesiclab/trailcam-ai/utils/tool-choice";
 
 /**
  * Build a provider-aware tool choice that targets one specific tool when supported.

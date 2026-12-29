@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { convertMessages } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { NON_VISION_IMAGE_PLACEHOLDER } from "@oh-my-pi/pi-ai/providers/vision-guard";
-import type { ImageContent, Message, Model, ToolCall } from "@oh-my-pi/pi-ai/types";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { convertMessages } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { NON_VISION_IMAGE_PLACEHOLDER } from "@thesiclab/trailcam-ai/providers/vision-guard";
+import type { ImageContent, Message, Model, ToolCall } from "@thesiclab/trailcam-ai/types";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { assistantMessage, completionsModel, genericCompat, gpt4oMini, toolResult } from "./helpers/tai8";
 
 const vision: Model<"openai-completions"> = { ...gpt4oMini, input: ["text", "image"] };

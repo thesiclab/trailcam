@@ -3,11 +3,11 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { AudioContent, ImageContent } from "@oh-my-pi/pi-ai";
-import { getProjectDir, isEnoent, readImageMetadata } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import type { AudioContent, ImageContent } from "@thesiclab/trailcam-ai";
+import { getProjectDir, isEnoent, readImageMetadata } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { resolveReadPath } from "../tools/path-utils";
-import { formatBytes } from "@oh-my-pi/pi-utils";
+import { formatBytes } from "@thesiclab/trailcam-utils";
 import { formatDimensionNote, resizeImage } from "../utils/image-resize";
 import { CONVERTIBLE_EXTENSIONS, convertFileWithMarkit } from "../utils/markit";
 import {

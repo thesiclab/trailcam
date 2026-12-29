@@ -1,21 +1,21 @@
 import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
-import type { Api, AssistantMessage, Context, Message, Model, ModelSpec } from "@oh-my-pi/pi-ai";
-import { clearCustomApis, registerCustomApi } from "@oh-my-pi/pi-ai";
-import { streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { MessageCreateParams } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import { isPerCallContextMessage, markPerCallContextMessage } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { Api, AssistantMessage, Context, Message, Model, ModelSpec } from "@thesiclab/trailcam-ai";
+import { clearCustomApis, registerCustomApi } from "@thesiclab/trailcam-ai";
+import { streamAnthropic } from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { MessageCreateParams } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import { isPerCallContextMessage, markPerCallContextMessage } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	type CreateAgentSessionOptions,
 	createAgentSession,
 	type ExtensionFactory,
-} from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
+} from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import {
 	createSessionDateCwdReminderJournal,
 	DateCwdReminderInjector,
@@ -23,11 +23,11 @@ import {
 	type DateCwdReminderPlacement,
 	isDateCwdReminderControl,
 	renderDateCwdReminder,
-} from "@oh-my-pi/pi-coding-agent/session/date-cwd-reminder";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { formatLocalCalendarDate } from "@oh-my-pi/pi-coding-agent/utils/local-date";
-import { normalizePromptPath } from "@oh-my-pi/pi-coding-agent/utils/prompt-path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/date-cwd-reminder";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { formatLocalCalendarDate } from "@thesiclab/trailcam-coding-agent/utils/local-date";
+import { normalizePromptPath } from "@thesiclab/trailcam-coding-agent/utils/prompt-path";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage as ai } from "./helpers/agent-session-setup";
 
 const D14 = "2026-08-14";

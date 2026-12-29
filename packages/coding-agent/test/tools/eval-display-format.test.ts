@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { EvalStatusEvent, EvalToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/eval";
-import { isSettled } from "@oh-my-pi/pi-tui/surface";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { EvalStatusEvent, EvalToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/eval";
+import { isSettled } from "@thesiclab/trailcam-tui/surface";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { ToolCall } from "../../src/ui/transcript/tool-block";
 import { createInteractiveModeContext } from "../helpers/interactive-mode-context";
 import { toolCallText, toolText } from "../helpers/tool-text";

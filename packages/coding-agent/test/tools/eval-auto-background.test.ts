@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AgentToolContext } from "@oh-my-pi/pi-agent-core";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as evalIndex from "@oh-my-pi/pi-coding-agent/eval";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
+import type { AgentToolContext } from "@thesiclab/trailcam-agent-core";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as evalIndex from "@thesiclab/trailcam-coding-agent/eval";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
 
 function evalTool(asyncJobManager: AsyncJobManager, maxTimeout = 0): EvalTool {
 	return new EvalTool({

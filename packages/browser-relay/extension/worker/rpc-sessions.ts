@@ -2,7 +2,7 @@
  * Worker-owned `omp --mode rpc` sessions: one native messaging port to the omp native host ({@link NATIVE_HOST}) per
  * session. They outlive any panel (scheduled runs start them with no panel open); a panel drives them by key.
  */
-import { isRecord } from "@oh-my-pi/pi-utils/type-guards";
+import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { type FromNativeHost, NATIVE_HOST, type RpcSessionInfo, type ToNativeHost } from "../messages";
 import { connectChatRelay } from "./relay";
 import { SessionValue } from "./session-store";

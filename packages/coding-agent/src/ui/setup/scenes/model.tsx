@@ -1,14 +1,14 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Default model: a searchable list of the configured models (a setup sheet
  * natively); Enter saves the highlighted one as the default for new
  * sessions. Mounting starts model discovery; when it fails with nothing to
  * list, Enter retries.
  */
-import { batch, computed, type KeyEvent, signal, untrack } from "@oh-my-pi/pi-tui";
-import { modelKind } from "@oh-my-pi/pi-catalog/types";
-import { errorMessage } from "@oh-my-pi/pi-utils";
-import type { TspPickerAction, TspText } from "@oh-my-pi/pi-wire";
+import { batch, computed, type KeyEvent, signal, untrack } from "@thesiclab/trailcam-tui";
+import { modelKind } from "@thesiclab/trailcam-catalog/types";
+import { errorMessage } from "@thesiclab/trailcam-utils";
+import type { TspPickerAction, TspText } from "@thesiclab/trailcam-wire";
 import {
 	buildBrowserItems,
 	type ModelBrowserItem,

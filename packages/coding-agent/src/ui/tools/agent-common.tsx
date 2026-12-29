@@ -1,15 +1,15 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Body pieces the agent tools share (yield, todo, vibe, wait, task…): clean
  * display text, the error text, a toned note, count wording and the resolved
  * model badge of subagent rows.
  */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { thinkingColor } from "@oh-my-pi/pi-tui/theme/schema";
-import { stripControl } from "@oh-my-pi/pi-tui/text/sanitize";
-import { replaceTabs, truncateMiddle, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { formatNumber } from "@oh-my-pi/pi-utils";
-import type { TspAgentProps } from "@oh-my-pi/pi-wire";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { thinkingColor } from "@thesiclab/trailcam-tui/theme/schema";
+import { stripControl } from "@thesiclab/trailcam-tui/text/sanitize";
+import { replaceTabs, truncateMiddle, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { formatNumber } from "@thesiclab/trailcam-utils";
+import type { TspAgentProps } from "@thesiclab/trailcam-wire";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
 
 /** The theme token an agent row's model chip colors its thinking dot with (`thinkingLow`); none when off. */

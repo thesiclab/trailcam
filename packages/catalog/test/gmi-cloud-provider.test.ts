@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { providerEntry, seedModels } from "@oh-my-pi/pi-catalog/compat/providers";
-import { getBundledModelReferenceIndex } from "@oh-my-pi/pi-catalog/identity/bundled";
-import { resolveModelReference } from "@oh-my-pi/pi-catalog/identity/reference";
-import { gmiCloudModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
+import { providerEntry, seedModels } from "@thesiclab/trailcam-catalog/compat/providers";
+import { getBundledModelReferenceIndex } from "@thesiclab/trailcam-catalog/identity/bundled";
+import { resolveModelReference } from "@thesiclab/trailcam-catalog/identity/reference";
+import { gmiCloudModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
 import { discoverById, listFetch } from "./helpers/ucatalog2";
 
 const SEED_IDS = seedModels<"openai-completions">("gmi-cloud").map(model => model.id);

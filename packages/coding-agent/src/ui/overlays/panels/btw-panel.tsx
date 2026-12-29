@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `/btw` side-answer sheet: the question as head (spinner while streaming or branching), the answer, and a
  * footer of status and key hints. Capability checks (`canFollowUp`, …) are asked when the state changes.
  */
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { type Accessor, type JSXNode, type Signal, signal, untrack } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { type Accessor, type JSXNode, type Signal, signal, untrack } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import { BtwAnswerBody } from "./btw-answer";
 import { BtwImages } from "./btw-question";
 import { Hints, type KeyHint } from "./common";

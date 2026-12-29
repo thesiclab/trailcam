@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The `status` slot: the activity line.
  *
@@ -17,7 +17,7 @@
  * - In a text terminal (`src/ui/styles/dock/status.ts`): the status row's
  *   rows; on a short terminal the todo HUD folds into it, docked right.
  */
-import { type Accessor, computed, type JSXNode, signal, type UiNode } from "@oh-my-pi/pi-tui";
+import { type Accessor, computed, type JSXNode, signal, type UiNode } from "@thesiclab/trailcam-tui";
 import "../styles/dock";
 import { TodoChecklist, type TodoHudModel } from "./todo";
 import { RetryHint, WorkingRow, type WorkingSpec } from "./working";

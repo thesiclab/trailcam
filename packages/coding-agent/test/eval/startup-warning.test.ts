@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import * as pyKernel from "@oh-my-pi/pi-coding-agent/eval/py/kernel";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import * as pyKernel from "@thesiclab/trailcam-coding-agent/eval/py/kernel";
 import {
 	resolveFirstLaunchPythonEvalWarning,
 	resolvePythonEvalWarning,
-} from "@oh-my-pi/pi-coding-agent/eval/startup-warning";
+} from "@thesiclab/trailcam-coding-agent/eval/startup-warning";
 
 const FIX_HINT = "Install Python 3.8+ or set python.interpreter, then verify with `trailcam setup python --check`.";
 const CWD = "/tmp/eval-startup-warning";

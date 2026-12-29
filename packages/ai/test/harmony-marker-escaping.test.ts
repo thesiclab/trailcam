@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { convertCodexResponsesMessages } from "@oh-my-pi/pi-ai/providers/openai-codex-responses";
-import type { ResponseInput } from "@oh-my-pi/pi-ai/providers/openai-responses-wire";
-import { buildResponsesInput } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import type { AssistantMessage, Message, Model, ModelSpec } from "@oh-my-pi/pi-ai/types";
-import { createOpenAIResponsesHistoryPayload } from "@oh-my-pi/pi-ai/utils";
+import { convertCodexResponsesMessages } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import type { ResponseInput } from "@thesiclab/trailcam-ai/providers/openai-responses-wire";
+import { buildResponsesInput } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import type { AssistantMessage, Message, Model, ModelSpec } from "@thesiclab/trailcam-ai/types";
+import { createOpenAIResponsesHistoryPayload } from "@thesiclab/trailcam-ai/utils";
 import { createCodexModel } from "./helpers";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 

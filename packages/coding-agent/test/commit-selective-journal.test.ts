@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { ChangeJournal, type ChangeRecord } from "@oh-my-pi/pi-coding-agent/commit/selective/journal";
+import { ChangeJournal, type ChangeRecord } from "@thesiclab/trailcam-coding-agent/commit/selective/journal";
 import { cleanupTempDirs, tempDir as artifactsDir } from "./helpers/tcodingagen38";
 
 const FILE = "/repo/src/a.ts";

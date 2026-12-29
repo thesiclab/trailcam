@@ -55,7 +55,7 @@ describe("legacy native addon loading", () => {
 describe("loaded addon release validation", () => {
 	it("accepts bindings that report the expected version, and anything in workspace dev", () => {
 		const unused =
-			"/home/u/.bun/install/global/node_modules/@oh-my-pi/pi-natives-linux-x64/pi_natives.linux-x64.node";
+			"/home/u/.bun/install/global/node_modules/@thesiclab/trailcam-natives-linux-x64/pi_natives.linux-x64.node";
 		expect(() => validateLoadedBindings(ctxFor("16.3.11"), reporting("16.3.11"), unused)).not.toThrow();
 		const workspace = { ...ctxFor("16.3.11"), isWorkspaceLoad: true };
 		expect(() => validateLoadedBindings(workspace, { grep: () => {} }, unused)).not.toThrow();

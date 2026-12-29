@@ -1,7 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { expandTilde } from "@oh-my-pi/pi-utils/path";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
+import { expandTilde } from "@thesiclab/trailcam-utils/path";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
 import type { Settings } from "../../config/settings";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
 import { notReread } from "../claude-import/memory";

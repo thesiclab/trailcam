@@ -1,16 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { Message } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import { journalCompletion } from "@oh-my-pi/pi-coding-agent/session/model-usage-journal";
-import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { STEP_SUMMARY_PURPOSE } from "@oh-my-pi/pi-coding-agent/step-summary/step-summarizer";
-import { STEP_SUMMARY_MARKER } from "@oh-my-pi/pi-coding-agent/utils/caption";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { DEFAULT_USAGE_ITEMS, USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { Message } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import { journalCompletion } from "@thesiclab/trailcam-coding-agent/session/model-usage-journal";
+import type { SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { STEP_SUMMARY_PURPOSE } from "@thesiclab/trailcam-coding-agent/step-summary/step-summarizer";
+import { STEP_SUMMARY_MARKER } from "@thesiclab/trailcam-coding-agent/utils/caption";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { DEFAULT_USAGE_ITEMS, USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createInteractiveModeContext } from "./helpers/interactive-mode-context";
 

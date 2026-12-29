@@ -3,20 +3,20 @@
  * when it ends, and the reply is saved on the session as a usage entry attached to the step.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
-import * as ai from "@oh-my-pi/pi-ai";
-import type { AssistantMessage, ToolResultMessage } from "@oh-my-pi/pi-ai";
-import type { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { resetSettingsForTest, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { cfgDisplayStepSummaries, cfgDisplayUsageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { RequestMonitor } from "@oh-my-pi/pi-coding-agent/session/request-trace";
-import { STEP_SUMMARY_MARKER } from "@oh-my-pi/pi-coding-agent/utils/caption";
-import * as runStatus from "@oh-my-pi/pi-coding-agent/utils/run-status";
-import * as terminalSession from "@oh-my-pi/pi-tui/driver/session";
+import * as ai from "@thesiclab/trailcam-ai";
+import type { AssistantMessage, ToolResultMessage } from "@thesiclab/trailcam-ai";
+import type { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { resetSettingsForTest, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { cfgDisplayStepSummaries, cfgDisplayUsageItems } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { RequestMonitor } from "@thesiclab/trailcam-coding-agent/session/request-trace";
+import { STEP_SUMMARY_MARKER } from "@thesiclab/trailcam-coding-agent/utils/caption";
+import * as runStatus from "@thesiclab/trailcam-coding-agent/utils/run-status";
+import * as terminalSession from "@thesiclab/trailcam-tui/driver/session";
 import { initTheme } from "../../../src/ui/theme/service";
 import {
 	type ContextOverrides,

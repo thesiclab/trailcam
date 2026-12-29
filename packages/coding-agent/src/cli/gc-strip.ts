@@ -31,11 +31,14 @@ import * as fsSync from "node:fs";
 import * as fs from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { ProviderPayload } from "@oh-my-pi/pi-ai";
-import { isReplayTurnBoundary, isSurvivingAssistant } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { isReasoningSourceSignature, parseReasoningDetailsSignature } from "@oh-my-pi/pi-ai/utils/reasoning-source";
-import { isRecord, readLines, tryParseJson } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { ProviderPayload } from "@thesiclab/trailcam-ai";
+import { isReplayTurnBoundary, isSurvivingAssistant } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import {
+	isReasoningSourceSignature,
+	parseReasoningDetailsSignature,
+} from "@thesiclab/trailcam-ai/utils/reasoning-source";
+import { isRecord, readLines, tryParseJson } from "@thesiclab/trailcam-utils";
 import { convertMessagesForContextView } from "../session/messages";
 import { buildSessionContext } from "../session/session-context";
 import type { FileEntry, RawFileEntry, SessionEntry } from "../session/session-entries";

@@ -19,18 +19,21 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
-import { Agent } from "@oh-my-pi/pi-agent-core";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { SessionManager, type SessionPersistenceNotice } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { isSessionLeaseHeld } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { Agent } from "@thesiclab/trailcam-agent-core";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import {
+	SessionManager,
+	type SessionPersistenceNotice,
+} from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { isSessionLeaseHeld } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 import { daemonClient } from "../../src/daemon/client";
 import { SESSION_LEASES_KIND, type SessionOwnerInfo } from "../../src/session/move-control";
-import { getSessionsDir } from "@oh-my-pi/pi-utils/dirs";
+import { getSessionsDir } from "@thesiclab/trailcam-utils/dirs";
 import { IsolatedDaemon } from "../fixtures/daemon-harness";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const SESSION_STORAGE_MODULE = path.join(import.meta.dir, "../../src/session/session-storage.ts");
 

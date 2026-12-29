@@ -1,4 +1,4 @@
-import type { MessageStats } from "@oh-my-pi/omp-stats/types";
+import type { MessageStats } from "@thesiclab/trailcam-stats/types";
 
 export const HOUR = 60 * 60 * 1000;
 /** Five whole hours ago: tests add minutes so a cutoff can split an hour. */

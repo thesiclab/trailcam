@@ -5,8 +5,11 @@
  * below reports an out-of-band writer `onError` while `drain()` is gated open.
  */
 import { describe, expect, it } from "bun:test";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { MemorySessionStorage, type SessionStorageWriter } from "@oh-my-pi/pi-coding-agent/session/session-storage";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import {
+	MemorySessionStorage,
+	type SessionStorageWriter,
+} from "@thesiclab/trailcam-coding-agent/session/session-storage";
 import { assistantMessage, sonnet } from "../helpers/agent-session-9";
 
 class BackgroundFailureStorage extends MemorySessionStorage {

@@ -2,7 +2,7 @@
  * Resolve auth-broker connection configuration for the local omp client.
  *
  * This is a thin coding-agent wrapper around the shared resolver in
- * `@oh-my-pi/pi-ai/auth-broker/discover` that preserves the process-lifetime
+ * `@thesiclab/trailcam-ai/auth-broker/discover` that preserves the process-lifetime
  * memoization expected by the CLI and injects the full `resolveConfigValue`
  * (including `!command` config indirection) from coding-agent's config layer.
  *
@@ -20,7 +20,7 @@
  */
 
 import * as path from "node:path";
-import { AuthBrokerError } from "@oh-my-pi/pi-ai/error";
+import { AuthBrokerError } from "@thesiclab/trailcam-ai/error";
 import {
 	type AuthAccountPolicyConfig,
 	type AuthBrokerClientConfig,
@@ -34,12 +34,12 @@ import {
 	type PersistedAuthSettings,
 	readPersistedAuthSettings,
 	resolveAuthBrokerConfig as resolveAuthBrokerConfigShared,
-} from "@oh-my-pi/pi-ai/auth-broker/discover";
-import { SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import { MissingApiKeyError } from "@oh-my-pi/pi-ai/error";
-import { setUnpausedProviders } from "@oh-my-pi/pi-ai/oauth";
-import { providerDeviceBound } from "@oh-my-pi/pi-catalog/compat/auth";
-import { getAgentDbPath, getAgentDir, isInteractiveHost, logger } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth-broker/discover";
+import { SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import { MissingApiKeyError } from "@thesiclab/trailcam-ai/error";
+import { setUnpausedProviders } from "@thesiclab/trailcam-ai/oauth";
+import { providerDeviceBound } from "@thesiclab/trailcam-catalog/compat/auth";
+import { getAgentDbPath, getAgentDir, isInteractiveHost, logger } from "@thesiclab/trailcam-utils";
 import type { ModelRegistry } from "../config/model-registry";
 import { combine, effectsSettings, type ScopeLike } from "../config/registry";
 import { resolveConfigValue } from "../config/resolve-config-value";

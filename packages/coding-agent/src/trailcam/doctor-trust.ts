@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { errorMessage, expandTilde, isEnoent } from "@oh-my-pi/pi-utils";
+import { errorMessage, expandTilde, isEnoent } from "@thesiclab/trailcam-utils";
 import { findRepoRoot } from "../capability/fs";
 import type { LoadContext, SourceMeta } from "../capability/types";
 import { cfgDisabledProviders } from "../config/model-settings";

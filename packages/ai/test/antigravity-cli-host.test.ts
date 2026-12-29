@@ -8,13 +8,13 @@ import {
 	type AgyConnection,
 	type AgyTransport,
 	type AgyTransportOptions,
-} from "@oh-my-pi/pi-ai/providers/antigravity-cli/host";
-import { StepWriter } from "@oh-my-pi/pi-ai/providers/antigravity-cli/step-writer";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import type { Context, Message, Model, ToolResultMessage, UserMessage } from "@oh-my-pi/pi-ai/types";
-import type { McpToolOutput } from "@oh-my-pi/pi-ai/providers/antigravity-cli/mcp-bridge";
-import { conversationStorePath } from "@oh-my-pi/pi-ai/providers/antigravity-cli/conversation-store";
-import type { ContentBlock, PromptResponse, Usage as AgyUsage } from "@oh-my-pi/pi-utils/acp";
+} from "@thesiclab/trailcam-ai/providers/antigravity-cli/host";
+import { StepWriter } from "@thesiclab/trailcam-ai/providers/antigravity-cli/step-writer";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import type { Context, Message, Model, ToolResultMessage, UserMessage } from "@thesiclab/trailcam-ai/types";
+import type { McpToolOutput } from "@thesiclab/trailcam-ai/providers/antigravity-cli/mcp-bridge";
+import { conversationStorePath } from "@thesiclab/trailcam-ai/providers/antigravity-cli/conversation-store";
+import type { ContentBlock, PromptResponse, Usage as AgyUsage } from "@thesiclab/trailcam-utils/acp";
 import { assistantMessage, testModel } from "./helpers/uai2";
 
 interface FakeTimer {

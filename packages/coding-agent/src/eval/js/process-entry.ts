@@ -1,4 +1,4 @@
-import { commandEnv, OWN_BUN_ARGS } from "@oh-my-pi/pi-utils/bun-options";
+import { commandEnv, OWN_BUN_ARGS } from "@thesiclab/trailcam-utils/bun-options";
 import { type RejectionInterceptor, WorkerCore } from "./worker-core";
 import type { WorkerInbound, WorkerOutbound } from "./worker-protocol";
 

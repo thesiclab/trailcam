@@ -24,28 +24,28 @@ import type { ModelSpeed } from "./service-tier";
  *   CLI flags, scope globs — onto that pipeline.
  */
 
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import type { ModelRoleLookup } from "../modes/view-model/overlays/model-browser";
-import type { Api, Model, ModelSpec } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { roleDefaultModels } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { resolveBareVariantSelector, resolveVariantSelector } from "@oh-my-pi/pi-catalog/compat/collapse";
-import { cascadeRulesRevision, catalogAxisProviders } from "@oh-my-pi/pi-catalog/compat/cascade";
-import { resolveCatalogPolicy } from "@oh-my-pi/pi-catalog/compat/catalog-policy";
-import { providerEntry } from "@oh-my-pi/pi-catalog/compat/providers";
-import { collapseVariantId, stripThinkingVariantSuffix } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import { modelMatchesHost } from "@oh-my-pi/pi-catalog/hosts";
-import { buildModelProviderPriorityRank } from "@oh-my-pi/pi-catalog/identity";
+import type { Api, Model, ModelSpec } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { resolveBareVariantSelector, resolveVariantSelector } from "@thesiclab/trailcam-catalog/compat/collapse";
+import { cascadeRulesRevision, catalogAxisProviders } from "@thesiclab/trailcam-catalog/compat/cascade";
+import { resolveCatalogPolicy } from "@thesiclab/trailcam-catalog/compat/catalog-policy";
+import { providerEntry } from "@thesiclab/trailcam-catalog/compat/providers";
+import { collapseVariantId, stripThinkingVariantSuffix } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import { modelMatchesHost } from "@thesiclab/trailcam-catalog/hosts";
+import { buildModelProviderPriorityRank } from "@thesiclab/trailcam-catalog/identity";
 import {
 	getBundledModelSlice,
 	getUpstreamPin,
 	modelsAreEqual,
 	routedModelsAreEqual,
-} from "@oh-my-pi/pi-catalog/models";
-import { modelKind } from "@oh-my-pi/pi-catalog/types";
-import { DEFAULT_MODEL_PER_PROVIDER } from "@oh-my-pi/pi-catalog/provider-models";
+} from "@thesiclab/trailcam-catalog/models";
+import { modelKind } from "@thesiclab/trailcam-catalog/types";
+import { DEFAULT_MODEL_PER_PROVIDER } from "@thesiclab/trailcam-catalog/provider-models";
 import { fuzzyMatch } from "../utils/fuzzy";
-import { logger } from "@oh-my-pi/pi-utils";
+import { logger } from "@thesiclab/trailcam-utils";
 import {
 	AUTO_THINKING,
 	automaticThinkingLevel,

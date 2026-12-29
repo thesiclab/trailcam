@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import { registerOAuthProvider, unregisterOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
+import { registerOAuthProvider, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
 import { diskAuthFixture, oauthCredential } from "./helpers/uai1";
 
 const SOURCE = "auth-storage-refresh-skew-test";

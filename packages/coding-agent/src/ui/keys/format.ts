@@ -1,2 +1,2 @@
-/** @deprecated Import from "@oh-my-pi/pi-tui/theme/keys" instead. */
-export * from "@oh-my-pi/pi-tui/theme/keys";
+/** @deprecated Import from "@thesiclab/trailcam-tui/theme/keys" instead. */
+export * from "@thesiclab/trailcam-tui/theme/keys";

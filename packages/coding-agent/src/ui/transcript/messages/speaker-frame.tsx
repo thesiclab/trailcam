@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { offsetBlock } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { type CopyRow, placeCopyRows } from "@oh-my-pi/pi-tui/text/copy-rows";
-import { padTo, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { offsetBlock } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { type CopyRow, placeCopyRows } from "@thesiclab/trailcam-tui/text/copy-rows";
+import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 
 /** A decoration around the existing rendered message, never around its source or clipboard text. */
 export function SpeakerFrame(props: { speaker: "user" | "assistant"; children: JSXNode }): JSXNode {

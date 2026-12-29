@@ -16,11 +16,11 @@
  * middle of the conversation outward, agent work before user prompts, and
  * each dropped run leaves a marker counting what it held.
  */
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { type TranscriptRecord, TranscriptRecordKind } from "@oh-my-pi/pi-natives";
-import { formatCount, formatNumber, isRecord } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { type TranscriptRecord, TranscriptRecordKind } from "@thesiclab/trailcam-natives";
+import { formatCount, formatNumber, isRecord } from "@thesiclab/trailcam-utils";
 import { cleanTinyMessage, truncateTinyMessage } from "../tiny/message-preproc";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
 import { previewLine } from "../utils/render-utils";
 import { isUserCompanionNotice } from "./queued-messages";
 import { contentToText, formatHistoryEventLine, formatToolCallPrimaryArg } from "./session-history-format";

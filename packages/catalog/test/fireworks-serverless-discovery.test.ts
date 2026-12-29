@@ -1,8 +1,8 @@
 import { expect, it } from "bun:test";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { fireworksModelManagerOptions } from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { FetchImpl } from "@oh-my-pi/pi-catalog/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { fireworksModelManagerOptions } from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { FetchImpl } from "@thesiclab/trailcam-catalog/types";
 
 const route = "/v1/accounts/fireworks/models";
 const namespace = "accounts/fireworks/models/";

@@ -1,5 +1,5 @@
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
-import { getLaunchShellEnv } from "@oh-my-pi/pi-utils/env";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
+import { getLaunchShellEnv } from "@thesiclab/trailcam-utils/env";
 import { upgrade2xHelp } from "../cli/command-help";
 import { importWhere } from "../trailcam/claude-import/plan";
 import { confirmImport } from "../trailcam/import-confirm";

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The HUD pills row (`pills` slot, native only), right-aligned above the
  * activity line: one running-work counter (`omp.hud.pill`) with an agents
@@ -14,8 +14,16 @@
  * sheet). A text terminal draws nothing here (the status line counts agents
  * and jobs; the subagents HUD lists agents).
  */
-import { computed, createRoot, type JSXNode, resolveChildren, signal, type UiNode, untrack } from "@oh-my-pi/pi-tui";
-import type { TspPropNode, TspSpan } from "@oh-my-pi/pi-wire";
+import {
+	computed,
+	createRoot,
+	type JSXNode,
+	resolveChildren,
+	signal,
+	type UiNode,
+	untrack,
+} from "@thesiclab/trailcam-tui";
+import type { TspPropNode, TspSpan } from "@thesiclab/trailcam-wire";
 import {
 	type JobWidgetEntry,
 	type JobWidgetSparkBlock,

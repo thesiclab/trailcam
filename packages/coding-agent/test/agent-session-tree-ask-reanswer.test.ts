@@ -4,14 +4,14 @@
  * Only callers opting in via `allowAskReopen` get this; everyone else keeps the plain leaf move (#5895).
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { Agent, AgentBusyError, type AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { SecretObfuscator } from "@oh-my-pi/pi-coding-agent/secrets/obfuscator";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import type { AskToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/ask";
+import { Agent, AgentBusyError, type AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { SecretObfuscator } from "@thesiclab/trailcam-coding-agent/secrets/obfuscator";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import type { AskToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/ask";
 
 const TEST_MODEL = getBundledModel("anthropic", "claude-sonnet-4-5")!;
 const ASK_ID = "ask-call-1";

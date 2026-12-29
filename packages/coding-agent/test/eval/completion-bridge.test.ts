@@ -1,11 +1,11 @@
 import { afterAll, afterEach, describe, expect, it, type Mock, vi } from "bun:test";
 import * as path from "node:path";
-import type { Api, AssistantMessage, Model, RawSseEvent } from "@oh-my-pi/pi-ai";
-import * as ai from "@oh-my-pi/pi-ai";
-import { Effort } from "@oh-my-pi/pi-ai";
-import { cfgRetryFallbackChains, cfgRetryMaxRetries } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { ToolError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { Api, AssistantMessage, Model, RawSseEvent } from "@thesiclab/trailcam-ai";
+import * as ai from "@thesiclab/trailcam-ai";
+import { Effort } from "@thesiclab/trailcam-ai";
+import { cfgRetryFallbackChains, cfgRetryMaxRetries } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { ToolError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { cfgOffline } from "../../src/config/auxiliary-model-policy";
 import type { ModelRegistry } from "../../src/config/model-registry";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { EvalDisplayOutput } from "@oh-my-pi/pi-coding-agent/eval/types";
+import type { EvalDisplayOutput } from "@thesiclab/trailcam-coding-agent/eval/types";
 import { collectHooks, sharedJsRuntime } from "../helpers/codingagen-11";
 
 const PNG_BASE64 = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString("base64");

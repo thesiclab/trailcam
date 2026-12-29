@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Progress HUDs (`progress` slot), right above the working row: judgment
  * batches, downloads, and a background compaction while a turn holds the
@@ -15,10 +15,10 @@
  * A download shows once it has run 150 ms (quick fetches never flash) and
  * stays 1.5 s once done, 10 s once failed.
  */
-import { type Accessor, For, type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { formatBytes } from "@oh-my-pi/pi-utils";
-import type { TspSpan } from "@oh-my-pi/pi-wire";
+import { type Accessor, For, type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { formatBytes } from "@thesiclab/trailcam-utils";
+import type { TspSpan } from "@thesiclab/trailcam-wire";
 import type { DownloadActivity } from "../../downloads/activity";
 import type { JudgmentBatchProgress } from "../../eval/judgment-batch-events";
 import { sanitizeDisplaySingleLine } from "../../extensibility/inventory/display-text";

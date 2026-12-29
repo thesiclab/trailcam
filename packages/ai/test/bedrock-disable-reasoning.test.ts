@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { SimpleStreamOptions } from "@oh-my-pi/pi-ai/types";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import type { SimpleStreamOptions } from "@thesiclab/trailcam-ai/types";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { bedrockTestModel, BEDROCK_TEST_CONTEXT } from "./helpers/bedrock-stream";
 import { simplePayload } from "./helpers/uai4";
 

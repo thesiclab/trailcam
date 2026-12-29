@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

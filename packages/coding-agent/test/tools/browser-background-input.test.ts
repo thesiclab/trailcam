@@ -2,19 +2,23 @@ import { afterAll, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { findFreeCdpPort } from "@oh-my-pi/pi-coding-agent/tools/browser/attach";
-import { ensureChromiumExecutable } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { acquireBrowser, type BrowserKind, releaseBrowser } from "@oh-my-pi/pi-coding-agent/tools/browser/registry";
-import { waitForRelayExtension } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/probe";
-import { startRelayServer } from "@oh-my-pi/pi-coding-agent/tools/browser/relay/server";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { findFreeCdpPort } from "@thesiclab/trailcam-coding-agent/tools/browser/attach";
+import { ensureChromiumExecutable } from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import {
+	acquireBrowser,
+	type BrowserKind,
+	releaseBrowser,
+} from "@thesiclab/trailcam-coding-agent/tools/browser/registry";
+import { waitForRelayExtension } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/probe";
+import { startRelayServer } from "@thesiclab/trailcam-coding-agent/tools/browser/relay/server";
 import {
 	acquireTab,
 	getTabsMapForTest,
 	releaseTab,
 	runInTab,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 import puppeteer, { type Browser, type Page, type WebWorker } from "puppeteer-core";
 import { type FixtureRelayExtension, prepareRelayExtension } from "./browser-relay-fixture";
 import { chromiumAvailable } from "./chromium-probe";

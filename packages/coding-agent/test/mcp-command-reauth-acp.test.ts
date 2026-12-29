@@ -5,14 +5,14 @@
  * HTTP so the client-credential plumbing between dispatcher and flow is exercised.
  */
 import { beforeEach, describe, expect, test, vi } from "bun:test";
-import type { AuthStorage } from "@oh-my-pi/pi-ai";
-import * as oauthDiscovery from "@oh-my-pi/pi-coding-agent/mcp/oauth-discovery";
-import { mcpOAuthCredentialId } from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import { cfgMcpEnableProjectConfig } from "@oh-my-pi/pi-coding-agent/mcp/settings";
-import type { MCPServerConfig } from "@oh-my-pi/pi-coding-agent/mcp/types";
-import type { SlashCommandRuntime } from "@oh-my-pi/pi-coding-agent/slash-commands/types";
-import * as openUtil from "@oh-my-pi/pi-coding-agent/utils/open";
-import { getMCPConfigPath } from "@oh-my-pi/pi-utils";
+import type { AuthStorage } from "@thesiclab/trailcam-ai";
+import * as oauthDiscovery from "@thesiclab/trailcam-coding-agent/mcp/oauth-discovery";
+import { mcpOAuthCredentialId } from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import { cfgMcpEnableProjectConfig } from "@thesiclab/trailcam-coding-agent/mcp/settings";
+import type { MCPServerConfig } from "@thesiclab/trailcam-coding-agent/mcp/types";
+import type { SlashCommandRuntime } from "@thesiclab/trailcam-coding-agent/slash-commands/types";
+import * as openUtil from "@thesiclab/trailcam-coding-agent/utils/open";
+import { getMCPConfigPath } from "@thesiclab/trailcam-utils";
 import {
 	type AcpHarness,
 	acceptConnect,

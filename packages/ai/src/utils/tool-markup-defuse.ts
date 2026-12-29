@@ -15,7 +15,7 @@
  * omp or from extensions and MCP servers the user chose to trust.
  */
 
-import type { Dialect } from "@oh-my-pi/pi-catalog/identity";
+import type { Dialect } from "@thesiclab/trailcam-catalog/identity";
 import { DEEPSEEK_ENCODER_MARKUP, DEEPSEEK_MARKUP, DEEPSEEK_MOVED_MARKUP } from "../dialect/deepseek";
 import { getDialectDefinition } from "../dialect/factory";
 import type { MarkupOpener } from "../dialect/markup";

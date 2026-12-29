@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The ctrl+p role-cycle track (`modelCycle` slot): the cycled roles in a row,
  * each in its position's theme color, the active one filled as a chip. It
@@ -12,8 +12,8 @@
  *   chip (`◀ slow ▶`) in its color with a contrasting bold label, padded by
  *   two spaces instead of separators.
  */
-import { computed, type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { computed, type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import "../styles/dock";
 import { segmentPalette } from "../styles/segment-palette";
 

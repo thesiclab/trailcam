@@ -1,5 +1,5 @@
-import type { ReaderResponse } from "@oh-my-pi/pi-natives";
-import { errorMessage, sleepLong, untilAborted } from "@oh-my-pi/pi-utils";
+import type { ReaderResponse } from "@thesiclab/trailcam-natives";
+import { errorMessage, sleepLong, untilAborted } from "@thesiclab/trailcam-utils";
 import type { HTTPRequest, HTTPResponse, Page } from "puppeteer-core";
 import { applyStealthPatches, applyViewport, isPuppeteerTimeout } from "../tools/browser/launch";
 import { isNavigatedContextError, readyStateInPage } from "../tools/browser/navigation";

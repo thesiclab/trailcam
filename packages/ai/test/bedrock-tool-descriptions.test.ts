@@ -1,6 +1,6 @@
 // AWS permits an omitted description but rejects a pruned empty string.
 import { expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 import { bedrockTestModel, BEDROCK_TEST_CONTEXT } from "./helpers/bedrock-stream";
 import { bedrockRequest } from "./helpers/uai4";
 

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import type { ExtensionEvent } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import type { AgentEndEvent } from "@oh-my-pi/pi-coding-agent/extensibility/shared-events";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TodoTool } from "@oh-my-pi/pi-coding-agent/tools";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import type { ExtensionEvent } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import type { AgentEndEvent } from "@thesiclab/trailcam-coding-agent/extensibility/shared-events";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TodoTool } from "@thesiclab/trailcam-coding-agent/tools";
 import { assistantMessage, emitTurnEnd, useSessionHarness } from "./helpers/agent-session-8";
 
 /**

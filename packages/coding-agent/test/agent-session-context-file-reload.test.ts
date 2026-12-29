@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as path from "node:path";
-import * as capabilities from "@oh-my-pi/pi-coding-agent/capability";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { buildSessionContextView } from "@oh-my-pi/pi-coding-agent/session/context-view";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as repoContext from "@oh-my-pi/pi-coding-agent/utils/active-repo-context";
-import type { WorkspaceTree } from "@oh-my-pi/pi-coding-agent/workspace-tree";
+import * as capabilities from "@thesiclab/trailcam-coding-agent/capability";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { buildSessionContextView } from "@thesiclab/trailcam-coding-agent/session/context-view";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as repoContext from "@thesiclab/trailcam-coding-agent/utils/active-repo-context";
+import type { WorkspaceTree } from "@thesiclab/trailcam-coding-agent/workspace-tree";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 const promptText = (session: AgentSession) => session.systemPrompt.join("\n");

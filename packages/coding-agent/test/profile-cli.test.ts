@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
 import * as url from "node:url";
-import { removeWithRetries, TempDir } from "@oh-my-pi/pi-utils";
+import { removeWithRetries, TempDir } from "@thesiclab/trailcam-utils";
 import {
 	__resetProfileSnapshotForTests,
 	getActiveProfile,
@@ -10,8 +10,8 @@ import {
 	getAgentDir,
 	setAgentDir,
 	setProfile,
-} from "@oh-my-pi/pi-utils/dirs";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
+} from "@thesiclab/trailcam-utils/dirs";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
 import { runCli } from "../src/cli";
 import * as profileAliasCli from "../src/cli/profile-alias";
 import { formatTrailcamVersion } from "../src/trailcam/version";

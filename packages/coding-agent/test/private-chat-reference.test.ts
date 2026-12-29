@@ -1,8 +1,8 @@
 import { expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
-import { completeSimple } from "@oh-my-pi/pi-ai";
-import * as debug from "@oh-my-pi/pi-ai/utils/request-debug";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { completeSimple } from "@thesiclab/trailcam-ai";
+import * as debug from "@thesiclab/trailcam-ai/utils/request-debug";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { ModelRegistry } from "../src/config/model-registry";
 import { connectOllamaAddress } from "../src/config/ollama-address";
 import { Settings } from "../src/config/settings";

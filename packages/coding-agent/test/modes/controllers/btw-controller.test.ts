@@ -1,28 +1,31 @@
 import { afterEach, beforeAll, describe, expect, it, type Mock, vi } from "bun:test";
-import type { AssistantMessage, ImageContent, Message } from "@oh-my-pi/pi-ai";
+import type { AssistantMessage, ImageContent, Message } from "@thesiclab/trailcam-ai";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { KeybindingsManager } from "@oh-my-pi/pi-coding-agent/config/keybindings/keybindings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { BTW_INJECT_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { BtwController, type BtwSpanMessage } from "@oh-my-pi/pi-coding-agent/modes/controllers/btw-controller";
-import { flattenRichText, type RichText } from "@oh-my-pi/pi-wire";
-import { cfgBtwInject } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { BTW_INJECT_LABEL, BTW_INJECTED_LABEL } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/btw-inject";
-import { BtwHistoryStore } from "@oh-my-pi/pi-coding-agent/session/btw-history";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { Shell, type TranscriptBlock } from "@oh-my-pi/pi-coding-agent/ui/shell/index";
-import * as clipboard from "@oh-my-pi/pi-coding-agent/utils/clipboard";
-import { replaceTabs } from "@oh-my-pi/pi-coding-agent/utils/text-width";
-import { isUiNode, jsx, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { KITTY_PLACEHOLDER } from "@oh-my-pi/pi-tui/driver/images/kitty";
-import { TerminalImages } from "@oh-my-pi/pi-tui/driver/images/store";
-import { driverImages } from "@oh-my-pi/pi-tui/term/backend";
-import { paintNode, staticEnvironment } from "@oh-my-pi/pi-tui/term/paint";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import "@oh-my-pi/pi-coding-agent/ui/styles/messages/index";
+import { KeybindingsManager } from "@thesiclab/trailcam-coding-agent/config/keybindings/keybindings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { BTW_INJECT_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { BtwController, type BtwSpanMessage } from "@thesiclab/trailcam-coding-agent/modes/controllers/btw-controller";
+import { flattenRichText, type RichText } from "@thesiclab/trailcam-wire";
+import { cfgBtwInject } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import {
+	BTW_INJECT_LABEL,
+	BTW_INJECTED_LABEL,
+} from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/btw-inject";
+import { BtwHistoryStore } from "@thesiclab/trailcam-coding-agent/session/btw-history";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { Shell, type TranscriptBlock } from "@thesiclab/trailcam-coding-agent/ui/shell/index";
+import * as clipboard from "@thesiclab/trailcam-coding-agent/utils/clipboard";
+import { replaceTabs } from "@thesiclab/trailcam-coding-agent/utils/text-width";
+import { isUiNode, jsx, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { KITTY_PLACEHOLDER } from "@thesiclab/trailcam-tui/driver/images/kitty";
+import { TerminalImages } from "@thesiclab/trailcam-tui/driver/images/store";
+import { driverImages } from "@thesiclab/trailcam-tui/term/backend";
+import { paintNode, staticEnvironment } from "@thesiclab/trailcam-tui/term/paint";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import "@thesiclab/trailcam-coding-agent/ui/styles/messages/index";
 import { KITTY } from "../../ui/transcript/figures/harness";
 import {
 	btwShellMembers,

@@ -1,9 +1,9 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { describe, expect, it } from "bun:test";
-import { decodeSixelToPng } from "@oh-my-pi/pi-natives";
-import { signal } from "@oh-my-pi/pi-tui";
-import { emergencyTerminalRestore } from "@oh-my-pi/pi-tui/driver/session";
-import { registerBlob, releaseBlob } from "@oh-my-pi/pi-tui/native/blobs";
+import { decodeSixelToPng } from "@thesiclab/trailcam-natives";
+import { signal } from "@thesiclab/trailcam-tui";
+import { emergencyTerminalRestore } from "@thesiclab/trailcam-tui/driver/session";
+import { registerBlob, releaseBlob } from "@thesiclab/trailcam-tui/native/blobs";
 import { KittyTerminal } from "kitty-vt-wasm";
 import { memoryHost } from "../helpers/ttui1";
 

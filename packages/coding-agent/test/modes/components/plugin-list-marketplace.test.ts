@@ -1,17 +1,17 @@
 import { afterAll, afterEach, describe, expect, it, spyOn } from "bun:test";
 import * as os from "node:os";
-import { PluginManager } from "@oh-my-pi/pi-coding-agent/extensibility/plugins";
+import { PluginManager } from "@thesiclab/trailcam-coding-agent/extensibility/plugins";
 import {
 	type InstalledPluginSummary,
 	MarketplaceManager,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/marketplace";
-import { createPluginSettingsHost } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/settings-host";
-import type { InstalledPlugin } from "@oh-my-pi/pi-coding-agent/extensibility/plugins/types";
-import type { PluginSettingsHost } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/plugin-settings";
-import type { KeyEvent } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/marketplace";
+import { createPluginSettingsHost } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/settings-host";
+import type { InstalledPlugin } from "@thesiclab/trailcam-coding-agent/extensibility/plugins/types";
+import type { PluginSettingsHost } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/plugin-settings";
+import type { KeyEvent } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import {
 	createPluginSettings,
 	type PluginSettingsCallbacks,

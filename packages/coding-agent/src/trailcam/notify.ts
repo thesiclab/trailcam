@@ -1,8 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import { expandTilde, getAgentDir, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
-import { commandEnv } from "@oh-my-pi/pi-utils/bun-options";
+import type { ExtensionAPI, ExtensionContext } from "@thesiclab/trailcam-coding-agent";
+import { expandTilde, getAgentDir, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
+import { commandEnv } from "@thesiclab/trailcam-utils/bun-options";
 import { type SubagentLifecyclePayload, TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../task/session-observer-registry";
 import { onLearningFailed, onNeedsYou } from "./needs-you";
 

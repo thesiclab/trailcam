@@ -1,7 +1,7 @@
 // The multi-message delta renderer (src/advisor/delta-split.ts) must stay byte-equivalent to the
 // single-block render, mark only its last chunk in progress, and redact what it actually renders.
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { type AdvisorObfuscator, renderAdvisorDeltaChunks } from "../../src/advisor/delta-split";
 import { formatSessionHistoryMarkdown } from "../../src/session/session-history-format";
 import { assistant, custom, toolCall, toolResult, user } from "../helpers/tcodingagen25";

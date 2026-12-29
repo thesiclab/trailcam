@@ -5,8 +5,16 @@
  * idle exit, and in-place re-exec into a newer client's build on `upgrade`.
  */
 import * as fs from "node:fs/promises";
-import { execReplace, FileLock, type IpcConnection, IpcServer, TouchBroker } from "@oh-my-pi/pi-natives";
-import { errorMessage, isEnoent, isRecord, logger, postmortem, setProcessName, withTimeout } from "@oh-my-pi/pi-utils";
+import { execReplace, FileLock, type IpcConnection, IpcServer, TouchBroker } from "@thesiclab/trailcam-natives";
+import {
+	errorMessage,
+	isEnoent,
+	isRecord,
+	logger,
+	postmortem,
+	setProcessName,
+	withTimeout,
+} from "@thesiclab/trailcam-utils";
 import { daemonBuildId } from "./build";
 import { processStartTime } from "./children";
 import { liveHandover } from "./launch";

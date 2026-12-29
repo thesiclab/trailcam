@@ -8,16 +8,16 @@ import {
 	type AgentTool,
 	type AgentToolContext,
 	agentLoop,
-} from "@oh-my-pi/pi-agent-core";
-import { type } from "@oh-my-pi/omptype";
-import type { Message, ToolCall } from "@oh-my-pi/pi-ai";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { earlierCalls, OBSERVED_BY } from "@oh-my-pi/pi-coding-agent/tools/earlier-calls";
-import { specialToolCommands } from "@oh-my-pi/pi-coding-agent/tools/resolve";
-import { WriteTool } from "@oh-my-pi/pi-coding-agent/tools/write";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Message, ToolCall } from "@thesiclab/trailcam-ai";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { earlierCalls, OBSERVED_BY } from "@thesiclab/trailcam-coding-agent/tools/earlier-calls";
+import { specialToolCommands } from "@thesiclab/trailcam-coding-agent/tools/resolve";
+import { WriteTool } from "@thesiclab/trailcam-coding-agent/tools/write";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const directories: string[] = [];
 

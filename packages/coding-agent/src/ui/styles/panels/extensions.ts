@@ -5,13 +5,13 @@
  * (roles `omp.extensions.list`, `omp.extensions.inspector`).
  */
 import * as os from "node:os";
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { inputLine } from "@oh-my-pi/pi-tui/term/painters/prefs";
-import { type TabStrip, tabBar } from "@oh-my-pi/pi-tui/term/painters/tabs";
-import { defineRoleWidget } from "@oh-my-pi/pi-tui/term/widgets";
-import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { inputLine } from "@thesiclab/trailcam-tui/term/painters/prefs";
+import { type TabStrip, tabBar } from "@thesiclab/trailcam-tui/term/painters/tabs";
+import { defineRoleWidget } from "@thesiclab/trailcam-tui/term/widgets";
+import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import {
 	sanitizeDisplayField,
 	sanitizeDisplayLine,

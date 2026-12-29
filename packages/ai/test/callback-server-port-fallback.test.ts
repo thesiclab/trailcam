@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { ConfigurationError } from "@oh-my-pi/pi-ai/error";
+import { ConfigurationError } from "@thesiclab/trailcam-ai/error";
 import { occupyPort, ProbeCallbackFlow, startCallbackFlow } from "./helpers/uai2";
 
 afterEach(() => {

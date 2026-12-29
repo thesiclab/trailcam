@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { cpuProfileToFolded, parseCpuProfile, renderCpuProfile } from "@oh-my-pi/pi-coding-agent/utils/cpuprofile";
+import {
+	cpuProfileToFolded,
+	parseCpuProfile,
+	renderCpuProfile,
+} from "@thesiclab/trailcam-coding-agent/utils/cpuprofile";
 import { testProfileReads } from "./helpers/Ucodingagen27";
 
 function frame(functionName: string, url?: string, lineNumber?: number) {

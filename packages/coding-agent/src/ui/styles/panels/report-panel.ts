@@ -1,6 +1,6 @@
 /** The report panel: a titled box with its scrolled body and key hint, cut to the panel's rows. */
-import { type Block, defineRolePainter, EMPTY_BLOCK } from "@oh-my-pi/pi-tui/term/paint";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import { type Block, defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { boxRows, termOf } from "./common";
 
 /** How far the report body scrolls: written by each terminal paint, read by the panel's scroll keys. */

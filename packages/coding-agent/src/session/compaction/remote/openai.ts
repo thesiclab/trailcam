@@ -3,8 +3,8 @@
 import {
 	type CompactionSettings as EngineCompactionSettings,
 	shouldUseProviderNativeCompaction,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import type { Model } from "@oh-my-pi/pi-ai";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import type { Model } from "@thesiclab/trailcam-ai";
 
 /** Whether `model` uses OpenAI Responses / Codex server compaction. */
 export function isOpenAiRemoteCompactionModel(

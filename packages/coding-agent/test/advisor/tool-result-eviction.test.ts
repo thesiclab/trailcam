@@ -2,7 +2,7 @@
 // `read`/`grep`/`glob` results from reviews before the latest one are blanked, and only where the
 // cut pays for the prompt-cache rewrite it forces.
 import { describe, expect, it } from "bun:test";
-import { type AgentMessage, Tokenizer } from "@oh-my-pi/pi-agent-core";
+import { type AgentMessage, Tokenizer } from "@thesiclab/trailcam-agent-core";
 import { evictStaleToolResults } from "../../src/advisor/tool-result-eviction";
 import { assistant, toolResult, user } from "../helpers/tcodingagen25";
 

@@ -1,5 +1,5 @@
 import { emitKeypressEvents, type Key } from "node:readline";
-import { Args, CliUsageError, Command, Flags } from "@oh-my-pi/pi-utils/cli";
+import { Args, CliUsageError, Command, Flags } from "@thesiclab/trailcam-utils/cli";
 import { secretsHelp } from "../cli/command-help";
 import { isUnsafeSecretName } from "../secrets/detect";
 import { normalizeSecretId } from "../secrets/id";

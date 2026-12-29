@@ -1,4 +1,4 @@
-import type { UiNode } from "@oh-my-pi/pi-tui";
+import type { UiNode } from "@thesiclab/trailcam-tui";
 
 /** The first node (depth-first, `node` included) passing `test`. */
 export function findNode(node: UiNode, test: (node: UiNode) => boolean): UiNode | undefined {

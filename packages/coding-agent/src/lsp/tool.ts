@@ -7,8 +7,8 @@ import type {
 	AgentToolResult,
 	AgentToolUpdateCallback,
 	ToolApprovalDecision,
-} from "@oh-my-pi/pi-agent-core";
-import { isEnoent, isFsError, logger, prompt, ptree, untilAborted } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-agent-core";
+import { isEnoent, isFsError, logger, prompt, ptree, untilAborted } from "@thesiclab/trailcam-utils";
 import { earlierCalls, OBSERVED_BY } from "../tools/earlier-calls";
 import { findRepoRoot } from "../capability/fs";
 import lspDescription from "../prompts/tools/lsp.md" with { type: "text" };
@@ -126,8 +126,8 @@ import { runWorkspaceDiagnostics } from "./workspace-diagnostics";
 
 import { cfgToolsMaxTimeout } from "../tools/settings";
 import { cfgLspRequestTimeout, cfgOperatorLspSources, cfgOperatorLspWorkspaceDiagnostics } from "./settings";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { type Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { type Theme } from "@thesiclab/trailcam-tui/theme/contract";
 
 const MAX_RENAME_PAIRS = 1000;
 

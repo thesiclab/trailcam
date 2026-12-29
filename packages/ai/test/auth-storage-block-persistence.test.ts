@@ -1,7 +1,12 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { AuthStorage, type AuthStorageOptions, type OAuthCredential, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
+import {
+	AuthStorage,
+	type AuthStorageOptions,
+	type OAuthCredential,
+	SqliteAuthCredentialStore,
+} from "@thesiclab/trailcam-ai";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
 import { authSchemaVersion, createLegacyCredentialSchema, oauthCredential as oauth } from "./helpers/uai1";
 
 const PROVIDER = "anthropic";

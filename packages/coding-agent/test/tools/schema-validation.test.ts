@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { normalizeSchemaForGoogle } from "@oh-my-pi/pi-ai";
-import { createTools, HIDDEN_TOOLS } from "@oh-my-pi/pi-coding-agent/tools";
+import { normalizeSchemaForGoogle } from "@thesiclab/trailcam-ai";
+import { createTools, HIDDEN_TOOLS } from "@thesiclab/trailcam-coding-agent/tools";
 import { toolSession } from "../helpers/Ucodingagen5";
 
 const PROHIBITED_KEYS = new Set([

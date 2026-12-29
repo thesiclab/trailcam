@@ -1,9 +1,9 @@
 import { afterEach, beforeEach } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { disposeAllVmContexts } from "@oh-my-pi/pi-coding-agent/eval/js/context-manager";
-import { createBrowserPrelude } from "@oh-my-pi/pi-coding-agent/tools/browser";
-import { releaseAllTabs } from "@oh-my-pi/pi-coding-agent/tools/browser/tab-supervisor";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools/index";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { disposeAllVmContexts } from "@thesiclab/trailcam-coding-agent/eval/js/context-manager";
+import { createBrowserPrelude } from "@thesiclab/trailcam-coding-agent/tools/browser";
+import { releaseAllTabs } from "@thesiclab/trailcam-coding-agent/tools/browser/tab-supervisor";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools/index";
 
 /** A session driving headless managed Chromium, whether or not omp's WebKit engine is installed on this machine. */
 export function headlessChromiumSession(cwd = process.cwd()): ToolSession {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it } from "bun:test";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "@oh-my-pi/pi-coding-agent/task/types";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "@thesiclab/trailcam-coding-agent/task/types";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
 import { cleanupCollab, hostFixture, startHost } from "../helpers/ucodingagen12";
 import { installInMemoryRelay } from "./helpers/in-memory-relay";
 import { waitFor } from "./helpers/throttled-host";

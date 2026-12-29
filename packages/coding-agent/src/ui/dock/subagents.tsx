@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The pinned subagents HUD (`subagents` slot, text terminals only; a Tern
  * host shows running agents in the HUD pills or the tray).
@@ -17,10 +17,10 @@
  * expander toggles the list (`onToggle`). Terminal look:
  * `src/ui/styles/dock/subagents.ts`.
  */
-import { type JSXNode, signal } from "@oh-my-pi/pi-tui";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
-import { toolIntentLabel } from "@oh-my-pi/pi-wire";
+import { type JSXNode, signal } from "@thesiclab/trailcam-tui";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
+import { toolIntentLabel } from "@thesiclab/trailcam-wire";
 import type { ObservableSession } from "../../task/session-observer-registry";
 import { isWaitingOnOwnWork, labelEchoesHandle } from "../../task/task-details";
 import { HomeTextMemo, shortenEmbeddedPaths, shortenToolArgumentPaths } from "../../utils/render-utils";

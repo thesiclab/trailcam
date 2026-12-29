@@ -3,15 +3,15 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import { WorkerCore } from "@oh-my-pi/pi-coding-agent/eval/js/worker-core";
+import { WorkerCore } from "@thesiclab/trailcam-coding-agent/eval/js/worker-core";
 import type {
 	SessionSnapshot,
 	Transport,
 	WorkerInbound,
 	WorkerOutbound,
-} from "@oh-my-pi/pi-coding-agent/eval/js/worker-protocol";
-import { withPreludeArguments } from "@oh-my-pi/pi-coding-agent/tools/prelude-arguments";
-import { postmortem } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/eval/js/worker-protocol";
+import { withPreludeArguments } from "@thesiclab/trailcam-coding-agent/tools/prelude-arguments";
+import { postmortem } from "@thesiclab/trailcam-utils";
 
 const SAME_REALM_RUN_ERROR = "Cannot run code while another same-realm JS runtime is running";
 

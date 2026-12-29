@@ -1,4 +1,4 @@
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import { EssenceClient, EssenceError, type Operation } from "./client";
 import type { Candidate, Turn } from "./page-picker";
 

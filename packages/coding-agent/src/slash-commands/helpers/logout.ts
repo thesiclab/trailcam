@@ -1,5 +1,5 @@
-import { getOAuthCredentialProvider } from "@oh-my-pi/pi-ai/oauth";
-import { authPolicyFor, providerAccessOff, providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { getOAuthCredentialProvider } from "@thesiclab/trailcam-ai/oauth";
+import { authPolicyFor, providerAccessOff, providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import type { AgentSession } from "../../session/agent-session";
 import type { AuthStorage, OAuthAccountIdentity, StoredAuthCredential } from "../../session/auth-storage";
 

@@ -1,14 +1,14 @@
 /** /dump renders tools as TypeScript signatures plus native-syntax examples, and the transcript with markdown role headings. */
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
 import {
 	type FormatSessionDumpTextOptions,
 	formatSessionDumpText,
 	formatSubagentDumpText,
 	type SessionDumpToolInfo,
-} from "@oh-my-pi/pi-coding-agent/session/session-dump-format";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-coding-agent/session/session-dump-format";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
 import { ZERO_USAGE } from "../helpers/agent-session-9";
 
 function expectText(out: string, contains: string[], excludes: string[] = []): void {

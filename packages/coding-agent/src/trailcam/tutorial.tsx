@@ -1,6 +1,6 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
-import { type JSXNode, type KeyEvent, signal } from "@oh-my-pi/pi-tui";
-import type { FullscreenSidePane } from "@oh-my-pi/pi-tui/term/backend";
+/** @jsxImportSource @thesiclab/trailcam-tui */
+import { type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
+import type { FullscreenSidePane } from "@thesiclab/trailcam-tui/term/backend";
 import { getKeybindings } from "../config/keybindings/keybindings";
 import { actionKbd } from "../ui/keys/hints";
 import { findNode } from "../ui/node-tree";

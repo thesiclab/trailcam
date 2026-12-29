@@ -10,7 +10,7 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { isEnoent, logger } from "@thesiclab/trailcam-utils";
 import type { Env } from "../mux/detect";
 import { isWsl } from "./env";
 

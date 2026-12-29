@@ -10,12 +10,12 @@
  * The box takes at most 70% of the terminal: the form's text gives way to the deck, a card's text to its
  * pictures. Hidden (alt+h) it is one line.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { hexToRgb } from "@oh-my-pi/pi-utils/color";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { hexToRgb } from "@thesiclab/trailcam-utils/color";
 import { type MediaState, pictureRowLimit } from "../../forms/html-form/media";
 import type { Arrival, Decision, SwipeDeckModel, Verdict } from "../../forms/html-form/swipe-model";
 import { actionKey, formatKeyHint } from "../../keys/hints";

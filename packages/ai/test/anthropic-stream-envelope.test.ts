@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import { scheduler } from "node:timers/promises";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { type AnthropicOptions, convertAnthropicMessages, streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { AnthropicMessages, type AnthropicRequestOptions } from "@oh-my-pi/pi-ai/providers/anthropic-client";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import {
+	type AnthropicOptions,
+	convertAnthropicMessages,
+	streamAnthropic,
+} from "@thesiclab/trailcam-ai/providers/anthropic";
+import { AnthropicMessages, type AnthropicRequestOptions } from "@thesiclab/trailcam-ai/providers/anthropic-client";
 import type {
 	ToolSearchToolResultBlockParam,
 	WebSearchToolResultBlockParam,
-} from "@oh-my-pi/pi-ai/providers/anthropic-wire";
+} from "@thesiclab/trailcam-ai/providers/anthropic-wire";
 import type {
 	AnthropicFallbackCreditHandle,
 	AssistantMessage,
@@ -16,10 +20,10 @@ import type {
 	ModelSpec,
 	ProviderSessionState,
 	StopReason,
-} from "@oh-my-pi/pi-ai/types";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { structuredCloneJSON } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/types";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { structuredCloneJSON } from "@thesiclab/trailcam-utils";
 import { withEnv, withOfficialAnthropicEndpoint } from "./helpers";
 import {
 	type AnthropicEvent,

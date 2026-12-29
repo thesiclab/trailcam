@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import * as fs from "node:fs";
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { StatsLive } from "@oh-my-pi/omp-stats/live";
-import type { LiveStatus } from "@oh-my-pi/omp-stats/shared-types";
+import { StatsLive } from "@thesiclab/trailcam-stats/live";
+import type { LiveStatus } from "@thesiclab/trailcam-stats/shared-types";
 import { installStatsTestIsolation } from "./helpers/temp-agent";
 
 installStatsTestIsolation("pi-stats-live-schedule-");

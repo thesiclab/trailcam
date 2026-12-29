@@ -1,7 +1,7 @@
-import { type HighlightedLine, highlightSpans, supportsLanguage } from "@oh-my-pi/pi-tui/text/highlight";
-import { languageFromPath } from "@oh-my-pi/pi-tui/text/lang";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { type HighlightedLine, highlightSpans, supportsLanguage } from "@thesiclab/trailcam-tui/text/highlight";
+import { languageFromPath } from "@thesiclab/trailcam-tui/text/lang";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import type {
 	ReviewDiffFile,
 	ReviewSourceRow,

@@ -1,4 +1,4 @@
-import type { ImageContent } from "@oh-my-pi/pi-ai";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
 import { sanitizeDisplayText } from "../extensibility/inventory/display-text";
 import { splitBtwInject } from "./btw-inject";
 

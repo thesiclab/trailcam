@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, it } from "bun:test";
 import {
 	createSurface,
@@ -15,14 +15,14 @@ import {
 	signal,
 	type UiEvent,
 	type UiNode,
-} from "@oh-my-pi/pi-tui";
-import { CONPTY_CHUNK_BYTES } from "@oh-my-pi/pi-tui/driver/output/sink";
-import { parseTspApc } from "@oh-my-pi/pi-tui/native/apc";
-import { NativeBackend, RESYNC_INTERVAL_MS } from "@oh-my-pi/pi-tui/native/backend";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { installNativeStylesheet } from "@oh-my-pi/pi-tui/native/stylesheets";
-import { BLOB_REPLY_MS, TspConnection } from "@oh-my-pi/pi-tui/native/connection";
-import type { TspEvent, TspOp } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { CONPTY_CHUNK_BYTES } from "@thesiclab/trailcam-tui/driver/output/sink";
+import { parseTspApc } from "@thesiclab/trailcam-tui/native/apc";
+import { NativeBackend, RESYNC_INTERVAL_MS } from "@thesiclab/trailcam-tui/native/backend";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { installNativeStylesheet } from "@thesiclab/trailcam-tui/native/stylesheets";
+import { BLOB_REPLY_MS, TspConnection } from "@thesiclab/trailcam-tui/native/connection";
+import type { TspEvent, TspOp } from "@thesiclab/trailcam-wire";
 import { FakeTern, type FakeTernOptions, ManualClock, type ModelDocument, sha256 } from "./fake-tern";
 
 interface Harness {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
-import { createRoot, effect } from "@oh-my-pi/pi-tui";
+import { createRoot, effect } from "@thesiclab/trailcam-tui";
 import { cfgComputerEnabled } from "../src/tools/settings";
 import { useModeHarness } from "./helpers/tcodingagen19";
 

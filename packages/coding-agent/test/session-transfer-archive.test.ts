@@ -1,15 +1,19 @@
 import { describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { BlobStore, isBlobRef } from "@oh-my-pi/pi-coding-agent/session/blob-store";
-import type { FileEntry, SessionHeader } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { findSessionFiles } from "@oh-my-pi/pi-coding-agent/session/session-listing";
-import { loadEntriesFromFile, resolveBlobRefsInEntries } from "@oh-my-pi/pi-coding-agent/session/session-loader";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { lastSessionTransfer, packSession, unpackSession } from "@oh-my-pi/pi-coding-agent/session/session-transfer";
-import { getBlobsDir, setAgentDir } from "@oh-my-pi/pi-utils";
-import { readArchiveEntries, writeArchive } from "@oh-my-pi/pi-utils/ar";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { BlobStore, isBlobRef } from "@thesiclab/trailcam-coding-agent/session/blob-store";
+import type { FileEntry, SessionHeader } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { findSessionFiles } from "@thesiclab/trailcam-coding-agent/session/session-listing";
+import { loadEntriesFromFile, resolveBlobRefsInEntries } from "@thesiclab/trailcam-coding-agent/session/session-loader";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import {
+	lastSessionTransfer,
+	packSession,
+	unpackSession,
+} from "@thesiclab/trailcam-coding-agent/session/session-transfer";
+import { getBlobsDir, setAgentDir } from "@thesiclab/trailcam-utils";
+import { readArchiveEntries, writeArchive } from "@thesiclab/trailcam-utils/ar";
 import { useTempAgentDir } from "./helpers/session-dirs-3";
 import { makeAssistantMessage } from "./session-manager/helpers";
 

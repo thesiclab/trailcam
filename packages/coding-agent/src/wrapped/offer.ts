@@ -2,7 +2,7 @@
  * omp Wrapped season and one-time offer rules. Pure apart from the notice claim, which goes
  * through `AgentStorageApi` so concurrent omp windows offer a year's recap exactly once.
  */
-import type { WrappedTime, WrappedVoice } from "@oh-my-pi/omp-stats/shared-types";
+import type { WrappedTime, WrappedVoice } from "@thesiclab/trailcam-stats/shared-types";
 import type { AgentStorageApi } from "../session/agent-storage";
 
 /** Prompts a year needs before its Wrapped is worth showing. */

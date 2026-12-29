@@ -19,10 +19,10 @@ import {
 	truncateToWidth,
 	visibleWidth as nativeVisibleWidth,
 	wrapTextWithAnsi,
-} from "@oh-my-pi/pi-natives";
-import { DEFAULT_TAB_WIDTH } from "@oh-my-pi/pi-utils";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
-import { escapeLength } from "@oh-my-pi/pi-utils/ansi-escape";
+} from "@thesiclab/trailcam-natives";
+import { DEFAULT_TAB_WIDTH } from "@thesiclab/trailcam-utils";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
+import { escapeLength } from "@thesiclab/trailcam-utils/ansi-escape";
 import { SgrState, tokens } from "./ansi";
 
 /** Cells one tab occupies. */

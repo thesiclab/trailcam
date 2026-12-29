@@ -6,14 +6,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { Database } from "bun:sqlite";
 import * as path from "node:path";
-import * as vault from "@oh-my-pi/pi-ai/auth/credential-cipher";
+import * as vault from "@thesiclab/trailcam-ai/auth/credential-cipher";
 import {
 	SqliteAuthCredentialStore,
 	type SqliteAuthCredentialStoreOptions,
 	serializeCredential,
-} from "@oh-my-pi/pi-ai/auth/sqlite-credential-store";
-import type { AuthCredential } from "@oh-my-pi/pi-ai/auth/types";
-import { logger, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai/auth/sqlite-credential-store";
+import type { AuthCredential } from "@thesiclab/trailcam-ai/auth/types";
+import { logger, TempDir } from "@thesiclab/trailcam-utils";
 
 const PROVIDER = "anthropic";
 const login: AuthCredential = {

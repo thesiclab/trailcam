@@ -10,7 +10,7 @@
  * async `node:zlib` threadpool) lazily, once, on the first actual read. When the
  * placeholder is empty (running from TypeScript source), the index falls back to
  * the embed file shipped in the npm package (`dist/docs-index.generated.txt`,
- * written by `gen:bundle`) — so `@oh-my-pi/pi-coding-agent/*` SDK consumers
+ * written by `gen:bundle`) — so `@thesiclab/trailcam-coding-agent/*` SDK consumers
  * resolve docs and never probe the consumer's `node_modules/docs` — and then to
  * the repo `docs/` directory on disk for a monorepo checkout.
  *
@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { promisify } from "node:util";
 import type * as Zlib from "node:zlib";
-import { isEnoent, logger } from "@oh-my-pi/pi-utils";
+import { isEnoent, logger } from "@thesiclab/trailcam-utils";
 import { Glob } from "bun";
 
 const docsEmbed = process.env.PI_DOCS_EMBED ?? "";
@@ -180,7 +180,7 @@ export function createDocsCorpus(source: DocsCorpusSource): DocsCorpus {
 /**
  * Prepacked npm package: the embed is written to `dist/<shippedFile>` during
  * `gen:bundle` (compiled binaries inline it via the build-time define instead).
- * SDK consumers importing `@oh-my-pi/pi-coding-agent/*` load TypeScript source, where
+ * SDK consumers importing `@thesiclab/trailcam-coding-agent/*` load TypeScript source, where
  * the build-time placeholder is empty, so this shipped file is their only reachable
  * corpus. Returns `null` when the file is absent (dev tree before a bundle build).
  */

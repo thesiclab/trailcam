@@ -1,7 +1,7 @@
 /** Anthropic on-demand compaction: prefix-only requests, signed replay and failure fallback. */
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core/thinking";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
 import {
 	type CompactionPreparation,
 	compact,
@@ -17,9 +17,9 @@ import {
 	shouldUseAnthropicNativeCompaction,
 	shouldUseProviderNativeCompaction,
 	withAnthropicCompactionPreserveData,
-} from "@oh-my-pi/pi-agent-core/compaction";
-import * as ai from "@oh-my-pi/pi-ai";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+} from "@thesiclab/trailcam-agent-core/compaction";
+import * as ai from "@thesiclab/trailcam-ai";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import type {
 	AnthropicCompactionPayload,
 	AnthropicRequestControls,
@@ -28,12 +28,12 @@ import type {
 	Message,
 	Model,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai/types";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import type { ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-ai/types";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import type { ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { createAssistantMessage } from "./helpers";
 
 const NATIVE_SUMMARY = "## Goal\nAudit the handlers.\n\n## Next Steps\n1. Continue with chunk 11.";

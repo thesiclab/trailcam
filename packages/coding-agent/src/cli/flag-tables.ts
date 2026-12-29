@@ -2,7 +2,7 @@
  * Single source of truth for argv flag classification, shared by `parseArgs`, the profile bootstrap,
  * and subcommand detection, which all derive their flag sets from these records.
  *
- * IMPORT RULE: no runtime imports from `@oh-my-pi/pi-utils` (direct or transitive): its `env.ts`
+ * IMPORT RULE: no runtime imports from `@thesiclab/trailcam-utils` (direct or transitive): its `env.ts`
  * loads `.env` files at module init, racing the profile bootstrap. Type-only imports are safe;
  * setters receive runtime dependencies through {@link ParseDeps}.
  */

@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { ExtensionAPI, ExtensionContext } from "@oh-my-pi/pi-coding-agent";
-import { getAgentDir, isEnoent, isRecord } from "@oh-my-pi/pi-utils";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { ExtensionAPI, ExtensionContext } from "@thesiclab/trailcam-coding-agent";
+import { getAgentDir, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 
 /** Marks a bridge message in the terminal transcript and tells the model where it came from. */
 export const BRIDGE_PREFIX = "[bridge] ";

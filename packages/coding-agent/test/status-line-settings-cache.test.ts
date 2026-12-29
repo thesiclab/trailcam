@@ -5,12 +5,12 @@
  * git integration is on and a git-backed segment is visible.
  */
 import { afterEach, describe, expect, it, spyOn, vi } from "bun:test";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { cfgGitEnabled } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { STATUS_LINE_PRESETS } from "@oh-my-pi/pi-coding-agent/modes/view-model/status-line/presets";
-import type { StatusLineSettings } from "@oh-my-pi/pi-coding-agent/modes/view-model/status-line/types";
-import { effectiveStatusSettings } from "@oh-my-pi/pi-coding-agent/ui/status/segments";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { cfgGitEnabled } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { STATUS_LINE_PRESETS } from "@thesiclab/trailcam-coding-agent/modes/view-model/status-line/presets";
+import type { StatusLineSettings } from "@thesiclab/trailcam-coding-agent/modes/view-model/status-line/types";
+import { effectiveStatusSettings } from "@thesiclab/trailcam-coding-agent/ui/status/segments";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { disposeStatusLines, flushStatus, lineText, statusLine, statusSession } from "./helpers/session-status-line";
 import { useInMemorySettings } from "./helpers/ucodingagen13";
 

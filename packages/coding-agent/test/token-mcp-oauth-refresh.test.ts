@@ -1,10 +1,10 @@
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { refreshStoredManagedMcpOAuthCredential } from "@oh-my-pi/pi-coding-agent/mcp/oauth-credentials";
-import type { MCPStoredOAuthCredential } from "@oh-my-pi/pi-coding-agent/mcp/oauth-flow";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { refreshStoredManagedMcpOAuthCredential } from "@thesiclab/trailcam-coding-agent/mcp/oauth-credentials";
+import type { MCPStoredOAuthCredential } from "@thesiclab/trailcam-coding-agent/mcp/oauth-flow";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const resource = "https://remote.example.test/mcp";
 const originalScope = "https://hub.example.test/mcp/access_as_user offline_access";

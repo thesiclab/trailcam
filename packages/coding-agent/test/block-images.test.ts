@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { processFileArguments } from "@oh-my-pi/pi-coding-agent/cli/file-processor";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { processFileArguments } from "@thesiclab/trailcam-coding-agent/cli/file-processor";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
 

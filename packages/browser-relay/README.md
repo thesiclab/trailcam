@@ -1,4 +1,4 @@
-# @oh-my-pi/browser-relay
+# @thesiclab/trailcam-browser-relay
 
 The **Trailcam** extension puts Trailcam in the Chrome side panel. It also lets Trailcam's Eval `browser` API drive **your existing Chrome tabs** — logged-in sessions included — without relaunching Chrome with `--remote-debugging-port`.
 

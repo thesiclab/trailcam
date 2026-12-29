@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { setTimeout as abortableDelay } from "node:timers/promises";
-import { AgentBusyError } from "@oh-my-pi/pi-agent-core";
-import type { ApiKey, AssistantRetryRecovery } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import * as envApiKey from "@oh-my-pi/pi-ai/env-api-key";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { resolveAssistantErrorPresentation } from "@oh-my-pi/pi-coding-agent/session/transcript/transcript-render-helpers";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
+import { AgentBusyError } from "@thesiclab/trailcam-agent-core";
+import type { ApiKey, AssistantRetryRecovery } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import * as envApiKey from "@thesiclab/trailcam-ai/env-api-key";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { resolveAssistantErrorPresentation } from "@thesiclab/trailcam-coding-agent/session/transcript/transcript-render-helpers";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { SILENT_ABORT_MARKER, USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { assistantMessage, type SessionOptions, sonnet, useSessionHarness } from "./helpers/agent-session-9";
 import { mockSchedulerWaitWithClock } from "./helpers/mock-scheduler-clock";
 

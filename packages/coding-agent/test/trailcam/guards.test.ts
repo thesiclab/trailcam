@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "bun:test";
-import { createMockModel } from "@oh-my-pi/pi-ai/providers/mock";
+import { createMockModel } from "@thesiclab/trailcam-ai/providers/mock";
 import { ModelRegistry } from "../../src/config/model-registry";
 import { Settings, withActiveSettings } from "../../src/config/settings";
 import type { ToolResultEvent } from "../../src/extensibility/extensions/types";

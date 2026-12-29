@@ -1,5 +1,5 @@
 /** `omp.app.screen`: a fullscreen app's frameless overlay, children stacked and padded to the screen's height. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
 import { stackChildren } from "../../overlays/frameless";
 
 defineRolePainter("overlay", "omp.app.screen", (node, cx): Block => {

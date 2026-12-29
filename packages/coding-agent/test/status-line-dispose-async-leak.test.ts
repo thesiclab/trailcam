@@ -8,8 +8,8 @@
  * reports to the host (`onPullRequest`) nor publishes new facts.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { github } from "@oh-my-pi/pi-coding-agent/utils/github";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { github } from "@thesiclab/trailcam-coding-agent/utils/github";
 import { flushStatus, lineText, statusLine, statusSession } from "./helpers/session-status-line";
 import { bar, gitRepo, mockRepos, PR_7, refHead, useInMemorySettings } from "./helpers/ucodingagen13";
 

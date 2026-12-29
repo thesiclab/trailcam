@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
-import { CURRENT_SESSION_VERSION } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
+import { CURRENT_SESSION_VERSION } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
 import type { BlobUploader } from "../../src/blob-broker/publication";
 
 export function requiredUploader(uploader: BlobUploader | null): BlobUploader {

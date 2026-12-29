@@ -1,7 +1,7 @@
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { escapeXmlAttribute, escapeXmlText } from "@oh-my-pi/pi-utils";
-import { parseHtmlFragment, type TurndownNode } from "@oh-my-pi/pi-utils/turndown";
-import { flattenRichText, type RichText, type RichTextNode, type RichTextPart } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { escapeXmlAttribute, escapeXmlText } from "@thesiclab/trailcam-utils";
+import { parseHtmlFragment, type TurndownNode } from "@thesiclab/trailcam-utils/turndown";
+import { flattenRichText, type RichText, type RichTextNode, type RichTextPart } from "@thesiclab/trailcam-wire";
 import { richTextToPlainCopy } from "./format";
 import { stripAtomRefs } from "./transform";
 

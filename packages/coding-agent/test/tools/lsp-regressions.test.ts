@@ -3,22 +3,27 @@ import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentToolResult } from "@oh-my-pi/pi-agent-core";
-import { arkToWireSchema } from "@oh-my-pi/pi-ai/utils/schema";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { preloadPluginRoots } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
+import type { AgentToolResult } from "@thesiclab/trailcam-agent-core";
+import { arkToWireSchema } from "@thesiclab/trailcam-ai/utils/schema";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { preloadPluginRoots } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
 import { rejectionOf, trackUnhandled } from "../helpers/rejection";
-import { createLspWritethrough, LspTool } from "@oh-my-pi/pi-coding-agent/lsp";
-import * as lspClient from "@oh-my-pi/pi-coding-agent/lsp/client";
-import * as lspConfig from "@oh-my-pi/pi-coding-agent/lsp/config";
-import { configCache, getServersForFile, type LspConfig, loadConfig } from "@oh-my-pi/pi-coding-agent/lsp/config";
-import { waitForDiagnostics } from "@oh-my-pi/pi-coding-agent/lsp/diagnostics";
+import { createLspWritethrough, LspTool } from "@thesiclab/trailcam-coding-agent/lsp";
+import * as lspClient from "@thesiclab/trailcam-coding-agent/lsp/client";
+import * as lspConfig from "@thesiclab/trailcam-coding-agent/lsp/config";
+import {
+	configCache,
+	getServersForFile,
+	type LspConfig,
+	loadConfig,
+} from "@thesiclab/trailcam-coding-agent/lsp/config";
+import { waitForDiagnostics } from "@thesiclab/trailcam-coding-agent/lsp/diagnostics";
 import {
 	applyTextEditsToString,
 	applyWorkspaceEdit,
 	type ExecutedWorkspaceChange,
-} from "@oh-my-pi/pi-coding-agent/lsp/edits";
+} from "@thesiclab/trailcam-coding-agent/lsp/edits";
 import {
 	type CodeAction,
 	type CreateFile,
@@ -31,8 +36,8 @@ import {
 	type ServerConfig,
 	type SymbolInformation,
 	type WorkspaceEdit,
-} from "@oh-my-pi/pi-coding-agent/lsp/types";
-import type { LspParams, LspToolDetails } from "@oh-my-pi/pi-coding-agent/tools/details/lsp";
+} from "@thesiclab/trailcam-coding-agent/lsp/types";
+import type { LspParams, LspToolDetails } from "@thesiclab/trailcam-coding-agent/tools/details/lsp";
 import {
 	applyCodeAction,
 	collectGlobMatches,
@@ -43,20 +48,20 @@ import {
 	readLocationContext,
 	resolveDiagnosticTargets,
 	resolveSymbolColumn,
-} from "@oh-my-pi/pi-coding-agent/lsp/utils";
-import { fileToUri, uriToFile } from "@oh-my-pi/pi-coding-agent/lsp/uri";
-import { initTheme } from "@oh-my-pi/pi-coding-agent/ui/theme/service";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/tools";
-import { ToolAbortError } from "@oh-my-pi/pi-coding-agent/tools/tool-errors";
-import { clampTimeout } from "@oh-my-pi/pi-coding-agent/tools/tool-timeouts";
-import * as piUtils from "@oh-my-pi/pi-utils";
-import { getPluginsDir, sanitizeText, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/lsp/utils";
+import { fileToUri, uriToFile } from "@thesiclab/trailcam-coding-agent/lsp/uri";
+import { initTheme } from "@thesiclab/trailcam-coding-agent/ui/theme/service";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
+import { ToolAbortError } from "@thesiclab/trailcam-coding-agent/tools/tool-errors";
+import { clampTimeout } from "@thesiclab/trailcam-coding-agent/tools/tool-timeouts";
+import * as piUtils from "@thesiclab/trailcam-utils";
+import { getPluginsDir, sanitizeText, TempDir } from "@thesiclab/trailcam-utils";
 import type { Subprocess } from "bun";
 import DEFAULTS from "../../src/lsp/defaults.json" with { type: "json" };
 import { ToolCall } from "../../src/ui/transcript/tool-block";
 import { toolCallText, toolText } from "../helpers/tool-text";
-import { getLanguageFromPath } from "@oh-my-pi/pi-coding-agent/utils/lang-from-path";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { getLanguageFromPath } from "@thesiclab/trailcam-coding-agent/utils/lang-from-path";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));

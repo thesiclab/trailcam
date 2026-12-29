@@ -1,59 +1,63 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { type } from "@oh-my-pi/omptype";
-import { Agent, type AgentTool } from "@oh-my-pi/pi-agent-core";
-import { resolveThresholdTokens, shouldCompact } from "@oh-my-pi/pi-agent-core/compaction";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockResponse, type MockResponseSource } from "@oh-my-pi/pi-ai/providers/mock";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { cfgAdvisorEnabled } from "@oh-my-pi/pi-coding-agent/advisor/settings";
-import type { EffectiveExtensionRoots } from "@oh-my-pi/pi-coding-agent/capability/types";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { parseModelPattern } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import type { PreparedExtension } from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import type { IrcMessage } from "@oh-my-pi/pi-coding-agent/irc/irc-types";
-import { MCPManager } from "@oh-my-pi/pi-coding-agent/mcp/manager";
-import { RpcSubagentRegistry } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-subagents";
-import type { RpcSubagentFrame } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-types";
+import { type } from "@thesiclab/trailcam-omptype";
+import { Agent, type AgentTool } from "@thesiclab/trailcam-agent-core";
+import { resolveThresholdTokens, shouldCompact } from "@thesiclab/trailcam-agent-core/compaction";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockResponse, type MockResponseSource } from "@thesiclab/trailcam-ai/providers/mock";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { cfgAdvisorEnabled } from "@thesiclab/trailcam-coding-agent/advisor/settings";
+import type { EffectiveExtensionRoots } from "@thesiclab/trailcam-coding-agent/capability/types";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { parseModelPattern } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import type { PreparedExtension } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import type { IrcMessage } from "@thesiclab/trailcam-coding-agent/irc/irc-types";
+import { MCPManager } from "@thesiclab/trailcam-coding-agent/mcp/manager";
+import { RpcSubagentRegistry } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-subagents";
+import type { RpcSubagentFrame } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-types";
 import {
 	AgentLifecycleManager,
 	type PersistedSubagentReviverFactory,
-} from "@oh-my-pi/pi-coding-agent/registry/agent-lifecycle";
-import { type AgentRef, AgentRegistry, type RegisterInput } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { registerPersistedSubagents } from "@oh-my-pi/pi-coding-agent/registry/persisted-agents";
-import type { CreateAgentSessionOptions, CreateAgentSessionResult } from "@oh-my-pi/pi-coding-agent/sdk";
-import * as sdkModule from "@oh-my-pi/pi-coding-agent/sdk";
-import { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { AuthStorage } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { cfgCompaction } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { type CustomMessage, convertToLlm } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { ModelMentionRegistry } from "@oh-my-pi/pi-coding-agent/session/model-mentions";
+} from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
+import {
+	type AgentRef,
+	AgentRegistry,
+	type RegisterInput,
+} from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { registerPersistedSubagents } from "@thesiclab/trailcam-coding-agent/registry/persisted-agents";
+import type { CreateAgentSessionOptions, CreateAgentSessionResult } from "@thesiclab/trailcam-coding-agent/sdk";
+import * as sdkModule from "@thesiclab/trailcam-coding-agent/sdk";
+import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { cfgCompaction } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { type CustomMessage, convertToLlm } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { ModelMentionRegistry } from "@thesiclab/trailcam-coding-agent/session/model-mentions";
 import {
 	findRetryFallbackCandidates,
 	getRetryFallbackChains,
 	type RetryFallbackResolutionContext,
 	resolveRetryFallbackChainKey,
-} from "@oh-my-pi/pi-coding-agent/session/retry-fallback-chains";
-import type { SessionEntryBase, SessionInitEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { FileSessionStorage } from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import * as discoveryModule from "@oh-my-pi/pi-coding-agent/task/discovery";
-import * as executorModule from "@oh-my-pi/pi-coding-agent/task/executor";
-import { buildWakeRelayBody } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { PerCallModelError, PerCallModelUnavailableError } from "@oh-my-pi/pi-coding-agent/task/model-approval";
-import { createPersistedSubagentReviverFactory } from "@oh-my-pi/pi-coding-agent/task/persisted-revive";
-import { cfgTaskMaxEffort } from "@oh-my-pi/pi-coding-agent/task/settings";
-import type { SingleResult } from "@oh-my-pi/pi-coding-agent/task/task-details";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
-import { EventBus } from "@oh-my-pi/pi-coding-agent/utils/event-bus";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-coding-agent/utils/render-utils";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/session/retry-fallback-chains";
+import type { SessionEntryBase, SessionInitEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import * as discoveryModule from "@thesiclab/trailcam-coding-agent/task/discovery";
+import * as executorModule from "@thesiclab/trailcam-coding-agent/task/executor";
+import { buildWakeRelayBody } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { PerCallModelError, PerCallModelUnavailableError } from "@thesiclab/trailcam-coding-agent/task/model-approval";
+import { createPersistedSubagentReviverFactory } from "@thesiclab/trailcam-coding-agent/task/persisted-revive";
+import { cfgTaskMaxEffort } from "@thesiclab/trailcam-coding-agent/task/settings";
+import type { SingleResult } from "@thesiclab/trailcam-coding-agent/task/task-details";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
+import { EventBus } from "@thesiclab/trailcam-coding-agent/utils/event-bus";
+import type { ConfiguredThinkingLevel } from "@thesiclab/trailcam-coding-agent/utils/render-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createAssistantMessage } from "../helpers/agent-session-setup";
 import { localSession } from "../helpers/local-session";
 import { createSessionDefaults } from "../helpers/session-defaults";

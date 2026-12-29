@@ -22,12 +22,12 @@
  */
 import * as os from "node:os";
 import * as path from "node:path";
-import type { UsageReport } from "@oh-my-pi/pi-ai";
-import { getNextTimeBasedPricingTransition, getTimeBasedPricingPeriod } from "@oh-my-pi/pi-catalog/models";
-import type { ModelCost } from "@oh-my-pi/pi-catalog/types";
-import * as vcs from "@oh-my-pi/pi-natives/vcs";
-import { type Accessor, computed, type Signal, signal } from "@oh-my-pi/pi-tui";
-import { getActiveProfile, getProjectDir } from "@oh-my-pi/pi-utils";
+import type { UsageReport } from "@thesiclab/trailcam-ai";
+import { getNextTimeBasedPricingTransition, getTimeBasedPricingPeriod } from "@thesiclab/trailcam-catalog/models";
+import type { ModelCost } from "@thesiclab/trailcam-catalog/types";
+import * as vcs from "@thesiclab/trailcam-natives/vcs";
+import { type Accessor, computed, type Signal, signal } from "@thesiclab/trailcam-tui";
+import { getActiveProfile, getProjectDir } from "@thesiclab/trailcam-utils";
 import type { AgentViewSession } from "../../session/agent-session-handle";
 import { type AiuTotals, sessionAiu } from "../../session/aiu-billing";
 import { latestJobWidget } from "../../tools/details/job-widget";

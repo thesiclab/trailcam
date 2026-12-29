@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import type { Context, Model, SimpleStreamOptions, UserMessage } from "@oh-my-pi/pi-ai";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { PersistentThinking } from "@oh-my-pi/pi-coding-agent/session/persistent-thinking";
+import type { Context, Model, SimpleStreamOptions, UserMessage } from "@thesiclab/trailcam-ai";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { PersistentThinking } from "@thesiclab/trailcam-coding-agent/session/persistent-thinking";
 
 const model = getBundledModel("openai-codex", "gpt-6.3-astra");
 const persistent: SimpleStreamOptions = { reasoning: Effort.Persistent, sessionId: "root" };

@@ -4,13 +4,13 @@
  * Handles `omp setup` for onboarding and `omp setup <component>` for optional dependencies.
  */
 import * as path from "node:path";
-import { getProjectDir, getPythonEnvDir } from "@oh-my-pi/pi-utils";
-import chalk from "@oh-my-pi/pi-utils/chalk";
+import { getProjectDir, getPythonEnvDir } from "@thesiclab/trailcam-utils";
+import chalk from "@thesiclab/trailcam-utils/chalk";
 import { Settings } from "../config/settings";
 import { checkPythonKernelAvailability } from "../eval/py/kernel";
 
 import { cfgPythonInterpreter } from "../eval/settings";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 export type SetupComponent = "python";
 

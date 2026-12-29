@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The extension link browser: the session's replies on the alternate screen, so extension links (registered link
  * schemes) that scrolled into the terminal's history can still be picked. The terminal draws the replies' prose
@@ -6,8 +6,16 @@
  * Tern (which clicks such links in the transcript itself) gets a card listing them. Terminal look:
  * `omp.overlay.linkBrowser` (`src/ui/styles/pickers/link-browser.ts`).
  */
-import { computed, type JSXNode, type KeyEvent, read, type Reactive, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { isDirective, lexMarkdown, type Token, type Tokens } from "@oh-my-pi/pi-tui/text/markdown/lexer";
+import {
+	computed,
+	type JSXNode,
+	type KeyEvent,
+	read,
+	type Reactive,
+	signal,
+	type UiNode,
+} from "@thesiclab/trailcam-tui";
+import { isDirective, lexMarkdown, type Token, type Tokens } from "@thesiclab/trailcam-tui/text/markdown/lexer";
 import "../../styles/pickers/link-browser";
 import { type LinkBrowserTerm, linkBrowserMeasure } from "../../styles/pickers/link-browser";
 import { matchesSelectCancel, selectKeyId } from "../../../config/keybindings/matchers";

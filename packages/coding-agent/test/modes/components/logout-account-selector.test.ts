@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, it, spyOn } from "bun:test";
-import * as registry from "@oh-my-pi/pi-ai/registry";
-import * as authRules from "@oh-my-pi/pi-catalog/compat/auth";
-import type { LogoutAccount } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/logout-account-selector";
-import { AuthStorage, type StoredAuthCredential } from "@oh-my-pi/pi-coding-agent/session/auth-storage";
-import { logoutCredential, toLogoutAccounts } from "@oh-my-pi/pi-coding-agent/slash-commands/helpers/logout";
-import { bubbleEvent, pathTo } from "@oh-my-pi/pi-tui/dispatch";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import type { TspPickerProps } from "@oh-my-pi/pi-wire";
+import * as registry from "@thesiclab/trailcam-ai/registry";
+import * as authRules from "@thesiclab/trailcam-catalog/compat/auth";
+import type { LogoutAccount } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/logout-account-selector";
+import { AuthStorage, type StoredAuthCredential } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
+import { logoutCredential, toLogoutAccounts } from "@thesiclab/trailcam-coding-agent/slash-commands/helpers/logout";
+import { bubbleEvent, pathTo } from "@thesiclab/trailcam-tui/dispatch";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import type { TspPickerProps } from "@thesiclab/trailcam-wire";
 import { LogoutAccountSelector } from "../../../src/ui/overlays/pickers/logout-account-selector";
 import { findKind, mountOverlay } from "../../helpers/overlay-terminal";
 

@@ -1,8 +1,8 @@
 /**
  * Replay a year in omp, Wrapped-style: the fullscreen card presentation with its soundtrack.
  */
-import { getProjectDir } from "@oh-my-pi/pi-utils";
-import { Args, CliUsageError, Command } from "@oh-my-pi/pi-utils/cli";
+import { getProjectDir } from "@thesiclab/trailcam-utils";
+import { Args, CliUsageError, Command } from "@thesiclab/trailcam-utils/cli";
 import { wrappedHelp as commandHelp } from "../cli/command-help";
 import { runWrappedCommand } from "../cli/wrapped-cli";
 import { Settings, settings } from "../config/settings";

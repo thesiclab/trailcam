@@ -16,13 +16,13 @@ import {
 	type FetchImpl,
 	type Usage,
 	withOAuthAccess,
-} from "@oh-my-pi/pi-ai";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import { streamOpenAIResponses } from "@oh-my-pi/pi-ai/providers/openai-responses";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { Model, ModelSpec } from "@oh-my-pi/pi-catalog/types";
-import { $env, asRecord, readSseJson, tryParseJson } from "@oh-my-pi/pi-utils";
-import { chromeUserAgent } from "@oh-my-pi/pi-utils/headers";
+} from "@thesiclab/trailcam-ai";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import { streamOpenAIResponses } from "@thesiclab/trailcam-ai/providers/openai-responses";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { Model, ModelSpec } from "@thesiclab/trailcam-catalog/types";
+import { $env, asRecord, readSseJson, tryParseJson } from "@thesiclab/trailcam-utils";
+import { chromeUserAgent } from "@thesiclab/trailcam-utils/headers";
 import type { PerplexityRequest, PerplexitySearchResult } from "../../../web/search/types";
 import type { SearchCitation, SearchResponse, SearchSource } from "../types";
 import { SearchProviderError } from "../../../web/search/types";

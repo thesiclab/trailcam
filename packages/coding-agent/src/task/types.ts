@@ -1,8 +1,8 @@
 import type { AgentSource } from "./task-details";
 export { TASK_SUBAGENT_PROGRESS_CHANNEL, TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "./session-observer-registry";
 export type { SubagentProgressPayload, SubagentLifecyclePayload, SubagentRunEnd } from "./session-observer-registry";
-import { type BaseType, type FluentType, type } from "@oh-my-pi/omptype";
-import { $env, isRecord } from "@oh-my-pi/pi-utils";
+import { type BaseType, type FluentType, type } from "@thesiclab/trailcam-omptype";
+import { $env, isRecord } from "@thesiclab/trailcam-utils";
 
 import type { ServiceTierInheritSettingValue } from "../config/service-tier";
 import type { AgentSessionEvent } from "../session/agent-session";

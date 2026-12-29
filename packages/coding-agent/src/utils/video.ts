@@ -8,11 +8,11 @@
  * anything timestamp-shaped is a seek position.
  */
 import * as path from "node:path";
-import { rasterizeSvg } from "@oh-my-pi/pi-natives";
+import { rasterizeSvg } from "@thesiclab/trailcam-natives";
 import { isVideoPath } from "./video-preview";
-import { untilAborted } from "@oh-my-pi/pi-utils/abortable";
-import { TempDir } from "@oh-my-pi/pi-utils/temp";
-import { $which } from "@oh-my-pi/pi-utils/which";
+import { untilAborted } from "@thesiclab/trailcam-utils/abortable";
+import { TempDir } from "@thesiclab/trailcam-utils/temp";
+import { $which } from "@thesiclab/trailcam-utils/which";
 
 const VIDEO_MIME_BY_EXT: Record<string, string> = {
 	".mp4": "video/mp4",

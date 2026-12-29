@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as natives from "@oh-my-pi/pi-natives";
-import { clearWorktrees } from "@oh-my-pi/pi-coding-agent/cli/worktree-cli";
+import * as natives from "@thesiclab/trailcam-natives";
+import { clearWorktrees } from "@thesiclab/trailcam-coding-agent/cli/worktree-cli";
 import {
 	ISOLATION_OWNER_FILE,
 	RETAINED_BACKEND_FILE,
 	writeIsolationOwner,
 	writeRetainedBackend,
-} from "@oh-my-pi/pi-coding-agent/task/isolation-ownership";
-import { setWorktreesDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/task/isolation-ownership";
+import { setWorktreesDir } from "@thesiclab/trailcam-utils";
 
 // #6761: `omp worktree clear` (no `--all`) deletes only task-isolation sandboxes whose owner is gone;
 // a live owner's sandbox holds a running subagent's uncaptured work.

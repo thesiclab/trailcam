@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import { builtinThemes, loadThemeSync } from "@oh-my-pi/pi-tui/theme/loader";
-import type { ForegroundKey } from "@oh-my-pi/pi-tui/theme/schema";
-import { createTheme } from "@oh-my-pi/pi-tui/theme/theme";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import { builtinThemes, loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import type { ForegroundKey } from "@thesiclab/trailcam-tui/theme/schema";
+import { createTheme } from "@thesiclab/trailcam-tui/theme/theme";
 import { figurePalette } from "../../../../src/ui/transcript/figures/svg";
 
 function series(theme: Theme): string[] {

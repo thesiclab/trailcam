@@ -4,7 +4,7 @@
  * and the next frame shows the picker.
  */
 import { afterEach, expect, it, vi } from "bun:test";
-import { jsx } from "@oh-my-pi/pi-tui";
+import { jsx } from "@thesiclab/trailcam-tui";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { useModeHarness } from "./helpers/ucodingagen28";
 

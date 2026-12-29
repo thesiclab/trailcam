@@ -1,4 +1,4 @@
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 
 /** Colors that tell ctrl+p segments apart, most preferred first. */
 const SEGMENT_COLORS = [

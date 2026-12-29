@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The plan review: the plan as an editable, commentable document beside its
  * Contents (while it has no comments), the decision dock (an Approve split
@@ -10,8 +10,8 @@
  * The terminal draws it as one fullscreen box (role look `omp.planReview`)
  * and drives it with keys: see {@link PlanReviewModel}.
  */
-import { computed, type JSXNode, type KeyEvent, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TspMenuItem } from "@oh-my-pi/pi-wire";
+import { computed, type JSXNode, type KeyEvent, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TspMenuItem } from "@thesiclab/trailcam-wire";
 import { sanitizeStatusText } from "../../../modes/view-model/chrome/shared";
 import "../../styles/panels/plan-review";
 import { feedNoteEditor, type KeycapHint, KeycapHints } from "./common";

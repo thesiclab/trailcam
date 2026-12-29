@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "bun:test";
-import { generateImage } from "@oh-my-pi/pi-ai/images";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import type { Api, FetchImpl, Model } from "@oh-my-pi/pi-catalog/types";
+import { generateImage } from "@thesiclab/trailcam-ai/images";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import type { Api, FetchImpl, Model } from "@thesiclab/trailcam-catalog/types";
 import { toDataUrl } from "../src/images/shared";
 import { factoryModel } from "./helpers/factory-droid";
 import { GW_TOKEN, type GatewayOptions, startGateway } from "./helpers/tai7";

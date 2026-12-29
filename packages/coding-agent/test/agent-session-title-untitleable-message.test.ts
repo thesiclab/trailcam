@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import * as ai from "@oh-my-pi/pi-ai";
-import { createMockModel, type MockResponse } from "@oh-my-pi/pi-ai/providers/mock";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+import * as ai from "@thesiclab/trailcam-ai";
+import { createMockModel, type MockResponse } from "@thesiclab/trailcam-ai/providers/mock";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createTestSession, disposeTestSessions, onDispose } from "./helpers/t-agent-session-7";
 

@@ -1,4 +1,4 @@
-import { directoryExists, normalizePathForComparison } from "@oh-my-pi/pi-utils";
+import { directoryExists, normalizePathForComparison } from "@thesiclab/trailcam-utils";
 import type * as AgyStore from "./agy-session-store";
 import type * as ClaudeStore from "./claude-session-store";
 import type * as CodexStore from "./codex-session-store";

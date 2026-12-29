@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { Judge, JudgmentRequest, NoulAnswer } from "@oh-my-pi/pi-ai";
-import type { Rule } from "@oh-my-pi/pi-coding-agent/capability/rule";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { Judge, JudgmentRequest, NoulAnswer } from "@thesiclab/trailcam-ai";
+import type { Rule } from "@thesiclab/trailcam-coding-agent/capability/rule";
 import {
 	historyOutputs,
 	type ParsedGeneratedRule,
@@ -9,8 +9,8 @@ import {
 	sanitizeRuleName,
 	validateParsedRuleAgainstAssistantHistory,
 	validateRuleAgainstAssistantHistory,
-} from "@oh-my-pi/pi-coding-agent/modes/controllers/omfg-rule";
-import { TtsrToolInspector } from "@oh-my-pi/pi-coding-agent/session/ttsr-outputs";
+} from "@thesiclab/trailcam-coding-agent/modes/controllers/omfg-rule";
+import { TtsrToolInspector } from "@thesiclab/trailcam-coding-agent/session/ttsr-outputs";
 import { assistantMessage } from "../../helpers/ucodingagen14";
 
 const text = (value: string): AgentMessage[] => [assistantMessage([{ type: "text", text: value }])];

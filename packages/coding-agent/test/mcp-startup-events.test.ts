@@ -4,7 +4,7 @@ import {
 	formatMCPConnectingMessage,
 	formatMCPConnectionStatusMessage,
 	isMcpConnectionStatusEvent,
-} from "@oh-my-pi/pi-coding-agent/mcp/startup-events";
+} from "@thesiclab/trailcam-coding-agent/mcp/startup-events";
 
 describe("MCP startup status", () => {
 	const format = formatMCPConnectionStatusMessage;

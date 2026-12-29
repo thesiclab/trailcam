@@ -8,13 +8,13 @@ import {
 	IndexedSessionStorage,
 	type SessionStorageBackend,
 	type SessionStorageIndexEntry,
-} from "@oh-my-pi/pi-coding-agent/session/indexed-session-storage";
+} from "@thesiclab/trailcam-coding-agent/session/indexed-session-storage";
 import {
 	FileSessionStorage,
 	SessionWriteConflictError,
 	type WriteTextAtomicOptions,
-} from "@oh-my-pi/pi-coding-agent/session/session-storage";
-import { serializeTitleSlot } from "@oh-my-pi/pi-coding-agent/session/session-title-slot";
+} from "@thesiclab/trailcam-coding-agent/session/session-storage";
+import { serializeTitleSlot } from "@thesiclab/trailcam-coding-agent/session/session-title-slot";
 
 /** A backend whose every operation is a no-op unless overridden. */
 function stubBackend(overrides: Partial<SessionStorageBackend> = {}): SessionStorageBackend {

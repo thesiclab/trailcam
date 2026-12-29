@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "name": "@oh-my-pi/pi-agent-core",
+  "name": "@thesiclab/trailcam-agent-core",
   "version": "19.8.2",
   "description": "General-purpose agent with transport abstraction, state management, and attachment support",
   "homepage": "https://omp.sh",
@@ -36,16 +36,16 @@
     "fmt": "oxfmt --no-error-on-unmatched-pattern 'src/**/*.{ts,tsx}' '{test,bench,examples,scripts}/**/*.ts' '*.ts'"
   },
   "dependencies": {
-    "@oh-my-pi/pi-ai": "catalog:",
-    "@oh-my-pi/pi-catalog": "catalog:",
-    "@oh-my-pi/pi-natives": "catalog:",
-    "@oh-my-pi/pi-utils": "catalog:",
-    "@oh-my-pi/pi-wire": "catalog:",
-    "@oh-my-pi/snapcompact": "catalog:",
+    "@thesiclab/trailcam-ai": "catalog:",
+    "@thesiclab/trailcam-catalog": "catalog:",
+    "@thesiclab/trailcam-natives": "catalog:",
+    "@thesiclab/trailcam-utils": "catalog:",
+    "@thesiclab/trailcam-wire": "catalog:",
+    "@thesiclab/trailcam-snapcompact": "catalog:",
     "@opentelemetry/api": "catalog:"
   },
   "devDependencies": {
-    "@oh-my-pi/omptype": "catalog:",
+    "@thesiclab/trailcam-omptype": "catalog:",
     "@opentelemetry/context-async-hooks": "catalog:",
     "@opentelemetry/sdk-trace": "catalog:",
     "@types/bun": "catalog:"

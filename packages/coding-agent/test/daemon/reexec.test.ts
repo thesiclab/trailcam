@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as net from "node:net";
 import * as path from "node:path";
-import { IpcConnection } from "@oh-my-pi/pi-natives";
-import { getSessionsDir } from "@oh-my-pi/pi-utils";
+import { IpcConnection } from "@thesiclab/trailcam-natives";
+import { getSessionsDir } from "@thesiclab/trailcam-utils";
 import { closeDaemonClient, daemonClient, probeDaemon } from "../../src/daemon/client";
 import { daemonEndpoint, daemonTokenPath, unitLogDir } from "../../src/daemon/paths";
 import {

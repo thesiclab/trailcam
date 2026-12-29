@@ -1,7 +1,7 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { expect, test } from "bun:test";
-import { signal, type UiEvent } from "@oh-my-pi/pi-tui";
-import { CORPUS_NOW } from "@oh-my-pi/pi-tui/testing/corpus";
+import { signal, type UiEvent } from "@thesiclab/trailcam-tui";
+import { CORPUS_NOW } from "@thesiclab/trailcam-tui/testing/corpus";
 import {
 	HookSelector,
 	type HookSelectorOptionInput,

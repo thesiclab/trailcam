@@ -3,8 +3,8 @@ import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Process } from "@oh-my-pi/pi-natives";
-import * as piUtils from "@oh-my-pi/pi-utils";
+import { Process } from "@thesiclab/trailcam-natives";
+import * as piUtils from "@thesiclab/trailcam-utils";
 import {
 	getAdapterConfigs,
 	type LaunchAdapterSelection,

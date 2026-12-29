@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { ColorDepth } from "@oh-my-pi/pi-tui/theme/color";
-import { createTheme } from "@oh-my-pi/pi-tui/theme/theme";
+import type { ColorDepth } from "@thesiclab/trailcam-tui/theme/color";
+import { createTheme } from "@thesiclab/trailcam-tui/theme/theme";
 import { trailcamThemes } from "../../../src/trailcam/themes";
 import {
 	brandTheme,

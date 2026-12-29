@@ -14,13 +14,13 @@
  * `/modelpreset save` writes it back. `modelPreset` in config names the preset
  * new sessions start on: the last one switched to, until `/modelpreset clear`.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { THINKING_EFFORTS } from "@oh-my-pi/pi-catalog/effort";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { THINKING_EFFORTS } from "@thesiclab/trailcam-catalog/effort";
 import { AUTO_THINKING, automaticThinkingLevel, parseConfiguredThinkingLevel } from "../thinking/levels";
 import { type ConfiguredThinkingLevel } from "../utils/render-utils";
 import type { ModelRoleLookup } from "../modes/view-model/overlays/model-browser";
-import { errorMessage, isRecord, sanitizeText } from "@oh-my-pi/pi-utils";
+import { errorMessage, isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
 import type { AgentSession } from "../session/agent-session";
 import { cfgDefaultThinkingLevel } from "../session/settings";
 import { pickDefaultAvailableModel, resolveModelRoleValue, scopeAllowList } from "./model-resolver";

@@ -1,13 +1,13 @@
 import { afterEach, expect, it, vi } from "bun:test";
-import type { AssistantMessage, ImageContent, Model } from "@oh-my-pi/pi-ai";
-import { loadAdvisorTranscriptCosts } from "@oh-my-pi/pi-coding-agent/advisor/transcript-recorder";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { AssistantMessage, ImageContent, Model } from "@thesiclab/trailcam-ai";
+import { loadAdvisorTranscriptCosts } from "@thesiclab/trailcam-coding-agent/advisor/transcript-recorder";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type {
 	ExtensionHandler,
 	SessionBeforeBranchEvent,
 	SessionBeforeBranchResult,
-} from "@oh-my-pi/pi-coding-agent/extensibility/extensions/types";
-import type { AgentSession } from "@oh-my-pi/pi-coding-agent/session/agent-session";
+} from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import type { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createTestImageDescriptions } from "./helpers/image-description";
 import {

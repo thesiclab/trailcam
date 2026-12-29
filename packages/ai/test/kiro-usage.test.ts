@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai/auth-storage";
-import * as oauthUtils from "@oh-my-pi/pi-ai/registry/oauth";
-import type { OAuthCredentials } from "@oh-my-pi/pi-ai/registry/oauth/types";
-import { encodeKiroCredential } from "@oh-my-pi/pi-catalog/wire/kiro";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai/auth-storage";
+import * as oauthUtils from "@thesiclab/trailcam-ai/registry/oauth";
+import type { OAuthCredentials } from "@thesiclab/trailcam-ai/registry/oauth/types";
+import { encodeKiroCredential } from "@thesiclab/trailcam-catalog/wire/kiro";
 import type { UsageFetchContext, UsageFetchParams, UsageReport } from "../src/usage";
 import { kiroRankingStrategy, kiroUsageProvider, parseKiroUsage } from "../src/usage/kiro";
 

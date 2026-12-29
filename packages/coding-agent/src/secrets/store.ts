@@ -5,9 +5,9 @@ import {
 	type CredentialCipher,
 	credentialVaultAvailable,
 	loadCredentialCipher,
-} from "@oh-my-pi/pi-ai/auth/credential-cipher";
-import { getAgentDbPath, getAgentDir, logger } from "@oh-my-pi/pi-utils";
-import { openSqliteDatabase } from "@oh-my-pi/pi-utils/sqlite";
+} from "@thesiclab/trailcam-ai/auth/credential-cipher";
+import { getAgentDbPath, getAgentDir, logger } from "@thesiclab/trailcam-utils";
+import { openSqliteDatabase } from "@thesiclab/trailcam-utils/sqlite";
 import { normalizeSecretId } from "./id";
 
 const SCHEMA = `

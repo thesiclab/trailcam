@@ -5,13 +5,13 @@
  * session `.` replays, the `"+`/`"*` clipboard registers. Prompt history, its search and slash
  * commands are the host's ({@link VimEditorHost}). The composer and dialog text boxes share it.
  */
-import { type Accessor, batch, type KeyEvent, type Signal, signal } from "@oh-my-pi/pi-tui";
-import { columnOf, type EditorRow, offsetAt, rowOf } from "@oh-my-pi/pi-tui/term/painters/editor";
-import { flattenRichText, type RichText } from "@oh-my-pi/pi-wire";
+import { type Accessor, batch, type KeyEvent, type Signal, signal } from "@thesiclab/trailcam-tui";
+import { columnOf, type EditorRow, offsetAt, rowOf } from "@thesiclab/trailcam-tui/term/painters/editor";
+import { flattenRichText, type RichText } from "@thesiclab/trailcam-wire";
 import { richTextToPlainCopy } from "../../atoms";
 import { AtomDocument, type ComposerClipboard, joinClipboard } from "./atom-doc";
 import type { DraftImage } from "./attachments";
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
 import {
 	countGraphemes,
 	diffInsertSession,

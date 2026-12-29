@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { convertTools } from "@oh-my-pi/pi-ai/providers/google-shared";
-import type { TJsonSchema, Tool } from "@oh-my-pi/pi-ai/types";
-import { normalizeSchemaForGoogle } from "@oh-my-pi/pi-ai/utils/schema";
+import { convertTools } from "@thesiclab/trailcam-ai/providers/google-shared";
+import type { TJsonSchema, Tool } from "@thesiclab/trailcam-ai/types";
+import { normalizeSchemaForGoogle } from "@thesiclab/trailcam-ai/utils/schema";
 
 describe("Google tool schema conversion", () => {
 	it.each([

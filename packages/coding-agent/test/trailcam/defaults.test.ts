@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import { expect, test } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { Settings } from "../../src/config/settings";
 import { resolveAgentModelSelection } from "../../src/config/model-resolver";
 import {

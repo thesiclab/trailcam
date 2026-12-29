@@ -3,7 +3,7 @@ import {
 	describeWithheldPage,
 	detachedToPage,
 	withheldPage,
-} from "@oh-my-pi/pi-coding-agent/tools/browser/relay/withheld";
+} from "@thesiclab/trailcam-coding-agent/tools/browser/relay/withheld";
 
 const FOREIGN = "Cannot access a chrome-extension:// URL of different extension";
 

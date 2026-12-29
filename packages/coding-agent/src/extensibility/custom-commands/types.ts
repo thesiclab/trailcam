@@ -5,10 +5,10 @@
  * Unlike markdown commands which expand to prompts, custom commands can execute
  * arbitrary logic with access to the session and the UI.
  */
-import type { type as ArkType } from "@oh-my-pi/omptype";
-import type * as TypeBox from "@oh-my-pi/omptype/typebox";
-import type * as zod from "@oh-my-pi/omptype/zod";
-import type { Model } from "@oh-my-pi/pi-ai";
+import type { type as ArkType } from "@thesiclab/trailcam-omptype";
+import type * as TypeBox from "@thesiclab/trailcam-omptype/typebox";
+import type * as zod from "@thesiclab/trailcam-omptype/zod";
+import type { Model } from "@thesiclab/trailcam-ai";
 import type { ExtensionUIContext } from "../extensions/types";
 import type { SessionControlContext } from "../session-handler-types";
 import type { AutocompleteItem } from "../../autocomplete/autocomplete";

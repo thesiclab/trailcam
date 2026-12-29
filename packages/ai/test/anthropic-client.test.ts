@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
+import * as AIError from "@thesiclab/trailcam-ai/error";
 import {
 	type AnthropicClientOptions,
 	AnthropicMessagesClient,
 	type AnthropicRequestOptions,
-} from "@oh-my-pi/pi-ai/providers/anthropic-client";
-import type { MessageCreateParamsStreaming } from "@oh-my-pi/pi-ai/providers/anthropic-wire";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+} from "@thesiclab/trailcam-ai/providers/anthropic-client";
+import type { MessageCreateParamsStreaming } from "@thesiclab/trailcam-ai/providers/anthropic-wire";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 
 const params: MessageCreateParamsStreaming = {
 	model: "claude-sonnet-4-5",

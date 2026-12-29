@@ -1,6 +1,6 @@
-import type { AudioContent } from "@oh-my-pi/pi-ai";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import type { RichTextPixelSize } from "@oh-my-pi/pi-wire";
+import type { AudioContent } from "@thesiclab/trailcam-ai";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import type { RichTextPixelSize } from "@thesiclab/trailcam-wire";
 
 /** An image the draft carries (base64 bytes). */
 export interface DraftImage {

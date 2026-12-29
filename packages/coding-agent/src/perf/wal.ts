@@ -6,8 +6,8 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { FileLock } from "@oh-my-pi/pi-natives";
-import { isEnoent, isPidAlive } from "@oh-my-pi/pi-utils";
+import { FileLock } from "@thesiclab/trailcam-natives";
+import { isEnoent, isPidAlive } from "@thesiclab/trailcam-utils";
 
 const WAL_SUFFIX = ".wal";
 const LOCK_SUFFIX = ".lock";

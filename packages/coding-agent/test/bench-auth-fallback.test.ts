@@ -8,24 +8,24 @@ import type {
 	AssistantMessageEvent,
 	Model,
 	SimpleStreamOptions,
-} from "@oh-my-pi/pi-ai";
-import { AssistantMessageEventStream } from "@oh-my-pi/pi-ai/utils/event-stream";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { writeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { resolveModelCacheProviderId } from "@oh-my-pi/pi-catalog/provider-models";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+} from "@thesiclab/trailcam-ai";
+import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { writeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { resolveModelCacheProviderId } from "@thesiclab/trailcam-catalog/provider-models";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	type BenchCommandArgs,
 	type BenchDependencies,
 	runBenchCommand,
-} from "@oh-my-pi/pi-coding-agent/cli/bench-cli";
+} from "@thesiclab/trailcam-coding-agent/cli/bench-cli";
 import {
 	type BenchModelRegistry,
 	type BenchRuntime,
 	resolveBenchTargets,
-} from "@oh-my-pi/pi-coding-agent/cli/bench-runtime";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { getModelDbPath, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/cli/bench-runtime";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { getModelDbPath, TempDir } from "@thesiclab/trailcam-utils";
 import { endpoint as responsesEndpoint } from "../../ai/test/fixtures/openai-responses-server";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { applyOpenAIResponsesServiceTierCost } from "@oh-my-pi/pi-ai/providers/openai-shared";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { applyOpenAIResponsesServiceTierCost } from "@thesiclab/trailcam-ai/providers/openai-shared";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 function usage(): AssistantMessage["usage"] {
 	return {

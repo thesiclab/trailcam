@@ -10,9 +10,9 @@
  * Collapsed, `preview.lines` clamps the rows (the tail when `follow`), with a
  * dim count of the rows left out.
  */
-import { segmentGraphemes } from "@oh-my-pi/pi-utils/graphemes";
-import type { TspAnsiProps } from "@oh-my-pi/pi-wire";
-import { escapeLength } from "@oh-my-pi/pi-utils/ansi-escape";
+import { segmentGraphemes } from "@thesiclab/trailcam-utils/graphemes";
+import type { TspAnsiProps } from "@thesiclab/trailcam-wire";
+import { escapeLength } from "@thesiclab/trailcam-utils/ansi-escape";
 import { SgrState, sgrParams } from "../../text/ansi";
 import { replaceTabs, visibleWidth, wrap } from "../../text/width";
 import { type Block, definePainter, EMPTY_BLOCK, type PaintContext } from "../paint";

@@ -3,10 +3,10 @@ import { assistant as replayedAssistant } from "./helpers/tai7";
 import { testModel } from "./helpers/uai2";
 import { afterEach, describe, expect, it } from "bun:test";
 import * as http2 from "node:http2";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamCursor } from "@oh-my-pi/pi-ai/providers/cursor";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import type { Context, Model, StreamOptions } from "@oh-my-pi/pi-ai/types";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamCursor } from "@thesiclab/trailcam-ai/providers/cursor";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import type { Context, Model, StreamOptions } from "@thesiclab/trailcam-ai/types";
 import {
 	AgentClientMessageSchema,
 	AgentServerMessageSchema,
@@ -17,8 +17,8 @@ import {
 	InteractionUpdateSchema,
 	TextDeltaUpdateSchema,
 	TurnEndedUpdateSchema,
-} from "@oh-my-pi/pi-catalog/discovery/cursor-proto";
-import { create, fromBinary, toBinary } from "@oh-my-pi/pi-catalog/discovery/protobuf";
+} from "@thesiclab/trailcam-catalog/discovery/cursor-proto";
+import { create, fromBinary, toBinary } from "@thesiclab/trailcam-catalog/discovery/protobuf";
 
 // #8345: a server-side per-conversation rejection (bare resource_exhausted,
 // zero tokens) poisons the wire conversationId; the next attempt must rotate

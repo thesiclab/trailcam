@@ -66,7 +66,7 @@ for f in "$MAIN"/packages/natives/native/*.node; do
 done
 ```
 
-Before `pr_checkout`, derive `$MAIN` from original cwd: `git rev-parse --show-toplevel`. Symlinks MUST use absolute paths: worktree is outside main repo; relative paths break. NEVER symlink `$MAIN/node_modules` (hoisted `@oh-my-pi/*` links resolve into `$MAIN/packages/*`, inherits stale deps, skips `prepare`) or whole `packages/natives/native/` (shadows tracked PR changes).
+Before `pr_checkout`, derive `$MAIN` from original cwd: `git rev-parse --show-toplevel`. Symlinks MUST use absolute paths: worktree is outside main repo; relative paths break. NEVER symlink `$MAIN/node_modules` (hoisted `@thesiclab/*` links resolve into `$MAIN/packages/*`, inherits stale deps, skips `prepare`) or whole `packages/natives/native/` (shadows tracked PR changes).
 
 #### Rebase
 

@@ -1,18 +1,18 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
-import { writeModelCache } from "@oh-my-pi/pi-catalog/model-cache";
-import { resolveProviderModels } from "@oh-my-pi/pi-catalog/model-manager";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
+import { writeModelCache } from "@thesiclab/trailcam-catalog/model-cache";
+import { resolveProviderModels } from "@thesiclab/trailcam-catalog/model-manager";
 import {
 	googleModelManagerOptions,
 	googleVertexModelManagerOptions,
-} from "@oh-my-pi/pi-catalog/provider-models/google";
+} from "@thesiclab/trailcam-catalog/provider-models/google";
 import {
 	MODELS_DEV_PROVIDER_DESCRIPTORS,
 	mapModelsDevToModels,
-} from "@oh-my-pi/pi-catalog/provider-models/openai-compat";
-import type { Api, Model } from "@oh-my-pi/pi-catalog/types";
+} from "@thesiclab/trailcam-catalog/provider-models/openai-compat";
+import type { Api, Model } from "@thesiclab/trailcam-catalog/types";
 import { spec, withTempDir } from "./helpers/ucatalog2";
 
 const VERTEX = "https://{location}-aiplatform.googleapis.com";

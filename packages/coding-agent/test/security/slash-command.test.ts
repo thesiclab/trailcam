@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { refreshDirsFromEnv } from "@oh-my-pi/pi-utils";
+import { refreshDirsFromEnv } from "@thesiclab/trailcam-utils";
 import { ModelRegistry } from "../../src/config/model-registry";
 import { Settings } from "../../src/config/settings";
 import { SecurityStore } from "../../src/security";
@@ -11,7 +11,7 @@ import type { SlashCommandRuntime } from "../../src/slash-commands/types";
 import type { ToolSession } from "../../src/tools";
 import { SecurityScanTool } from "../../src/tools/security-scan";
 
-import { cfgSecurityEnabled } from "@oh-my-pi/pi-coding-agent/tools/settings";
+import { cfgSecurityEnabled } from "@thesiclab/trailcam-coding-agent/tools/settings";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 
 const SARIF_FIXTURE = path.join(import.meta.dir, "..", "fixtures", "security", "generic-results.sarif");

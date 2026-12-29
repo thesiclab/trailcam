@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A user-invoked skill: a user-toned card headed by the skill chip (linked to
  * its SKILL.md) and the prompt's size, the user's draft always visible, and
@@ -12,8 +12,8 @@
  *
  * Terminal look: `omp.skill` (`src/ui/styles/messages/skill.ts`).
  */
-import { type JSXNode, type Reactive, read } from "@oh-my-pi/pi-tui";
-import type { RichTextAtom } from "@oh-my-pi/pi-wire";
+import { type JSXNode, type Reactive, read } from "@thesiclab/trailcam-tui";
+import type { RichTextAtom } from "@thesiclab/trailcam-wire";
 import { expandUnwrappedPastes, legacyTextToRichText, richTextToMarkdownView, richTextToSpans } from "../../../atoms";
 import { buildAtomHovercard } from "../atom-hovercard";
 import { skillPromptModelRichText, type SkillPromptDetails } from "../../../session/messages";

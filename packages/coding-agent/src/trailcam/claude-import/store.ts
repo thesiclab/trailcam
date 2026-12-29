@@ -1,9 +1,9 @@
 import { constants } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent, isRecord } from "@oh-my-pi/pi-utils";
-import { MAIN_CONFIG_FILENAMES } from "@oh-my-pi/pi-utils/dirs";
-import { withFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { isEnoent, isRecord } from "@thesiclab/trailcam-utils";
+import { MAIN_CONFIG_FILENAMES } from "@thesiclab/trailcam-utils/dirs";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import { YAML } from "bun";
 import { reconcileYamlConfig } from "../../config/yaml-reconcile";
 import type { MCPServerConfig } from "../../mcp/types";

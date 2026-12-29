@@ -1,7 +1,7 @@
 /** The bordered loader: ruled top and bottom around the spinner, the muted message and key hints. */
-import { type Block, defineRolePainter } from "@oh-my-pi/pi-tui/term/paint";
-import { wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { TspTextProps } from "@oh-my-pi/pi-wire";
+import { type Block, defineRolePainter } from "@thesiclab/trailcam-tui/term/paint";
+import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { TspTextProps } from "@thesiclab/trailcam-wire";
 import { terminalPaddingX } from "../terminal-padding";
 import { activityFrame, hintText, plainText, propsOf, roleOf, rule } from "./common";
 import { findNode } from "../../node-tree";

@@ -4,7 +4,7 @@ import {
 	findCompactMode,
 	parseCompactArgs,
 	requiresWarmPrefix,
-} from "@oh-my-pi/pi-coding-agent/session/compaction";
+} from "@thesiclab/trailcam-coding-agent/session/compaction";
 
 it("looks up trimmed, case-insensitive mode names without assuming a fallback", () => {
 	expect(findCompactMode("  REMOTE ")?.name).toBe("remote");

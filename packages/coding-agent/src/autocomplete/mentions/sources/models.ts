@@ -5,10 +5,10 @@
  * `ModelItemRanker`, role assignments, provider marks, and pricing facts so `@`
  * and `^` carry 100% of the model selector's intelligence synchronously on frame 0.
  */
-import type { Model } from "@oh-my-pi/pi-ai";
-import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { untilAborted } from "@oh-my-pi/pi-utils/abortable";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { untilAborted } from "@thesiclab/trailcam-utils/abortable";
 import {
 	buildSearchAffinity,
 	buildSessionModelScope,

@@ -6,22 +6,22 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { recordApprovalGrant, resolveApproval } from "@oh-my-pi/pi-coding-agent/tools/approval";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { recordApprovalGrant, resolveApproval } from "@thesiclab/trailcam-coding-agent/tools/approval";
 import {
 	type ApprovalGrantStore,
 	approvalDirectoryKey,
 	approvalGrantKey,
 	getApprovalGrants,
-} from "@oh-my-pi/pi-coding-agent/tools/approval-cache";
-import { approvalTargetKey, approvalTreeSearchKey } from "@oh-my-pi/pi-coding-agent/tools/approval-targets";
-import { AstGrepTool } from "@oh-my-pi/pi-coding-agent/tools/ast-grep";
-import { GlobTool } from "@oh-my-pi/pi-coding-agent/tools/glob";
-import { GrepTool } from "@oh-my-pi/pi-coding-agent/tools/grep";
-import { ReadTool } from "@oh-my-pi/pi-coding-agent/tools/read";
-import type { ToolSession } from "@oh-my-pi/pi-coding-agent/sdk";
-import type { AgentTool } from "@oh-my-pi/pi-agent-core";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/tools/approval-cache";
+import { approvalTargetKey, approvalTreeSearchKey } from "@thesiclab/trailcam-coding-agent/tools/approval-targets";
+import { AstGrepTool } from "@thesiclab/trailcam-coding-agent/tools/ast-grep";
+import { GlobTool } from "@thesiclab/trailcam-coding-agent/tools/glob";
+import { GrepTool } from "@thesiclab/trailcam-coding-agent/tools/grep";
+import { ReadTool } from "@thesiclab/trailcam-coding-agent/tools/read";
+import type { ToolSession } from "@thesiclab/trailcam-coding-agent/sdk";
+import type { AgentTool } from "@thesiclab/trailcam-agent-core";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 /** The tool shape approval resolution reads. */
 type SearchSubject = Pick<

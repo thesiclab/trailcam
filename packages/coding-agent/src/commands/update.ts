@@ -1,6 +1,6 @@
-import type * as SqliteLocks from "@oh-my-pi/pi-natives/sqlite-locks";
-import { Args, Command, Flags } from "@oh-my-pi/pi-utils/cli";
-import { $which } from "@oh-my-pi/pi-utils/which";
+import type * as SqliteLocks from "@thesiclab/trailcam-natives/sqlite-locks";
+import { Args, Command, Flags } from "@thesiclab/trailcam-utils/cli";
+import { $which } from "@thesiclab/trailcam-utils/which";
 import { updateHelp as commandHelp } from "../cli/command-help";
 import type * as PluginCli from "../cli/plugin-cli";
 import { runTrailcamUpdate } from "../trailcam/update";
@@ -37,10 +37,10 @@ export default class Update extends Command {
 	async run(): Promise<void> {
 		const { flags, args } = await this.parse(Update);
 		if (flags.plugins) {
-			const { installSqliteLockShim }: typeof SqliteLocks = require("@oh-my-pi/pi-natives/sqlite-locks");
+			const { installSqliteLockShim }: typeof SqliteLocks = require("@thesiclab/trailcam-natives/sqlite-locks");
 			installSqliteLockShim();
 			// The package exports utils/* for import only; require() cannot resolve it (Trailcam #23 follow-up).
-			const { installGlobalProxyFetch } = await import("@oh-my-pi/pi-ai/utils/proxy");
+			const { installGlobalProxyFetch } = await import("@thesiclab/trailcam-ai/utils/proxy");
 			installGlobalProxyFetch();
 			const { initTheme }: typeof ThemeService = require("../ui/theme/service");
 			initTheme();

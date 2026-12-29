@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { setTerminalHeadless } from "@oh-my-pi/pi-utils";
+import { setTerminalHeadless } from "@thesiclab/trailcam-utils";
 import type { NotifyProtocol } from "../../src/driver/caps/identity";
 import * as desktopNotify from "../../src/driver/desktop-notify";
 import type { Env } from "../../src/driver/mux/detect";

@@ -1,4 +1,4 @@
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 
 export type Outcome = "saved" | "proposed" | "refused" | "failed" | "nothing to learn";

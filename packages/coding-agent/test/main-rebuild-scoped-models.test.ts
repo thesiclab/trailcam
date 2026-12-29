@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { type Api, type AuthStorage, Effort, type Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { parseArgs } from "@oh-my-pi/pi-coding-agent/cli/args";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { formatModelStringWithRouting, resolveModelScope } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { cfgEnabledModels, cfgModelProviderOrder } from "@oh-my-pi/pi-coding-agent/config/model-settings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
+import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { type Api, type AuthStorage, Effort, type Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { parseArgs } from "@thesiclab/trailcam-coding-agent/cli/args";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import {
+	formatModelStringWithRouting,
+	resolveModelScope,
+} from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { cfgEnabledModels, cfgModelProviderOrder } from "@thesiclab/trailcam-coding-agent/config/model-settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import {
 	buildSessionOptions,
 	rebuildScopedModels,
@@ -16,9 +19,9 @@ import {
 	type ScopedModelSink,
 	toSessionScopedModels,
 	watchScopedModelSettings,
-} from "@oh-my-pi/pi-coding-agent/main";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/main";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { createInMemoryAuthStorage } from "./helpers/agent-session-setup";
 
 function model(id: string): Model<Api> {

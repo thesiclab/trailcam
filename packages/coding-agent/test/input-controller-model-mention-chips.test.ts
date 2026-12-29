@@ -5,9 +5,9 @@
  * Unknown models, a label already standing for another model and local-execution drafts stay literal.
  */
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import type { RichTextPart } from "@oh-my-pi/pi-wire";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import type { RichTextPart } from "@thesiclab/trailcam-wire";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { initTheme } from "../src/ui/theme/service";
 import { attachTerminal, createInteractiveModeContext } from "./helpers/interactive-mode-context";
 

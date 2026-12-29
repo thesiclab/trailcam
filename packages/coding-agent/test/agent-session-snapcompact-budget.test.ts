@@ -1,19 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import type { AgentMessage, CompactionSummaryMessage } from "@oh-my-pi/pi-agent-core";
-import { effectiveReserveTokens, prepareCompaction, resolveThresholdTokens } from "@oh-my-pi/pi-agent-core/compaction";
-import { base64ImageSize } from "@oh-my-pi/pi-agent-core/image-tokens";
-import type { Model } from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { toModelSpec } from "@oh-my-pi/pi-catalog/provider-models/bundled-references";
-import type { ExtensionRunner } from "@oh-my-pi/pi-coding-agent/extensibility/extensions";
-import { encodeRpcFrame, MAX_RPC_FRAME_BYTES } from "@oh-my-pi/pi-coding-agent/modes/rpc/rpc-frame";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import { cfgSnapcompactShape } from "@oh-my-pi/pi-coding-agent/session/context-settings";
-import { computeNonMessageTokens } from "@oh-my-pi/pi-coding-agent/session/context-usage";
-import type { SessionEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import type { AgentMessage, CompactionSummaryMessage } from "@thesiclab/trailcam-agent-core";
+import {
+	effectiveReserveTokens,
+	prepareCompaction,
+	resolveThresholdTokens,
+} from "@thesiclab/trailcam-agent-core/compaction";
+import { base64ImageSize } from "@thesiclab/trailcam-agent-core/image-tokens";
+import type { Model } from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { toModelSpec } from "@thesiclab/trailcam-catalog/provider-models/bundled-references";
+import type { ExtensionRunner } from "@thesiclab/trailcam-coding-agent/extensibility/extensions";
+import { encodeRpcFrame, MAX_RPC_FRAME_BYTES } from "@thesiclab/trailcam-coding-agent/modes/rpc/rpc-frame";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import { cfgSnapcompactShape } from "@thesiclab/trailcam-coding-agent/session/context-settings";
+import { computeNonMessageTokens } from "@thesiclab/trailcam-coding-agent/session/context-usage";
+import type { SessionEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 import { createTestSession, disposeTestSessions, sonnet } from "./helpers/t-agent-session-7";
 

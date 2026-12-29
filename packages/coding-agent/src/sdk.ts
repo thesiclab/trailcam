@@ -16,7 +16,7 @@ import {
 	type StreamFn,
 	type ThinkingLevel,
 	wireModelKey,
-} from "@oh-my-pi/pi-agent-core";
+} from "@thesiclab/trailcam-agent-core";
 import type {
 	AssistantMessageEventStream,
 	Context,
@@ -29,34 +29,34 @@ import type {
 	ServiceTierByFamily,
 	SimpleStreamOptions,
 	TextContent,
-} from "@oh-my-pi/pi-ai";
-import { getCustomApi } from "@oh-my-pi/pi-ai/api-registry";
-import { resolveApiKeyOnce, withRequestServiceTier } from "@oh-my-pi/pi-ai/auth-retry";
-import type { Dialect } from "@oh-my-pi/pi-ai/dialect";
-import { isJudgmentApi } from "@oh-my-pi/pi-ai/judgment";
-import { getProviderHooks } from "@oh-my-pi/pi-ai/provider-hooks";
-import { anthropicHostRunsTool } from "@oh-my-pi/pi-ai/providers/anthropic";
-import { prewarmModelConnection } from "@oh-my-pi/pi-ai/providers/connection-prewarm";
-import { isOpenAICodexWebSocketPreferred } from "@oh-my-pi/pi-ai/providers/openai-codex-transport";
-import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import { sendsImageInputOnWire } from "@oh-my-pi/pi-ai/providers/vision-guard";
-import { serviceTierFamily } from "@oh-my-pi/pi-ai/types";
-import { syncOpenAIResponsesHistoryTexts } from "@oh-my-pi/pi-ai/utils";
+} from "@thesiclab/trailcam-ai";
+import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
+import { resolveApiKeyOnce, withRequestServiceTier } from "@thesiclab/trailcam-ai/auth-retry";
+import type { Dialect } from "@thesiclab/trailcam-ai/dialect";
+import { isJudgmentApi } from "@thesiclab/trailcam-ai/judgment";
+import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
+import { anthropicHostRunsTool } from "@thesiclab/trailcam-ai/providers/anthropic";
+import { prewarmModelConnection } from "@thesiclab/trailcam-ai/providers/connection-prewarm";
+import { isOpenAICodexWebSocketPreferred } from "@thesiclab/trailcam-ai/providers/openai-codex-transport";
+import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { sendsImageInputOnWire } from "@thesiclab/trailcam-ai/providers/vision-guard";
+import { serviceTierFamily } from "@thesiclab/trailcam-ai/types";
+import { syncOpenAIResponsesHistoryTexts } from "@thesiclab/trailcam-ai/utils";
 import {
 	isSideRequestStart,
 	markPerCallContextMessage,
 	markSideRequestStart,
-} from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { writesToolCallsAsText } from "@oh-my-pi/pi-ai/utils/stream-markup-healing";
-import { FALLBACK_DIALECT, preferredDialect } from "@oh-my-pi/pi-catalog/identity";
-import { $env, isInteractiveHost } from "@oh-my-pi/pi-utils/env";
-import { getAgentDir, getHistoryDbPath, getModelDbPath, getProjectDir } from "@oh-my-pi/pi-utils/dirs";
-import * as logger from "@oh-my-pi/pi-utils/logger";
-import * as postmortem from "@oh-my-pi/pi-utils/postmortem";
-import * as prompt from "@oh-my-pi/pi-utils/prompt";
-import { Snowflake } from "@oh-my-pi/pi-utils/snowflake";
-import { INTENT_FIELD } from "@oh-my-pi/pi-wire";
-import { DEFAULT_FRAME_DATA_BYTES_BUDGET, frameDataBytesBudget } from "@oh-my-pi/snapcompact";
+} from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { writesToolCallsAsText } from "@thesiclab/trailcam-ai/utils/stream-markup-healing";
+import { FALLBACK_DIALECT, preferredDialect } from "@thesiclab/trailcam-catalog/identity";
+import { $env, isInteractiveHost } from "@thesiclab/trailcam-utils/env";
+import { getAgentDir, getHistoryDbPath, getModelDbPath, getProjectDir } from "@thesiclab/trailcam-utils/dirs";
+import * as logger from "@thesiclab/trailcam-utils/logger";
+import * as postmortem from "@thesiclab/trailcam-utils/postmortem";
+import * as prompt from "@thesiclab/trailcam-utils/prompt";
+import { Snowflake } from "@thesiclab/trailcam-utils/snowflake";
+import { INTENT_FIELD } from "@thesiclab/trailcam-wire";
+import { DEFAULT_FRAME_DATA_BYTES_BUDGET, frameDataBytesBudget } from "@thesiclab/trailcam-snapcompact";
 import { discoverAdvisorConfigs } from "./advisor/config";
 import { cfgAdvisorEnabled } from "./advisor/settings";
 import { discoverWatchdogFiles, formatActiveRepoWatchdogPrompt, formatAdvisorContextPrompt } from "./advisor/watchdog";
@@ -2089,8 +2089,8 @@ export function createAutoLearnCaptureRunner(
  * const { session } = await createAgentSession();
  *
  * // With explicit model
- * import { ThinkingLevel } from '@oh-my-pi/pi-agent-core';
- * import { getBundledModel } from '@oh-my-pi/pi-catalog/models';
+ * import { ThinkingLevel } from '@thesiclab/trailcam-agent-core';
+ * import { getBundledModel } from '@thesiclab/trailcam-catalog/models';
  * const { session } = await createAgentSession({
  *   model: getBundledModel('anthropic', 'claude-opus-4-5'),
  *   thinkingLevel: ThinkingLevel.High,
@@ -6974,7 +6974,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 						if (!codexPrewarmApiKey) return;
 						// Load the transport only for an actual Codex prewarm, not unrelated session setup.
 						const { prewarmOpenAICodexResponses } =
-							await import("@oh-my-pi/pi-ai/providers/openai-codex-responses");
+							await import("@thesiclab/trailcam-ai/providers/openai-codex-responses");
 						await logger.time("prewarmOpenAICodexResponses", prewarmOpenAICodexResponses, codexModel, {
 							apiKey: codexPrewarmApiKey,
 							sessionId: providerSessionId,

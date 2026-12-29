@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
-import { resolveDelegationBias } from "@oh-my-pi/pi-catalog/compat/delegation";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import type { CreateAgentSessionOptions } from "@oh-my-pi/pi-coding-agent/sdk";
-import { buildSessionContextView } from "@oh-my-pi/pi-coding-agent/session/context-view";
-import { cfgSystemPromptTemplates } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { CONFIG_DIR_NAME, getAgentDir, setAgentDir } from "@oh-my-pi/pi-utils";
+import { resolveDelegationBias } from "@thesiclab/trailcam-catalog/compat/delegation";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import type { CreateAgentSessionOptions } from "@thesiclab/trailcam-coding-agent/sdk";
+import { buildSessionContextView } from "@thesiclab/trailcam-coding-agent/session/context-view";
+import { cfgSystemPromptTemplates } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { CONFIG_DIR_NAME, getAgentDir, setAgentDir } from "@thesiclab/trailcam-utils";
 import { LeanSessionKit } from "./helpers/sdk-lean-session";
 
 const MALFORMED = "{% if subagent %}";

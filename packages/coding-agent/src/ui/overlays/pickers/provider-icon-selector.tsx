@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * The provider icon sheet (Tern's /model hub, `Set icon`): the pending mark
  * large at the top, a grid of icons and provider logos to pick from, and a
@@ -10,10 +10,10 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { batch, computed, effect, type JSXNode, type KeyEvent, onCleanup, signal } from "@oh-my-pi/pi-tui";
-import { registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { errorMessage, logger } from "@oh-my-pi/pi-utils";
-import type { TspPickerItem } from "@oh-my-pi/pi-wire";
+import { batch, computed, effect, type JSXNode, type KeyEvent, onCleanup, signal } from "@thesiclab/trailcam-tui";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { errorMessage, logger } from "@thesiclab/trailcam-utils";
+import type { TspPickerItem } from "@thesiclab/trailcam-wire";
 import {
 	configuredProviderIcon,
 	isImagePath,
@@ -25,7 +25,7 @@ import {
 	TERN_LOGOS,
 	ternLogo,
 } from "../../../config/provider-icons";
-import { providerDisplayName } from "@oh-my-pi/pi-catalog/compat/auth";
+import { providerDisplayName } from "@thesiclab/trailcam-catalog/compat/auth";
 import { defaultProviderMark } from "../../../modes/view-model/overlays/model-browser";
 import { cancelKbd, confirmKbd } from "../../keys/hints";
 import { editLine, type LineState } from "../settings/line-edit";

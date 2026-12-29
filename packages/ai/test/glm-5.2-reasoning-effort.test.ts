@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai/stream";
-import { Effort } from "@oh-my-pi/pi-catalog/effort";
+import { streamSimple } from "@thesiclab/trailcam-ai/stream";
+import { Effort } from "@thesiclab/trailcam-catalog/effort";
 import { captureFetch, modelFixture, sseResponse, userContext } from "./helpers/uai9";
 
 const fireworks = modelFixture({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import { isArkSchema } from "@oh-my-pi/pi-ai/utils/schema";
+import { type } from "@thesiclab/trailcam-omptype";
+import { isArkSchema } from "@thesiclab/trailcam-ai/utils/schema";
 import { applyToolProxy } from "../../src/extensibility/tool-proxy";
 
 class DemoTool {

@@ -1,8 +1,12 @@
 // #2005: compatible endpoints must replay unsigned thinking, while the first-party API requires signatures.
 import { expect, it } from "bun:test";
-import { renderDemotedThinking } from "@oh-my-pi/pi-ai/dialect";
-import { type AnthropicOptions, convertAnthropicMessages, streamAnthropic } from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { AssistantMessage, Message, Model, ModelSpec, ToolCall } from "@oh-my-pi/pi-ai/types";
+import { renderDemotedThinking } from "@thesiclab/trailcam-ai/dialect";
+import {
+	type AnthropicOptions,
+	convertAnthropicMessages,
+	streamAnthropic,
+} from "@thesiclab/trailcam-ai/providers/anthropic";
+import type { AssistantMessage, Message, Model, ModelSpec, ToolCall } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, toolResult } from "./helpers/tai8";
 import { testModel, userMessage } from "./helpers/uai7";
 

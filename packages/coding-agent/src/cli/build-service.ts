@@ -19,7 +19,7 @@
 import * as fs from "node:fs";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { $env, APP_NAME, isEnoent, isRecord, VERSION } from "@oh-my-pi/pi-utils";
+import { $env, APP_NAME, isEnoent, isRecord, VERSION } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import {
 	isTimeoutError,

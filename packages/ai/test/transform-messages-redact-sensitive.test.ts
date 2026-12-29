@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { configureCredentialRedaction, transformMessages } from "@oh-my-pi/pi-ai/providers/transform-messages";
-import type { AssistantMessage, Message } from "@oh-my-pi/pi-ai/types";
+import { configureCredentialRedaction, transformMessages } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import type { AssistantMessage, Message } from "@thesiclab/trailcam-ai/types";
 import { assistantMessage, testModel, toolResultMessage } from "./helpers/uai2";
 
 const model = testModel("openai-responses", "openai", "gpt-test", {

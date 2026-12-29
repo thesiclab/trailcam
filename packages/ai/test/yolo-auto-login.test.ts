@@ -1,6 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { getEnvApiKey } from "@oh-my-pi/pi-ai/env-api-key";
-import { providerPauseReason } from "@oh-my-pi/pi-ai/registry/oauth";
+import { getEnvApiKey } from "@thesiclab/trailcam-ai/env-api-key";
+import { providerPauseReason } from "@thesiclab/trailcam-ai/registry/oauth";
 import { withEnv } from "./helpers";
 import { verifyKeyLogin } from "./helpers/uai8";
 

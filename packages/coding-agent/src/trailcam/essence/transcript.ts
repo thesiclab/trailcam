@@ -2,9 +2,9 @@
 // Adapted from Essence adapters/omp, relicensed MIT by its author.
 // Copyright (c) 2026 Essence contributors.
 import * as fs from "node:fs";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage, UserMessage } from "@oh-my-pi/pi-ai";
-import { parseTextSignature } from "@oh-my-pi/pi-ai/providers/openai-shared";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage, UserMessage } from "@thesiclab/trailcam-ai";
+import { parseTextSignature } from "@thesiclab/trailcam-ai/providers/openai-shared";
 import type { ExtensionContext } from "../../extensibility/extensions/types";
 import type { SessionEntry } from "../../session/session-entries";
 

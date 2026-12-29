@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { CommandController } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import type { AsyncJobSnapshotItem } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
+import { CommandController } from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import type { AsyncJobSnapshotItem } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
 import { printRows } from "../../../src/ui/print-rows";
 
 const WIDTH = 60;

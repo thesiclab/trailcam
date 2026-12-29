@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { type CustomTool, toolCapability } from "@oh-my-pi/pi-coding-agent/capability/tool";
-import { loadCapability } from "@oh-my-pi/pi-coding-agent/discovery";
-import { discoverCustomToolPaths, loadCustomTools } from "@oh-my-pi/pi-coding-agent/extensibility/custom-tools/loader";
+import { type CustomTool, toolCapability } from "@thesiclab/trailcam-coding-agent/capability/tool";
+import { loadCapability } from "@thesiclab/trailcam-coding-agent/discovery";
+import {
+	discoverCustomToolPaths,
+	loadCustomTools,
+} from "@thesiclab/trailcam-coding-agent/extensibility/custom-tools/loader";
 import { SYMLINKS_USABLE } from "../helpers/symlink-support";
 import { useDiscoveryDirs, writeFile } from "../helpers/tcodingagen30-discovery-builtin";
 

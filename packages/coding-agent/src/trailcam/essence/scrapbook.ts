@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isRecord, logger } from "@oh-my-pi/pi-utils";
-import { type FileLockHandle, isFileLockHeld, tryAcquireFileLock } from "@oh-my-pi/pi-utils/file-lock";
+import { isRecord, logger } from "@thesiclab/trailcam-utils";
+import { type FileLockHandle, isFileLockHeld, tryAcquireFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import { EssenceError } from "./client";
 import type { EssenceProfile } from "./consent";
 import type { ChangedLines, Content, Item, Replacement, ScrapbookNote } from "./content";

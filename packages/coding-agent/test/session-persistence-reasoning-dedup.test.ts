@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import type { AssistantMessage, ProviderPayload } from "@oh-my-pi/pi-ai";
-import { BlobStore } from "@oh-my-pi/pi-coding-agent/session/blob-store";
-import type { SessionMessageEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { prepareEntryForPersistence } from "@oh-my-pi/pi-coding-agent/session/session-persistence";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import type { AssistantMessage, ProviderPayload } from "@thesiclab/trailcam-ai";
+import { BlobStore } from "@thesiclab/trailcam-coding-agent/session/blob-store";
+import type { SessionMessageEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { prepareEntryForPersistence } from "@thesiclab/trailcam-coding-agent/session/session-persistence";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { assistantMsg } from "./utilities";
 
 const TRUNCATION_NOTICE = "[Session persistence truncated large content]";

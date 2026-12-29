@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import type { FetchImpl } from "@oh-my-pi/pi-ai/types";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import type { FetchImpl } from "@thesiclab/trailcam-ai/types";
 import {
 	__resetGlobalProxyFetch,
 	__resetProxyCache,
@@ -14,9 +14,9 @@ import {
 	isLocalOrMetadataHost,
 	shouldBypassProxy,
 	wrapFetchForProxy,
-} from "@oh-my-pi/pi-ai/utils/proxy";
-import { transportFetch } from "@oh-my-pi/pi-ai/utils/transport-fetch";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/utils/proxy";
+import { transportFetch } from "@thesiclab/trailcam-ai/utils/transport-fetch";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 
 const PROXY = "http://127.0.0.1:24560";
 

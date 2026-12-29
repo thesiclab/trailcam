@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "bun:test";
-import { streamSimple } from "@oh-my-pi/pi-ai";
-import type { Api, Context, FetchImpl, Model } from "@oh-my-pi/pi-ai/types";
+import { streamSimple } from "@thesiclab/trailcam-ai";
+import type { Api, Context, FetchImpl, Model } from "@thesiclab/trailcam-ai/types";
 import { testModel, userMessage } from "./helpers/uai7";
 
 const context: Context = { messages: [userMessage("Hello")] };

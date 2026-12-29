@@ -1,16 +1,19 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { stripVTControlCharacters } from "node:util";
-import { AuthStorage, type OAuthAccountIdentity, type UsageReport } from "@oh-my-pi/pi-ai";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { CommandController, renderUsageReports } from "@oh-my-pi/pi-coding-agent/modes/controllers/command-controller";
-import { SelectorController } from "@oh-my-pi/pi-coding-agent/modes/controllers/selector-controller";
-import type { UnavailableUsageAccount } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-dashboard";
-import type { InteractiveModeContext } from "@oh-my-pi/pi-coding-agent/modes/types";
-import * as activityClient from "@oh-my-pi/pi-coding-agent/stats/activity-client";
-import { type JSXNode, type KeyEvent, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import { renderBlock } from "@oh-my-pi/pi-tui/term/render";
-import { visibleWidth } from "@oh-my-pi/pi-tui/text/width";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+import { AuthStorage, type OAuthAccountIdentity, type UsageReport } from "@thesiclab/trailcam-ai";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import {
+	CommandController,
+	renderUsageReports,
+} from "@thesiclab/trailcam-coding-agent/modes/controllers/command-controller";
+import { SelectorController } from "@thesiclab/trailcam-coding-agent/modes/controllers/selector-controller";
+import type { UnavailableUsageAccount } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-dashboard";
+import type { InteractiveModeContext } from "@thesiclab/trailcam-coding-agent/modes/types";
+import * as activityClient from "@thesiclab/trailcam-coding-agent/stats/activity-client";
+import { type JSXNode, type KeyEvent, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { printRows } from "../../../src/ui/print-rows";
 import { Overlays } from "../../../src/ui/shell/overlays";
 import { initTheme } from "../../../src/ui/theme/service";

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "bun:test";
-import { type } from "@oh-my-pi/omptype";
-import type { Tool } from "@oh-my-pi/pi-ai/types";
+import { type } from "@thesiclab/trailcam-omptype";
+import type { Tool } from "@thesiclab/trailcam-ai/types";
 import {
 	adaptSchemaForStrict,
 	normalizeEmptySchemas,
 	stripSchemaDescriptions,
 	stripToolDescriptions,
 	toolWireSchema,
-} from "@oh-my-pi/pi-ai/utils/schema";
+} from "@thesiclab/trailcam-ai/utils/schema";
 
 const object = (properties: Record<string, unknown>, extra = {}) => ({ type: "object", properties, ...extra });
 const tool = (parameters: unknown): Tool => ({ name: "schema", description: "tool annotation", parameters }) as Tool;

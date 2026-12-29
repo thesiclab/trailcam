@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Picker list windows: {@link scrollWindow} centres a list that opens and
  * scrolls at the edge from a previous window.

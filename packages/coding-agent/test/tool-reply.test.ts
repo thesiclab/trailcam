@@ -1,5 +1,5 @@
 import { expect, it } from "bun:test";
-import type { ToolCall, ToolResultMessage } from "@oh-my-pi/pi-ai";
+import type { ToolCall, ToolResultMessage } from "@thesiclab/trailcam-ai";
 import { InternalUrlRouter } from "../src/internal-urls";
 import { observeCollabGuests } from "../src/session/collab-private-turn";
 import { convertToLlm } from "../src/session/messages";

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "bun:test";
-import type { Agent, AgentEvent, AgentMessage } from "@oh-my-pi/pi-agent-core";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { buildRuleFromMarkdown, createSourceMeta } from "@oh-my-pi/pi-coding-agent/discovery/helpers";
-import { TtsrManager, type TtsrMatchContext } from "@oh-my-pi/pi-coding-agent/export/ttsr";
-import type { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { TtsrCoordinator, type TtsrCoordinatorHost } from "@oh-my-pi/pi-coding-agent/session/ttsr-coordinator";
+import type { Agent, AgentEvent, AgentMessage } from "@thesiclab/trailcam-agent-core";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { buildRuleFromMarkdown, createSourceMeta } from "@thesiclab/trailcam-coding-agent/discovery/helpers";
+import { TtsrManager, type TtsrMatchContext } from "@thesiclab/trailcam-coding-agent/export/ttsr";
+import type { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { TtsrCoordinator, type TtsrCoordinatorHost } from "@thesiclab/trailcam-coding-agent/session/ttsr-coordinator";
 
 const TEXT: TtsrMatchContext = { source: "text" };
 

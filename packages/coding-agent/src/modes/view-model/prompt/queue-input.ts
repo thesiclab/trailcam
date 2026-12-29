@@ -1,4 +1,4 @@
-import { flattenRichText, type RichText, type RichTextPart } from "@oh-my-pi/pi-wire";
+import { flattenRichText, type RichText, type RichTextPart } from "@thesiclab/trailcam-wire";
 
 const QUEUE_PREFIXES: readonly string[] = ["->", "=>"];
 

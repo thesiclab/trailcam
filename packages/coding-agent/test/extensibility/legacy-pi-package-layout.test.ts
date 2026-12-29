@@ -1,39 +1,39 @@
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import {
 	collectBundledPiEntries,
 	createLegacyPiVirtualModulePlugin,
 	type LegacyPiLayout,
 } from "../../scripts/legacy-pi-virtual-module";
 
-/** Bundled packages as published: scope directory name and package name. */
+/** Bundled packages as published. */
 const NPM_PACKAGES = [
-	"pi-agent-core",
-	"pi-ai",
-	"pi-catalog",
-	"pi-coding-agent",
-	"pi-natives",
-	"pi-tui",
-	"pi-utils",
-	"omptype",
+	"@thesiclab/trailcam-agent-core",
+	"@thesiclab/trailcam-ai",
+	"@thesiclab/trailcam-catalog",
+	"@thesiclab/trailcam-coding-agent",
+	"@thesiclab/trailcam-natives",
+	"@thesiclab/trailcam-tui",
+	"@thesiclab/trailcam-utils",
+	"@thesiclab/trailcam-omptype",
 ];
 
 /** Writes every bundled package under `scopeDir` with its marker; plus the installed coding-agent when `withCodingAgent`. */
 async function writeInstall(temp: TempDir, nested: boolean, withCodingAgent: boolean): Promise<LegacyPiLayout> {
-	const packageDir = temp.join("node_modules/@oh-my-pi/pi-coding-agent");
-	const scopeDir = nested ? path.join(packageDir, "node_modules/@oh-my-pi") : temp.join("node_modules/@oh-my-pi");
-	for (const npmDir of NPM_PACKAGES) {
-		const dir = path.join(scopeDir, npmDir);
+	const packageDir = temp.join("node_modules/@thesiclab/trailcam-coding-agent");
+	const modulesDir = nested ? path.join(packageDir, "node_modules") : temp.join("node_modules");
+	for (const name of NPM_PACKAGES) {
+		const dir = path.join(modulesDir, name);
 		await Bun.write(
 			path.join(dir, "package.json"),
 			JSON.stringify({
-				name: `@oh-my-pi/${npmDir}`,
+				name,
 				exports: { ".": "./src/index.ts", "./oauth": "./src/oauth.ts", "./sub/*": "./src/sub/*.ts" },
 			}),
 		);
 		// A top-level assignment survives tree shaking.
-		const marker = `${nested ? "nested" : "hoisted"}:${npmDir}`;
+		const marker = `${nested ? "nested" : "hoisted"}:${name}`;
 		await Bun.write(
 			path.join(dir, "src/index.ts"),
 			`globalThis.__ompLegacyPiMarker = ${JSON.stringify(marker)};\nexport const value = 1;\n`,
@@ -45,7 +45,11 @@ async function writeInstall(temp: TempDir, nested: boolean, withCodingAgent: boo
 		// Exporting the root also lets Node resolve the package by its own name from inside itself.
 		await Bun.write(
 			path.join(packageDir, "package.json"),
-			JSON.stringify({ name: "@oh-my-pi/pi-coding-agent", version: "0.0.0", exports: { ".": "./src/index.ts" } }),
+			JSON.stringify({
+				name: "@thesiclab/trailcam-coding-agent",
+				version: "0.0.0",
+				exports: { ".": "./src/index.ts" },
+			}),
 		);
 		await Bun.write(path.join(packageDir, "src/index.ts"), "export const codingAgent = 1;\n");
 		for (const shim of ["legacy-pi-ai-shim.ts", "legacy-pi-coding-agent-shim.ts", "legacy-typebox.ts"]) {
@@ -65,16 +69,16 @@ describe("legacy pi virtual module package layout (issue #15208)", () => {
 		const entries = await collectBundledPiEntries(layout);
 		const keys = entries.map(entry => entry.key);
 
-		// `pi-agent-core` is not the monorepo's `packages/agent`; the wildcard key proves the install root was read.
+		// The agent-core package is not the monorepo's `packages/agent`; the wildcard key proves the install root was read.
 		expect(keys).toEqual(
 			expect.arrayContaining([
-				"@oh-my-pi/pi-agent-core",
-				"@oh-my-pi/pi-agent-core/oauth",
-				"@oh-my-pi/pi-agent-core/sub/helper",
+				"@thesiclab/trailcam-agent-core",
+				"@thesiclab/trailcam-agent-core/oauth",
+				"@thesiclab/trailcam-agent-core/sub/helper",
 			]),
 		);
 		// Shims stay inside the installed coding-agent package.
-		expect(entries.find(entry => entry.key === "@oh-my-pi/pi-ai")?.importSpecifier).toBe(
+		expect(entries.find(entry => entry.key === "@thesiclab/trailcam-ai")?.importSpecifier).toBe(
 			path.join(layout.packageDir, "src/extensibility/legacy-pi-ai-shim.ts"),
 		);
 	});
@@ -89,8 +93,8 @@ describe("legacy pi virtual module package layout (issue #15208)", () => {
 			entry,
 			[
 				'import { BUNDLED_PI_MODULE_LOADERS } from "omp-legacy-pi-modules";',
-				'export const loadAgent = BUNDLED_PI_MODULE_LOADERS["@oh-my-pi/pi-agent-core"];',
-				'export const loadOauth = BUNDLED_PI_MODULE_LOADERS["@oh-my-pi/pi-agent-core/oauth"];',
+				'export const loadAgent = BUNDLED_PI_MODULE_LOADERS["@thesiclab/trailcam-agent-core"];',
+				'export const loadOauth = BUNDLED_PI_MODULE_LOADERS["@thesiclab/trailcam-agent-core/oauth"];',
 			].join("\n"),
 		);
 		const result = await Bun.build({
@@ -101,6 +105,8 @@ describe("legacy pi virtual module package layout (issue #15208)", () => {
 		});
 
 		expect(result.logs.map(log => log.message)).toEqual([]);
-		expect(await result.outputs[0]?.text()).toContain(`${nested ? "nested" : "hoisted"}:pi-agent-core`);
+		expect(await result.outputs[0]?.text()).toContain(
+			`${nested ? "nested" : "hoisted"}:@thesiclab/trailcam-agent-core`,
+		);
 	});
 });

@@ -1,24 +1,24 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, setSystemTime, vi } from "bun:test";
-import type { AgentMessage } from "@oh-my-pi/pi-agent-core";
-import { resetSettingsForTest, Settings, settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { EventController } from "@oh-my-pi/pi-coding-agent/modes/controllers/event-controller";
-import { cfgDisplayUsageItems } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { USAGE_ITEMS } from "@oh-my-pi/pi-coding-agent/modes/view-model/overlays/usage-row";
-import type { InteractiveModeContext, PendingTool } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { displaceableBy } from "@oh-my-pi/pi-coding-agent/modes/utils/displaceable";
-import { UiHelpers } from "@oh-my-pi/pi-coding-agent/modes/utils/ui-helpers";
-import type { AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { CustomMessage } from "@oh-my-pi/pi-coding-agent/session/messages";
+import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { resetSettingsForTest, Settings, settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { EventController } from "@thesiclab/trailcam-coding-agent/modes/controllers/event-controller";
+import { cfgDisplayUsageItems } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { USAGE_ITEMS } from "@thesiclab/trailcam-coding-agent/modes/view-model/overlays/usage-row";
+import type { InteractiveModeContext, PendingTool } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { displaceableBy } from "@thesiclab/trailcam-coding-agent/modes/utils/displaceable";
+import { UiHelpers } from "@thesiclab/trailcam-coding-agent/modes/utils/ui-helpers";
+import type { AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { CustomMessage } from "@thesiclab/trailcam-coding-agent/session/messages";
 import {
 	ASYNC_NOTIFY_MESSAGE_TYPE,
 	type AsyncNotifyDetails,
-} from "@oh-my-pi/pi-coding-agent/session/transcript/messages";
-import type { SessionContext } from "@oh-my-pi/pi-coding-agent/session/session-context";
-import { isSettled, isUiNode, type UiNode } from "@oh-my-pi/pi-tui";
-import { createTestTerminal } from "@oh-my-pi/pi-tui/testing/terminal";
-import { stripEscapes } from "@oh-my-pi/pi-tui/text/ansi";
-import { PLAIN_THEME } from "@oh-my-pi/pi-tui/theme/plain";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
+} from "@thesiclab/trailcam-coding-agent/session/transcript/messages";
+import type { SessionContext } from "@thesiclab/trailcam-coding-agent/session/session-context";
+import { isSettled, isUiNode, type UiNode } from "@thesiclab/trailcam-tui";
+import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { stripEscapes } from "@thesiclab/trailcam-tui/text/ansi";
+import { PLAIN_THEME } from "@thesiclab/trailcam-tui/theme/plain";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { createInteractiveModeContext, renderTranscript } from "./helpers/interactive-mode-context";
 
 type JobStatus = "running" | "completed" | "failed" | "cancelled";

@@ -5,9 +5,9 @@
  * without a `toolcall_end` event.
  */
 import { describe, expect, it } from "bun:test";
-import type { ProxyAssistantMessageEvent } from "@oh-my-pi/pi-agent-core/proxy";
-import { getStreamingPartialJson } from "@oh-my-pi/pi-ai/utils/block-symbols";
-import { validateToolArguments } from "@oh-my-pi/pi-ai/utils/validation";
+import type { ProxyAssistantMessageEvent } from "@thesiclab/trailcam-agent-core/proxy";
+import { getStreamingPartialJson } from "@thesiclab/trailcam-ai/utils/block-symbols";
+import { validateToolArguments } from "@thesiclab/trailcam-ai/utils/validation";
 import { firstToolCall, runProxy, THROTTLED_LS_DELTAS, ZERO_USAGE } from "./helpers/uagent1";
 
 const toolStart = (toolName: string): ProxyAssistantMessageEvent[] => [

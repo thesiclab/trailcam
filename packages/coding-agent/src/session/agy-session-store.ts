@@ -12,11 +12,11 @@ import type {
 	ToolResultMessage,
 	Usage,
 	UserMessage,
-} from "@oh-my-pi/pi-ai";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
-import { type MessageCodec, type ProtoMessage, pb } from "@oh-my-pi/pi-catalog/discovery/protobuf";
-import { collapseVariantId } from "@oh-my-pi/pi-catalog/compat/taxonomy";
-import { $env, isEnoent, isRecord, openSqliteReader, parseImageMetadata } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-ai";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
+import { type MessageCodec, type ProtoMessage, pb } from "@thesiclab/trailcam-catalog/discovery/protobuf";
+import { collapseVariantId } from "@thesiclab/trailcam-catalog/compat/taxonomy";
+import { $env, isEnoent, isRecord, openSqliteReader, parseImageMetadata } from "@thesiclab/trailcam-utils";
 import { MAX_IMAGE_INPUT_BYTES } from "../utils/image-input";
 import { numberField, readForeignJsonRecords, stringField, timestampMs } from "./foreign-session-jsonl";
 import { emptyForeignUsage, type ForeignSessionInfo, type ForeignSessionStore } from "./foreign-session-store";

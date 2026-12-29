@@ -1,4 +1,4 @@
-import type { AssistantMessage, SessionEntry, WireMessage } from "@oh-my-pi/pi-wire";
+import type { AssistantMessage, SessionEntry, WireMessage } from "@thesiclab/trailcam-wire";
 import { GuestClient } from "../../src/lib/client";
 import { encodeBase64Url } from "../../src/lib/link";
 

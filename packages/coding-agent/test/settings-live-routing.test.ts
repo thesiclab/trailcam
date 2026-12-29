@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { AuthStorage, SqliteAuthCredentialStore } from "@oh-my-pi/pi-ai";
-import { resolveAgentModelSelection } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
-import { cfgEditMode } from "@oh-my-pi/pi-coding-agent/edit/settings";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { createAuthStorageSettingsSync } from "@oh-my-pi/pi-coding-agent/session/auth-broker-config";
-import { getRetryFallbackChains } from "@oh-my-pi/pi-coding-agent/session/retry-fallback-chains";
-import { cfgRetryUsageReservePct } from "@oh-my-pi/pi-coding-agent/session/settings";
-import { cfgTaskAgentModelOverrides } from "@oh-my-pi/pi-coding-agent/task/settings";
-import { logger, TempDir } from "@oh-my-pi/pi-utils";
+import { AuthStorage, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
+import { resolveAgentModelSelection } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
+import { cfgEditMode } from "@thesiclab/trailcam-coding-agent/edit/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { createAuthStorageSettingsSync } from "@thesiclab/trailcam-coding-agent/session/auth-broker-config";
+import { getRetryFallbackChains } from "@thesiclab/trailcam-coding-agent/session/retry-fallback-chains";
+import { cfgRetryUsageReservePct } from "@thesiclab/trailcam-coding-agent/session/settings";
+import { cfgTaskAgentModelOverrides } from "@thesiclab/trailcam-coding-agent/task/settings";
+import { logger, TempDir } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import { beginSettingsTest, restoreSettingsTestState, type SettingsTestState } from "./helpers/settings-test-state";
 

@@ -1,4 +1,4 @@
-import { type } from "@oh-my-pi/omptype";
+import { type } from "@thesiclab/trailcam-omptype";
 
 /** Viewport dimensions accepted by runtime emulation. */
 export interface EmulationViewport {

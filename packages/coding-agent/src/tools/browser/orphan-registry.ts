@@ -8,7 +8,14 @@
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { errorMessage, getDaemonRuntimeDir, isEnoent, isPidAlive, logger, untilAborted } from "@oh-my-pi/pi-utils";
+import {
+	errorMessage,
+	getDaemonRuntimeDir,
+	isEnoent,
+	isPidAlive,
+	logger,
+	untilAborted,
+} from "@thesiclab/trailcam-utils";
 import type { Browser, CDPSession, Connection } from "puppeteer-core";
 import { browserConnection } from "./launch";
 

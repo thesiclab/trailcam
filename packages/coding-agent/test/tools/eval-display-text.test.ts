@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import * as evalIndex from "@oh-my-pi/pi-coding-agent/eval";
-import type { ExecutorBackendResult } from "@oh-my-pi/pi-coding-agent/eval/backend";
-import type { EvalDisplayOutput } from "@oh-my-pi/pi-coding-agent/eval/types";
-import { MAX_STATUS_EVENTS } from "@oh-my-pi/pi-coding-agent/tools/details/eval";
-import { EvalTool } from "@oh-my-pi/pi-coding-agent/tools/eval";
-import { DEFAULT_MAX_BYTES, OutputSink } from "@oh-my-pi/pi-coding-agent/tools/streaming-output";
-import { splitAroundViews } from "@oh-my-pi/pi-utils/view-split";
+import * as evalIndex from "@thesiclab/trailcam-coding-agent/eval";
+import type { ExecutorBackendResult } from "@thesiclab/trailcam-coding-agent/eval/backend";
+import type { EvalDisplayOutput } from "@thesiclab/trailcam-coding-agent/eval/types";
+import { MAX_STATUS_EVENTS } from "@thesiclab/trailcam-coding-agent/tools/details/eval";
+import { EvalTool } from "@thesiclab/trailcam-coding-agent/tools/eval";
+import { DEFAULT_MAX_BYTES, OutputSink } from "@thesiclab/trailcam-coding-agent/tools/streaming-output";
+import { splitAroundViews } from "@thesiclab/trailcam-utils/view-split";
 import { evalResult, resultText, toolSession } from "../helpers/ucodingagen7";
 
 async function execute(

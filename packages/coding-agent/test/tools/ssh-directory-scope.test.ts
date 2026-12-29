@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { ShellFsFileType } from "@oh-my-pi/pi-natives";
+import { ShellFsFileType } from "@thesiclab/trailcam-natives";
 import * as capability from "../../src/capability";
 import type { CapabilityResult } from "../../src/capability/types";
 import { Settings } from "../../src/config/settings";

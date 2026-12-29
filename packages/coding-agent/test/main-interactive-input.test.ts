@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { buildSkillPromptMessage, type Skill } from "@oh-my-pi/pi-coding-agent/extensibility/skills";
-import { readPipedInput, submitInteractiveInput } from "@oh-my-pi/pi-coding-agent/main";
-import type { SubmittedUserInput } from "@oh-my-pi/pi-coding-agent/modes/types";
-import { SKILL_PROMPT_MESSAGE_TYPE } from "@oh-my-pi/pi-coding-agent/session/messages";
-import { discoverTitleSystemPromptFile } from "@oh-my-pi/pi-coding-agent/system-prompt";
-import { removeWithRetries } from "@oh-my-pi/pi-utils";
+import { buildSkillPromptMessage, type Skill } from "@thesiclab/trailcam-coding-agent/extensibility/skills";
+import { readPipedInput, submitInteractiveInput } from "@thesiclab/trailcam-coding-agent/main";
+import type { SubmittedUserInput } from "@thesiclab/trailcam-coding-agent/modes/types";
+import { SKILL_PROMPT_MESSAGE_TYPE } from "@thesiclab/trailcam-coding-agent/session/messages";
+import { discoverTitleSystemPromptFile } from "@thesiclab/trailcam-coding-agent/system-prompt";
+import { removeWithRetries } from "@thesiclab/trailcam-utils";
 
 const cleanupDirs: string[] = [];
 

@@ -1,8 +1,11 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, it } from "bun:test";
 import * as path from "node:path";
-import { recordPredictionAcceptance, recordPredictionOffers } from "@oh-my-pi/pi-coding-agent/session/session-index";
-import { getHistoryDbPath } from "@oh-my-pi/pi-utils";
+import {
+	recordPredictionAcceptance,
+	recordPredictionOffers,
+} from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { getHistoryDbPath } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { useTempAgentDir } from "./helpers/session-dirs-3";
 

@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * Building blocks the overlay panels share: buttons (`omp.btn`, `omp.app.ibtn`, `omp.app.qbtn`),
  * key hints (a `kbd` beside a muted label) and the hint strip
@@ -14,9 +14,9 @@ import {
 	type TextEdit,
 	type UiNode,
 	untrack,
-} from "@oh-my-pi/pi-tui";
-import { nodeState, type WidgetContext, widgetFor } from "@oh-my-pi/pi-tui/term/widgets";
-import type { TspMark, TspSpan, TspTone } from "@oh-my-pi/pi-wire";
+} from "@thesiclab/trailcam-tui";
+import { nodeState, type WidgetContext, widgetFor } from "@thesiclab/trailcam-tui/term/widgets";
+import type { TspMark, TspSpan, TspTone } from "@thesiclab/trailcam-wire";
 import { findNode } from "../../node-tree";
 
 /** What an {@link ActionButton} takes. */

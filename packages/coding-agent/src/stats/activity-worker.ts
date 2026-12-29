@@ -7,11 +7,11 @@
  * terminates the worker once its request settles.
  */
 import { parentPort } from "node:worker_threads";
-import { syncAllSessions } from "@oh-my-pi/omp-stats/aggregator";
-import { getDailyActivity, readDailyActivity } from "@oh-my-pi/omp-stats/db";
-import type { DailyActivityPoint } from "@oh-my-pi/omp-stats/shared-types";
-import { computeWrappedReport } from "@oh-my-pi/omp-stats/wrapped";
-import { consumeWorkerInbox } from "@oh-my-pi/pi-utils/worker-host";
+import { syncAllSessions } from "@thesiclab/trailcam-stats/aggregator";
+import { getDailyActivity, readDailyActivity } from "@thesiclab/trailcam-stats/db";
+import type { DailyActivityPoint } from "@thesiclab/trailcam-stats/shared-types";
+import { computeWrappedReport } from "@thesiclab/trailcam-stats/wrapped";
+import { consumeWorkerInbox } from "@thesiclab/trailcam-utils/worker-host";
 import type { StatsActivityWorkerInbound, StatsActivityWorkerOutbound } from "./activity-protocol";
 
 if (!parentPort) throw new Error("stats activity worker: missing parentPort");

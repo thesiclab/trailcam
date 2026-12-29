@@ -29,8 +29,8 @@ bun examples/sdk/01-minimal.ts
 ## Quick Reference
 
 ```typescript
-import { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
-import { getBundledModel } from "@oh-my-pi/pi-catalog/models";
+import { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import {
 	AuthStorage,
 	createAgentSession,
@@ -38,7 +38,7 @@ import {
 	discoverAuthStorage,
 	ModelRegistry,
 	SessionManager,
-} from "@oh-my-pi/pi-coding-agent";
+} from "@thesiclab/trailcam-coding-agent";
 
 // Auth and models setup
 const authStorage = await discoverAuthStorage();

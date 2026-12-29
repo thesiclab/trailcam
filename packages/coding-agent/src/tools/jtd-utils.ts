@@ -2,7 +2,7 @@
  * JSON Type Definition (JTD) primitive types and schema-form guards.
  * @see https://datatracker.ietf.org/doc/html/rfc8927
  */
-import { isRecord } from "@oh-my-pi/pi-utils";
+import { isRecord } from "@thesiclab/trailcam-utils";
 
 export type JTDPrimitive =
 	| "boolean"

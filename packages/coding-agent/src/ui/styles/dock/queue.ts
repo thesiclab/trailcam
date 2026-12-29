@@ -1,7 +1,7 @@
 /** Queued-messages band (`col` `omp.queue`): grouped one-line message rows and the edit hint. */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { truncate } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import { type Block, defineRolePainter, EMPTY_BLOCK, type PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { truncate } from "@thesiclab/trailcam-tui/text/width";
 import { richTextToSpans } from "../../../atoms";
 import { keyLabel } from "../../keys/hints";
 import { QUEUE_LABEL, type QueuedMessageGroup } from "../../dock/queue";

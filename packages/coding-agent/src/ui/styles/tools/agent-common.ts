@@ -3,12 +3,12 @@
  * wait, task…): plain text of spans, the inline status mark, the tinted
  * status box and the rows of a body's `text` nodes.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { styledText } from "@oh-my-pi/pi-tui/term/painters/layout";
-import { padTo, truncate, visibleWidth, wrap } from "@oh-my-pi/pi-tui/text/width";
-import type { Theme } from "@oh-my-pi/pi-tui/theme/contract";
-import type { TspSpan, TspText } from "@oh-my-pi/pi-wire";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { styledText } from "@thesiclab/trailcam-tui/term/painters/layout";
+import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
+import type { TspSpan, TspText } from "@thesiclab/trailcam-wire";
 import { type FeedModel, feedModelBadge } from "../../tools/agent-common";
 import { tintRow } from "./default";
 import { isActive, spinnerGlyph } from "./frame";

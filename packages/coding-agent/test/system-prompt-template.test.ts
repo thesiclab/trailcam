@@ -1,17 +1,17 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import * as os from "node:os";
 import * as path from "node:path";
-import { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { AgentStorage } from "@oh-my-pi/pi-coding-agent/session/agent-storage";
-import { cfgSystemPromptTemplates } from "@oh-my-pi/pi-coding-agent/session/settings";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
+import { cfgSystemPromptTemplates } from "@thesiclab/trailcam-coding-agent/session/settings";
 import {
 	type BuildSystemPromptOptions,
 	buildSystemPrompt,
 	discoverSystemPromptOverride,
 	loadSystemPromptFiles,
-} from "@oh-my-pi/pi-coding-agent/system-prompt";
-import { compileModelPatterns } from "@oh-my-pi/pi-coding-agent/utils/model-patterns";
-import { __resetDirsFromEnvForTests, CONFIG_DIR_NAME, getAgentDir, logger, TempDir } from "@oh-my-pi/pi-utils";
+} from "@thesiclab/trailcam-coding-agent/system-prompt";
+import { compileModelPatterns } from "@thesiclab/trailcam-coding-agent/utils/model-patterns";
+import { __resetDirsFromEnvForTests, CONFIG_DIR_NAME, getAgentDir, logger, TempDir } from "@thesiclab/trailcam-utils";
 import { YAML } from "bun";
 import coreRules from "../src/prompts/system/rules.md" with { type: "text" };
 import branchTemplate from "./fixtures/system-prompt-template/subagent-branch.md" with { type: "text" };

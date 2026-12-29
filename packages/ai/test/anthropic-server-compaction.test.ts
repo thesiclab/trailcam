@@ -4,10 +4,18 @@ import {
 	convertAnthropicMessages,
 	streamAnthropic,
 	supportsAnthropicCompaction,
-} from "@oh-my-pi/pi-ai/providers/anthropic";
-import type { AssistantMessage, Context, Message, Model, ModelSpec, Tool, UserMessage } from "@oh-my-pi/pi-ai/types";
-import { requestBodyText } from "@oh-my-pi/pi-ai/utils/request-body";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+} from "@thesiclab/trailcam-ai/providers/anthropic";
+import type {
+	AssistantMessage,
+	Context,
+	Message,
+	Model,
+	ModelSpec,
+	Tool,
+	UserMessage,
+} from "@thesiclab/trailcam-ai/types";
+import { requestBodyText } from "@thesiclab/trailcam-ai/utils/request-body";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { withEnv, withOfficialAnthropicEndpoint } from "./helpers";
 
 const spec: ModelSpec<"anthropic-messages"> = {

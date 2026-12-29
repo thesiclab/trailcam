@@ -3,11 +3,16 @@
  * handoff document, branch summary. `completeSimple` is spied, so no HTTP.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { compact, generateBranchSummary, generateHandoff, generateSummary } from "@oh-my-pi/pi-agent-core/compaction";
-import { GenAIAttr, GenAIOperation, OmpGenAIAttr, resolveTelemetry } from "@oh-my-pi/pi-agent-core/telemetry";
-import type { AssistantMessage, Model } from "@oh-my-pi/pi-ai";
-import * as ai from "@oh-my-pi/pi-ai";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
+import {
+	compact,
+	generateBranchSummary,
+	generateHandoff,
+	generateSummary,
+} from "@thesiclab/trailcam-agent-core/compaction";
+import { GenAIAttr, GenAIOperation, OmpGenAIAttr, resolveTelemetry } from "@thesiclab/trailcam-agent-core/telemetry";
+import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
+import * as ai from "@thesiclab/trailcam-ai";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { SpanStatusCode } from "@opentelemetry/api";
 import { InMemorySpanExporter, type ReadableSpan, SimpleSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { makePreparation, SPLIT_TURN, spyComplete, textReply, userMessage } from "./helpers/tagent2";

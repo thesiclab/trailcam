@@ -1,16 +1,16 @@
 import { describe, expect, it } from "bun:test";
-import { type Answer, type Judge, type JudgmentRequest, type Questions, tokenUsage } from "@oh-my-pi/pi-ai";
+import { type Answer, type Judge, type JudgmentRequest, type Questions, tokenUsage } from "@thesiclab/trailcam-ai";
 import {
 	candidateCharts,
 	chartQuestions,
 	chosenChart,
 	pickTableChart,
 	readingQuestions,
-} from "@oh-my-pi/pi-coding-agent/auto-graph/planner";
-import type { ChainJudge, JudgeKind } from "@oh-my-pi/pi-coding-agent/judgment";
-import { buildChart, planChart } from "@oh-my-pi/pi-coding-agent/auto-graph/chart-plan";
-import { analyzeTable } from "@oh-my-pi/pi-coding-agent/auto-graph/table-data";
-import type { TableChartRequest } from "@oh-my-pi/pi-coding-agent/session/transcript/table-chart";
+} from "@thesiclab/trailcam-coding-agent/auto-graph/planner";
+import type { ChainJudge, JudgeKind } from "@thesiclab/trailcam-coding-agent/judgment";
+import { buildChart, planChart } from "@thesiclab/trailcam-coding-agent/auto-graph/chart-plan";
+import { analyzeTable } from "@thesiclab/trailcam-coding-agent/auto-graph/table-data";
+import type { TableChartRequest } from "@thesiclab/trailcam-coding-agent/session/transcript/table-chart";
 
 /** A smart-mode request for a table given as rows of cells, header first. */
 function request(rows: string[][]): TableChartRequest {

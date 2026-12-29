@@ -1,12 +1,12 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import * as tui from "@oh-my-pi/pi-tui";
-import { createRoot, effect, type Host, isSettled, signal, type UiNode } from "@oh-my-pi/pi-tui";
-import type { TerminalDriverOptions } from "@oh-my-pi/pi-tui/driver/index";
-import { memoryTerminal } from "@oh-my-pi/pi-tui/testing/memory-terminal";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { findNode } from "@oh-my-pi/pi-coding-agent/ui/node-tree";
-import { Overlays, Shell, Transcript, type TranscriptBlock } from "@oh-my-pi/pi-coding-agent/ui/shell/index";
+import * as tui from "@thesiclab/trailcam-tui";
+import { createRoot, effect, type Host, isSettled, signal, type UiNode } from "@thesiclab/trailcam-tui";
+import type { TerminalDriverOptions } from "@thesiclab/trailcam-tui/driver/index";
+import { memoryTerminal } from "@thesiclab/trailcam-tui/testing/memory-terminal";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { findNode } from "@thesiclab/trailcam-coding-agent/ui/node-tree";
+import { Overlays, Shell, Transcript, type TranscriptBlock } from "@thesiclab/trailcam-coding-agent/ui/shell/index";
 
 /** The node Tern receives for a single-node block. */
 const content = (block: TranscriptBlock): UiNode => block.native()[0]!;

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { resetSettingsForTest, Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { FileSlashCommand } from "@oh-my-pi/pi-coding-agent/extensibility/slash-commands";
-import { InputController } from "@oh-my-pi/pi-coding-agent/modes/controllers/input-controller";
-import { cfgDoubleEscapeAction } from "@oh-my-pi/pi-coding-agent/modes/settings";
-import { USER_INTERRUPT_LABEL } from "@oh-my-pi/pi-coding-agent/session/messages";
-import * as logger from "@oh-my-pi/pi-utils/logger";
+import { resetSettingsForTest, Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import type { FileSlashCommand } from "@thesiclab/trailcam-coding-agent/extensibility/slash-commands";
+import { InputController } from "@thesiclab/trailcam-coding-agent/modes/controllers/input-controller";
+import { cfgDoubleEscapeAction } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { USER_INTERRUPT_LABEL } from "@thesiclab/trailcam-coding-agent/session/messages";
+import * as logger from "@thesiclab/trailcam-utils/logger";
 import { createInputContext, type InputContextOptions, pngImage, submitDraft } from "./helpers/tcodingagen16";
 
 const INTERRUPT = { reason: USER_INTERRUPT_LABEL };

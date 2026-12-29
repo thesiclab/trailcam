@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "bun:test";
-import { OAuthManualInputManager } from "@oh-my-pi/pi-coding-agent/modes/oauth-manual-input";
+import { OAuthManualInputManager } from "@thesiclab/trailcam-coding-agent/modes/oauth-manual-input";
 import { tuiSlash } from "../helpers/codingagen-29";
 
 const harness = (manualInput = new OAuthManualInputManager()) =>

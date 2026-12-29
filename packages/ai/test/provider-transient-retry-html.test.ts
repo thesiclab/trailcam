@@ -1,10 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import * as AIError from "@oh-my-pi/pi-ai/error";
-import { streamGoogle } from "@oh-my-pi/pi-ai/providers/google";
-import { streamOpenAICompletions } from "@oh-my-pi/pi-ai/providers/openai-completions";
-import type { AssistantMessageEvent, Context, FetchImpl } from "@oh-my-pi/pi-ai/types";
-import { captureOpenAIHttpError } from "@oh-my-pi/pi-ai/utils/openai-http";
-import { isRetryableError } from "@oh-my-pi/pi-utils";
+import * as AIError from "@thesiclab/trailcam-ai/error";
+import { streamGoogle } from "@thesiclab/trailcam-ai/providers/google";
+import { streamOpenAICompletions } from "@thesiclab/trailcam-ai/providers/openai-completions";
+import type { AssistantMessageEvent, Context, FetchImpl } from "@thesiclab/trailcam-ai/types";
+import { captureOpenAIHttpError } from "@thesiclab/trailcam-ai/utils/openai-http";
+import { isRetryableError } from "@thesiclab/trailcam-utils";
 import { geminiModel, userMessage } from "./helpers/uai7";
 import { completionsModel, deltaStream, userContext } from "./helpers/tai8";
 

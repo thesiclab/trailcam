@@ -1,5 +1,5 @@
-import type { AssistantMessage, ToolCall } from "@oh-my-pi/pi-ai";
-import type { VcsNumstatEntry } from "@oh-my-pi/pi-natives";
+import type { AssistantMessage, ToolCall } from "@thesiclab/trailcam-ai";
+import type { VcsNumstatEntry } from "@thesiclab/trailcam-natives";
 import type { ConventionalDetail } from "./types";
 
 export function extractToolCall(message: AssistantMessage, name: string): ToolCall | undefined {

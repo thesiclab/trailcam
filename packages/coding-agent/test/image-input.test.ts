@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
-import { InvalidImageDataError } from "@oh-my-pi/pi-coding-agent/utils/image-input";
-import { readImageMetadata, TempDir } from "@oh-my-pi/pi-utils";
+import { InvalidImageDataError } from "@thesiclab/trailcam-coding-agent/utils/image-input";
+import { readImageMetadata, TempDir } from "@thesiclab/trailcam-utils";
 import { loadImageAttachmentInput, loadImageInput } from "../src/utils/image-loading";
 
 const GRAY_1X1_PNG = Buffer.from(

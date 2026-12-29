@@ -1,10 +1,10 @@
 import { expect, it } from "bun:test";
 import * as path from "node:path";
-import { sumSubagentTreeCost } from "@oh-my-pi/pi-coding-agent/modes/agent-hub-runtime";
-import { AgentRegistry } from "@oh-my-pi/pi-coding-agent/registry/agent-registry";
-import { registerPersistedSubagents } from "@oh-my-pi/pi-coding-agent/registry/persisted-agents";
-import { SessionObserverRegistry } from "@oh-my-pi/pi-coding-agent/task/session-observer-registry";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { sumSubagentTreeCost } from "@thesiclab/trailcam-coding-agent/modes/agent-hub-runtime";
+import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
+import { registerPersistedSubagents } from "@thesiclab/trailcam-coding-agent/registry/persisted-agents";
+import { SessionObserverRegistry } from "@thesiclab/trailcam-coding-agent/task/session-observer-registry";
+import { TempDir } from "@thesiclab/trailcam-utils";
 
 it("restores nested-repo patch files beside a persisted transcript in capture order", async () => {
 	using tempDir = TempDir.createSync("omp-artifacts-nested-");

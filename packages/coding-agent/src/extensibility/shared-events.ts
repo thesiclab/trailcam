@@ -3,9 +3,9 @@
  * the extension system, custom tools, and the session runtime. UI, runtime, and
  * command contexts live in `extensions/types.ts`.
  */
-import { type AgentMessage, isNonBlankContext, joinAdditionalContext } from "@oh-my-pi/pi-agent-core";
-import type { CompactionPreparation, CompactionResult } from "@oh-my-pi/pi-agent-core/compaction";
-import type { AssistantRetryRecovery, ToolResultMessage, UserContentBlock } from "@oh-my-pi/pi-ai";
+import { type AgentMessage, isNonBlankContext, joinAdditionalContext } from "@thesiclab/trailcam-agent-core";
+import type { CompactionPreparation, CompactionResult } from "@thesiclab/trailcam-agent-core/compaction";
+import type { AssistantRetryRecovery, ToolResultMessage, UserContentBlock } from "@thesiclab/trailcam-ai";
 import type { Rule } from "../capability/rule";
 import type { Goal } from "../tools/details/goal";
 import type { GoalModeState } from "../goals/state";

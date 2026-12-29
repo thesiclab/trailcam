@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
-import { type AuthStorage, type FetchImpl, type Model } from "@oh-my-pi/pi-ai";
-import { USER_AGENT } from "@oh-my-pi/pi-utils";
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { serializeCloudflareCredential } from "@oh-my-pi/pi-catalog/wire/cloudflare";
-import { ModelRegistry } from "@oh-my-pi/pi-coding-agent/config/model-registry";
-import { GeminiProvider, searchGemini } from "@oh-my-pi/pi-coding-agent/web/search/providers/gemini";
+import { type AuthStorage, type FetchImpl, type Model } from "@thesiclab/trailcam-ai";
+import { USER_AGENT } from "@thesiclab/trailcam-utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { serializeCloudflareCredential } from "@thesiclab/trailcam-catalog/wire/cloudflare";
+import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
+import { GeminiProvider, searchGemini } from "@thesiclab/trailcam-coding-agent/web/search/providers/gemini";
 import { createInMemoryAuthStorage } from "../helpers/agent-session-setup";
 
 const devBase = "https://generativelanguage.googleapis.com/v1beta";

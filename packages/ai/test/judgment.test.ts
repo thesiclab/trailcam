@@ -1,7 +1,7 @@
-import { buildModel } from "@oh-my-pi/pi-catalog/build";
-import { calculateUsageCost } from "@oh-my-pi/pi-catalog/models";
-import type { Api, Model, ModelSpec, OpenAICompat } from "@oh-my-pi/pi-catalog/types";
-import { $env, USER_AGENT } from "@oh-my-pi/pi-utils";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
+import { calculateUsageCost } from "@thesiclab/trailcam-catalog/models";
+import type { Api, Model, ModelSpec, OpenAICompat } from "@thesiclab/trailcam-catalog/types";
+import { $env, USER_AGENT } from "@thesiclab/trailcam-utils";
 import { describe, expect, it, spyOn, vi } from "bun:test";
 import {
 	type Answer,
@@ -22,10 +22,10 @@ import {
 	renderJudgmentState,
 	type TextBackend,
 	TextJudge,
-} from "@oh-my-pi/pi-ai";
-import type { ImageContent, Usage } from "@oh-my-pi/pi-ai/types";
-import { ConfigurationError, ProviderResponseError, ValidationError } from "@oh-my-pi/pi-ai/error";
-import { withCredentialRedaction } from "@oh-my-pi/pi-ai/providers/transform-messages";
+} from "@thesiclab/trailcam-ai";
+import type { ImageContent, Usage } from "@thesiclab/trailcam-ai/types";
+import { ConfigurationError, ProviderResponseError, ValidationError } from "@thesiclab/trailcam-ai/error";
+import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
 import { withEnv } from "./helpers";
 
 const LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;

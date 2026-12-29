@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "bun:test";
-import { TempDir } from "@oh-my-pi/pi-utils";
+import { TempDir } from "@thesiclab/trailcam-utils";
 import { AgentRegistry } from "../../src/registry/agent-registry";
 import { SessionManager } from "../../src/session/session-manager";
 import { cleanupCollab, hostFixture, onCleanup, startHost } from "../helpers/ucodingagen12";

@@ -2,8 +2,8 @@ import { afterAll, expect, it } from "bun:test";
 import {
 	__resolveTypeBoxShimPath,
 	__validateLegacyPiPackageRootOverrides,
-} from "@oh-my-pi/pi-coding-agent/extensibility/plugins/legacy-pi-compat";
-import { currentTheme, setCurrentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
+} from "@thesiclab/trailcam-coding-agent/extensibility/plugins/legacy-pi-compat";
+import { currentTheme, setCurrentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 
 const restoreTheme = currentTheme();
 afterAll(() => setCurrentTheme(restoreTheme));
@@ -15,10 +15,10 @@ it("keeps virtual overrides unprobed and drops filesystem overrides missing on d
 	const probed: string[] = [];
 	const result = __validateLegacyPiPackageRootOverrides(
 		{
-			"@oh-my-pi/pi-ai": "omp-legacy-pi-bundled:@oh-my-pi/pi-ai",
-			"@oh-my-pi/pi-utils": "omp-legacy-pi-bundled:@oh-my-pi/pi-utils",
-			"@oh-my-pi/pi-coding-agent": "/dev/source/legacy-pi-coding-agent-shim.ts",
-			"@oh-my-pi/pi-tui": "/$bunfs/root/packages/tui/src/index.js",
+			"@thesiclab/trailcam-ai": "omp-legacy-pi-bundled:@thesiclab/trailcam-ai",
+			"@thesiclab/trailcam-utils": "omp-legacy-pi-bundled:@thesiclab/trailcam-utils",
+			"@thesiclab/trailcam-coding-agent": "/dev/source/legacy-pi-coding-agent-shim.ts",
+			"@thesiclab/trailcam-tui": "/$bunfs/root/packages/tui/src/index.js",
 		},
 		p => {
 			probed.push(p);
@@ -26,9 +26,9 @@ it("keeps virtual overrides unprobed and drops filesystem overrides missing on d
 		},
 	);
 	expect(result).toEqual({
-		"@oh-my-pi/pi-ai": "omp-legacy-pi-bundled:@oh-my-pi/pi-ai",
-		"@oh-my-pi/pi-utils": "omp-legacy-pi-bundled:@oh-my-pi/pi-utils",
-		"@oh-my-pi/pi-coding-agent": "/dev/source/legacy-pi-coding-agent-shim.ts",
+		"@thesiclab/trailcam-ai": "omp-legacy-pi-bundled:@thesiclab/trailcam-ai",
+		"@thesiclab/trailcam-utils": "omp-legacy-pi-bundled:@thesiclab/trailcam-utils",
+		"@thesiclab/trailcam-coding-agent": "/dev/source/legacy-pi-coding-agent-shim.ts",
 	});
 	expect(probed.sort()).toEqual([
 		"/$bunfs/root/packages/tui/src/index.js",

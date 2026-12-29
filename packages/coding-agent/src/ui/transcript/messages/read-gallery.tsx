@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * What a turn's `read` calls showed the agent, on a native host: the images as a grid of
  * thumbnails (`omp.reads.images`), each named at its foot, shown larger in its hover card
@@ -11,11 +11,11 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { ImageContent } from "@oh-my-pi/pi-ai";
-import { type JSXNode, nativeSupports, untrack } from "@oh-my-pi/pi-tui";
-import { getBlob, registerBlob } from "@oh-my-pi/pi-tui/native/blobs";
-import { isRecord } from "@oh-my-pi/pi-utils";
-import type { TspPropNode } from "@oh-my-pi/pi-wire";
+import type { ImageContent } from "@thesiclab/trailcam-ai";
+import { type JSXNode, nativeSupports, untrack } from "@thesiclab/trailcam-tui";
+import { getBlob, registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { isRecord } from "@thesiclab/trailcam-utils";
+import type { TspPropNode } from "@thesiclab/trailcam-wire";
 import { readMediaPath } from "../../../session/transcript/tool-execution";
 import { type ImageHeaderDimensions, readImageHeaderDimensions } from "../../../utils/image-resize";
 import { shortenPath } from "../../../utils/render-utils";

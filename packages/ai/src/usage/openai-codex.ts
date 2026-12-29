@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
-import { planRequirementFor, quotaTierFor } from "@oh-my-pi/pi-catalog/compat/behavior";
-import { toNumber } from "@oh-my-pi/pi-catalog/utils";
-import { slugify, USER_AGENT } from "@oh-my-pi/pi-utils";
+import { planRequirementFor, quotaTierFor } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { toNumber } from "@thesiclab/trailcam-catalog/utils";
+import { slugify, USER_AGENT } from "@thesiclab/trailcam-utils";
 import { ProviderHttpError } from "../error";
 import type {
 	CredentialRankingContext,

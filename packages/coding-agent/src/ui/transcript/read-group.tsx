@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * A run of consecutive `read` calls shown as one transcript block.
  *
@@ -20,10 +20,10 @@
  * Terminal look: `read-group` (`src/ui/styles/transcript/read-group.ts`), fed by {@link ReadGroupTerm}.
  */
 import * as path from "node:path";
-import { type Accessor, batch, computed, type JSXNode, type Signal, signal, structural } from "@oh-my-pi/pi-tui";
-import { currentTheme } from "@oh-my-pi/pi-tui/theme/runtime";
-import { isUrlLikePath, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { TspCardStatus, TspPropNode, TspSpan, TspText, TspTone, TspToolProps } from "@oh-my-pi/pi-wire";
+import { type Accessor, batch, computed, type JSXNode, type Signal, signal, structural } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { isUrlLikePath, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { TspCardStatus, TspPropNode, TspSpan, TspText, TspTone, TspToolProps } from "@thesiclab/trailcam-wire";
 import { splitUrlScheme } from "../../internal-urls/url-scheme";
 import type { RequestUsage } from "../../modes/view-model/overlays/usage-row";
 import { usageMetrics } from "../overlays/panels/usage-row";

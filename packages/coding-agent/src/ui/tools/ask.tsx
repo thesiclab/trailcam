@@ -1,4 +1,4 @@
-/** @jsxImportSource @oh-my-pi/pi-tui */
+/** @jsxImportSource @thesiclab/trailcam-tui */
 /**
  * `ask`: an HTML form the model asks the user with. While the model writes it,
  * the call shows the form as it streams in, unanswerable; once it runs, the ask
@@ -8,10 +8,10 @@
  *
  * Terminal look: `ask` (`src/ui/styles/tools/ask.ts`), fed by {@link AskTerm}.
  */
-import { formatCount, isRecord, sanitizeText } from "@oh-my-pi/pi-utils";
-import type { JSXNode } from "@oh-my-pi/pi-tui";
-import { flattenLine } from "@oh-my-pi/pi-tui/text/sanitize";
-import { replaceTabs } from "@oh-my-pi/pi-tui/text/width";
+import { formatCount, isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
+import type { JSXNode } from "@thesiclab/trailcam-tui";
+import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
+import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
 import {
 	cardQuestion,
 	type FormAnswer,

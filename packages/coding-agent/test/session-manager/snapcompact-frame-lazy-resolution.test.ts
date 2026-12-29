@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import * as blobStore from "@oh-my-pi/pi-coding-agent/session/blob-store";
-import { SessionManager } from "@oh-my-pi/pi-coding-agent/session/session-manager";
-import { getAgentDir, getBlobsDir, setAgentDir } from "@oh-my-pi/pi-utils";
-import * as snapcompact from "@oh-my-pi/snapcompact";
+import * as blobStore from "@thesiclab/trailcam-coding-agent/session/blob-store";
+import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
+import { getAgentDir, getBlobsDir, setAgentDir } from "@thesiclab/trailcam-utils";
+import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 
 import { makeAssistantMessage } from "./helpers";
 

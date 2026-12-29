@@ -1,10 +1,10 @@
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "bun:test";
 
-import * as envApiKey from "@oh-my-pi/pi-ai/env-api-key";
-import { getOAuthProviders } from "@oh-my-pi/pi-ai/registry/oauth";
-import * as devinCliModule from "@oh-my-pi/pi-ai/registry/oauth/devin-cli";
-import { serializeAlibabaTokenPlanCredential } from "@oh-my-pi/pi-catalog/wire/alibaba-token-plan";
+import * as envApiKey from "@thesiclab/trailcam-ai/env-api-key";
+import { getOAuthProviders } from "@thesiclab/trailcam-ai/registry/oauth";
+import * as devinCliModule from "@thesiclab/trailcam-ai/registry/oauth/devin-cli";
+import { serializeAlibabaTokenPlanCredential } from "@thesiclab/trailcam-catalog/wire/alibaba-token-plan";
 import { diskAuthFixture } from "./helpers/uai1";
 
 function countCredentialRows(dbPath: string, provider: string): number {

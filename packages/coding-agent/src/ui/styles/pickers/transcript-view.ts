@@ -12,11 +12,11 @@
  *   and the wheel scrolls three rows a notch up to its edges. A scrollbar
  *   takes the last column while the body overflows.
  */
-import type { UiNode } from "@oh-my-pi/pi-tui";
-import type { Block, PaintContext } from "@oh-my-pi/pi-tui/term/paint";
-import { nodeState } from "@oh-my-pi/pi-tui/term/widgets";
-import { SgrState } from "@oh-my-pi/pi-tui/text/ansi";
-import { padTo, sliceCells, truncate, visibleWidth } from "@oh-my-pi/pi-tui/text/width";
+import type { UiNode } from "@thesiclab/trailcam-tui";
+import type { Block, PaintContext } from "@thesiclab/trailcam-tui/term/paint";
+import { nodeState } from "@thesiclab/trailcam-tui/term/widgets";
+import { SgrState } from "@thesiclab/trailcam-tui/text/ansi";
+import { padTo, sliceCells, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import "../messages";
 import "../tools";
 import "../transcript/read-group";

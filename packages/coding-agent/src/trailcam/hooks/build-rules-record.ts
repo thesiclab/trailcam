@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
-import { withFileLockSync } from "@oh-my-pi/pi-utils/file-lock";
+import { isEnoent } from "@thesiclab/trailcam-utils";
+import { withFileLockSync } from "@thesiclab/trailcam-utils/file-lock";
 import { writeFileAtomicallySync } from "../../utils/atomic-file";
 
 /** What Trailcam remembers of one branch. */

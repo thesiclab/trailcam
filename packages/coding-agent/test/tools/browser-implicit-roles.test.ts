@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { ensureChromiumExecutable } from "@oh-my-pi/pi-coding-agent/tools/browser/launch";
-import { registerSemanticQueryHandlers } from "@oh-my-pi/pi-coding-agent/tools/browser/query-handlers";
-import { TERN_KIT_SOURCE } from "@oh-my-pi/pi-coding-agent/tools/browser/tern/page-kit";
+import { ensureChromiumExecutable } from "@thesiclab/trailcam-coding-agent/tools/browser/launch";
+import { registerSemanticQueryHandlers } from "@thesiclab/trailcam-coding-agent/tools/browser/query-handlers";
+import { TERN_KIT_SOURCE } from "@thesiclab/trailcam-coding-agent/tools/browser/tern/page-kit";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
 import { chromiumAvailable } from "./chromium-probe";
 

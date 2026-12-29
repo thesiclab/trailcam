@@ -5,14 +5,14 @@
  * records progress `omp --restore` reads.
  */
 import { afterEach, describe, expect, it, vi } from "bun:test";
-import type { AssistantMessage } from "@oh-my-pi/pi-ai";
-import { AsyncJobManager } from "@oh-my-pi/pi-coding-agent/async/job-manager";
-import { IrcBus } from "@oh-my-pi/pi-coding-agent/irc/bus";
-import type { AgentSession, AgentSessionEvent } from "@oh-my-pi/pi-coding-agent/session/agent-session";
-import type { FileEntry } from "@oh-my-pi/pi-coding-agent/session/session-entries";
-import { type ExecutorOptions, runSubprocess } from "@oh-my-pi/pi-coding-agent/task/executor";
-import { readStepProgress } from "@oh-my-pi/pi-coding-agent/task/steps";
-import type { AgentDefinition } from "@oh-my-pi/pi-coding-agent/task/types";
+import type { AssistantMessage } from "@thesiclab/trailcam-ai";
+import { AsyncJobManager } from "@thesiclab/trailcam-coding-agent/async/job-manager";
+import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
+import type { AgentSession, AgentSessionEvent } from "@thesiclab/trailcam-coding-agent/session/agent-session";
+import type { FileEntry } from "@thesiclab/trailcam-coding-agent/session/session-entries";
+import { type ExecutorOptions, runSubprocess } from "@thesiclab/trailcam-coding-agent/task/executor";
+import { readStepProgress } from "@thesiclab/trailcam-coding-agent/task/steps";
+import type { AgentDefinition } from "@thesiclab/trailcam-coding-agent/task/types";
 import {
 	assistantStop,
 	childSessionDefaults,

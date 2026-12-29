@@ -2,7 +2,7 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { isEnoent } from "@oh-my-pi/pi-utils";
+import { isEnoent } from "@thesiclab/trailcam-utils";
 import { buildWithLicenseCheck, recordOrCheckBundle } from "../../../scripts/trailcam/release-inputs";
 import { BUNDLE_RUNTIME_DEPENDENCIES } from "./bundle-externals";
 import { embeddedRelayExtensionFiles } from "./embed-relay-extension";
@@ -20,14 +20,14 @@ const obsoleteHtmlExportAssetPattern =
 const ON_DEMAND_EXTERNAL = ["@huggingface/transformers", "onnxruntime-node"];
 
 /**
- * Embeds `@oh-my-pi/pi-natives/THIRD-PARTY-NOTICES.txt` even though the natives package is external. An external
+ * Embeds `@thesiclab/trailcam-natives/THIRD-PARTY-NOTICES.txt` even though the natives package is external. An external
  * text import would be hoisted to a top-level import of `dist/cli.js`, reading the installed addon's notices on every
  * launch instead of only for `omp --license`.
  */
 const inlineNativeNoticesPlugin: Bun.BunPlugin = {
 	name: "inline-native-notices",
 	setup(build) {
-		build.onResolve({ filter: /^@oh-my-pi\/pi-natives\/THIRD-PARTY-NOTICES\.txt$/ }, () => ({
+		build.onResolve({ filter: /^@thesiclab\/trailcam-natives\/THIRD-PARTY-NOTICES\.txt$/ }, () => ({
 			path: path.join(packageDir, "../natives/TRAILCAM-THIRD-PARTY-NOTICES.txt"),
 		}));
 	},
@@ -108,7 +108,7 @@ async function buildBundle(outDir: string, trailcam: boolean): Promise<void> {
 	await runCommand(["bun", "--cwd=../stats", "run", "gen:stats"]);
 	// One payload for both consumers: inlined into dist/cli.js via `--define` for
 	// the bundled CLI entrypoint, and written to dist/docs-index.generated.txt so
-	// SDK consumers importing `@oh-my-pi/pi-coding-agent/*` (TypeScript source, no
+	// SDK consumers importing `@thesiclab/trailcam-coding-agent/*` (TypeScript source, no
 	// build-time embed) can still resolve manual:// docs (see src/internal-urls/docs-index.ts).
 	// The trailcam:// product docs ship the same way (src/trailcam/knowledge.ts).
 	try {

@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { sanitizeText } from "@oh-my-pi/pi-utils";
+import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { withPrivateDialog } from "../modes/controllers/private-dialog";
 import type { InteractiveModeContext } from "../modes/types";
 

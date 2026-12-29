@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { InternalUrlRouter } from "@oh-my-pi/pi-coding-agent/internal-urls";
+import { InternalUrlRouter } from "@thesiclab/trailcam-coding-agent/internal-urls";
 
 describe("TrailcamProtocolHandler", () => {
 	it("lists the product docs and reads one with or without .md", async () => {
