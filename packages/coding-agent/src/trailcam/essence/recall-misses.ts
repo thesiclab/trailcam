@@ -12,7 +12,7 @@ const framed = /["“”`<>\n]|(?:^|\s)['‘]|\b(?:example|suppose|imagine|quote
 /** The signal itself isn't a fact. Keep any separate statement the person actually supplied for normal Learning. */
 export function separateRecallCorrections(slice: readonly LearningMessage[]) {
 	const messages: LearningMessage[] = [];
-	const topics: string[] = [];
+	const topics: { source: LearningMessage; text: string }[] = [];
 	let previous = "";
 	for (const m of slice) {
 		const match = m.role === "user" && correction.exec(m.text.trimEnd());
@@ -27,18 +27,18 @@ export function separateRecallCorrections(slice: readonly LearningMessage[]) {
 		for (let next = correction.exec(after); next?.index === 0; next = correction.exec(after))
 			after = after.slice(next[0].length).trim();
 		const text = [before, after].filter(Boolean).join(" ");
-		topics.push(text || previous);
+		topics.push({ source: m, text: text || previous });
 		if (text) messages.push({ role: "user", text });
 		previous = text;
 	}
 	return { messages, topics };
 }
 
-export type RecallCounts = { total: number; matched: number };
+export type RecallObservation = { day: number; matched: boolean };
 
 /** Read (or add to) two weeks of local observations under the queue lock. Old clients ignore this file.
  * A missing observation must never interrupt Learning. A damaged or unsafe file is left alone. */
-export function recallBuckets(file: string, revision: string, add?: RecallCounts) {
+export function recallBuckets(file: string, revision: string, add?: readonly RecallObservation[]) {
 	const today = Math.floor(Date.now() / 86_400_000);
 	const days: [day: number, total: number, matched: number][] = [];
 	try {
@@ -75,14 +75,17 @@ export function recallBuckets(file: string, revision: string, add?: RecallCounts
 		} finally {
 			if (fd !== undefined) fs.closeSync(fd);
 		}
-		if (add?.total) {
-			const bucket = days.find(d => d[0] === today);
+		let changed = false;
+		for (const { day, matched } of add ?? []) {
+			if (!Number.isSafeInteger(day) || day <= today - 14 || day > today) continue;
+			changed = true;
+			const bucket = days.find(d => d[0] === day);
 			if (bucket) {
-				bucket[1] += add.total;
-				bucket[2] += add.matched;
-			} else days.push([today, add.total, add.matched]);
-			writeFileAtomicallySync(file, JSON.stringify({ revision, days }));
+				bucket[1]++;
+				bucket[2] += Number(matched);
+			} else days.push([day, 1, Number(matched)]);
 		}
+		if (changed) writeFileAtomicallySync(file, JSON.stringify({ revision, days }));
 		if (!days.length) return;
 		const trend = { recent: 0, prior: 0, matched: 0 };
 		for (const [day, total, matched] of days) {

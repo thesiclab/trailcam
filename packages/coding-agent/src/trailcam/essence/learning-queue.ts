@@ -6,7 +6,7 @@ import { isEnoent, isRecord } from "@thesiclab/trailcam-utils";
 import { withFileLockSync } from "@thesiclab/trailcam-utils/file-lock";
 import { writeFileAtomicallySync } from "../../utils/atomic-file";
 import type { LearningInterval } from "./learning-slice";
-import { type RecallCounts, recallBuckets } from "./recall-misses";
+import { type RecallObservation, recallBuckets } from "./recall-misses";
 import { trustedDirectory } from "./trusted-path";
 
 export const MAX_LEARNING_SPAN = 512;
@@ -538,21 +538,21 @@ export class LearningQueue {
 		);
 	}
 	/** Count only on the durable claim: a preview, stale worker or retry cannot add another observation. */
-	#claim(w: Work, state: "done" | "attempted", misses?: RecallCounts): boolean {
+	#claim(w: Work, state: "done" | "attempted", misses?: readonly RecallObservation[]): boolean {
 		return this.#access(
 			db => {
 				if (!this.#transition(db, w, "ready", state)) return false;
 				if (state === "done") this.#prune(db);
 				return true;
 			},
-			misses?.total ? () => recallBuckets(this.#recall, w.revision, misses) : undefined,
+			misses?.length ? () => recallBuckets(this.#recall, w.revision, misses) : undefined,
 		);
 	}
-	attempt(w: Work, misses?: RecallCounts): Work | undefined {
+	attempt(w: Work, misses?: readonly RecallObservation[]): Work | undefined {
 		return this.#claim(w, "attempted", misses) ? { ...w, sent: 1, version: w.version + 1 } : undefined;
 	}
-	finishCorrections(w: Work, count: number): boolean {
-		return this.#claim(w, "done", { total: count, matched: 0 });
+	finishCorrections(w: Work, misses: readonly RecallObservation[]): boolean {
+		return this.#claim(w, "done", misses);
 	}
 	recallTrend(revision: string) {
 		return this.#access(db => {

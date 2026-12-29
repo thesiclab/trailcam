@@ -503,7 +503,9 @@ export class LearningRuntime {
 			} else if (state.status !== "unseen") throw new SynthesisError("unavailable");
 			stage = "queue";
 			const slices: LearningSlice[] = [];
-			for (const [from, to] of intervals) for (const s of learningSlices(branch, from, to)) slices.push(s);
+			// Keep journal dates local, outside the synthesis messages and their wire-size bounds.
+			const userDays = new Map<LearningMessage, number>();
+			for (const [from, to] of intervals) for (const s of learningSlices(branch, from, to, userDays)) slices.push(s);
 			const s = slices[0];
 			if (!preview && (!s || slices.length !== 1 || !intervalMatches(s, w))) {
 				q.split(w, slices);
@@ -516,6 +518,7 @@ export class LearningRuntime {
 				return;
 			}
 			const { messages, topics } = separateRecallCorrections(s.messages);
+			const misses = topics.map(({ source }) => ({ day: userDays.get(source)!, matched: false }));
 			if (topics.length && !messages.some(m => m.role === "user")) {
 				if (preview) ctx.ui.notify("Only a possible recall correction; no synthesis request to preview.", "info");
 				else
@@ -526,7 +529,7 @@ export class LearningRuntime {
 							stage = "source verification";
 							await readLearningRange(w, q.key, abort.signal);
 							stage = "queue";
-							if (valid()) q.finishCorrections(w, topics.length);
+							if (valid()) q.finishCorrections(w, misses);
 						},
 						{ signal: abort.signal },
 					);
@@ -549,10 +552,8 @@ export class LearningRuntime {
 			const landscapes = await this.#landscapes(path, abort.signal);
 			const plans = targetPlans(matchLandscapes(landscapes, messages));
 			// A trigger in nearby typed context is a topic match, not proof the fact was stored.
-			const misses = {
-				total: topics.length,
-				matched: topics.filter(text => text && matchLandscapes(landscapes, [{ role: "user", text }]).length).length,
-			};
+			for (const [i, { text }] of topics.entries())
+				misses[i].matched = !!text && matchLandscapes(landscapes, [{ role: "user", text }]).length > 0;
 			stage = "proposal.prepare";
 			for (const [i, targets] of plans.entries()) {
 				const next = {

@@ -48,11 +48,11 @@ let replyVersion: number,
 	targetPadding: number,
 	recordReply: (() => unknown) | undefined,
 	replyEdits: ((prompt: { targets: { documentId: string; baseHash: string }[] }) => unknown[]) | undefined;
-function append(content: string, synthetic = false) {
+function append(content: string, synthetic = false, timestamp = new Date().toISOString()) {
 	const entry: SessionEntry = {
 		type: "message",
 		id: `m${entries.length}`,
-		timestamp: header.timestamp,
+		timestamp,
 		parentId: entries.at(-1)?.id ?? null,
 		message: {
 			role: "user",
@@ -337,6 +337,22 @@ test("previewing a standalone recall correction does not count it; consuming it 
 	expect(calls).not.toContain("proposal.record");
 	const counts = fs.readFileSync(path.join(dir(), "essence-learning", "recall-counts.v1.json"), "utf8");
 	expect(JSON.parse(counts)).toEqual({ revision: "epoch-one", days: [[expect.any(Number), 1, 0]] });
+});
+
+test("a delayed Learning range counts each correction on the day the user made it", async () => {
+	await enable();
+	const day = 86_400_000;
+	const today = Math.floor(Date.now() / day);
+	for (const age of [15, 8, 7, 2])
+		append("You should already know this.", false, new Date((today - age) * day).toISOString());
+	runtime.capture(ctx, "SessionEnd");
+	runtime.stop(true);
+	await runtime.start(ctx, saved, engine);
+	idle = true;
+	await runtime.drainIdle();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	expect(q.recallTrend("epoch-one")).toEqual({ recent: 1, prior: 2, matched: 0 });
+	expect(bodies).toEqual([]);
 });
 
 test("Learning removes the signal, keeps the person's other words, and distinguishes possible topic matches", async () => {

@@ -24,11 +24,12 @@ function action(event: ToolCallEvent, input: Record<string, unknown>) {
 	if (event.toolName !== "bash" || typeof input.command !== "string" || input.command.length > 1024) return false;
 	if (/[\n`]|\$\(|<<|(?:^|\s)#/.test(input.command)) return false;
 	return tokenizeShellSegments(input.command).some(words => {
-		if (words.some(word => /^(?:--(?:dry-run|help|version|list|show-current)(?:=|$)|-[hnV]$)/.test(word)))
+		if (words.some(word => /^(?:--(?:dry-run|help|version|list|show-current)(?:=|$)|-[hV]$)/.test(word)))
 			return false;
 		if (words[0] === "npx" || words[0] === "bunx") words = words.slice(1);
 		if (words[0] === "pnpm" && words[1] === "exec") words = words.slice(2);
 		const [program, verb, sub] = words;
+		if (program === "git" && verb === "push" && words.includes("-n")) return false;
 		const change =
 			/^(?:apply|create|delete|deploy|edit|patch|publish|push|put|replace|rollback|scale|upgrade|upload)$/;
 		if (/^(?:wrangler|kubectl|terraform|helm|docker|npm|pnpm|bun)$/.test(program ?? "")) {
@@ -115,11 +116,13 @@ function namesCommand(query: string, body: string) {
 export class LiveRecall {
 	readonly #asked = { action: new Set<string>(), discovery: new Set<string>(), failure: new Set<string>() };
 	readonly #pending = new Map<string, Promise<boolean>>();
+	readonly #awaitingProjection = new Set<string>();
 	readonly #blocks = new Map<string, { text: string; pendingAction: boolean; shown: boolean }>();
 	readonly #seen = new Set<string>();
 	#bytes = 0;
 	constructor(readonly turn: string) {}
 	project() {
+		this.#awaitingProjection.clear();
 		let text = "";
 		for (const block of this.#blocks.values()) {
 			text += block.text;
@@ -138,12 +141,14 @@ export class LiveRecall {
 		const key = digest(`${trigger}\n${query}`);
 		const pending = this.#pending.get(key);
 		if (pending) return pending;
+		if (this.#awaitingProjection.has(key)) return true;
 		const asked = this.#asked[trigger];
 		if (asked.has(key) || asked.size >= 24 || this.#pending.size >= 4) return false;
 		asked.add(key);
 		const result = (async () => {
-			const ranked = await untilAborted(AbortSignal.timeout(800), () =>
-				store.select("input", rankingBytes, undefined, query, 0, true),
+			const signal = AbortSignal.timeout(800);
+			const ranked = await untilAborted(signal, () =>
+				store.select("input", rankingBytes, undefined, query, 0, true, 0, { signal }),
 			);
 			if (!current()) return false;
 			let added = false;
@@ -167,6 +172,7 @@ export class LiveRecall {
 						if (this.#bytes + bytes <= referenceBytes) break;
 						if (old.pendingAction) continue;
 						this.#blocks.delete(key);
+						if (!old.shown) this.#seen.delete(key);
 						this.#bytes -= Buffer.byteLength(old.text);
 					}
 					if (this.#bytes + bytes > referenceBytes) continue;
@@ -176,6 +182,7 @@ export class LiveRecall {
 					added = true;
 				}
 			}
+			if (added && trigger === "action") this.#awaitingProjection.add(key);
 			return added;
 		})().catch(() => false);
 		this.#pending.set(key, result);

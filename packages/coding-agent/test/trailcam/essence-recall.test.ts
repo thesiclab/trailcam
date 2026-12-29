@@ -33,7 +33,8 @@ async function fixture() {
 	const requests: WireRequest[] = [];
 	const flags = { guest: false, share: true, pickerCalls: 0 };
 	let hold: Promise<void> | undefined;
-	const client = new EssenceClient(async req => {
+	let delayedSignal: AbortSignal | undefined;
+	const client = new EssenceClient(async (req, signal) => {
 		requests.push(req);
 		let result: unknown;
 		if (req.op === "describe")
@@ -54,13 +55,19 @@ async function fixture() {
 		else if (req.op === "cards.before") result = { cards: [{ id: "cards:rules", text: "Explicit Before card." }] };
 		else if (req.op === "context.select") {
 			const query = String(req.args.query ?? "");
-			if (hold && query.includes("delayed")) await hold;
+			if (hold && query.includes("delayed")) {
+				delayedSignal = signal;
+				await hold;
+			}
 			const items = !query ? [doc("portrait", "Fixture identity.")] : [];
 			if (query.includes("routing")) items.push(doc("landscape:worker", area), doc("cards:worker", initialCard));
 			if (query.includes("rotation") || query.includes("wrangler secret put"))
 				items.push(doc("cards:worker", `${initialCard}\n\n${rotate}`));
 			if (query.includes("wrangler") && query.includes("wrong namespace")) items.push(doc("cards:fixes", priorFix));
 			if (query.includes("inventory")) items.push(doc("landscape:inventory", "List of equipment."));
+			if (query.startsWith("archive-")) items.push(doc(`landscape:${query}`, "archive contents ".repeat(225)));
+			if (query.startsWith("kubectl delete pod"))
+				items.push(doc("cards:cluster", "## Pod deletion\nCheck the rollout first."));
 			if (query.includes("oversized"))
 				items.push(doc("landscape:long", "Long private page. ".repeat(520)), doc("cards:long", rotate));
 			result = { items, omittedIds: [], shortlist: [] };
@@ -119,6 +126,7 @@ async function fixture() {
 		result,
 		projection,
 		queries,
+		delayedSignal: () => delayedSignal,
 		hold: (p: Promise<void>) => {
 			hold = p;
 		},
@@ -156,6 +164,7 @@ test("a matching procedure stops a mutation before it runs; previews, lookups, b
 	for (const lookup of ["wrangler secret list", "echo 'wrangler secret put EXAMPLE'", `${command.command} --help`])
 		expect(await h.call("bash", { command: lookup })).toBeUndefined();
 	expect(await h.call("read", { path: "rotation.txt" })).toBeUndefined();
+	expect(await h.call("bash", { command: "git push -n origin rotation" })).toBeUndefined();
 	expect(h.queries()).toHaveLength(0);
 	expect(await h.call("write", { path: "inventory.txt", content: "rotation" })).toBeUndefined();
 	expect(h.projection()).not.toContain("List of equipment.");
@@ -171,6 +180,34 @@ test("a matching procedure stops a mutation before it runs; previews, lookups, b
 	expect((await h.call("bash", merge)).reason).toContain("Explicit Before card.");
 	expect(await h.call("bash", merge)).toBeUndefined();
 	expect(h.queries()).toHaveLength(calls);
+});
+
+test("sequential identical mutations wait for projection, not just completion of the first lookup", async () => {
+	const h = await fixture();
+	const input = { path: "rotation.txt" };
+	expect(await h.call("edit", input)).toMatchObject({ block: true });
+	expect(await h.call("edit", input)).toMatchObject({ block: true });
+	expect(h.queries()).toHaveLength(1);
+	expect(h.projection()).toContain(rotate);
+	expect(await h.call("edit", input)).toBeUndefined();
+});
+
+test("an unshown discovery evicted from the reference can still stop its matching action", async () => {
+	const h = await fixture();
+	await h.result("rotation");
+	for (const suffix of ["one", "two", "three"]) await h.result(`archive-${suffix}`);
+	expect(h.projection()).not.toContain(rotate);
+	expect(await h.call("edit", { path: "rotation.txt" })).toMatchObject({ block: true });
+	expect(h.projection()).toContain(rotate);
+});
+
+test("kubectl namespace selection does not turn a mutation into a preview", async () => {
+	const h = await fixture();
+	const command = "kubectl delete pod x -n web";
+	expect(await h.call("bash", { command: `${command} --dry-run=client` })).toBeUndefined();
+	expect(await h.call("bash", { command })).toMatchObject({ block: true });
+	expect(h.projection()).toContain("Check the rollout first.");
+	expect(await h.call("bash", { command })).toBeUndefined();
 });
 
 test.each([true, false])("a tool failure recalls the prior fix using the tool context (isError=%p)", async isError => {
@@ -198,6 +235,8 @@ test("a slow local ranking does not hold up the tool or change memory after its 
 	h.hold(gate.promise);
 	try {
 		expect(await h.call("edit", { path: "delayed-rotation.txt" })).toBeUndefined();
+		expect(h.delayedSignal()?.aborted).toBeTrue();
+		expect(h.queries()[0].args).not.toHaveProperty("signal");
 	} finally {
 		gate.resolve();
 	}

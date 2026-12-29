@@ -55,21 +55,26 @@ test("recall counts roll into the prior week, survive restart, and stay with the
 		q.bind("r");
 		q.enqueue(ref, idAt);
 		const w = q.next("r")!;
-		expect(q.finishCorrections(w, 1)).toBeTrue();
-		expect(q.finishCorrections(w, 1)).toBeFalse();
+		expect(q.finishCorrections(w, [{ day: Math.floor(then / 86_400_000), matched: false }])).toBeTrue();
+		expect(q.finishCorrections(w, [{ day: Math.floor(then / 86_400_000), matched: false }])).toBeFalse();
 		now.mockReturnValue(then + 7 * 86_400_000);
 		const reopened = new LearningQueue(root, key);
 		expect(reopened.recallTrend("r")).toEqual({ recent: 0, prior: 1, matched: 0 });
 		reopened.enqueue({ ...ref, start: 2, end: 3, firstId: "c", lastId: "d" }, idAt);
+		const day = Math.floor(Date.now() / 86_400_000);
+		const observations = [
+			{ day, matched: true },
+			{ day, matched: false },
+		];
 		const unsent = reopened.next("r")!;
 		q.pause("r", true);
-		expect(reopened.attempt(unsent, { total: 2, matched: 1 })).toBeUndefined();
+		expect(reopened.attempt(unsent, observations)).toBeUndefined();
 		q.pause("r", false);
 		reopened.finish(reopened.next("r")!, "ready", "unavailable");
 		reopened.retry(reopened.list("r", "failed")[0]);
 		const retry = reopened.next("r")!;
-		expect(reopened.attempt(retry, { total: 2, matched: 1 })).toBeDefined();
-		expect(q.attempt(retry, { total: 2, matched: 1 })).toBeUndefined();
+		expect(reopened.attempt(retry, observations)).toBeDefined();
+		expect(q.attempt(retry, observations)).toBeUndefined();
 		expect(q.recallTrend("r")).toEqual({ recent: 2, prior: 1, matched: 1 });
 		now.mockReturnValue(then + 14 * 86_400_000);
 		expect(q.recallTrend("r")).toEqual({ recent: 0, prior: 2, matched: 0 });
@@ -88,7 +93,7 @@ test("an unsafe recall counter cannot redirect writes or hold up Learning", () =
 	fs.writeFileSync(other, "untouched", { mode: 0o600 });
 	fs.symlinkSync(other, path.join(root, "essence-learning", "recall-counts.v1.json"));
 	q.enqueue(ref, idAt);
-	expect(q.attempt(q.next("r")!, { total: 1, matched: 0 })).toBeDefined();
+	expect(q.attempt(q.next("r")!, [{ day: Math.floor(Date.now() / 86_400_000), matched: false }])).toBeDefined();
 	expect(q.recallTrend("r")).toBeNull();
 	expect(fs.readFileSync(other, "utf8")).toBe("untouched");
 });

@@ -106,6 +106,7 @@ export function* learningSlices(
 	branch: readonly SessionEntry[],
 	from: number,
 	through: number,
+	userDays?: Map<LearningMessage, number>,
 ): Generator<LearningSlice> {
 	let messages: LearningMessage[] = [];
 	let size = 2; // []
@@ -128,6 +129,8 @@ export function* learningSlices(
 			yield { ...interval(i, i), reason: "message_too_large" };
 			continue;
 		}
+		if (message.role === "user" && userDays)
+			userDays.set(message, Math.floor(Date.parse(branch[i].timestamp) / 86_400_000));
 		if (!messages.length) start = i;
 		end = i;
 		const last = messages.at(-1);
