@@ -61,9 +61,20 @@ export async function tellUserOnce(text: string): Promise<void> {
 	await tell(text);
 }
 
-/** Ask the person at this terminal to approve something. Enter alone does not approve. */
-export async function askApproval(ui: ExtensionUIContext, title: string): Promise<boolean> {
-	return (await ui.select(title, ["Approve", "Not now"], { hostOnly: true, initialIndex: 1 })) === "Approve";
+/**
+ * Ask the person at this terminal to approve something. Enter alone does not approve. `always` is the text of a choice
+ * that also covers later versions.
+ */
+export async function askApproval(
+	ui: ExtensionUIContext,
+	title: string,
+	always?: string,
+): Promise<"once" | "always" | undefined> {
+	const once = always ? "Approve this version" : "Approve";
+	const options = [once, ...(always ? [always] : []), "Not now"];
+	const answer = await ui.select(title, options, { hostOnly: true, initialIndex: options.length - 1 });
+	if (answer === undefined) return undefined;
+	return answer === once ? "once" : answer === always ? "always" : undefined;
 }
 
 const workers = new Map<ThreadId, AbortController>();

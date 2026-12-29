@@ -18,6 +18,7 @@ import { InternalUrlRouter } from "../../internal-urls/router";
 import { formatApprovalArguments } from "../../tools/approval";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { approvalTargetKey } from "../../tools/approval-targets";
+import type { EditMode } from "../../tools/details/edit";
 import { expandDelimitedPathEntries, resolveToCwd } from "../../tools/path-utils";
 import { clip } from "../small-model";
 import { displayPath, launchHome } from "../trust-store";
@@ -246,18 +247,21 @@ export async function targetsOf(event: ToolCallEvent, cwd: string, agentDir: str
 	});
 }
 
+/** The format of an edit, by the shape of its input. */
+export function editFormat(input: Record<string, unknown>): EditMode {
+	const text = typeof input.input === "string" ? input.input : "";
+	const edits = Array.isArray(input.edits) ? input.edits.filter(isRecord) : [];
+	if ([input, ...edits].some(edit => typeof edit.old_string === "string")) return "replace";
+	if (Array.isArray(input.edits)) return "patch";
+	if (/^\*\*\* (?:Add|Update|Delete) File: /m.test(text)) return "apply_patch";
+	return /^@@:open /m.test(text) ? "sloppy" : "hashline";
+}
+
 /** The files an edit only takes away or moves, by their real path. */
 function editMoves(input: Record<string, unknown>, cwd: string): Map<string, Partial<Target>> {
-	const text = typeof input.input === "string" ? input.input : "";
-	const mode = Array.isArray(input.edits)
-		? "patch"
-		: /^\*\*\* (?:Add|Update|Delete) File: /m.test(text)
-			? "apply_patch"
-			: /^@@:open /m.test(text)
-				? undefined
-				: "hashline";
+	const mode = editFormat(input);
 	const found = new Map<string, Partial<Target>>();
-	if (!mode) return found;
+	if (mode === "replace" || mode === "sloppy") return found;
 	let inspection: ReturnType<typeof editInspect>;
 	try {
 		inspection = editInspect(mode, JSON.stringify(input));
@@ -325,7 +329,7 @@ const saveText = ({ path: setting, previous, value, shadowedBy }: CfgChangeReque
 	].join("\n");
 
 /** The agent's reason for a call, on one line so that it cannot pass for another line of the popup. */
-function reasonOf({ intent = "" }: ToolCallEvent): string {
+export function reasonOf({ intent = "" }: ToolCallEvent): string {
 	const reason = clip(sanitizeText(intent), maxReason);
 	// The agent loop drops the last period of an intent.
 	return !reason || /\p{P}$/u.test(reason) ? reason : `${reason}.`;
@@ -337,6 +341,15 @@ export const callKey = (event: ToolCallEvent, ctx: Pick<ExtensionContext, "sessi
 
 /** The calls that went back for a reason, by {@link callKey}: each goes back once. */
 const sentBack = new Set<number | bigint>();
+
+/** Whether a call must go back with {@link giveReason}: its reason is too short, and it did not go back before. */
+export function lacksReason(event: ToolCallEvent, ctx: Pick<ExtensionContext, "sessionManager">): boolean {
+	if (event.intent === undefined || reasonOf(event).split(" ").length >= minReasonWords) return false;
+	const call = callKey(event, ctx);
+	if (sentBack.has(call)) return false;
+	sentBack.add(call);
+	return true;
+}
 
 /**
  * Shows the person at the terminal what a call changes, whole, and why, and asks for a yes. "too long" when one
@@ -367,13 +380,7 @@ export async function askAboutChange(
 		text,
 	].join("\n");
 	if (title.length > maxShown) return "too long";
-	if (event.intent !== undefined && reason.split(" ").length < minReasonWords) {
-		const call = callKey(event, ctx);
-		if (!sentBack.has(call)) {
-			sentBack.add(call);
-			return "no reason";
-		}
-	}
+	if (lacksReason(event, ctx)) return "no reason";
 	// No comes first, so Enter alone does not allow it.
 	return (await askUser(title, ["No", allow])) === allow ? "yes" : "no";
 }

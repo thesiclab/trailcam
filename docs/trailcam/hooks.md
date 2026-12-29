@@ -74,7 +74,7 @@ The line **Why** is the agent's own reason, which Trailcam does not check and cu
 - **The always page and the portrait** of your Essence store, `always.md` and `portrait.md`. Deleting, moving and `git checkout` ask too.
 - **A skill:** `SKILL.md` and the other `.md` files in its folder, in every place Trailcam loads skills from, in repositories and in your own folders. Deleting, moving and copying files into the skill ask too, also with a pattern or a whole folder. A `git checkout` that does not name the skill does not ask.
 - **A file that agents load as instructions**, such as `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, a file in `.claude/rules`, or a name in your `contextFiles.extra` setting. `SYSTEM.md`, `RULES.md` and similar names count only in the folders Trailcam loads them from, such as `.omp`, `.agents` and your agent folder. Deleting or moving these files does not ask. In the two temporary folders these files are free too, except in a git checkout or worktree that has a remote or that the same command makes.
-- **A rule for the agent in Essence.** Before a text is saved in the Essence folders above, by an Essence tool or directly, a small model of your chat model's own company reads the text that is added. When it tells the agent how to behave with you, or who it is, you are asked. Facts, product decisions, steps and technical traps are saved without a question. Known secrets and secret-shaped values are hidden from the model, and of a text over 24,000 characters it reads the start and the end. For a local Ollama chat, a model in Ollama's cloud does not read it, and with `models.offline` on none there does. Without a usable answer within 5 seconds the text is saved, and you are told once per session.
+- **A rule for the agent in Essence.** Before a text is saved in the Essence folders above, by an Essence tool or directly, a small model of your chat model's own company reads the text that is added. When a page that exists is changed, the model reads the whole lines that are reworded or removed, as they were and as they will be: for `replace` of `essence_save`, the edit tool, the write tool, and a command that is nothing but a `sed -i` or `perl -pi` that replaces plain words in one file. For any other command, and an edit whose result is not known beforehand, it reads the added text only, and of an edit with fields of two formats all of them. An edit made for an older read of the page goes back to the agent, to read the page again. A `replace` of `essence_save` is saved only while those lines are still the same. When it tells the agent how to behave with you, or who it is, you are asked. Facts, product decisions, steps and technical traps are saved without a question. Known secrets and secret-shaped values are hidden from the model, and of a text over 24,000 characters it reads the start and the end. For a local Ollama chat, a model in Ollama's cloud does not read it, and with `models.offline` on none there does. Without a usable answer within 5 seconds the text is saved, and you are told once per session.
 
 **Allow this file for this session** covers that file for that agent until its session ends:
 
@@ -195,13 +195,16 @@ When a `reply` hook or one of Trailcam's own checks sends an answer back, the ag
 
 ## Approval
 
-A new or changed hook does not run until you approve it. Trailcam shows a popup with the hook, the script files it names and what is new or changed. Choose **Approve** or **Not now**. Closing the popup, or pressing Enter without choosing, is Not now.
+A new or changed hook does not run until you approve it. Trailcam shows a popup with the hook, why it changed, the script files it names and what is new or changed. Choose **Approve** or **Not now**. Closing the popup, or pressing Enter without choosing, is Not now. When a script that a `run` command names is new or changed, the choices are **Approve this version**, **Always allow this script** and **Not now**.
 
 - **Each hook has its own approval.** It covers the hook's entry in `hooks.yml` and the script or module files it names. The other hooks keep running. Switching a hook on or off needs no new approval.
 - **Approve** makes the hook run at once, in started agents too. A module joins at your next message or the next tool call.
+- **Always allow this script** also approves every later version of the new and changed scripts in that popup, for the hooks of this `hooks.yml`, in every session. Whoever can change such a file then decides what the hook runs. A `file` module does not have this choice: each version needs your approval. A change to the hook's entry in `hooks.yml`, another script, or the script at another path still asks.
 - **Not now** leaves it off. Trailcam asks again when the content changes or in the next session.
 - **Settings under `trailcam`** that were changed outside Trailcam's own menus and questions ask too. Until you approve them, the last approved settings stay in force in every session.
 - **Only you can answer**, at the terminal Trailcam runs in. Agents, extensions and remote guests cannot.
+
+The line **Why** is the reason an agent gave when it changed `hooks.yml` or the script with a file tool or a shell command. Trailcam does not check it. It is kept in `change-reasons.json` in the agent folder, so it also shows in a later session, but only for exactly that content. A call with a reason under 8 words goes back to the agent once, to say why. When Trailcam has no reason, the line says so, and that Trailcam did not see who changed the file. It can still have been an agent.
 
 Without a screen, such as with `-p`, nothing is asked and nothing new runs. Approve in a terminal instead:
 
@@ -209,7 +212,7 @@ Without a screen, such as with `-p`, nothing is asked and nothing new runs. Appr
 trailcam trust ~/.trailcam/agent/hooks.yml
 ```
 
-This shows every new or changed hook and setting in the file, with the scripts, and asks once for all of them. `trailcam trust --remove` with the same path takes all of the file's approvals back.
+This shows every new or changed hook and setting in the file, with the reason and the scripts, and asks once for all of them. `trailcam trust --list` also shows the scripts you always allow. `trailcam trust --remove` with the same path takes all of the file's approvals back, those included. With the path of a script it takes back the approval of that script, also when you always allow it.
 
 A script a command names but that does not exist keeps its hook from running. Files a script loads itself are not checked.
 

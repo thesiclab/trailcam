@@ -6,6 +6,7 @@ import { expandTilde } from "@oh-my-pi/pi-utils/path";
 import { errorMessage } from "@oh-my-pi/pi-utils/type-guards";
 import { executablePolicy } from "../../extensibility/executable-policy";
 import type { ExtensionAPI, ToolCallEvent } from "../../extensibility/extensions/types";
+import type { ThreadId } from "../../thread/identity";
 import type { ThreadService } from "../../thread/services";
 import { isShellEnvironmentAssignment, tokenizeShellSegments } from "../../tools/shell-tokenize";
 import {
@@ -21,6 +22,7 @@ import {
 	reviewFile,
 } from "../trust-store";
 import { askApproval, mainScreen } from "./ask";
+import { type Content, line, whyLines } from "./change-reason";
 import { hooksFilePath, readSwitch, type UserHook, type UserHooksFile } from "./file";
 import { runCommands } from "./shell";
 import { shippedHooks } from "./shipped";
@@ -167,7 +169,6 @@ function commandScripts(source: string, cwd: string, env: NodeJS.ProcessEnv, mov
 
 export const hookIsOn = (hook: UserHook) => readSwitch(hook.switch) !== false;
 const sha256 = (value: unknown) => new Bun.CryptoHasher("sha256").update(JSON.stringify(value)).digest("hex");
-const line = (text: string) => text.replace(/[\p{Cc}\p{Cf}]+/gu, " ").trim();
 
 /** Approvals of the parts of a hooks.yml sit beside those of files, under its path, `#` and the part. */
 const partPath = (agentDir: string, part: string) =>
@@ -177,6 +178,25 @@ export const isHooksPart = (entry: Approval, file: string) =>
 	path.basename(file) === "hooks.yml" && entry.path.startsWith(partPath(path.dirname(file), ""));
 /** Never the name of a hook: those are encoded. */
 const settingsPart = "trailcam:";
+/** Before the encoded path of a script whose later versions are approved too. */
+const alwaysPart = `${settingsPart}always:`;
+
+/** The user's lasting yes to a script, for the hooks of this hooks.yml only. Its content does not count. */
+const alwaysApproval = (agentDir: string, script: string): Approval => ({
+	path: partPath(agentDir, alwaysPart + encodeURIComponent(script)),
+	sha256: sha256(script),
+});
+
+/** The script and the hooks.yml of a lasting yes. Undefined for any other approval. */
+export function alwaysAllowed({ path: at }: Approval): { script: string; file: string } | undefined {
+	const mark = `${path.sep}hooks.yml#${alwaysPart}`;
+	const start = at.lastIndexOf(mark);
+	if (start === -1) return undefined;
+	return {
+		script: decodeURIComponent(at.slice(start + mark.length)),
+		file: hooksFilePath(at.slice(0, start)),
+	};
+}
 
 function savedApprovals(cwd: string): Approval[] {
 	try {
@@ -187,6 +207,53 @@ function savedApprovals(cwd: string): Approval[] {
 	}
 }
 
+/** The approval of a hook's own entry in hooks.yml. Its switch does not count. */
+function hookEntry(agentDir: string, { switch: _, ...content }: UserHook): Approval {
+	return {
+		path: partPath(agentDir, encodeURIComponent(content.name)),
+		sha256: sha256(Object.entries(content).sort(([a], [b]) => (a < b ? -1 : 1))),
+	};
+}
+
+/** The script or module files a hook names. One that is not a full path cannot be approved. */
+function hookScripts(agentDir: string, hook: UserHook, cwd: string, env: NodeJS.ProcessEnv): string[] {
+	if (hook.file) return [hookModule(agentDir, hook.file)];
+	return [...new Set(commandScripts(hook.run ?? "", cwd, { ...env, CLAUDE_PROJECT_DIR: cwd }))];
+}
+
+const isAlways = (approvals: readonly Approval[], agentDir: string, script: string) => {
+	const { path: at } = alwaysApproval(agentDir, script);
+	return approvals.some(entry => entry.path === at);
+};
+
+/**
+ * The hash of each content of a hooks.yml that can wait for approval, by the path of its approval, in the files that
+ * `touches` picks. It is undefined for a script that is missing. Undefined as a whole while hooks.yml is broken.
+ */
+export function hookContents(
+	agentDir: string,
+	cwd: string,
+	env: NodeJS.ProcessEnv,
+	touches: (file: string) => boolean,
+): Map<string, string | undefined> | undefined {
+	const { source } = currentHooks(agentDir);
+	if (!source) return undefined;
+	const own = touches(hooksFilePath(agentDir))
+		? [settingsApproval(agentDir, source.trailcam), ...source.hooks.map(hook => hookEntry(agentDir, hook))]
+		: [];
+	const found = new Map<string, string | undefined>(own.map(entry => [entry.path, entry.sha256]));
+	for (const file of new Set(source.hooks.flatMap(hook => hookScripts(agentDir, hook, cwd, env)))) {
+		if (!path.isAbsolute(file) || !touches(file)) continue;
+		const script = canonicalPath(file) ?? file;
+		try {
+			found.set(script, fingerprint(script).sha256);
+		} catch {
+			found.set(script, undefined);
+		}
+	}
+	return found;
+}
+
 /** One of the user's hooks: what it is approved by, and what is not approved yet. */
 function reviewHook(
 	approvals: readonly Approval[],
@@ -195,20 +262,16 @@ function reviewHook(
 	cwd: string,
 	env: NodeJS.ProcessEnv,
 ): { entry: Approval; known?: Approval; files: ReviewedFile[]; approved: boolean } {
-	const { switch: _, ...content } = hook;
-	const entry = {
-		path: partPath(agentDir, encodeURIComponent(hook.name)),
-		sha256: sha256(Object.entries(content).sort(([a], [b]) => (a < b ? -1 : 1))),
-	};
+	const entry = hookEntry(agentDir, hook);
 	const known = approvals.find(({ path }) => path === entry.path);
-	const scripts = hook.file
-		? [hookModule(agentDir, hook.file)]
-		: commandScripts(hook.run ?? "", cwd, { ...env, CLAUDE_PROJECT_DIR: cwd });
-	const files = [...new Set(scripts)].map((file): ReviewedFile =>
-		path.isAbsolute(file)
-			? reviewFile(approvals, file, cwd)
-			: { path: file, canonical: undefined, project: false, state: "new" },
-	);
+	const files = hookScripts(agentDir, hook, cwd, env).map((file): ReviewedFile => {
+		if (!path.isAbsolute(file)) return { path: file, canonical: undefined, project: false, state: "new" };
+		const canonical = canonicalPath(file);
+		// A module loads only in an approved version.
+		return canonical && !hook.file && isAlways(approvals, agentDir, canonical)
+			? { path: file, canonical, project: false, state: "approved" }
+			: reviewFile(approvals, file, cwd, false, canonical);
+	});
 	return {
 		entry,
 		known,
@@ -280,6 +343,8 @@ interface Change {
 	title: string;
 	/** Saved when the user approves. */
 	approvals: Approval[];
+	/** The lasting yes the user can also give, to the new and changed scripts of a hook's command. */
+	always?: Approval[];
 	/** Why it cannot be approved. */
 	problem?: string;
 	/** The problem is only that this project never had the script. */
@@ -308,6 +373,7 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 			name: "Trailcam's own hooks",
 			title: [
 				"Changed settings of Trailcam's own hooks",
+				...whyLines(agentDir, [settings]),
 				where,
 				...[...new Set([...Object.keys(before), ...Object.keys(after)])]
 					.filter(name => !Bun.deepEquals(before[name], after[name]))
@@ -321,6 +387,9 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 		const { entry, known, files, approved } = reviewHook(approvals, agentDir, hook, cwd, env);
 		if (approved) continue;
 		const change: Change = { key: entry.path + entry.sha256, name: hook.name, title: "", approvals: [entry] };
+		const waiting: (Content & { new?: boolean })[] = known?.sha256 === entry.sha256 ? [] : [entry];
+		const open = files.flatMap(({ canonical, state }) => (canonical && state !== "approved" ? canonical : []));
+		if (hook.run && open.length) change.always = [...new Set(open)].map(script => alwaysApproval(agentDir, script));
 		const rows: string[] = [];
 		// Seen from another folder, only the project's scripts move. A path with a space, `:` or `=` may be misread.
 		const clear = hook.run && files.every(file => !/[\s:=]/.test(path.relative(cwd, file.path)));
@@ -335,6 +404,7 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 				const print = fingerprint(canonical);
 				change.approvals.push({ path: canonical, ...print, ...(project && { project }) });
 				change.key += canonical + print.sha256;
+				waiting.push({ path: canonical, sha256: print.sha256, new: state === "new" });
 			} catch (error) {
 				const absent =
 					!!fixed && !canonical && state === "new" && path.isAbsolute(script) && !fixed.includes(script);
@@ -344,6 +414,7 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 		}
 		change.title = [
 			`${known ? "Changed" : "New"} hook: ${line(hook.name)}`,
+			...whyLines(agentDir, waiting),
 			where,
 			...Object.entries(hook)
 				.filter(([key]) => key !== "name")
@@ -358,6 +429,10 @@ export function hookChanges(agentDir: string, file: UserHooksFile, cwd: string, 
 /** Contents the user was asked about in this session. */
 const asked = new Set<string>();
 let reviewing = false;
+/** Open calls that change a hook, by {@link holdReview}'s key, with the worker thread they run in. */
+const openCalls = new Map<string, ThreadId | undefined>();
+/** The review that waits for them. */
+let held: { agentDir: string; cwd: string } | undefined;
 
 async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 	// Without the launch environment the user's own hooks never run.
@@ -366,6 +441,11 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 	reviewing = true;
 	try {
 		for (;;) {
+			// The popup shows the reason of such a call, which is saved when it ends.
+			if (openCalls.size) {
+				held = { agentDir, cwd };
+				return;
+			}
 			// Read again each time: files can change while a question is open.
 			const { source } = currentHooks(agentDir);
 			if (!source) return;
@@ -374,7 +454,7 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 			);
 			if (!change) return;
 			asked.add(change.key);
-			const { name, title, problem, approvals } = change;
+			const { name, title, problem, approvals, always } = change;
 			const ui = mainScreen();
 			if (problem) {
 				const text = `Hook ${line(name)} does not run: ${problem}`;
@@ -384,9 +464,12 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 				process.stderr.write(
 					`Warning: ${line(name)} in hooks.yml: new or changed, and not in use until you approve it: trailcam trust ${displayPath(hooksFilePath(agentDir))}\n`,
 				);
-			} else if (await askApproval(ui, title)) {
+			} else {
+				const text = always && `Always allow ${always.length > 1 ? "these scripts" : "this script"}`;
+				const answer = await askApproval(ui, title, text);
+				if (!answer) continue;
 				try {
-					await approve(cwd, approvals);
+					await approve(cwd, answer === "always" ? [...approvals, ...(always ?? [])] : approvals);
 					asked.delete(change.key);
 				} catch (error) {
 					ui.notify(`Could not save the approval: ${errorMessage(error)}`, "error");
@@ -398,22 +481,56 @@ async function askAboutChanges(agentDir: string, cwd: string): Promise<void> {
 	}
 }
 
+function endCall(key: string): void {
+	if (!openCalls.delete(key) || openCalls.size || !held) return;
+	const { agentDir, cwd } = held;
+	held = undefined;
+	reviewHooks(agentDir, cwd);
+}
+
+interface Review {
+	ask(agentDir: string, cwd: string): unknown;
+	hold(key: string): unknown;
+	release(key: string): unknown;
+}
 /** A worker thread leaves the review to the main thread. */
-let review: (agentDir: string, cwd: string) => unknown = askAboutChanges;
+let review: Review = { ask: askAboutChanges, hold: key => openCalls.set(key, undefined), release: endCall };
 
 /** Ask the user about new and changed hooks, without holding up the caller. */
 export function reviewHooks(agentDir: string, cwd: string): void {
-	void (async () => review(agentDir, cwd))().catch((error: unknown) =>
+	void (async () => review.ask(agentDir, cwd))().catch((error: unknown) =>
 		logger.warn("Could not ask about changed hooks", { error: errorMessage(error) }),
+	);
+}
+
+/** Let the review wait until {@link releaseReview} gets the same key. */
+export async function holdReview(key: string): Promise<void> {
+	try {
+		await review.hold(key);
+	} catch (error) {
+		logger.warn("Could not hold the question about changed hooks", { error: errorMessage(error) });
+	}
+}
+
+export function releaseReview(key: string): void {
+	void (async () => review.release(key))().catch((error: unknown) =>
+		logger.warn("Could not release the question about changed hooks", { error: errorMessage(error) }),
 	);
 }
 
 /** Lets a worker thread have the main thread ask about hooks. */
 export const hookReviewThreadService: ThreadService = {
 	name: "hook-review",
-	globals: () => askAboutChanges,
+	globals: ({ threadId }): Review => ({
+		ask: askAboutChanges,
+		hold: key => void openCalls.set(key, threadId),
+		release: endCall,
+	}),
+	onWorkerExit({ threadId }) {
+		for (const [key, thread] of openCalls) if (thread === threadId) endCall(key);
+	},
 	boot(globals) {
-		review = globals as typeof review;
+		review = globals as Review;
 	},
 };
 
