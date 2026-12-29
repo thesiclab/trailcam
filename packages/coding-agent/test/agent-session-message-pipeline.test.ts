@@ -827,27 +827,21 @@ describe("AgentSession message pipeline", () => {
 		);
 	});
 
-	it.each([true, false])(
-		"marks queued user steers without changing the public queue text (in-call: %s)",
-		async inCall => {
-			const session = bareSession();
-			// #queueUserMessage schedules an idle-queue drain that would agent.continue()
-			// and pop the steer before we can inspect it; stub it out to observe the queue.
-			vi.spyOn(session.agent, "continue").mockResolvedValue(undefined);
-			if (inCall) session.activeVoiceCall = Symbol("live call");
-			await session.sendUserMessage("raw <steer> &", { deliverAs: "steer" });
+	it("marks queued user steers without changing the public queue text", async () => {
+		const session = bareSession();
+		// #queueUserMessage schedules an idle-queue drain that would agent.continue()
+		// and pop the steer before we can inspect it; stub it out to observe the queue.
+		vi.spyOn(session.agent, "continue").mockResolvedValue(undefined);
+		await session.sendUserMessage("raw <steer> &", { deliverAs: "steer" });
 
-			expect(session.getQueuedMessages().steering).toEqual(["raw <steer> &"]);
-			const queued = session.agent.popLastSteer();
-			expect(queued).toMatchObject({
-				role: "user",
-				steering: true,
-				content: [{ type: "text", text: "raw <steer> &" }],
-			});
-			expect(queued?.role === "user" && queued.duringLiveCall).toBe(inCall ? true : undefined);
-			session.clearQueue();
-		},
-	);
+		expect(session.getQueuedMessages().steering).toEqual(["raw <steer> &"]);
+		expect(session.agent.popLastSteer()).toMatchObject({
+			role: "user",
+			steering: true,
+			content: [{ type: "text", text: "raw <steer> &" }],
+		});
+		session.clearQueue();
+	});
 
 	it("resolves image attachments from submitted messages, not tool-result images", () => {
 		const userImage: ImageContent = { type: "image", data: "user-image", mimeType: "image/png" };

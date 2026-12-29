@@ -22,8 +22,6 @@ import { adaptDesktopSession } from "./desktop-adapter.js";
 const nativeBindings = loadNative();
 // --- generated native exports (do not edit) ---
 // classes
-export const AudioCapture = nativeBindings.AudioCapture ?? missingNativeClass("AudioCapture");
-export const AudioCaptureOpening = nativeBindings.AudioCaptureOpening ?? missingNativeClass("AudioCaptureOpening");
 export const AudioPlayback = nativeBindings.AudioPlayback ?? missingNativeClass("AudioPlayback");
 export const ConsoleInputReader = nativeBindings.ConsoleInputReader ?? missingNativeClass("ConsoleInputReader");
 export const DesktopFrameFeed = nativeBindings.DesktopFrameFeed ?? missingNativeClass("DesktopFrameFeed");
@@ -38,12 +36,10 @@ export const HighlightStream = nativeBindings.HighlightStream ?? missingNativeCl
 export const IpcConnection = nativeBindings.IpcConnection ?? missingNativeClass("IpcConnection");
 export const IpcServer = nativeBindings.IpcServer ?? missingNativeClass("IpcServer");
 export const LineMatcher = nativeBindings.LineMatcher ?? missingNativeClass("LineMatcher");
-export const LiveWebRtcPeer = nativeBindings.LiveWebRtcPeer ?? missingNativeClass("LiveWebRtcPeer");
 export const MacAppearanceObserver = nativeBindings.MacAppearanceObserver ?? missingNativeClass("MacAppearanceObserver");
 export const MacOSFrontApp = nativeBindings.MacOSFrontApp ?? missingNativeClass("MacOSFrontApp");
 export const MessageCounter = nativeBindings.MessageCounter ?? missingNativeClass("MessageCounter");
 export const NativeOAuthCallback = nativeBindings.NativeOAuthCallback ?? missingNativeClass("NativeOAuthCallback");
-export const PhononTts = nativeBindings.PhononTts ?? missingNativeClass("PhononTts");
 export const PipeStreams = nativeBindings.PipeStreams ?? missingNativeClass("PipeStreams");
 export const PowerAssertion = nativeBindings.PowerAssertion ?? missingNativeClass("PowerAssertion");
 export const Process = nativeBindings.Process ?? missingNativeClass("Process");
@@ -134,7 +130,6 @@ export const isoResolve = nativeBindings.isoResolve ?? missingNativeExport("isoR
 export const isoStart = nativeBindings.isoStart ?? missingNativeExport("isoStart");
 export const isoStop = nativeBindings.isoStop ?? missingNativeExport("isoStop");
 export const killProcessFamily = nativeBindings.killProcessFamily ?? missingNativeExport("killProcessFamily");
-export const listAudioDevices = nativeBindings.listAudioDevices ?? missingNativeExport("listAudioDevices");
 export const listProcessesWithEnvPrefix = nativeBindings.listProcessesWithEnvPrefix ?? missingNativeExport("listProcessesWithEnvPrefix");
 export const listWorkspace = nativeBindings.listWorkspace ?? missingNativeExport("listWorkspace");
 export const macOSAutocorrectWord = nativeBindings.macOSAutocorrectWord ?? missingNativeExport("macOSAutocorrectWord");
@@ -351,11 +346,6 @@ export const ShellFsResolve = {
 	Physical: "physical",
 	Logical: "logical",
 	None: "none",
-};
-export const ShellSpeechOp = {
-	Voices: "voices",
-	Speak: "speak",
-	Cancel: "cancel",
 };
 export const ThinkingReplay = {
 	Native: 0,

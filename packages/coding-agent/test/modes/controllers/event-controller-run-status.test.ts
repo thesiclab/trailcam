@@ -18,7 +18,7 @@ const assistant = (stopReason: "stop" | "error" | "aborted", errorMessage?: stri
 	assistantMessage(undefined, { stopReason, errorMessage });
 
 /** A controller subscribed to a main session whose events `emit` delivers; `runActive` is the session's open run. */
-function subscribedController(options: { focused?: boolean; voiceCall?: symbol } = {}) {
+function subscribedController(options: { focused?: boolean } = {}) {
 	const events = sessionEvents();
 	const state = { runActive: false };
 	const ctx = createInteractiveModeContext({
@@ -28,7 +28,6 @@ function subscribedController(options: { focused?: boolean; voiceCall?: symbol }
 			get isRunActive() {
 				return state.runActive;
 			},
-			activeVoiceCall: options.voiceCall,
 		},
 		viewSession: options.focused ? { isCompacting: false, getLastAssistantMessage: () => undefined } : undefined,
 	});
@@ -44,7 +43,7 @@ function subscribedController(options: { focused?: boolean; voiceCall?: symbol }
 	};
 }
 
-describe("EventController at the end of a turn a voice call delegated", () => {
+describe("EventController completion toast", () => {
 	const warp = process.env.WARP_CLI_AGENT_PROTOCOL_VERSION;
 	beforeEach(() => {
 		delete process.env.WARP_CLI_AGENT_PROTOCOL_VERSION;
@@ -54,29 +53,17 @@ describe("EventController at the end of a turn a voice call delegated", () => {
 		else process.env.WARP_CLI_AGENT_PROTOCOL_VERSION = warp;
 	});
 
-	it.each([
-		["settles idle without a completion toast during the call", Symbol("call"), { state: "idle" }, 0],
-		["leaves done and a completion toast outside a call", undefined, { state: "done" }, 1],
-	])("%s", async (_name, voiceCall, expected, toasts) => {
+	it("leaves a finished turn done with one completion toast", async () => {
 		const report = vi.spyOn(runStatus, "setRunStatus").mockImplementation(() => {});
 		const notify = vi.spyOn(terminalSession, "notifyTerminal").mockImplementation(() => {});
-		const { emit, settled } = subscribedController({ voiceCall });
+		const { emit, settled } = subscribedController();
 		emit(AGENT_START);
 		emit(agentEnd([assistant("stop")]));
 		await settled();
-		expect(report).toHaveBeenLastCalledWith(expected);
+		expect(report).toHaveBeenLastCalledWith({ state: "done" });
 		expect(
 			notify.mock.calls.filter(([toast]) => typeof toast !== "string" && toast.type === "completion"),
-		).toHaveLength(toasts);
-	});
-
-	it("still reports a failed turn as error during the call", async () => {
-		const report = vi.spyOn(runStatus, "setRunStatus").mockImplementation(() => {});
-		const { emit, settled } = subscribedController({ voiceCall: Symbol("call") });
-		emit(AGENT_START);
-		emit(agentEnd([assistant("error", "boom")]));
-		await settled();
-		expect(report).toHaveBeenLastCalledWith({ state: "error", msg: "boom" });
+		).toHaveLength(1);
 	});
 });
 

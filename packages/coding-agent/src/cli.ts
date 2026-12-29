@@ -192,8 +192,6 @@ function showHelp(config: CliConfig<CommandMetadata>): void {
 async function runSmokeTest(): Promise<void> {
 	const { smokeTestSyncWorker, startServer } = await import("@oh-my-pi/omp-stats");
 	const { smokeTestTinyTitleWorker } = await import("./tiny/title-client");
-	const { smokeTestSttWorker } = await import("./stt/asr-client");
-	const { smokeTestTtsWorker } = await import("./tts/tts-client");
 	const { smokeTestStatsActivityWorker } = await import("./stats/activity-client");
 	const { smokeTestJudgmentCacheWorker } = await import("./judgment/cache-worker-client");
 	const { smokeTestWrappedGifWorker } = await import("./wrapped/share");
@@ -225,11 +223,9 @@ async function runSmokeTest(): Promise<void> {
 		}
 
 		await smokeTestTinyTitleWorker();
-		await smokeTestSttWorker();
 		await smokeTestJsEvalWorker();
 		const { smokeTestComputerWorker } = await import("./tools/computer/supervisor");
 		await smokeTestComputerWorker();
-		await smokeTestTtsWorker();
 		await smokeTestDaemon();
 		const leasePeer = await probeDaemon({ strict: true });
 		if (!leasePeer) throw new Error("Session lease worker smoke: isolated daemon did not answer");
@@ -250,8 +246,6 @@ const STATS_SYNC_WORKER_ARG = "__omp_worker_stats_sync";
 const TAB_WORKER_ARG = "__omp_worker_tab";
 const JS_EVAL_WORKER_ARG = "__omp_worker_js_eval";
 const JS_EVAL_PROCESS_ARG = "__omp_worker_js_eval_process";
-const STT_WORKER_ARG = "__omp_worker_stt";
-const TTS_WORKER_ARG = "__omp_worker_tts";
 
 async function runWorkerEntrypoint(arg: string | undefined): Promise<boolean> {
 	if (arg === TINY_WORKER_ARG) {
@@ -326,16 +320,6 @@ async function runWorkerEntrypoint(arg: string | undefined): Promise<boolean> {
 		);
 		return true;
 	}
-	if (arg === STT_WORKER_ARG) {
-		const { runSttWorker } = await import("./stt/asr-worker");
-		await runSttWorker();
-		return true;
-	}
-	if (arg === TTS_WORKER_ARG) {
-		const { runTtsWorker } = await import("./tts/tts-worker");
-		await runTtsWorker();
-		return true;
-	}
 	if (arg === JUDGMENT_CACHE_WORKER_ARG) {
 		// Only the selected worker host may load this module: it binds the worker's parent port.
 		const parentPort = getWorkerParentPort();
@@ -393,8 +377,8 @@ async function runWorkerEntrypoint(arg: string | undefined): Promise<boolean> {
 
 /**
  * Boot a subprocess-isolated transformers.js worker over the parent's IPC
- * channel and block until the parent disconnects. The tiny-model, STT, and TTS
- * workers each run `onnxruntime-node` (loaded transitively by
+ * channel and block until the parent disconnects. The tiny-model
+ * worker runs `onnxruntime-node` (loaded transitively by
  * `@huggingface/transformers`) in a child address space because its NAPI
  * finalizer segfaults Bun on shutdown (issue #1606); the parent `SIGKILL`s the
  * child so that finalizer never runs in either process. This wires `process`

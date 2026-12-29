@@ -35,7 +35,6 @@ import { key, sendKey } from "./ui/composer/harness";
 
 const KEYS: KeybindingsConfig = {
 	"app.display.reset": "alt+l",
-	"app.stt.pushToTalk": "space",
 	"app.thinking.toggle": "ctrl+t",
 	"app.history.search": "ctrl+r",
 	"app.editor.external": "ctrl+g",

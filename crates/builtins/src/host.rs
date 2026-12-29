@@ -59,7 +59,6 @@ use tokio_util::sync::CancellationToken;
 use crate::openfile::DescriptorPath;
 use crate::{
 	openfile::{self, Fd, OpenFile},
-	speech::SpeechHost,
 	stdio::{AsyncOut, Source},
 };
 
@@ -204,9 +203,6 @@ pub(crate) struct Host {
 	/// Raised when the utility reports an error yet goes on; `None` when the
 	/// shell asked for no such report.
 	reported_error:        Option<Arc<AtomicBool>>,
-	/// The embedding application's speech synthesizer; `None` when it has
-	/// none.
-	speech:                Option<Arc<dyn SpeechHost>>,
 	/// Immutable input supplied by an enclosing command, if any.
 	pub(crate) source_snapshot: Option<Arc<SourceSnapshot>>,
 	/// The memory-backed stdout and stderr of an async utility; `None` for a
@@ -952,12 +948,6 @@ impl Host {
 	/// for no such report.
 	pub fn reported_error_flag(&self) -> Option<Arc<AtomicBool>> {
 		self.reported_error.clone()
-	}
-
-	/// The embedding application's speech synthesizer, for `say`; `None`
-	/// when the application has none.
-	pub fn speech(&self) -> Option<Arc<dyn SpeechHost>> {
-		self.speech.clone()
 	}
 
 	/// The async facade of the host filesystem, for utilities awaiting
@@ -2265,9 +2255,6 @@ pub struct Invocation {
 	/// Raised when the extra reports an error yet goes on (so a caller
 	/// minimizing output knows to keep it); `None` when nobody asks.
 	pub reported_error: Option<Arc<AtomicBool>>,
-	/// The embedding application's speech synthesizer, which `say` speaks
-	/// through; `None` leaves `say` to the system's.
-	pub speech:         Option<Arc<dyn SpeechHost>>,
 	/// Immutable input carried by the invoking shell, for the snapshot loader.
 	pub source_snapshot: Option<Arc<SourceSnapshot>>,
 }
@@ -2289,7 +2276,6 @@ impl Invocation {
 			cancel: None,
 			commands: None,
 			reported_error: None,
-			speech: None,
 			source_snapshot: None,
 		}
 	}
@@ -2308,7 +2294,6 @@ impl Invocation {
 			cancel,
 			commands,
 			reported_error,
-			speech,
 			source_snapshot,
 		} = self;
 		Opened {
@@ -2325,7 +2310,6 @@ impl Invocation {
 			cancel,
 			commands,
 			reported_error,
-			speech,
 			source_snapshot,
 		}
 	}
@@ -2345,7 +2329,6 @@ pub(crate) struct Opened {
 	pub commands:       Option<Box<dyn CommandRunner>>,
 	pub reported_error: Option<Arc<AtomicBool>>,
 	pub source_snapshot: Option<Arc<SourceSnapshot>>,
-	pub speech:         Option<Arc<dyn SpeechHost>>,
 }
 
 impl Opened {
@@ -2653,7 +2636,6 @@ fn build_host(invocation: Opened, spec: Spec) -> Result<Host, i32> {
 		stdio: [stdin, stdout, stderr_file],
 		cancel: token,
 		reported_error,
-		speech,
 		source_snapshot,
 		..
 	} = invocation;
@@ -2759,7 +2741,6 @@ fn build_host(invocation: Opened, spec: Spec) -> Result<Host, i32> {
 		sigpipe,
 		commands: None,
 		reported_error,
-		speech,
 		source_snapshot,
 		async_out,
 		stdin_source: None,
@@ -3276,7 +3257,6 @@ mod testing {
 				sigpipe,
 				commands:              None,
 				reported_error:        None,
-				speech:                None,
 				source_snapshot:       None,
 				async_out,
 				stdin_source:          None,

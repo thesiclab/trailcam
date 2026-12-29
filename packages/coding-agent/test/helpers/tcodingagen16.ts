@@ -244,8 +244,6 @@ export function createInputContext<C extends object = object, S extends object =
 		handlePlanModeCommand: vi.fn(),
 		handleNewCommand: vi.fn(),
 		handleClearCommand: vi.fn(),
-		handleSTTToggle: vi.fn(),
-		dictationSpaceHold: vi.fn(),
 		hasActiveBtw: vi.fn(() => false),
 		handleBtwEscape: vi.fn(() => true),
 		handleTangentEscape: vi.fn(() => false),

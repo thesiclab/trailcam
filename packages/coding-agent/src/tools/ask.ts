@@ -57,8 +57,6 @@ import askResultTemplate from "../prompts/tools/ask-result.md" with { type: "tex
 import askSplitRadioGroupsTemplate from "../prompts/tools/ask-split-radio-groups.md" with { type: "text" };
 import askBooldeckInvalidTemplate from "../prompts/tools/ask-booldeck-invalid.md" with { type: "text" };
 import { renderAttachmentSourceNotice } from "../session/attachment-source-notice";
-import { cfgSpeechEnabled } from "../tts/settings";
-import { vocalizer } from "../tts/vocalizer";
 import { describeAttachedImagesForTextModel, shouldDescribeImagesForTextModel } from "../utils/image-vision-fallback";
 import type { ToolSession } from ".";
 import { signalNeedsYou } from "../trailcam/needs-you";
@@ -660,15 +658,6 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 
 		// Send notification if waiting and not suppressed
 		this.#sendAskNotification();
-
-		// Speak the questions aloud before surfacing them. Ask vocalizes in every
-		// mode — it's the assistant addressing the user — gated only by speech.enabled
-		// (the vocalizer re-checks the setting and no-ops when disabled).
-		if (cfgSpeechEnabled.get(this.session.settings)) {
-			vocalizer.speak(
-				[...named.map(field => questions.get(field) ?? field.name), ...cards.map(cardQuestion)].join("\n"),
-			);
-		}
 
 		let answered: ExtensionFormDialogResult | undefined;
 		try {

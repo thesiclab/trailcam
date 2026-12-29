@@ -3,7 +3,6 @@
 mod change_privacy;
 mod changes;
 pub mod commands;
-pub mod speech;
 pub mod vfs;
 
 use std::{
@@ -39,7 +38,7 @@ use omp_shell::{
 	units::{UnitEvent, UnitExit, UnitExitKind, UnitInfo, UnitListener},
 };
 
-use self::{commands::ShellCommands, speech::ShellSpeech, vfs::ShellFilesystem};
+use self::{commands::ShellCommands, vfs::ShellFilesystem};
 use crate::task;
 
 /// Native non-executing visualization transformations.
@@ -414,9 +413,6 @@ pub struct ShellRunOptions<'env> {
 	/// Filesystem for this run and the background jobs it leaves, replacing
 	/// the session's; later runs see the session's filesystem again.
 	pub filesystem:   Option<ShellFilesystem>,
-	/// The application's speech synthesizer, which `say` speaks through when
-	/// it has one configured; absent leaves `say` to the system's.
-	pub speech:       Option<ShellSpeech>,
 	/// Host-provided commands installed for this run and the background jobs
 	/// it leaves (until the last of them ends), resolved after the shell's
 	/// builtins, pi's shell tools and in-process utilities, and before shell
@@ -1052,7 +1048,6 @@ impl Shell {
 			filesystem:   options.filesystem.map(ShellFilesystem::into_fs),
 			pipe_taps:    options.streams.map(|streams| Arc::clone(&streams.taps)),
 			trace:        options.trace.map(|trace| Arc::clone(&trace.inner)),
-			speech:       options.speech.map(ShellSpeech::into_host),
 			commands:     options.commands.map(ShellCommands::into_commands),
 			observe_jobs: options.observe_jobs.unwrap_or(false),
 			job_limit:    options.job_limit,
@@ -1708,7 +1703,6 @@ mod tests {
 						filesystem:   None,
 						pipe_taps:    None,
 						trace:        None,
-						speech:       None,
 						commands:     None,
 						observe_jobs: false,
 						job_limit:    None,
@@ -1762,7 +1756,6 @@ mod tests {
 						filesystem:   None,
 						pipe_taps:    None,
 						trace:        None,
-						speech:       None,
 						commands:     None,
 						observe_jobs: false,
 						job_limit:    None,
@@ -1807,7 +1800,6 @@ mod tests {
 						filesystem:   None,
 						pipe_taps:    None,
 						trace:        None,
-						speech:       None,
 						commands:     None,
 						observe_jobs: false,
 						job_limit:    None,

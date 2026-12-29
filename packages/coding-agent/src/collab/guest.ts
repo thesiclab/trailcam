@@ -160,7 +160,7 @@ export function reconcileGuestSnapshotHostState(
 	reconcileGuestIdleHostState(ctx, false, activity);
 }
 
-/** Streamed text of a text or thinking block; `undefined` for blocks speech never reads. */
+/** Streamed text of a text or thinking block; `undefined` for other blocks. */
 function streamedText(block: AssistantMessage["content"][number] | undefined): string | undefined {
 	if (block?.type === "text") return block.text;
 	if (block?.type === "thinking") return block.thinking;
@@ -762,7 +762,7 @@ export class CollabGuestLink {
 				this.#dispatchEvent({ type: "message_start", message: event.message });
 			}
 			// The host supersedes still-queued updates of a streaming message, so
-			// their per-update deltas (speech, extensions) never arrive. Replay the
+			// their per-update deltas (extensions) never arrive. Replay the
 			// text they carried, recovered from the cumulative snapshots.
 			if (this.#streamedSnapshot) {
 				for (const omitted of omittedStreamDeltas(
