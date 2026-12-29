@@ -44,19 +44,21 @@ const LIGHT: Lab = {
 
 export const labOf = (theme: Theme): Lab => (theme.dark ? DARK : LIGHT);
 
-const themes = new WeakMap<Theme, Theme>();
+const darkThemes = new WeakMap<Theme, Theme>();
+const lightThemes = new WeakMap<Theme, Theme>();
 const made = new WeakSet<Theme>();
 
 /** Whether `theme` is one of {@link labTheme}'s: the block it paints stands on the lab's page. */
 export const isLabTheme = (theme: Theme): boolean => made.has(theme);
 
 /** `theme` with the lab's colors: what replies, diffs and the input are drawn in. */
-export function labTheme(theme: Theme): Theme {
+export function labTheme(theme: Theme, dark = theme.dark): Theme {
 	if (!(theme instanceof ResolvedTheme)) return theme;
+	const themes = dark ? darkThemes : lightThemes;
 	let out = themes.get(theme);
 	if (!out) {
-		const { ink, muted, line, faint, accent, good, bad } = labOf(theme);
-		out = theme.withColors({
+		const { ink, muted, line, faint, accent, good, bad } = dark ? DARK : LIGHT;
+		const colors = {
 			text: ink,
 			muted,
 			dim: muted,
@@ -64,7 +66,7 @@ export function labTheme(theme: Theme): Theme {
 			border: line,
 			borderAccent: accent,
 			borderMuted: line,
-			warning: theme.dark ? AMBER : "#7a5200",
+			warning: dark ? AMBER : "#7a5200",
 			assistantMessageText: ink,
 			thinkingText: muted,
 			userMessageText: ink,
@@ -107,7 +109,8 @@ export function labTheme(theme: Theme): Theme {
 			statusLineOutput: muted,
 			statusLineCost: muted,
 			statusLineSubagents: accent,
-		});
+		};
+		out = theme.withColors(colors, dark);
 		themes.set(theme, out);
 		made.add(out);
 	}

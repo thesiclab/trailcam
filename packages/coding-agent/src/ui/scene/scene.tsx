@@ -114,7 +114,7 @@ const EMPTY: Readonly<Partial<Record<Place, string>>> = {
 	helpers: "Each helper will pitch a tent here.",
 };
 
-function tabRow(node: UiNode, model: SceneModel, width: number, p: Palette, hits: Hit[]): string {
+function tabRow(node: UiNode, model: SceneModel, width: number, p: Palette, page: Palette, hits: Hit[]): string {
 	const places = model.places();
 	const open = model.place();
 	const tabs = PLACES.map(place => {
@@ -139,7 +139,7 @@ function tabRow(node: UiNode, model: SceneModel, width: number, p: Palette, hits
 		tab += place === open ? `${bgSgr(p.accent, p.depth)}${fgSgr(p.page, p.depth)}${bold(text)}\x1b[0m` : text;
 	}
 	const facts = model.facts();
-	const quiet = (text: string): string => `${fgSgr(p.muted, p.depth)}${text}\x1b[39m`;
+	const quiet = (text: string): string => `${fgSgr(page.muted, p.depth)}${text}\x1b[39m`;
 	const brand = bold("TRAILCAM");
 	// Home is about every job: there only the model is said.
 	const home = open === "home";
@@ -154,7 +154,7 @@ function tabRow(node: UiNode, model: SceneModel, width: number, p: Palette, hits
 	const forms = [...more.map(text => (text ? `${title}  ${quiet(text)}` : title)), brand];
 	const fits = forms.find(form => visibleWidth(tab) + visibleWidth(form) + 6 <= width);
 	const row = ` ${tab}`;
-	return bed(fits ? `${padTo(row, width - 2 - visibleWidth(fits))}${fits}` : row, width, "", p.ink, p);
+	return bed(fits ? `${padTo(row, width - 2 - visibleWidth(fits))}${fits}` : row, width, "", page.ink, page);
 }
 
 function stampRow(
@@ -238,8 +238,9 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	const { width } = cx;
 	// The photo keeps the theme's own light: only the page under it takes the lab's colors.
 	const p = paletteOf(currentTheme());
+	const page = paletteOf(cx.theme);
 	const hits: Hit[] = [];
-	const rows = [tabRow(node, model, width, p, hits)];
+	const rows = [tabRow(node, model, width, p, page, hits)];
 	const room = cx.height ?? Number.POSITIVE_INFINITY;
 	if (room < WORDS) return { rows: rows.slice(0, room), hits: room > 0 ? hits : [] };
 	const trail = model.trail();
@@ -342,7 +343,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	}
 
 	const color = (key: "accent" | "warn" | "good" | "bad" | "muted", text: string): string =>
-		`${fgSgr(p[key], p.depth)}${text}\x1b[39m`;
+		`${fgSgr(page[key], page.depth)}${text}\x1b[39m`;
 	let names = "";
 	let marks = "";
 	if (count === 0) names = `  ${color("muted", EMPTY[place] ?? "")}`;
@@ -381,7 +382,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 			value: String(first + views.length),
 		});
 	}
-	rows.push(bed(names, width, "", p.ink, p), bed(marks, width, "", p.ink, p));
+	rows.push(bed(names, width, "", page.ink, page), bed(marks, width, "", page.ink, page));
 	const busy = steps[busyAt];
 	rows.push(stampRow(model, trail, busy && viewAt(busyAt), busy, busyAt + 1, stand, width, p));
 	return { rows, hits };

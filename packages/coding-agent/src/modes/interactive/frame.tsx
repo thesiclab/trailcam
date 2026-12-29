@@ -33,7 +33,7 @@ import {
 } from "@thesiclab/trailcam-tui/term/paint";
 import type { ScreenMode, SelectionMotion, TranscriptScroll } from "@thesiclab/trailcam-tui/term/backend";
 import { renderBlock } from "@thesiclab/trailcam-tui/term/render";
-import { BG_DEFAULT, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
+import { BG_DEFAULT } from "@thesiclab/trailcam-tui/theme/color";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { getBlobsDir } from "@thesiclab/trailcam-utils";
 import { BlobStore, terminalBlobFiles } from "../../session/blob-store";
@@ -82,7 +82,7 @@ import {
 	TrayModel,
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
-import { labOf, labTheme } from "../../ui/scene/lab";
+import { labTheme } from "../../ui/scene/lab";
 import { type Place, type Places, SPLIT_MIN, textColumns } from "../../ui/scene/page";
 import { KeyRows, type KeysModel, Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
 import type { Item17State } from "../../trailcam/item17-home";
@@ -252,6 +252,7 @@ export class AppFrame {
 	readonly place: Accessor<Place> = () => this.places()?.place() ?? this.firstPlace;
 	/** The woods are off (F3), for this run only. */
 	readonly woodsFolded = signal(false);
+	readonly #woodsTheme = computed(() => labTheme(currentTheme(), this.shell.backgroundDark()));
 	readonly #facts = signal<StatusLineView["facts"] | undefined>(undefined);
 	/** Whether the woods screen shows: the split view on a plain terminal. */
 	readonly #scenic = computed(() => this.splitDetails() && !this.shell.native());
@@ -377,11 +378,10 @@ export class AppFrame {
 		// Terminals that read our files (kitty `t=f`) get images as paths into the blob store.
 		setBlobFiles(terminalBlobFiles(new BlobStore(getBlobsDir())));
 		await this.shell.start({
-			theme: () => (this.#scenic() ? labTheme(currentTheme()) : currentTheme()),
+			theme: () => (this.#scenic() ? this.#woodsTheme() : currentTheme()),
 			page: () => {
 				if (!this.#scenic()) return undefined;
-				const theme = currentTheme();
-				return { bg: BG_DEFAULT, fg: fgSgr(labOf(theme).ink, theme.depth), text: textColumns };
+				return { bg: BG_DEFAULT, fg: this.#woodsTheme().fgSgr("text"), text: textColumns };
 			},
 			// Tern draws omp's session (its composer, omp roles) for this role.
 			role: "omp.session",

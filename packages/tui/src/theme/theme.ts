@@ -240,9 +240,10 @@ export class ResolvedTheme implements Theme {
 		});
 	}
 
-	/** This theme with some color keys drawn in other colors, resolved with the same options. */
-	withColors(colors: ThemeJson["colors"]): ResolvedTheme {
-		return new ResolvedTheme({ ...this.json, colors: { ...this.json.colors, ...colors } }, this.#options, this.dark);
+	/** Override color keys; `backgroundDark` supplies contrast for a terminal-default background. */
+	withColors(colors: ThemeJson["colors"], backgroundDark = this.dark): ResolvedTheme {
+		const json = { ...this.json, colors: { ...this.json.colors, ...colors } };
+		return new ResolvedTheme(json, this.#options, backgroundDark);
 	}
 
 	/** Foreground SGR of a color key; throws for unknown keys. */

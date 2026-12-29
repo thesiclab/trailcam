@@ -100,6 +100,7 @@ export interface FullscreenSidePane {
 		width: number,
 		height: number,
 		paint: (node: UiNode, width: number) => Block,
+		theme?: Theme,
 	): { readonly rows: readonly string[]; readonly actions?: readonly SidePaneAction[] };
 	scroll(by: number): void;
 }
@@ -1976,7 +1977,9 @@ export class TermBackend {
 		}
 		if (pane && !left) {
 			// It stands in the chat's place: the dock under it stays.
-			const { rows: details, actions } = pane.rows(screenWidth, space, (node, cols) => this.#paint(node, cols));
+			const { rows: details, actions } = pane.rows(
+				screenWidth, space, (node, cols) => this.#paint(node, cols), this.#options.theme(),
+			);
 			hits.length = headHits;
 			cursor = null;
 			rows.length = headRows;
@@ -1993,8 +1996,8 @@ export class TermBackend {
 		}
 		if (pane && left) {
 			const tall = rows.length - headRows;
-			const { rows: details, actions } = pane.rows(screenWidth - left, tall, (node, cols) =>
-				this.#paint(node, cols),
+			const { rows: details, actions } = pane.rows(
+				screenWidth - left, tall, (node, cols) => this.#paint(node, cols), this.#options.theme(),
 			);
 			for (let y = 0; y < tall; y++)
 				rows[headRows + y] = `${padTo(rows[headRows + y]!, left)}\x1b[0m${details[y] ?? ""}`;

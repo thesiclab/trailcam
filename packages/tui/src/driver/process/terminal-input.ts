@@ -1254,12 +1254,16 @@ export class ProcessTerminalInput implements TerminalInput {
 			case "color": {
 				if (reply.index !== 11 || !reply.rgb || !this.#backgroundTrusted) return;
 				// A multiplexer's own CSI ?997 report outranks the host background's luminance.
-				this.#update({ background: reply.rgb, dark: this.#reportedDark ?? isDarkBackground(reply.rgb) });
+				this.#update({
+					background: reply.rgb,
+					dark: this.#reportedDark ?? isDarkBackground(reply.rgb),
+					appearanceKnown: true,
+				});
 				return;
 			}
 			case "colorScheme": {
 				if (this.#schemeOwner) this.#reportedDark = reply.dark;
-				this.#update({ dark: reply.dark });
+				this.#update({ dark: reply.dark, appearanceKnown: true });
 				this.#schemeDebounce?.();
 				this.#schemeDebounce = this.#schedule(SCHEME_DEBOUNCE_MS, () => {
 					this.#schemeDebounce = null;

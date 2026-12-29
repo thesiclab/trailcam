@@ -4,6 +4,7 @@ import { dropCutImages } from "@thesiclab/trailcam-tui/driver/images/anchor";
 import type { FullscreenSidePane, SidePaneAction } from "@thesiclab/trailcam-tui/term/backend";
 import { defineRolePainter, EMPTY_BLOCK } from "@thesiclab/trailcam-tui/term/paint";
 import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { termOf } from "../styles/messages/fill";
 import { isLabTheme, labTheme } from "../scene/lab";
@@ -331,7 +332,7 @@ export class ToolDetails {
 		return {
 			width: columns - start,
 			scroll: this.#scroll,
-			rows: (_, height, paint) => this.#rows(narrow, inset, width, height, paint),
+			rows: (_, height, paint, theme) => this.#rows(narrow, inset, width, height, paint, theme),
 		};
 	}
 
@@ -341,12 +342,12 @@ export class ToolDetails {
 		width: number,
 		screenRows: number,
 		paint: Parameters<FullscreenSidePane["rows"]>[2],
+		theme: Theme = labTheme(currentTheme()),
 	): ReturnType<FullscreenSidePane["rows"]> {
 		if (!screenRows) return { rows: [] };
 		// A blank row under the bar and one under the title, where there is room for them.
 		const lead = screenRows > 6 ? 1 : 0;
 		const height = screenRows - lead;
-		const theme = labTheme(currentTheme());
 		const quiet = (text: string): string => theme.fg("muted", text);
 		const strong = (text: string): string => theme.style("strong", text);
 		const entries = this.#entries();

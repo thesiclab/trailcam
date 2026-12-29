@@ -114,6 +114,9 @@ export class Shell {
 	readonly overlays: Overlays;
 	readonly surface: Surface;
 	readonly #native: Signal<boolean> = signal(false);
+	readonly #backgroundDark = signal<boolean | undefined>(undefined);
+	readonly backgroundDark: Accessor<boolean | undefined> = this.#backgroundDark;
+	#unwatchAppearance: (() => void) | undefined;
 	readonly #hour12: Signal<boolean | undefined> = signal<boolean | undefined>(undefined);
 	readonly #size: Signal<TerminalSize> = signal<TerminalSize>({
 		columns: process.stdout.columns || 80,
@@ -265,6 +268,12 @@ export class Shell {
 		// A stop() issued while the host started must not find it installed afterwards: hand it straight back.
 		if (generation !== this.#generation) return this.#handBack(host);
 		this.#host = host;
+		const syncAppearance = () => {
+			const caps = host.driver.capabilities;
+			this.#backgroundDark.set(caps.appearanceKnown || caps.background ? caps.dark : undefined);
+		};
+		syncAppearance();
+		this.#unwatchAppearance = host.driver.onCapabilities(syncAppearance);
 		this.#unwatchMouse = createRoot(dispose => {
 			effect(() => {
 				const inline = this.#inlineMouse();
@@ -321,6 +330,9 @@ export class Shell {
 		this.#generation++;
 		const host = this.#host;
 		this.#host = undefined;
+		this.#unwatchAppearance?.();
+		this.#unwatchAppearance = undefined;
+		this.#backgroundDark.set(undefined);
 		this.#unwatchResize?.();
 		this.#unwatchResize = undefined;
 		this.#unwatchHost?.();
