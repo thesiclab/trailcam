@@ -524,13 +524,13 @@ describe.skipIf(!installed)(
 			const manual = `${doc.text()}\nThe person edited this later.\n`;
 			f.file("write", path.join(f.store(profile), "landscapes/drawings.md"), manual);
 			s.key("u");
-			// The warning can wrap at the divider between Chat and tool calls.
+			// The warning can wrap at the Chat track, its thumb or the jump arrow.
 			await eventually(
 				() => s.text(),
 				frame =>
 					frame
 						.split("\n")
-						.map(row => row.split("│", 1)[0]!.trim())
+						.map(row => row.split(/[│┃█↓] │/u, 1)[0]!.trim())
 						.join(" ")
 						.includes("No files were overwritten"),
 				"Waiting for the undo conflict warning in Chat",
