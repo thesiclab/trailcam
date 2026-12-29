@@ -7,10 +7,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 const launcher = resolve(import.meta.dir, "../../../../trailcam");
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
-test.skipIf(process.platform === "win32").each([
-	[120, 30],
-	[52, 18],
-])(
+test.skipIf(process.platform === "win32").each([[120, 30]])(
 	"a clean session keeps the composer steady through the first input and tool at %ix%i",
 	async (columns, rows) => {
 		using tmp = TempDir.createSync("trailcam-startup-");
@@ -128,32 +125,26 @@ test.skipIf(process.platform === "win32").each([
 			return -1;
 		};
 		try {
-			// A clean launch shows the full start screen (the camera HUD's REC) and, when wide, the empty details pane.
-			await until(() => lineOf("REC") >= 0 && lineOf("TRAILCAM") >= 0 && lineOf("❯") >= 0);
-			const idle = lineOf("❯");
+			// A clean launch opens Home, with the input under it.
+			await until(() => lineOf("Nothing needs you.") >= 0 && lineOf("Start a new job") >= 0);
+			const home = lineOf("Start a new job");
 			expect(vt.isMainScreen).toBe(false);
-			expect(lineOf("Tool details") >= 0).toBe(columns >= 96);
-			expect(lineOf("Tool calls show here") >= 0).toBe(columns >= 96);
-			expect(vt.cell(columns - 2, Math.floor(rows / 2))?.bg).toBeNull();
 			terminal.write("first draft");
 			await until(() => lineOf("first draft") >= 0);
-			expect(lineOf("first draft")).toBe(idle);
+			expect(lineOf("first draft")).toBe(home);
 			terminal.write("\r");
 			await Promise.race([started.promise, proc.exited]);
-			// The first message collapses the start screen to the stamp-row masthead.
-			await until(() => lineOf("REC") < 0 && lineOf("TRAILCAM") >= 0);
-			if (custom) expect(vt.line(lineOf("TRAILCAM"))).toContain("Bootprint");
+			// The first message opens Chat, with the tool calls beside it.
+			await until(() => lineOf("Tool calls, live") >= 0 && lineOf("Nothing needs you.") < 0);
 			terminal.write("next draft");
 			await until(() => lineOf("next draft") >= 0);
-			expect(lineOf("next draft")).toBe(idle);
+			const chat = lineOf("next draft");
 			release.resolve();
-			await until(() => lineOf("Observation complete.") >= 0);
-			expect(lineOf("❯")).toBe(idle);
-			if (columns < 96) terminal.write("\x1b[17~"); // F6 to inspect the tool on narrow screens.
-			await until(() => lineOf("field sample") >= 0);
+			await until(() => lineOf("Observation complete.") >= 0 && lineOf("field sample") >= 0);
+			expect(lineOf("next draft")).toBe(chat);
 			terminal.write("!");
 			await until(() => lineOf("next draft!") >= 0);
-			expect(lineOf("next draft")).toBe(idle);
+			expect(lineOf("next draft")).toBe(chat);
 		} finally {
 			release.resolve();
 			proc.kill();

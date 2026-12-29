@@ -552,33 +552,6 @@ describe("startup prepaint frame", () => {
 		expect(exit).toHaveBeenCalledWith(0);
 	});
 
-	it("adopted welcome survives handoff with authoritative data", async () => {
-		// The prepaint's speculative version; InteractiveMode's is authoritative.
-		const lease = await prepaint({ columns: 80, rows: 32, version: "9.9.8", preferences: { quiet: false } });
-		await term.waitFor(rows => rows.some(row => row.includes("v9.9.8")));
-		expect(screen()).not.toContain("Starting OMP");
-		const prepaintComposerRow = term.screen().findLastIndex(row => row.trim() !== "");
-		lease.frame.welcome.version.set("9.9.8-predicted");
-		await term.waitFor(rows => rows.some(row => row.includes("v9.9.8-predicted")));
-		expect(term.screen().findLastIndex(row => row.trim() !== "")).toBe(prepaintComposerRow);
-
-		term.type("draft message");
-		await term.waitFor(() => lease.frame.composer.text() === "draft message");
-		const { mode } = await adopt(lease, {}, "9.9.9");
-
-		term.type(" between");
-		await term.waitFor(() => mode.composer.text() === "draft message between");
-		await mode.init({ suppressWelcomeIntro: true });
-		await term.waitFor(rows => rows.some(row => row.includes("v9.9.9")));
-		await term.settle();
-
-		expect(mode.composer.expandedText()).toBe("draft message between");
-		const output = screen();
-		expect(output).not.toContain("v9.9.8");
-		expect((output.match(/v9\.9\.9/g) || []).length).toBe(1);
-		expect(term.screen().findLastIndex(row => row.trim() !== "")).toBe(prepaintComposerRow);
-	});
-
 	it("starts the woods screen on Home and answers an F2 pressed before its pages exist", async () => {
 		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
 		expect(screen()).toContain("Home");

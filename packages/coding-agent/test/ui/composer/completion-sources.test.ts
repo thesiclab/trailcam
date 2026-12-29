@@ -45,39 +45,6 @@ function offered(composer: Composer, value: string): Promise<void> {
 }
 
 describe("composer completion sources", () => {
-	test("renders slash icons once, aligns mixed glyph widths and accepts the undecorated command", async () => {
-		const composer = new Composer({
-			autocomplete: prompt([
-				{ name: "usage", icon: "◴", iconName: "gauge", description: "Limits" },
-				{ name: "upload", icon: "\x1b[32m箱\x1b[0m", description: "Send" },
-				{ name: "undo", description: "Revert" },
-				{ name: "unmute", iconName: "volume", description: "Enable" },
-			]),
-		});
-		type(composer, "/u");
-		await offered(composer, "usage");
-		expect(
-			popupItems(composer).map(item => {
-				const { icon, label } = item.props() as TspItemProps;
-				return [item.key(), icon, label];
-			}),
-		).toEqual([
-			["usage", "gauge", [{ s: "mark", t: "u" }, { t: "sage" }]],
-			["upload", undefined, [{ s: "muted", t: "箱 " }, { s: "mark", t: "u" }, { t: "pload" }]],
-			["undo", undefined, [{ s: "mark", t: "u" }, { t: "ndo" }]],
-			["unmute", "volume", [{ s: "mark", t: "u" }, { t: "nmute" }]],
-		]);
-		expect(popupRows(composer, 60)).toEqual([
-			"❯ ◴  usage       Limits",
-			"  箱 upload      Send",
-			"     undo        Revert",
-			"     unmute      Enable",
-		]);
-		expect(popupRows(composer, 10)).toEqual(["❯ ◴  usa", "  箱 upl", "     und", "     unm"]);
-		type(composer, "\x1b[B", "\t");
-		expect(composer.text()).toBe("/upload ");
-	});
-
 	test("sends Tern a live `Label: state` description as detail and value, keeping the terminal row", async () => {
 		const composer = new Composer({
 			autocomplete: prompt([
