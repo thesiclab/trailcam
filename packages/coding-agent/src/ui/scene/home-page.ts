@@ -3,7 +3,7 @@
  * now is only known when that window shares it (`/collab`), so an open one says no more than that.
  */
 import { type Accessor, computed, signal } from "@thesiclab/trailcam-tui";
-import { padTo, truncate, visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { padTo, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { formatAge } from "@thesiclab/trailcam-utils/format";
 import * as path from "node:path";
 import type { CollabHostSnapshot } from "../../collab/registry";
@@ -67,6 +67,9 @@ const ENDS: Readonly<Record<string, readonly [StepStatus, string]>> = {
 const TICK_MS = 5000;
 const REREAD = 6;
 const NAMES = 28;
+
+/** One line of a reply, without its Markdown marks. */
+const plain = (text: string): string => text.replace(/\*\*|`/g, "").replace(/\s+/g, " ");
 
 export class HomePage implements ScenePage {
 	readonly #sessions = signal<readonly SessionInfo[] | undefined>(undefined);
@@ -196,7 +199,7 @@ export class HomePage implements ScenePage {
 			const names = wide ? NAMES : Math.max(8, width - visibleWidth(right) - 6);
 			const name = strong(truncate(row.name, names));
 			let line = `${mine ? theme.fg("accent", "› ") : "  "}${theme.fg(THEME_TONES[row.status], MARKS[row.status])} ${padTo(mine ? theme.fg("accent", name) : name, names)}  `;
-			if (wide) line += truncate(row.said.replace(/\s+/g, " "), Math.max(0, width - visibleWidth(line + right) - 2));
+			if (wide) line += truncate(plain(row.said), Math.max(0, width - visibleWidth(line + right) - 2));
 			if (mine) reveal = [index === 0 ? 0 : rows.length, rows.length + 1];
 			actions.push({ row: rows.length, col: 0, width, run: () => this.#go(row) });
 			rows.push(`${padTo(line, width - visibleWidth(right))}${quiet(right)}`);
@@ -208,8 +211,11 @@ export class HomePage implements ScenePage {
 			rows.push("", quiet("  Which jobs are open in other windows is not known right now."));
 		rows.push(
 			"",
-			quiet(
-				"↑↓ choose · Enter open · type to start a new job · F2 next tab · F4 back to the chat · /resume finds older jobs",
+			...wrap(
+				quiet(
+					"↑↓ choose · Enter open · type to start a new job · F2 next tab · F4 back to the chat · /resume finds older jobs",
+				),
+				width,
 			),
 		);
 		return { rows, actions, reveal };

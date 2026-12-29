@@ -396,7 +396,7 @@ export class ToolDetails {
 		while (rows.length < height - 1) rows.push("");
 		const reference = pin && pin.reference;
 		const showReference = height > 1 && width >= PANE_REFERENCE.length && reference?.available() === true;
-		const navigation = "F6 view · F7/F8 call · Shift+F7/F8 step · F9 live · Shift+Pg scroll · F3 woods";
+		const navigation = "F6 view · F7/F8 call · Shift+F7/F8 step · F9 live · Shift+Pg scroll · F2 tabs · F3 woods";
 		if (height > 1) rows.push(truncate(showReference ? `${PANE_REFERENCE} · ${navigation}` : navigation, width));
 		let actions = scrolledUp
 			? [{ row: 0, col: columns > DIVIDER ? DIVIDER : 0, width: 1, run: this.followLive }]

@@ -3,15 +3,7 @@
  * input. A page draws rows; the panel gives it its size, its focus and its keys, scrolls it, and puts
  * what it names on the photo.
  */
-import {
-	type Accessor,
-	computed,
-	type KeyEvent,
-	type Signal,
-	signal,
-	type UiNode,
-	untrack,
-} from "@thesiclab/trailcam-tui";
+import { type Accessor, computed, type KeyEvent, signal, type UiNode, untrack } from "@thesiclab/trailcam-tui";
 import type { FullscreenSidePane, SidePaneAction } from "@thesiclab/trailcam-tui/term/backend";
 import type { Block } from "@thesiclab/trailcam-tui/term/paint";
 import { truncate } from "@thesiclab/trailcam-tui/text/width";
@@ -23,6 +15,9 @@ import { labTheme } from "./lab";
 /** Every place, in tab order. */
 export const PLACES = ["home", "chat", "changes", "item17", "memory", "helpers"] as const;
 export type Place = (typeof PLACES)[number];
+
+/** Widest a page gets: longer lines are hard to read. */
+const MEASURE = 100;
 
 /** One thing on the photo, with the two lines under it. */
 export interface StandView extends Thing {
@@ -172,12 +167,12 @@ export class Places {
 
 	readonly #rows: FullscreenSidePane["rows"] = (columns, rows, paint) => {
 		const page = this.page();
-		// A blank row under the bar and a margin at the sides, where there is room for them.
+		// A blank row under the bar and margins at the sides, where there is room for them.
 		const lead = rows > 6 ? 1 : 0;
-		const inset = columns >= 60 ? 2 : 0;
 		const height = rows - lead;
 		if (!page || height <= 0) return { rows: [] };
-		const width = Math.max(1, columns - 2 * inset);
+		const width = Math.max(1, Math.min(MEASURE, columns >= 60 ? columns - 4 : columns));
+		const inset = Math.floor((columns - width) / 2);
 		const body = page.body({ width, height, focused: this.focused(), theme: labTheme(currentTheme()), paint });
 		this.#max = Math.max(0, body.rows.length - height);
 		let top = Math.min(this.#scroll(), this.#max);

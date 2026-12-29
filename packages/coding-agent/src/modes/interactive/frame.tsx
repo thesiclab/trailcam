@@ -38,6 +38,7 @@ import { getKeybindings } from "../../config/keybindings/keybindings";
 import { configuredProviderIcon, PROVIDER_ICON_SIDE, ternLogo } from "../../config/provider-icons";
 import chalk from "@thesiclab/trailcam-utils/chalk";
 import {
+	type CredentialBadge,
 	credentialStatusInstalled,
 	formatCredentialBadge,
 	watchCredentialBadge,
@@ -76,6 +77,7 @@ import {
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
 import { labOf, labTheme } from "../../ui/scene/lab";
+import type { Places } from "../../ui/scene/page";
 import { Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
 import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
 import { holdSettle, type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";
@@ -218,6 +220,8 @@ export class AppFrame {
 	readonly splitDetails = signal(false);
 	/** The scene's steps; undefined until the session mounts its tool pane. */
 	readonly trail = signal<Trail | undefined>(undefined);
+	/** The tabs of the screen; undefined until the session made their pages. */
+	readonly places = signal<Places | undefined>(undefined);
 	/** The woods are off (F3), for this run only. */
 	readonly woodsFolded = signal(false);
 	readonly #facts = signal<StatusLineView["facts"] | undefined>(undefined);
@@ -226,7 +230,11 @@ export class AppFrame {
 	readonly workShelf: WorkShelf;
 	readonly pinnedError = signal<string | undefined>(undefined);
 	/** Undefined until a status reader reports; even an unavailable source then has a visible badge. */
-	readonly #credentialBadge = signal<string | undefined>(undefined);
+	readonly credentials = signal<CredentialBadge | undefined>(undefined);
+	readonly #credentialBadge = computed(() => {
+		const badge = this.credentials();
+		return badge && formatCredentialBadge(badge, chalk.level > 0);
+	});
 	readonly #fixedActivity = computed(
 		() => !this.shell.native() && (this.splitDetails() || this.#credentialBadge() !== undefined),
 	);
@@ -236,7 +244,7 @@ export class AppFrame {
 		const watch =
 			this.#terminal?.watchCredentials ?? (credentialStatusInstalled() ? watchCredentialBadge : undefined);
 		if (!watch) return () => {};
-		return watch(badge => this.#credentialBadge.set(formatCredentialBadge(badge, chalk.level > 0)));
+		return watch(badge => this.credentials.set(badge));
 	}
 	readonly copyOnSelect: Signal<boolean> = signal(true);
 	readonly wheelLines: Signal<number> = signal(0);
@@ -284,6 +292,8 @@ export class AppFrame {
 		this.composer.addKeyHandler(key => {
 			if (key.kind === "release" || this.composer.completing()) return false;
 			if (!this.shell.host || this.shell.host.native) return false;
+			// A page in the chat's place has the chat's keys.
+			if (untrack(this.#scenic) && this.places.peek()?.key(key)) return true;
 			const bindings = getKeybindings();
 			if (bindings.matches(key, "tui.input.submit")) {
 				this.shell.scrollTranscript("end");
@@ -716,6 +726,7 @@ export class AppFrame {
 		const hud = this.hud;
 		const scene: SceneModel = {
 			trail: this.trail,
+			places: this.places,
 			facts: () => this.#facts()?.(),
 			waiting: () =>
 				dock.slot("approval").occupied() ? "an approval" : dock.slot("ask").occupied() ? "a question" : undefined,
