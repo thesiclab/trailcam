@@ -34,6 +34,19 @@ describe("AuthStorage keys.peek", () => {
 		expect(peeks).toEqual(["live-b", "live-b", "live-b"]);
 	});
 
+	it("marks only the selected command, even when overrides change during resolution", async () => {
+		const storage = await AuthStorage.create(":memory:");
+		storages.push(storage);
+		const pending = Promise.withResolvers<string>();
+		storage.keys.setResolver(async value => (value === "!fixture" ? pending.promise : value));
+		storage.keys.setConfig("fixture", "!fixture");
+		const command = storage.keys.peekWithBinding("fixture");
+		storage.keys.setRuntime("fixture", "same-bytes");
+		pending.resolve("same-bytes");
+		expect(await command).toEqual({ apiKey: "same-bytes", commandKey: true });
+		expect(await storage.keys.peekWithBinding("fixture")).toEqual({ apiKey: "same-bytes" });
+	});
+
 	it("treats an incomplete Kiro OAuth row as no credential and serves a complete sibling", async () => {
 		const storage = await AuthStorage.create(":memory:");
 		storages.push(storage);

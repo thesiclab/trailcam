@@ -197,9 +197,7 @@ function harness(
 			getAvailable: () => options.models ?? [],
 			...(options.learning && {
 				find: (provider: string, id: string) => options.models?.find(m => m?.provider === provider && m.id === id),
-				peekApiKey: async () => "fixture",
-				hasCommandBackedApiKey: () => false,
-				authStorage: { credentials: { list: () => [] } },
+				peekApiKeyWithBinding: async () => ({ apiKey: "fixture" }),
 			}),
 		},
 		ui: {

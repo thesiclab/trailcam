@@ -9,6 +9,7 @@ import {
 } from "../auth-retry";
 import { getEnvApiKey, getEnvApiKeyName } from "../env-api-key";
 import * as AIError from "../error";
+import { anthropicIdentityProof } from "../registry/oauth/anthropic-constants";
 import { getProviderDefinition } from "../registry";
 import { assertProviderEnabled, providerPauseReason } from "../registry/oauth";
 import { AUTHENTICATED_SENTINEL, type ProviderDefinition } from "../registry/types";
@@ -17,6 +18,7 @@ import { type CredentialBlocks, providerTypeKey, serviceTierBlockScope } from ".
 import type { CredentialPool } from "./pool";
 import type { ApiKeySelection } from "./rank";
 import type { CredentialSelector, OAuthResolutionResult } from "./select";
+import { REMOTE_REFRESH_SENTINEL } from "./types";
 import type {
 	ApiKeyCredential,
 	AuthApiKeyOptions,
@@ -28,6 +30,7 @@ import type {
 	LimitsApi,
 	OAuthCredential,
 	OAuthRequestIdentity,
+	PeekedApiKey,
 } from "./types";
 
 type OAuthKeyEncoder = NonNullable<ProviderDefinition["getApiKey"]>;
@@ -86,6 +89,15 @@ export class KeyOverrides {
 	/** Resolve a config value (env var name, "!command", literal) to the secret. */
 	resolve(config: string): Promise<string | undefined> {
 		return this.#configValueResolver(config);
+	}
+
+	async peekConfig(config: string): Promise<PeekedApiKey | undefined> {
+		const resolver = this.#configValueResolver;
+		const apiKey = await resolver(config);
+		if (apiKey === undefined) return undefined;
+		return resolver !== defaultConfigValueResolver && config.startsWith("!") && apiKey !== config
+			? { apiKey, commandKey: true }
+			: { apiKey };
 	}
 
 	/**
@@ -289,15 +301,20 @@ export class KeyCascade implements KeysApi {
 	 * one namespace.
 	 */
 	async peek(provider: string, options?: AuthPeekOptions): Promise<string | undefined> {
+		return (await this.peekWithBinding(provider, options))?.apiKey;
+	}
+
+	/** Keep the key and its provenance together across async overrides and concurrent refreshes. */
+	async peekWithBinding(provider: string, options?: AuthPeekOptions): Promise<PeekedApiKey | undefined> {
 		if (providerPauseReason(provider) !== undefined) return undefined;
 		const runtimeKey = this.#deps.overrides.runtimeKey(provider);
 		if (runtimeKey) {
-			return runtimeKey;
+			return { apiKey: runtimeKey };
 		}
 
 		const configKey = this.#deps.overrides.configKey(provider);
 		if (configKey !== undefined) {
-			return await this.#deps.overrides.resolve(configKey);
+			return this.#deps.overrides.peekConfig(configKey);
 		}
 
 		await this.#deps.pool.adoptExternalChanges();
@@ -324,14 +341,27 @@ export class KeyCascade implements KeysApi {
 				: undefined);
 		if (oauthSelection) {
 			if (provider === "github-copilot") {
-				return JSON.stringify({
-					token: oauthSelection.credential.access,
-					enterpriseUrl: oauthSelection.credential.enterpriseUrl,
-					apiEndpoint: oauthSelection.credential.apiEndpoint,
-				});
+				return {
+					apiKey: JSON.stringify({
+						token: oauthSelection.credential.access,
+						enterpriseUrl: oauthSelection.credential.enterpriseUrl,
+						apiEndpoint: oauthSelection.credential.apiEndpoint,
+					}),
+				};
 			}
-			if (getApiKey) return this.#encodeOAuthKey(getApiKey, oauthSelection.credential);
-			return oauthSelection.credential.access;
+			const row = oauthSelection.credential;
+			const apiKey = getApiKey ? this.#encodeOAuthKey(getApiKey, row) : row.access;
+			if (apiKey === undefined) return undefined;
+			if (
+				provider === "anthropic" &&
+				row.refresh !== REMOTE_REFRESH_SENTINEL &&
+				apiKey === row.access &&
+				row.anthropicIdentityProof &&
+				row.anthropicIdentityProof === anthropicIdentityProof(apiKey, row.accountId, row.orgId)
+			) {
+				return { apiKey, anthropicPrincipal: Bun.SHA256.hash(JSON.stringify([row.accountId, row.orgId]), "hex") };
+			}
+			return { apiKey };
 		}
 
 		const loginApiKeySelection = this.#deps.selector.selectByType(
@@ -344,18 +374,18 @@ export class KeyCascade implements KeysApi {
 				!this.isKeylessFallback(provider, credential),
 		);
 		if (loginApiKeySelection) {
-			return await this.#deps.overrides.resolve(loginApiKeySelection.credential.key);
+			return this.#deps.overrides.peekConfig(loginApiKeySelection.credential.key);
 		}
 
 		const fallbackKey = this.#deps.overrides.fallbackKey(provider);
-		if (fallbackKey !== undefined) return await this.#deps.overrides.resolve(fallbackKey);
+		if (fallbackKey !== undefined) return this.#deps.overrides.peekConfig(fallbackKey);
 
 		const envKey = getEnvApiKey(provider);
-		if (envKey) return envKey;
+		if (envKey) return { apiKey: envKey };
 
 		const apiKeySelection = this.#deps.selector.selectByType(provider, "api_key");
 		if (apiKeySelection) {
-			return await this.#deps.overrides.resolve(apiKeySelection.credential.key);
+			return this.#deps.overrides.peekConfig(apiKeySelection.credential.key);
 		}
 		return undefined;
 	}

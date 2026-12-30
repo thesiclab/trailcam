@@ -244,6 +244,7 @@ class RemoteKeys
 			prefetchUsage: "call",
 			getWithCredential: "call",
 			peek: "call",
+			peekWithBinding: "call",
 			describe: "callSync",
 			setResolver: "notify",
 			resolver: "callSync",

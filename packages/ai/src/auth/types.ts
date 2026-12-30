@@ -280,8 +280,12 @@ export const REMOTE_REFRESH_SENTINEL = "__remote__" as const;
 export type RemoteRefreshSentinel = typeof REMOTE_REFRESH_SENTINEL;
 
 /** OAuth credential with refresh token replaced by the broker sentinel and refresh-capable secrets removed. */
-export type RemoteOAuthCredential = Omit<OAuthCredential, "refresh" | "kiroClientSecret" | "dpopKey"> & {
+export type RemoteOAuthCredential = Omit<
+	OAuthCredential,
+	"refresh" | "kiroClientSecret" | "dpopKey" | "anthropicIdentityProof"
+> & {
 	refresh: RemoteRefreshSentinel;
+	anthropicIdentityProof?: never;
 	kiroClientSecret?: never;
 	dpopKey?: never;
 };
@@ -773,6 +777,14 @@ export interface AuthSourceOptions {
 	env?: "dedicated" | "aliases" | "none";
 }
 
+/** Local, unrefreshed key and only the provenance of the credential that actually supplied it. */
+export interface PeekedApiKey {
+	apiKey: string;
+	commandKey?: true;
+	/** Opaque digest of the account and organization confirmed for this exact Anthropic bearer. */
+	anthropicPrincipal?: string;
+}
+
 /** Options for {@link KeysApi.peek}. */
 export interface AuthPeekOptions {
 	/**
@@ -1114,6 +1126,7 @@ export interface KeysApi {
 	 * return the same stored credential; they never rotate accounts.
 	 */
 	peek(provider: string, options?: AuthPeekOptions): Promise<string | undefined>;
+	peekWithBinding(provider: string, options?: AuthPeekOptions): Promise<PeekedApiKey | undefined>;
 	/** Resolve the first active auth source by precedence without refreshing credentials. */
 	source(provider: string, options?: AuthSourceOptions): AuthSource | undefined;
 	/**

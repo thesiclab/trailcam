@@ -99,15 +99,6 @@ const journalLimitText: Record<JournalLimitError["code"], string> = {
 	journal_bytes: "the session journal exceeds the byte limit for learning",
 	record_bytes: "a session journal record exceeds the size limit for learning",
 };
-/** A key from a command: resolved like a chat request's, fingerprinted by place rather than value. */
-function commandKey(registry: ModelRegistry, provider: string): boolean {
-	return (
-		registry.hasCommandBackedApiKey(provider) ||
-		registry.authStorage.credentials
-			.list(provider)
-			.some(({ credential }) => credential.type === "api_key" && credential.key.startsWith("!"))
-	);
-}
 /** The model the person gave learning, while its address is still the one they agreed to. */
 function grantedModel(registry: ModelRegistry, g: LearningGrant): Model<Api> {
 	const model = registry.find(g.provider, g.id);
@@ -249,7 +240,7 @@ export class LearningRuntime {
 			valid,
 			fits: (system, prompt) => fitsContext(model, system, prompt),
 			ask: async (system, prompt) => {
-				const key = await ctx.modelRegistry.peekApiKey(model);
+				const key = await ctx.modelRegistry.peekApiKeyWithBinding(model);
 				if (!key) throw new SynthesisError("unavailable");
 				const result = await runSynthesis(model, key, {
 					provider: g.provider,
@@ -259,7 +250,6 @@ export class LearningRuntime {
 					prompt,
 					signal,
 					route: g.route,
-					commandKey: commandKey(ctx.modelRegistry, model.provider),
 					claim: async send => {
 						let response: Promise<Response> | undefined;
 						await withFileLock(
@@ -538,7 +528,7 @@ export class LearningRuntime {
 			stage = "model";
 			const model = grantedModel(ctx.modelRegistry, g);
 			stage = "credential";
-			const key = await ctx.modelRegistry.peekApiKey(model);
+			const key = await ctx.modelRegistry.peekApiKeyWithBinding(model);
 			if (!key) throw new SynthesisError("unavailable");
 			if (!valid()) throw new SynthesisError("consent_changed");
 			const range = bodySource(w, s);
@@ -582,8 +572,6 @@ export class LearningRuntime {
 				typeof p.prompt !== "string"
 			)
 				throw new SynthesisError("unavailable");
-			stage = "credential";
-			const keyByCommand = commandKey(ctx.modelRegistry, model.provider);
 			stage = "wire";
 			const token = JSON.stringify(range),
 				expected = this.#previews.get(token);
@@ -597,7 +585,6 @@ export class LearningRuntime {
 				signal: abort.signal,
 				route: g.route,
 				expected: preview ? undefined : expected?.payload,
-				commandKey: keyByCommand,
 				claim: preview
 					? undefined
 					: send => {
@@ -1024,7 +1011,7 @@ export class LearningRuntime {
 		if (
 			!(await ctx.ui.confirm(
 				prior ? "Change learning model?" : "Enable learning?",
-				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). ${saved.learning ? "Earlier queued ranges are held for explicit retry, not automatically sent to the new destination." : "Past text will not be sent."} ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
+				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}).${m.provider === "anthropic" ? " A verified local Claude login can refresh for the same account and organization." : ""} ${saved.learning ? "Earlier queued ranges are held for explicit retry, not automatically sent to the new destination." : "Past text will not be sent."} ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
 			))
 		)
 			return;
@@ -1068,7 +1055,7 @@ export class LearningRuntime {
 	}
 	/** Resolve the exact wire route without sending anything. */
 	async #route(ctx: ExtensionContext, m: Model<Api>): Promise<SynthesisRoute> {
-		const key = await ctx.modelRegistry.peekApiKey(m);
+		const key = await ctx.modelRegistry.peekApiKeyWithBinding(m);
 		if (!key) throw new Error("no usable local credential for this synthesis route.");
 		try {
 			const probe = await runSynthesis(m, key, {
@@ -1078,7 +1065,6 @@ export class LearningRuntime {
 				system: "",
 				prompt: JSON.stringify({ requestHash: "0".repeat(32) }),
 				signal: AbortSignal.timeout(5_000),
-				commandKey: commandKey(ctx.modelRegistry, m.provider),
 			});
 			if (probe.kind !== "preview") throw new SynthesisError("unavailable");
 			return probe.payload.route;

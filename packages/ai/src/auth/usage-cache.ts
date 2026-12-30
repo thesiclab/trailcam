@@ -117,6 +117,7 @@ export function buildUsageCredential(credential: AuthCredential): UsageCredentia
 		accessToken: credential.access,
 		refreshToken: credential.refresh,
 		expiresAt: credential.expires,
+		anthropicIdentityProof: credential.anthropicIdentityProof,
 		accountId: credential.accountId,
 		projectId: credential.projectId,
 		email: credential.email,
