@@ -73,6 +73,14 @@ export class Screen {
 			`Waiting for ${needle}`,
 		);
 	}
+	/** Click the visible tab, not a fixed position in the header. */
+	async tab(name: "Home" | "Memory") {
+		const rows = (await this.see("Helpers")).split("\n");
+		const y = rows.findIndex(row => row.includes("Home") && row.includes("Chat") && row.includes("Helpers"));
+		if (y < 0 || !rows[y]!.includes(name)) throw Error(`No ${name} tab: ${this.text()}`);
+		const x = rows[y]!.indexOf(name) + 1;
+		this.key(`\x1b[<0;${x};${y + 1}M\x1b[<0;${x};${y + 1}m`);
+	}
 	async input(value: string, submit = "\r") {
 		this.key(value);
 		await this.see(value);
