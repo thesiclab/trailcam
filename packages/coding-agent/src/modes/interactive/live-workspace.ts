@@ -22,7 +22,7 @@ export interface WorkspaceDraft {
 }
 
 /** Never send UI nodes, request controls, tool arguments or transcripts to other chats. */
-export type ChatSummary = Omit<OpenJob, "trees" | "request"> & Pick<KioskChat, "work" | "questions" | "publisher">;
+export type ChatSummary = Omit<OpenJob, "trees" | "request"> & Pick<KioskChat, "work" | "questions" | "publishers">;
 export type ChatDestination = {
 	id: string;
 	jump?: KioskJump;

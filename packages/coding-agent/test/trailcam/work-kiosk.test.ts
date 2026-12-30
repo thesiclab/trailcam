@@ -19,7 +19,7 @@ import { readBoard } from "../../src/trailcam/work-kiosk-board";
 import { KioskPage } from "../../src/ui/scene/kiosk-page";
 import { Places } from "../../src/ui/scene/page";
 import { ChangesPage } from "../../src/ui/scene/changes-page";
-import { KioskFeed, kioskPublisher, readKioskActivity, saveKioskConfig } from "../../src/trailcam/kiosk";
+import { KioskFeed, kioskPublishers, readKioskActivity, saveKioskConfig } from "../../src/trailcam/kiosk";
 
 beforeAll(() => initTheme());
 const date = new Date().toISOString();
@@ -314,7 +314,7 @@ it("deduplicates only the published run of a workspace helper and keeps its loca
 					{
 						id: "chat",
 						name: "Samples",
-						publisher: kioskPublisher("chat"),
+						publishers: kioskPublishers("chat"),
 						work: localWork([], [{ ...start, status: "running" }], "chat"),
 					},
 				],
@@ -350,6 +350,99 @@ it("deduplicates only the published run of a workspace helper and keeps its loca
 		ours.close();
 		theirs.close();
 	}
+});
+
+it("keeps eligible finished jobs on their own chat after a feed restart", async () => {
+	using tmp = TempDir.createSync("kiosk-restart-");
+	const config = { enabled: true, directory: tmp.path(), tickets: ["DEMO", "OLD"] };
+	const previous = new KioskFeed(tmp.path(), config.tickets, undefined, undefined, "samples");
+	const other = new KioskFeed(tmp.path(), config.tickets, undefined, undefined, "other");
+	const finish = (feed: KioskFeed, intent: string) => {
+		const now = Date.now();
+		feed.job({
+			id: intent,
+			generation: 1,
+			type: "bash",
+			status: "completed",
+			label: "shell",
+			intent,
+			startTime: now,
+			endTime: now,
+		});
+	};
+	try {
+		finish(previous, "DEMO-1 Paint samples");
+		finish(previous, "OLD-2 Print labels");
+		finish(other, "DEMO-3 Other job");
+	} finally {
+		previous.close();
+		other.close();
+	}
+	await saveKioskConfig({ ...config, tickets: ["DEMO"] }, tmp.join("kiosk.json"));
+	const restarted = new KioskFeed(tmp.path(), ["DEMO"], undefined, undefined, "samples", previous);
+	const board = await readBoard(tmp.path(), new AbortController().signal);
+	const page = new KioskPage(
+		{
+			current: () => "samples",
+			changesOwner: () => "samples",
+			live: () => [{ id: "samples", name: "Samples", publishers: kioskPublishers("samples") }],
+			board: async () => board,
+			saved: async () => [],
+			chat() {},
+			link() {},
+		},
+		new ChangesPage(
+			() => [],
+			() => "/fixture",
+		),
+	);
+	const close = page.open();
+	try {
+		await Promise.resolve();
+		const text = page
+			.body({ width: 48, height: 18, focused: true, theme: currentTheme(), paint: () => ({ rows: [] }) })
+			.rows.join("\n");
+		expect(board.facts.map(f => f.title).sort()).toEqual(["DEMO-1 Paint samples", "DEMO-3 Other job"]);
+		expect(text).toContain("Paint samples");
+		expect(text).not.toContain("Other job");
+		expect(text).not.toContain("Print labels");
+	} finally {
+		close();
+		restarted.close();
+	}
+});
+
+it("can page and wheel to the bottom sections in a short narrow pane", () => {
+	const changes = new ChangesPage(
+		() => [],
+		() => "/fixture",
+	);
+	const page = new KioskPage(
+		{
+			current: () => "chat",
+			changesOwner: () => "chat",
+			live: () => [{ id: "chat", name: "Sample", questions: [{ id: "q", text: "Which sample?" }] }],
+			board: async () => ({ facts: [], config: {} }),
+			saved: async () => [],
+			chat() {},
+			link() {},
+		},
+		changes,
+	);
+	const places = new Places(
+		{ kiosk: page, item17: changes, helpers: changes, memory: changes, home: changes },
+		() => true,
+		"kiosk",
+	);
+	const pane = places.pane(32)!;
+	const screen = () => pane.rows(32, 3, () => ({ rows: [] })).rows.join("\n");
+	expect(screen()).toContain("In flight");
+	places.key({ kind: "press", id: "pageDown", raw: "" });
+	expect(screen()).toContain("Finished");
+	pane.scroll?.(-8);
+	expect(screen()).toContain("In flight");
+	pane.scroll?.(8);
+	expect(screen()).toContain("What’s running");
 });
 
 it("keeps the picked chat through a rename and reorder, and falls back to the local chat after close", () => {

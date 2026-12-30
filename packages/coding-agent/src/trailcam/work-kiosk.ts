@@ -44,8 +44,8 @@ export interface KioskChat {
 	id: string;
 	name: string;
 	path?: string;
-	/** Private workspace correlation, not written to the wall feed. */
-	publisher?: string;
+	/** Private workspace correlation: active feed first, then earlier feeds with finished work. */
+	publishers?: readonly string[];
 	questions?: readonly Question[];
 	work?: readonly WorkFact[];
 }

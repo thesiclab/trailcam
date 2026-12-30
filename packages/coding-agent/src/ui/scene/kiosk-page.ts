@@ -60,6 +60,7 @@ export class KioskPage implements ScenePage {
 	readonly #diff = signal(false);
 	readonly #titleTop = signal(0);
 	#titleWindow = { id: "", top: 0, lines: 0, max: 0 };
+	#overflows = false;
 	#last = 0;
 	constructor(
 		private readonly source: Source,
@@ -101,10 +102,16 @@ export class KioskPage implements ScenePage {
 		const board = this.#board();
 		const work = chat.work ?? [];
 		const published = new Set(work.map(f => f.feedId));
+		const publishers = new Set(chat.publishers);
 		const facts = [
 			...work.map(f => ({ f, id: `${chat.id}:${f.id}`, chat, owned: true })),
 			...board.facts
-				.filter(f => !f.publisher || (f.publisher === chat.publisher && !published.has(f.id)))
+				.filter(
+					f =>
+						!f.publisher ||
+						(!published.has(f.id) &&
+							(f.finished ? publishers.has(f.publisher) : f.publisher === chat.publishers?.[0])),
+				)
 				.map(f => ({ f, id: f.id, chat: undefined, owned: !!f.publisher })),
 		];
 		const links = facts.map(({ f }) => workLinks(f, board.config));
@@ -236,17 +243,20 @@ export class KioskPage implements ScenePage {
 	stamp = () => {
 		if (this.#diff()) return { left: ["Changed files"], right: ["F7/F8 files · Esc back", "Esc back"] };
 		const [flight, waiting, running] = this.#groups().map(group => group.length);
+		const blocked = this.#chat()?.state === "waiting";
 		const label = waiting
 			? `! NEEDS YOU  ${waiting} question${waiting === 1 ? "" : "s"} waiting below`
-			: running
-				? `● RUNNING  ${running} job${running === 1 ? "" : "s"}`
-				: flight
-					? `● IN FLIGHT  ${flight} work item${flight === 1 ? "" : "s"}`
-					: "○ ALL QUIET";
+			: blocked
+				? "! NEEDS YOU  This chat is waiting"
+				: running
+					? `● RUNNING  ${running} job${running === 1 ? "" : "s"}`
+					: flight
+						? `● IN FLIGHT  ${flight} work item${flight === 1 ? "" : "s"}`
+						: "○ ALL QUIET";
 		return {
 			left: [label, label.split("  ")[0]!],
 			right: ["F7/F8 chats · ↑↓ rows · ←→ actions · Enter open", "F7/F8 chats · ↑↓ rows", "F7/F8 chats"],
-			attention: !!waiting,
+			attention: !!waiting || blocked,
 		};
 	};
 	open() {
@@ -307,7 +317,7 @@ export class KioskPage implements ScenePage {
 		};
 	}
 	scroll = (by: number) => {
-		if (this.#diff() || !by) return false;
+		if (this.#diff() || this.#overflows || !by) return false;
 		const rows = this.#rows();
 		const at = this.#at();
 		const current = this.#titleWindow;
@@ -383,7 +393,7 @@ export class KioskPage implements ScenePage {
 		const spare = Math.max(0, view.height - bands - 1);
 		const foot = Math.min(spare, notes.length + Number(archiveLink));
 		const separator = grid && view.height - foot >= 8 ? 1 : 0;
-		const height = Math.max(0, view.height - foot - separator);
+		const height = Math.max(bands + 1, view.height - foot - separator);
 		const slots = [0, 0, 0, 0];
 		if (grid) {
 			const top = Math.floor(height / 2) + Number(height % 2 === 1 && selected < 2);
@@ -484,6 +494,8 @@ export class KioskPage implements ScenePage {
 			rows.push(quiet(truncate(link, width)));
 		}
 		rows.push(...notes.slice(0, Math.max(0, view.height - rows.length)).map(s => quiet(truncate(s, width))));
+		// Below the minimum board height, the pane's own pager and wheel reveal the overflow.
+		this.#overflows = rows.length > view.height;
 		return { rows, actions };
 	};
 }

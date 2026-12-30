@@ -348,7 +348,7 @@ import {
 	readSessionInfo,
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
-import { kioskPublisher } from "../trailcam/kiosk";
+import { kioskPublishers } from "../trailcam/kiosk";
 import { readBoard } from "../trailcam/work-kiosk-board";
 import {
 	cleanLabel,
@@ -945,7 +945,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		const job = this.#openJob(false);
 		const here = {
 			...job,
-			publisher: kioskPublisher(job.id),
+			publishers: kioskPublishers(job.id),
 			questions: this.#kioskQuestions(),
 			work: this.#kioskWork(),
 		};
@@ -2148,8 +2148,7 @@ export class InteractiveMode implements InteractiveModeContext {
 						if (!this.#places.navigate(key) && !this.#foldWoods(key)) this.#places.key(key, true);
 					} else if (key.id === "escape") {
 						if (!this.#kiosk.back()) this.#places.go("chat");
-					} else if (!this.#foldWoods(key) && !this.#places.navigate(key) && !this.#kiosk.key?.(key))
-						this.#places.key(key);
+					} else if (!this.#foldWoods(key) && !this.#places.navigate(key)) this.#places.key(key, true);
 				}
 				return true;
 			}),
@@ -2800,7 +2799,7 @@ export class InteractiveMode implements InteractiveModeContext {
 							: "Idle",
 				question: chat.question,
 				questions: this.#kioskQuestions(),
-				publisher: kioskPublisher(chat.id),
+				publishers: kioskPublishers(chat.id),
 				work: this.#kioskWork(),
 				waitingSince: chat.waitingSince,
 				helpers: chat.helpers,

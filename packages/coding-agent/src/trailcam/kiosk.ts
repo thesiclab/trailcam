@@ -202,9 +202,9 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 
 // Private correlation only: the wall feed never receives a chat ID or raw helper ID.
 const publishedRuns = signal<ReadonlyMap<string, string>>(new Map());
-// Only the owning CLI knows which opaque wall-feed instance it opened.
-const publishers = signal<ReadonlyMap<string, string>>(new Map());
-export function kioskPublisher(chat: string): string | undefined {
+// Current instance first; only this CLI knows which previous feeds belonged to this chat.
+const publishers = signal<ReadonlyMap<string, readonly string[]>>(new Map());
+export function kioskPublishers(chat: string): readonly string[] | undefined {
 	return publishers().get(chat);
 }
 const helperKey = (chat: string, helper: string) => JSON.stringify([chat, helper]);
@@ -218,6 +218,7 @@ export class KioskFeed {
 	#root: string;
 	#destination: string;
 	#instance = randomUUID().replaceAll("-", "");
+	#previous = new Map<string, number>();
 	#uid: number;
 	#pattern: RegExp | undefined;
 	#clock: () => number;
@@ -236,6 +237,7 @@ export class KioskFeed {
 		clock = () => Math.floor(Date.now() / 1000),
 		redact?: (label: string) => string,
 		private readonly chat?: string,
+		previous?: KioskFeed,
 	) {
 		this.#fd = openKioskDirectory(directory);
 		this.#uid = process.getuid!();
@@ -253,7 +255,15 @@ export class KioskFeed {
 			if (st?.isFile() && safe(st, this.#uid) && st.nlink === 1 && clock() - st.mtimeMs / 1000 > DAY)
 				fs.unlinkSync(file);
 		}
-		if (chat) publishers.update(old => new Map(old).set(chat, this.#instance));
+		if (chat) {
+			if (previous?.chat === chat) {
+				const cutoff = clock() - DAY;
+				for (const [id, seen] of previous.#previous) if (seen > cutoff) this.#previous.set(id, seen);
+				const last = Math.max(...Array.from(previous.#rows.values(), row => row.finished ?? -Infinity));
+				if (last > cutoff) this.#previous.set(previous.#instance, last);
+			}
+			publishers.update(old => new Map(old).set(chat, [this.#instance, ...this.#previous.keys()]));
+		}
 	}
 
 	get file(): string {
@@ -499,7 +509,7 @@ export class KioskFeed {
 			}
 			this.#flush();
 		} finally {
-			if (this.chat && kioskPublisher(this.chat) === this.#instance) {
+			if (this.chat && kioskPublishers(this.chat)?.[0] === this.#instance) {
 				const next = new Map(publishers.peek());
 				next.delete(this.chat);
 				publishers.set(next);
@@ -539,6 +549,7 @@ export function kiosk(pi: ExtensionAPI): void {
 	};
 
 	const start = (config: KioskConfig, ctx: ExtensionContext): boolean => {
+		const previous = feed;
 		stop();
 		notify = (message, type) => ctx.ui.notify(message, type);
 		warned = false;
@@ -549,6 +560,7 @@ export function kiosk(pi: ExtensionAPI): void {
 				undefined,
 				ctx.redactJobLabel,
 				ctx.sessionManager.getSessionId(),
+				previous,
 			);
 		} catch (error) {
 			ctx.ui.notify(`Kiosk: cannot use ${config.directory}: ${(error as Error).message}`, "error");

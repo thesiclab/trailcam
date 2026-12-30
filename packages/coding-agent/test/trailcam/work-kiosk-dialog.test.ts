@@ -128,6 +128,7 @@ it("does not offer a fallback question for a live form with only disabled choice
 		await h.term.waitFor(() => h.mode.shell.dock.slot("ask").occupied());
 		h.term.feed("\x1b[1;2S");
 		await h.term.waitFor(rows => rows.some(r => r.includes("No unanswered questions.")));
+		expect(h.term.screen().join("\n")).toContain("NEEDS YOU");
 		expect(h.mode.shell.dock.slot("ask").occupied()).toBe(true);
 		stop.abort();
 		expect(await answer).toBeUndefined();
