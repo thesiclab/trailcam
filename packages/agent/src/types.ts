@@ -349,6 +349,9 @@ export interface AgentLoopConfig extends SimpleStreamOptions, AgentToolCallingOp
 	 */
 	convertToLlm: (messages: AgentMessage[], model: Model) => Message[] | Promise<Message[]>;
 
+	/** Opt in to pairing a conversion with its later provider-context transform, even across concurrent requests. */
+	onProviderConversionStart?: (conversion: object) => void;
+
 	/**
 	 * Optional transform applied to the context before `convertToLlm`.
 	 *
@@ -370,9 +373,15 @@ export interface AgentLoopConfig extends SimpleStreamOptions, AgentToolCallingOp
 
 	/**
 	 * Optional transform applied to the final provider context after conversion
-	 * and normalization, but before telemetry capture and provider send.
+	 * and normalization, but before telemetry capture and provider send. The optional opaque
+	 * conversion identity is supplied to hosts that register onProviderConversionStart.
 	 */
-	transformProviderContext?: (context: Context, model: Model, signal?: AbortSignal) => Context | Promise<Context>;
+	transformProviderContext?: (
+		context: Context,
+		model: Model,
+		signal?: AbortSignal,
+		conversion?: object,
+	) => Context | Promise<Context>;
 
 	/** Remembers sent tool definitions to fill {@link Context.inactiveTools}. */
 	sentToolDefinitions?: SentToolDefinitions;

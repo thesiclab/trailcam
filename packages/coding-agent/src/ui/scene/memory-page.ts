@@ -8,6 +8,12 @@ import type { MemoryEditor, MemoryPageEntry, MemoryPages, UndoMemoryEdit } from 
 import type { Shape } from "./horizon";
 import type { PageBody, PageView, ScenePage, Stand } from "./page";
 
+interface WorkingView {
+	readonly last?: WorkingReceipt;
+	readonly closed: ReadonlyMap<string, { source: WorkingSource; actor: "user" | "agent" }>;
+	change(id: string, action: "open" | "close"): { ok: boolean; message: string };
+}
+
 const GROUPS = ["Automatic", "Manual", "Conversation", "Fixed"] as const;
 const FORM: Record<WorkingSource["form"], string> = {
 	full: "Full text",
@@ -103,6 +109,7 @@ export class MemoryPage implements ScenePage {
 	readonly #state = signal<State>({ kind: "loading" });
 	readonly #pick = signal(0);
 	readonly #preview = signal<{ receipt: WeakRef<WorkingReceipt>; at: number } | undefined>(undefined);
+	readonly #selected = signal<{ id: string; action: "close" | "open" } | undefined>(undefined);
 	/** The text of the pages opened so far, or why one could not be read. */
 	readonly #texts = signal<ReadonlyMap<string, string | Error>>(new Map());
 	readonly #reading = new Set<string>();
@@ -113,7 +120,7 @@ export class MemoryPage implements ScenePage {
 
 	constructor(
 		private readonly pages: () => MemoryPages | undefined,
-		private readonly last?: Accessor<WorkingReceipt | undefined>,
+		private readonly working?: Accessor<WorkingView>,
 		private readonly edit?: (title: string, text: string, signal: AbortSignal) => Promise<string | undefined>,
 	) {}
 
@@ -146,6 +153,7 @@ export class MemoryPage implements ScenePage {
 	open(): () => void {
 		const generation = ++this.#generation;
 		this.#pick.set(0);
+		this.#selected.set(undefined);
 		this.#reading.clear();
 		this.#texts.set(new Map());
 		this.#state.set({ kind: "loading" });
@@ -281,7 +289,7 @@ export class MemoryPage implements ScenePage {
 	}
 
 	#lastSent(): WorkingReceipt | undefined {
-		return this.last?.();
+		return this.working?.().last;
 	}
 
 	#previewKey(key: string): boolean {
@@ -305,12 +313,35 @@ export class MemoryPage implements ScenePage {
 		return false;
 	}
 
+	#controls(view?: WorkingView): string[] {
+		const ids = new Set(view?.closed.keys());
+		for (const group of GROUPS)
+			for (const source of view?.last?.sources ?? [])
+				if (source.group === group && source.closable && source.form !== "protected") ids.add(source.id);
+		return [...ids];
+	}
+
 	#workingBody({ width, theme }: PageView): PageBody {
-		const last = this.#lastSent();
+		const view = this.working?.();
+		const last = view?.last;
 		const rows: string[] = [];
 		const actions: NonNullable<PageBody["actions"]>[number][] = [];
+		let reveal: PageBody["reveal"];
 		const line = (text: string) => rows.push(...wrap(text, width));
 		const title = (text: string) => line(theme.style("strong", text));
+		const selected = this.#selected();
+		const drawn = new Set<string>();
+		const control = (source: WorkingSource, action: "open" | "close") => {
+			if (drawn.has(source.id)) return;
+			drawn.add(source.id);
+			const start = rows.length;
+			const picked = selected?.id === source.id && selected.action === action;
+			line(theme.fg("accent", `${picked ? "› " : ""}${action === "open" ? "Reopen" : "Close"} for future requests`));
+			if (picked) reveal = [Math.max(0, start - 1), rows.length + 1];
+			for (let row = start; row < rows.length; row++) {
+				actions.push({ row, col: 0, width, run: () => this.#note.set(view!.change(source.id, action).message) });
+			}
+		};
 		const generation = this.#generation;
 		const preview = this.#preview();
 		const excerpts = new Map<number, number>();
@@ -329,10 +360,24 @@ export class MemoryPage implements ScenePage {
 		}
 		title("Working memory · this chat");
 		line(theme.fg("muted", "Right: browse stored pages locally."));
+		if (this.#controls(view).length) line(theme.fg("muted", "N/P: select a control · Enter: apply"));
+		if (this.#note()) line(this.#note());
+		rows.push("");
+		title("Next request · pending controls");
+		if (!view?.closed.size) line("No sources closed.");
+		else
+			for (const { source, actor } of view.closed.values()) {
+				line(`${source.label} · closed by ${actor === "user" ? "you" : "the agent"}`);
+				control(source, "open");
+			}
 		rows.push("");
 		title("Last sent");
 		if (!last) line("No request captured for this chat.");
 		else {
+			if (last.exclusion === "present")
+				line(theme.fg("warning", "A requested closure was still present in this request."));
+			else if (last.exclusion === "unverified")
+				line(theme.fg("warning", "Some inputs could not be attributed; exclusion is unverified."));
 			if (last.partial) line("Partial record: not every source could be identified.");
 			if (!last.sources.length) line("No sources identified in this request.");
 			for (const group of GROUPS) {
@@ -369,15 +414,37 @@ export class MemoryPage implements ScenePage {
 								},
 							);
 						}
+						if (source.closable && !view!.closed.has(source.id)) control(source, "close");
 					}
 				}
 			}
 		}
-		return { rows, actions };
+		return { rows, actions, reveal };
 	}
 
 	key: ScenePage["key"] = key => {
 		if (this.stand.picked() === 0 && this.#previewKey(key.id)) return true;
+		if (this.stand.picked() === 0) {
+			if (!["n", "p", "enter"].includes(key.id)) return false;
+			const view = this.working?.();
+			if (view?.last && this.#preview.peek()?.receipt.deref() === view.last) return false;
+			const ids = this.#controls(view);
+			const selected = this.#selected();
+			const index = selected ? ids.indexOf(selected.id) : -1;
+			if (!ids.length || !view) return false;
+			if (key.id === "enter") {
+				if (!selected || index === -1 || view.closed.has(selected.id) !== (selected.action === "open"))
+					return false;
+				this.#note.set(view.change(selected.id, selected.action).message);
+				this.#selected.set(undefined);
+			} else {
+				const by = key.id === "n" ? 1 : -1;
+				const from = index < 0 && by < 0 ? 0 : index;
+				const id = ids[(from + by + ids.length) % ids.length]!;
+				this.#selected.set({ id, action: view.closed.has(id) ? "open" : "close" });
+			}
+			return true;
+		}
 		const entry = this.#entries()[this.stand.picked() - 1];
 		return !!entry && (key.id === "enter" || key.id === "alt+u") && this.#run(entry.id, key.id === "alt+u");
 	};

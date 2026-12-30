@@ -5,6 +5,9 @@ import type { AssistantMessage, Context, ToolCall, ToolResultMessage } from "@th
 import { type CursorExecResolvedCarrier, kCursorExecResolved } from "@thesiclab/trailcam-ai/utils/block-symbols";
 import { AssistantMessageEventStream } from "@thesiclab/trailcam-ai/utils/event-stream";
 import type { AdvisorToolFactory } from "@thesiclab/trailcam-coding-agent/session/session-advisors";
+import { convertToLlm } from "../../src/session/messages";
+import { changeSource, closedSources } from "../../src/session/source-closure";
+import { fileSource, workingMemory } from "../../src/session/working-memory";
 import { emptyUsage } from "../helpers/retry-fallback-harness";
 import { stubTool, useSessionHarness } from "../helpers/agent-session-8";
 
@@ -70,6 +73,20 @@ function sideSlate(execute: AgentTool["execute"]) {
 	return { factory, create, release };
 }
 
+it("runs an existing main and side converter without passing request tracking as its obfuscator", async () => {
+	const convert = vi.fn(convertToLlm);
+	const main = scripted([{ content: [{ type: "text", text: "Main answer." }] }]);
+	const side = scripted([{ content: [{ type: "text", text: "Side answer." }] }]);
+	const { agent, session } = harness.create({
+		agent: { convertToLlm: convert, transformProviderContext: context => context, streamFn: main.sideStreamFn },
+		config: { convertToLlm: convert, sideStreamFn: side.sideStreamFn },
+	});
+	await agent.prompt("Main question.");
+	expect(main.contexts).toHaveLength(1);
+	expect((await session.runEphemeralTurn({ promptText: "Side question." })).replyText).toBe("Side answer.");
+	expect(convert.mock.calls.map(args => args.length)).toEqual([2, 2]);
+});
+
 describe("side turns with read tools", () => {
 	it("runs allowed calls from a fresh slate, refuses others, and answers from the results", async () => {
 		const sideRead = vi.fn<AgentTool["execute"]>(async () => ({
@@ -112,6 +129,30 @@ describe("side turns with read tools", () => {
 		expect(release).toHaveBeenCalledTimes(1);
 	});
 
+	it("projects resolved IDs before each continuation without changing the source selection", async () => {
+		const source = fileSource("fixture-closed");
+		const { factory } = sideSlate(async () => ({
+			content: [],
+			details: { meta: { source: { type: "path", value: "fixture-closed" } } },
+		}));
+		const { contexts, sideStreamFn } = scripted([
+			{ content: [call("id-1", "read", { path: "alias" })], stopReason: "toolUse" },
+			{ content: [call("id-2", "read", { path: "alias" })], stopReason: "toolUse" },
+			{ content: [{ type: "text", text: "Complete." }] },
+		]);
+		const { session } = harness.create({ config: { sideStreamFn, sideTools: factory } });
+		const manager = session.sessionManager;
+		workingMemory(manager).publish({ sources: [source], partial: false });
+		expect(changeSource(manager, source.id, "close", "user").ok).toBe(true);
+		const result = await session.runEphemeralTurn({
+			promptText: "Ordinary question.",
+			readTools: { names: ["read"] },
+		});
+		expect(result.replyText).toBe("Complete.");
+		expect(contexts.map(c => toolResults(c).map(row => row.toolCallId))).toEqual([[], [], []]);
+		expect(closedSources(manager).get(source.id)?.actor).toBe("user");
+		expect(session.messages.some(m => m.role === "toolResult")).toBe(false);
+	});
 	it("refuses calls past the round budget once, then stops", async () => {
 		const sideRead = vi.fn<AgentTool["execute"]>(async () => ({ content: [{ type: "text", text: "x" }] }));
 		const { factory } = sideSlate(sideRead);

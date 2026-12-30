@@ -31,6 +31,7 @@ import type { SecretObfuscator } from "../../secrets/obfuscator";
 import { cfgCompactionHandoffSaveToDisk, cfgCompactionHandoffTimeoutSeconds } from "../context-settings";
 import { journalCompletion } from "../model-usage-journal";
 import type { SessionManager } from "../session-manager";
+import { sourceProjectionGuard } from "../source-closure";
 
 function createHandoffFileName(date = new Date()): string {
 	const fileTimestamp = date.toISOString().replace(/[:.]/g, "-");
@@ -69,7 +70,12 @@ export interface SessionHandoffHost {
 	thinkingLevel(): ThinkingLevel | undefined;
 	sessionId(): string;
 	obfuscateTextForProvider(text: string | undefined): string | undefined;
-	convertMessagesToLlm(messages: AgentMessage[], signal: AbortSignal | undefined, model: Model): Promise<Message[]>;
+	convertMessagesToLlm(
+		messages: AgentMessage[],
+		signal: AbortSignal | undefined,
+		model: Model,
+		conversion?: object,
+	): Promise<Message[]>;
 	/** See `AgentSession.sideRequestOptions`. */
 	sideRequestOptions(model: Model, sessionId: string, request?: SimpleStreamOptions): SimpleStreamOptions;
 	/** See `AgentSession.prepareConversationRequest`. */
@@ -119,6 +125,8 @@ export class SessionHandoff {
 				timestamp: Date.now(),
 			};
 			markSideRequestStart(handoffPrompt);
+			const guard = sourceProjectionGuard(this.#host.sessionManager);
+			const conversion = {};
 			const handoffSnapshot: AgentMessage[] = [...(messages ?? this.#host.agent.state.messages), handoffPrompt];
 			const journal = journalCompletion(this.#host.sessionManager, {
 				purpose: "compaction:handoff",
@@ -126,14 +134,15 @@ export class SessionHandoff {
 			});
 			const apiKey = await this.#host.modelRegistry.getApiKey(model, cacheSessionId);
 			if (!apiKey) throw new Error(`No API key for ${model.provider}`);
-			const handoffLlmMessages = await this.#host.convertMessagesToLlm(handoffSnapshot, signal, model);
+			const handoffLlmMessages = await this.#host.convertMessagesToLlm(handoffSnapshot, signal, model, conversion);
 			// The live system prompt and request shaping, as the main turn sends them: the handoff is one
 			// more turn over the same prefix.
 			const sideSessionId = `${cacheSessionId}:side:${Snowflake.next()}`;
 			const handoffRequest = this.#host.prepareConversationRequest(
 				model,
-				await this.#host.agent.buildSideRequestContext(handoffLlmMessages, undefined, signal),
+				await this.#host.agent.buildSideRequestContext(handoffLlmMessages, undefined, signal, conversion),
 				this.#host.sideRequestOptions(model, sideSessionId, {
+					beforeDispatch: guard,
 					preferWebsockets: false,
 					initiatorOverride: "agent",
 					signal,
@@ -148,6 +157,7 @@ export class SessionHandoff {
 					{
 						streamOptions: handoffRequest.options,
 						completeImpl: async (requestModel, requestContext, requestOptions) => {
+							guard();
 							const stream = await this.#host.sideStreamFn(requestModel, requestContext, requestOptions);
 							const message = await stream.result();
 							journal?.(message);

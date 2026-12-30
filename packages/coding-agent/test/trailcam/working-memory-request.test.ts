@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { SessionManager } from "../../src/session/session-manager";
+import { changeSource, closedSources } from "../../src/session/source-closure";
 import { essenceSource, fileSource, workingMemory } from "../../src/session/working-memory";
-import { id, mark, readFile, readMemory, RequestFixture } from "./fixtures/working-memory-request";
+import { id, mark, ok, readFile, readMemory, RequestFixture, summary } from "./fixtures/working-memory-request";
 
 function last(manager: SessionManager) {
 	const receipt = workingMemory(manager).last();
@@ -10,6 +11,9 @@ function last(manager: SessionManager) {
 }
 function rows(manager: SessionManager, document: string) {
 	return last(manager).sources.filter(row => row.id === essenceSource(document, "Automatic").id);
+}
+function change(manager: SessionManager, document: string, action: "open" | "close", actor: "user" | "agent") {
+	return changeSource(manager, essenceSource(document, "Automatic").id, action, actor);
 }
 function wire(f: RequestFixture, index = -1) {
 	const body = f.bodies.at(index);
@@ -135,4 +139,236 @@ test("previews exactly the theme-notes excerpt received on loopback, but not a r
 	expect(receipt.sources.find(row => row.id === docId)).toMatchObject({ bytes: Buffer.byteLength(sent + suffix) });
 	expect(receipt.sources.every(row => row.publicExcerpt === undefined)).toBe(true);
 	expect(JSON.stringify(receipt)).not.toContain(privateMarker);
+}, 30_000);
+
+test("closing a file excerpt and attachment changes replay, not the original file or the user's caption", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const path = f.kit.dir.join("project", "sensitive-name-f834.txt");
+	const first = "FILE-LINE-9f97",
+		second = "UNREAD-LINE-4af8";
+	await Bun.write(path, `${first}\n${second}\n`);
+	const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
+	const { manager, session } = await f.chat();
+	f.replies.push(() => readFile(`${path}:raw:1`));
+	await session.prompt("Caption for the sample image.", {
+		images: [{ type: "image", data: png, mimeType: "image/png" }],
+	});
+	expect(wire(f)).toContain(first);
+	expect(wire(f)).not.toContain(second);
+	const receipt = last(manager);
+	const file = receipt.sources.find(row => row.id === fileSource(path).id);
+	const attachment = receipt.sources.find(row => row.form === "attachment");
+	if (!file || !attachment) throw new Error("The file excerpt and image need separate receipts");
+	expect(file.form).toBe("excerpt");
+	expect(file.group).toBe("Manual");
+	const image = (JSON.parse(wire(f)).messages as { content: { type: string; source?: { data: string } }[] | string }[])
+		.flatMap(m => (typeof m.content === "string" ? [] : m.content))
+		.find(part => part.type === "image")?.source?.data;
+	if (!image) throw new Error("Expected inline image at recipient");
+	for (const secret of ["sensitive-name-f834", first, second, image])
+		expect(JSON.stringify(receipt)).not.toContain(secret);
+	expect(changeSource(manager, file.id, "close", "user").ok).toBe(true);
+	expect(changeSource(manager, attachment.id, "close", "user").ok).toBe(true);
+	await session.prompt("Retain the caption.");
+	expect(wire(f)).toContain("Caption for the sample image.");
+	expect(wire(f)).not.toContain(image);
+	expect(wire(f)).not.toContain(first);
+	expect(await Bun.file(path).text()).toBe(`${first}\n${second}\n`);
+	expect(changeSource(manager, file.id, "open", "user").ok).toBe(true);
+	expect(changeSource(manager, attachment.id, "open", "user").ok).toBe(true);
+	await session.prompt("Restore both.");
+	expect(wire(f)).toContain(first);
+	expect(wire(f)).toContain(image);
+}, 30_000);
+
+test("a late payload hook replaying a closed result cannot produce a receipt claiming complete exclusion", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	let prior: unknown[] | undefined;
+	let replay = false;
+	const { manager, session } = await f.chat({
+		extensions: [
+			api => {
+				api.on("before_provider_request", ({ payload }) => {
+					const request = payload as { messages: unknown[] };
+					if (replay && prior) return { ...request, messages: [...prior, ...request.messages] };
+					if (JSON.stringify(request.messages).includes(mark.browse)) prior = structuredClone(request.messages);
+				});
+			},
+		],
+	});
+	f.replies.push(() => readMemory("toolu_copy", id.browse));
+	await session.prompt("Inspect the sample once.");
+	expect(wire(f)).toContain(mark.browse);
+	expect(prior).toBeDefined();
+	expect(change(manager, id.browse, "close", "user").ok).toBe(true);
+	replay = true;
+	await session.prompt("Now continue.");
+	const sent = wire(f);
+	expect(sent).toContain("Now continue.");
+	// An implementation may enforce the exclusion even after this hook. If not,
+	// the receipt must identify the still-present source or mark its accounting incomplete.
+	if (sent.includes(mark.browse)) {
+		expect(rows(manager, id.browse).length > 0 || last(manager).partial).toBe(true);
+	} else {
+		expect(rows(manager, id.browse)).toEqual([]);
+	}
+}, 30_000);
+
+test("a resumed text summary is a distinct source: close omits its words, reopen restores them", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const manager = SessionManager.create(f.cwd, f.kit.dir.join("sessions"));
+	manager.appendMessage({ role: "user", content: "Old sample.", timestamp: 1 });
+	const keep = manager.appendMessage({ role: "user", content: "Keep this sample.", timestamp: 2 });
+	manager.appendCompaction(mark.summary, undefined, keep, 25);
+	await manager.ensureOnDisk();
+	const { session, manager: resumed } = await f.chat({
+		manager: await SessionManager.open(manager.getSessionFile()!, f.kit.dir.join("sessions")),
+	});
+	await session.prompt("Continue the sample.");
+	expect(wire(f)).toContain(mark.summary);
+	const saved = last(resumed).sources.find(row => row.form === "summary");
+	if (!saved) throw new Error("The provider received a text summary with no matching source");
+	expect(changeSource(resumed, saved.id, "close", "user").ok).toBe(true);
+	await session.prompt("Continue without the summary.");
+	expect(wire(f)).not.toContain(mark.summary);
+	expect(wire(f)).toContain("Keep this sample.");
+	expect(last(resumed).sources.some(row => row.id === saved.id)).toBe(false);
+	expect(changeSource(resumed, saved.id, "open", "user").ok).toBe(true);
+	await session.prompt("Restore the summary.");
+	expect(wire(f)).toContain(mark.summary);
+	expect(last(resumed).sources.some(row => row.id === saved.id)).toBe(true);
+}, 30_000);
+
+test("a close made in flight changes the queued follow-up, not the sent receipt, other chat, or protected identity", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const a = await f.chat();
+	const b = await f.chat();
+	await b.session.prompt("harvest for chat B");
+	const beforeB = structuredClone(last(b.manager));
+	const arrived = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	f.replies.push(async () => {
+		arrived.resolve();
+		await release.promise;
+		return ok();
+	});
+	const running = a.session.prompt("harvest for chat A");
+	try {
+		await Promise.race([
+			arrived.promise,
+			running.then(() => {
+				throw new Error("No in-flight Messages request");
+			}),
+		]);
+		expect(wire(f)).toContain(mark.excerpt);
+		expect(rows(a.manager, id.match)).toHaveLength(1);
+		const sent = structuredClone(last(a.manager));
+		expect(change(a.manager, "portrait", "close", "user").ok).toBe(false);
+		expect(closedSources(a.manager).has(essenceSource("portrait", "Automatic").id)).toBe(false);
+		expect(change(a.manager, id.match, "close", "user").ok).toBe(true);
+		expect(closedSources(a.manager).get(essenceSource(id.match, "Automatic").id)?.actor).toBe("user");
+		expect(last(a.manager)).toEqual(sent);
+		await a.session.followUp("harvest follow-up for A");
+	} finally {
+		release.resolve();
+		await running;
+	}
+	await a.session.waitForIdle();
+	expect(wire(f)).toContain("harvest follow-up for A");
+	expect(wire(f)).not.toContain(mark.excerpt);
+	expect(wire(f)).toContain(mark.identity);
+	expect(rows(a.manager, id.match)).toEqual([]);
+	expect(last(b.manager)).toEqual(beforeB);
+	await b.session.prompt("another harvest for B");
+	expect(wire(f)).toContain(mark.excerpt);
+	expect(wire(f)).not.toContain("harvest follow-up for A");
+}, 30_000);
+
+test("manual tool history is excluded following a close; only an intentional read revives an agent-closed page", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const { session, manager } = await f.chat();
+	f.replies.push(() => readMemory("toolu_first", id.match));
+	await session.prompt("Inspect the page.");
+	expect(wire(f, -2)).not.toContain(mark.tail);
+	expect(wire(f)).toContain(mark.tail);
+	expect(rows(manager, id.match)).toMatchObject([{ group: "Manual" }]);
+	expect(change(manager, id.match, "close", "agent").ok).toBe(true);
+	await session.prompt("harvest again");
+	expect(wire(f)).not.toContain(mark.tail);
+	expect(wire(f)).not.toContain(mark.excerpt);
+	// A fresh, successful tool read, not another automatic match, can reopen this closure.
+	f.replies.push(() => readMemory("toolu_intentional", id.match));
+	await session.prompt("Inspect it intentionally.");
+	expect(wire(f, -2)).not.toContain(mark.tail);
+	expect(wire(f)).toContain(mark.tail);
+	expect(rows(manager, id.match).some(row => row.group === "Manual")).toBe(true);
+	expect(closedSources(manager).has(essenceSource(id.match, "Manual").id)).toBe(false);
+	// A user close is sticky through both a trigger and a tool continuation.
+	expect(change(manager, id.match, "close", "user").ok).toBe(true);
+	f.replies.push(() => readMemory("toolu_user_closed", id.match));
+	await session.prompt("harvest once more");
+	for (const body of f.bodies.slice(-2)) {
+		expect(body).not.toContain(mark.tail);
+		expect(body).not.toContain(mark.excerpt);
+	}
+	expect(closedSources(manager).get(essenceSource(id.match, "Manual").id)?.actor).toBe("user");
+	expect(change(manager, id.match, "open", "agent").ok).toBe(false);
+	expect(change(manager, id.match, "open", "user").ok).toBe(true);
+	await session.prompt("harvest restored");
+	expect(wire(f)).toContain(mark.tail); // unmodified tool history returns without another read
+	expect(wire(f)).toContain(mark.excerpt);
+}, 30_000);
+
+test("closing a page does not erase the same literal independently typed by the user", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const { session, manager } = await f.chat();
+	await session.prompt("harvest");
+	expect(wire(f)).toContain(mark.excerpt);
+	expect(change(manager, id.match, "close", "user").ok).toBe(true);
+	await session.prompt(`harvest; my own copy: ${mark.excerpt}`);
+	expect(wire(f)).toContain(`my own copy: ${mark.excerpt}`);
+	expect(wire(f).split(mark.excerpt)).toHaveLength(2);
+	expect(rows(manager, id.match)).toEqual([]);
+}, 30_000);
+
+test("compaction and disk resume retain the closure, not the closed tool output; reopen restores selection", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const { session, manager } = await f.chat();
+	f.replies.push(() => readMemory("toolu_compact", id.match));
+	await session.prompt("Inspect for later.");
+	expect(wire(f)).toContain(mark.tail);
+	expect(change(manager, id.match, "close", "user").ok).toBe(true);
+	await session.prompt("Keep this checkpoint.");
+	const start = f.bodies.length;
+	f.replies.push(summary);
+	await session.compact();
+	expect(f.bodies.length).toBeGreaterThan(start);
+	for (const body of f.bodies.slice(start)) expect(body).not.toContain(mark.tail);
+	await session.prompt("harvest after compaction");
+	expect(wire(f)).toContain("harvest after compaction");
+	expect(wire(f)).not.toContain(mark.excerpt);
+	expect(wire(f)).not.toContain(mark.tail);
+	// An opaque compaction may be omitted wholesale while a source remains closed.
+	const file = manager.getSessionFile()!;
+	await manager.flush();
+	await session.dispose();
+	const resumed = await f.chat({ manager: await SessionManager.open(file, f.kit.dir.join("sessions")) });
+	await resumed.session.prompt("harvest after resume");
+	expect(wire(f)).toContain("harvest after resume");
+	expect(wire(f)).toContain(mark.identity);
+	expect(wire(f)).not.toContain(mark.excerpt);
+	expect(wire(f)).not.toContain(mark.tail);
+	expect(rows(resumed.manager, id.match)).toEqual([]);
+	expect(change(resumed.manager, id.match, "open", "user").ok).toBe(true);
+	await resumed.session.prompt("harvest reopened");
+	expect(wire(f)).toContain(mark.excerpt);
+	expect(wire(f)).toContain(mark.summary);
+	expect(rows(resumed.manager, id.match)).toMatchObject([{ group: "Automatic", form: "excerpt" }]);
 }, 30_000);

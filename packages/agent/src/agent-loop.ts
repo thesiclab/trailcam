@@ -2269,6 +2269,8 @@ async function prepareProviderCall(
 	}
 	laps?.lap("transformContextMs");
 
+	const conversion = config.onProviderConversionStart && config.transformProviderContext ? {} : undefined;
+	if (conversion) config.onProviderConversionStart?.(conversion);
 	const llmMessages = await config.convertToLlm(messages, model);
 	laps?.lap("convertToLlmMs");
 	const normalizedMessages = normalizeMessagesForProvider(llmMessages, model);
@@ -2302,7 +2304,9 @@ async function prepareProviderCall(
 	}
 	laps?.lap("buildContextMs");
 	if (config.transformProviderContext) {
-		llmContext = await config.transformProviderContext(llmContext, model, signal);
+		llmContext = conversion
+			? await config.transformProviderContext(llmContext, model, signal, conversion)
+			: await config.transformProviderContext(llmContext, model, signal);
 	}
 	laps?.lap("transformProviderContextMs");
 

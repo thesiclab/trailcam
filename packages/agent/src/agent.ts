@@ -149,6 +149,7 @@ export interface AgentOptions extends AgentToolCallingOptions {
 	 * Default filters to user/assistant/toolResult and converts attachments.
 	 */
 	convertToLlm?: AgentLoopConfig["convertToLlm"];
+	onProviderConversionStart?: AgentLoopConfig["onProviderConversionStart"];
 
 	/**
 	 * Optional transform applied to context before convertToLlm.
@@ -160,7 +161,7 @@ export interface AgentOptions extends AgentToolCallingOptions {
 	 * Optional transform applied after provider context assembly and before
 	 * telemetry capture/provider send.
 	 */
-	transformProviderContext?: (context: Context, model: Model, signal?: AbortSignal) => Context | Promise<Context>;
+	transformProviderContext?: AgentLoopConfig["transformProviderContext"];
 
 	/**
 	 * Steering mode: "all" = send all steering messages at once, "one-at-a-time" = one per turn
@@ -430,8 +431,9 @@ export class Agent {
 	/** The running loop's `detachSignal` source; see {@link Agent.abort}. */
 	#detachController?: AbortController;
 	#convertToLlm: AgentLoopConfig["convertToLlm"];
+	#onProviderConversionStart?: AgentLoopConfig["onProviderConversionStart"];
 	#transformContext?: (messages: AgentMessage[], signal?: AbortSignal) => Promise<AgentMessage[]>;
-	#transformProviderContext?: (context: Context, model: Model, signal?: AbortSignal) => Context | Promise<Context>;
+	#transformProviderContext?: AgentLoopConfig["transformProviderContext"];
 	#sentToolDefinitions = new SentToolDefinitions();
 	#standbyTools: AgentTool[] = [];
 	#steeringQueue: AgentMessage[] = [];
@@ -596,6 +598,7 @@ export class Agent {
 			this.#state.pendingToolCalls = new Set(opts.initialState.pendingToolCalls);
 		this.#syncTokenizer(this.#state.model);
 		this.#convertToLlm = opts.convertToLlm || defaultConvertToLlm;
+		this.#onProviderConversionStart = opts.onProviderConversionStart;
 		this.#transformContext = opts.transformContext;
 		this.#steeringMode = opts.steeringMode || "one-at-a-time";
 		this.#followUpMode = opts.followUpMode || "one-at-a-time";
@@ -1169,6 +1172,7 @@ export class Agent {
 		llmMessages: Message[],
 		systemPrompt: string[] = this.#state.systemPrompt,
 		signal?: AbortSignal,
+		conversion?: object,
 	): Promise<Context> {
 		const model = this.#state.model;
 		if (!model) throw new Error("No active model on agent");
@@ -1191,7 +1195,11 @@ export class Agent {
 		// Side requests reuse the main loop's sent definitions without recording their own; attached before the
 		// transform too, so a request-size clamp in it measures them.
 		context = this.#sentToolDefinitions.withInactiveTools(context, standby);
-		if (this.#transformProviderContext) context = await this.#transformProviderContext(context, model, signal);
+		if (this.#transformProviderContext)
+			context =
+				this.#onProviderConversionStart && conversion
+					? await this.#transformProviderContext(context, model, signal, conversion)
+					: await this.#transformProviderContext(context, model, signal);
 		context = this.#sentToolDefinitions.withInactiveTools(context, context.inactiveTools);
 		return context;
 	}
@@ -2305,6 +2313,7 @@ export class Agent {
 			metadataResolver: this.#metadataResolver,
 			preferWebsockets: this.#preferWebsockets,
 			convertToLlm: this.#convertToLlm,
+			onProviderConversionStart: this.#onProviderConversionStart,
 			transformProviderContext: this.#transformProviderContext,
 			sentToolDefinitions: this.#sentToolDefinitions,
 			transformContext: this.#transformContext,
