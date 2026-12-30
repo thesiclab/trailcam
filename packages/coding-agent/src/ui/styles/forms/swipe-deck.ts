@@ -20,7 +20,7 @@ import { type MediaState, pictureRowLimit } from "../../forms/html-form/media";
 import type { Arrival, Decision, SwipeDeckModel, Verdict } from "../../forms/html-form/swipe-model";
 import { actionKey, formatKeyHint } from "../../keys/hints";
 import { defineAskCardLook } from "../panels/ask-dialog";
-import { questionRows, termOf } from "../panels/common";
+import { fillChoices, questionRows, termOf } from "../panels/common";
 import { caretField } from "../pickers/common";
 import { CardCanvas, type Face, type Pose, type Surface } from "./card-raster";
 import { blockLines, hiddenAskRow, styled } from "./html-form";
@@ -431,7 +431,8 @@ function paintSwipeDeck(node: UiNode, cx: PaintContext): Block {
 			: intro.length < introRoom
 				? [...intro, ""]
 				: [...intro.slice(0, introRoom - 2), theme.fg("dim", "…"), ""];
-	return { rows: questionRows(theme, head, [...shown, ...above, ...deck, ...below], cx.width) };
+	const rows = questionRows(theme, head, [...shown, ...above, ...deck, ...below], cx.width);
+	return { rows: fillChoices(theme, rows, cx.width) };
 }
 
 defineAskCardLook("omp.swipe-deck", paintSwipeDeck);

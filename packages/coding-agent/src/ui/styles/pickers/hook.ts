@@ -25,6 +25,7 @@ import {
 	askRoom,
 	askRows,
 	bindingGlyph,
+	fillChoices,
 	reasonColumn,
 	selectNavGlyphs,
 	wrapLine,
@@ -320,8 +321,10 @@ export function paintHookPanel(theme: Theme, width: number, term: HookLookTerm, 
 function paintHook(node: UiNode, cx: PaintContext): Block {
 	const term = (node.props() as { term?: HookLookTerm }).term;
 	if (!term || cx.width < 4) return { rows: [] };
-	if (isLabTheme(cx.theme)) return { ...paintHookCard(node, cx, term), fittable: true };
-	return { rows: paintHookPanel(cx.theme, cx.width, term, cx.height), fittable: term.detailWindow !== undefined };
+	const card = isLabTheme(cx.theme)
+		? { ...paintHookCard(node, cx, term), fittable: true }
+		: { rows: paintHookPanel(cx.theme, cx.width, term, cx.height), fittable: term.detailWindow !== undefined };
+	return { ...card, rows: fillChoices(cx.theme, card.rows, cx.width) };
 }
 
 /** The split screen's card: the question, its details, the numbered answers with their reasons, the keys. */
