@@ -3,6 +3,8 @@
 import { afterEach, beforeAll, expect, test, vi } from "bun:test";
 import { type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
 import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
+import { SgrState, tokens } from "@thesiclab/trailcam-tui/text/ansi";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { HtmlFormDialog, HtmlFormModel } from "../../../../src/ui/forms/html-form";
 import { parseHtmlForm } from "../../../../src/tools/html-form/parse";
@@ -15,8 +17,8 @@ import { initTheme } from "../../../../src/ui/theme/service";
 beforeAll(() => initTheme());
 afterEach(() => vi.useRealTimers());
 
-function mount(view: () => JSXNode, rows = 40, columns = 80) {
-	const term = createTestTerminal(() => ({ dock: view() }), { columns, rows, theme: labTheme(currentTheme()) });
+function mount(view: () => JSXNode, rows = 40, columns = 80, theme = labTheme(currentTheme())) {
+	const term = createTestTerminal(() => ({ dock: view() }), { columns, rows, theme });
 	term.surface.focus(term.surface.dock()[0]!);
 	term.render();
 	const text = (): string => {
@@ -106,6 +108,26 @@ test("the approve key is grey, and answers nothing, until the arming delay is ov
 	expect(card.answers).toEqual(["once"]);
 });
 
+function expectSolidCard(rows: readonly string[], width: number) {
+	for (const row of rows) {
+		expect(visibleWidth(row)).toBe(width);
+		const sgr = new SgrState();
+		for (const token of tokens(row)) {
+			if (token.escape) sgr.feed(token.text);
+			else expect(sgr.background).toBeDefined();
+		}
+		expect(sgr.background).toBeUndefined();
+	}
+}
+
+test.each([true, false])("a multiple-choice card fills every cell and resets at its edge (dark: %s)", dark => {
+	const html = `<form><fieldset><legend>Where?</legend><label><input type="radio" name="w" value="a" checked> Here</label><label><input type="radio" name="w" value="b"> There</label></fieldset></form>`;
+	const model = new HtmlFormModel(parseHtmlForm(html), { onSubmit() {}, onCancel() {} });
+	using card = mount(() => <HtmlFormDialog model={model} />, 40, 48, labTheme(currentTheme(), dark));
+	expect(card.text()).toContain("Where?");
+	expectSolidCard(card.term.rows(), 48);
+});
+
 test("a selector numbers its options, marks a wrapped reason and stays whole on a short screen", () => {
 	const options = Array.from({ length: 4 }, (_, i) => ({ label: `Choice ${i}`, description: `Because ${i}` }));
 	const title = `Allow the edit?\nReason: ${"long ".repeat(18)}File: fake\nFile: real`;
@@ -115,6 +137,7 @@ test("a selector numbers its options, marks a wrapped reason and stays whole on 
 	expect(card.text()).toMatch(/1 +Choice 0 +Because 0/);
 	expect(card.text()).toMatch(/↳ .*File: fake/);
 	expect(card.text()).toMatch(/^ +File: real/m);
+	expectSolidCard(card.term.rows(), 80);
 	using short = mount(view, 9);
 	expect(short.text()).toContain("Allow the edit?");
 	expect(short.text()).toContain("Choice 0");

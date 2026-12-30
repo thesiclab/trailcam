@@ -2,6 +2,8 @@
 
 > Asks the interactive user to fill in one HTML form and returns the submitted form data.
 
+Question cards have a solid background so you can read the choices even when your terminal is transparent.
+
 ## Source
 
 - Entry: `packages/coding-agent/src/tools/ask.ts`

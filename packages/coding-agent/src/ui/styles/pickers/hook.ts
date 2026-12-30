@@ -23,8 +23,8 @@ import {
 	answerKey,
 	answerRows,
 	askRoom,
-	askRows,
 	bindingGlyph,
+	questionRows,
 	reasonColumn,
 	selectNavGlyphs,
 	wrapLine,
@@ -440,9 +440,10 @@ function paintHookCard(node: UiNode, cx: PaintContext, term: HookLookTerm): Bloc
 			details.push(truncate(theme.fg("warning", `${said.join(" · ")} · ${keys} scroll`), inner, symbols.ellipsis));
 		}
 	} else for (const line of term.details) details.push(...wrapLine(theme, line, inner));
-	const rows = askRows(theme, "", [...head, ...details, ...slider, ...answers, ...help], width, "?");
-	const air = cx.height === undefined && term.maxVisible >= 15 && rows.length < height;
-	if (air) rows.splice(1 + head.length + details.length + slider.length, 0, "");
+	const content = [...head, ...details, ...slider, ...answers, ...help];
+	const air = cx.height === undefined && term.maxVisible >= 15 && content.length + 1 < height;
+	if (air) content.splice(head.length + details.length + slider.length, 0, "");
+	const rows = questionRows(theme, "", content, width);
 	const hits: Hit[] = [];
 	if (rows.length <= height) {
 		let at = 1 + head.length + details.length + slider.length + (air ? 1 : 0);
@@ -458,7 +459,7 @@ function paintHookCard(node: UiNode, cx: PaintContext, term: HookLookTerm): Bloc
 	const tight = [head[0] ?? "", ...(details.at(-1) ? [details.at(-1)!] : []), own];
 	const act = term.options[term.cursor]?.act;
 	if (act && tight.length <= height) hits.push(answerHit(node, act, tight.length - 1, 1, width));
-	return { rows: askRows(theme, "", tight, width, "?").slice(1, 1 + height), hits };
+	return { rows: questionRows(theme, "", tight, width).slice(1, 1 + height), hits };
 }
 
 definePickerLook("omp.hook", paintHook);

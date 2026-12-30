@@ -15,6 +15,7 @@ import { formatKeyHint, formatTooltipKey, keyLabel } from "../../keys/hints";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { AMBER, isLabTheme, labOf, ON_AMBER } from "../../scene/lab";
+import { fillRow } from "../messages/fill";
 
 /** The terminal-only facts (`term` prop) of `node`. */
 export function termOf<T>(node: UiNode): Partial<T> {
@@ -131,7 +132,7 @@ export function wrapLine(theme: Theme, line: string, width: number, plain = line
 }
 
 const onFill = (theme: Theme, fill: string, ink: string, text: string): string =>
-	`${bgSgr(fill, theme.depth)}${fgSgr(ink, theme.depth)}${theme.style("strong", text)}\x1b[39;49m`;
+	`${bgSgr(fill, theme.depth)}${fgSgr(ink, theme.depth)}${theme.style("strong", text)}\x1b[39m\x1b[49m`;
 
 /** A key that answers, on amber; grey while it cannot answer. Lab colors only. */
 export function answerKey(theme: Theme, key: string, ready: boolean): string {
@@ -186,7 +187,8 @@ export function askRoom(screenRows: number, height = Number.POSITIVE_INFINITY): 
 
 /** A question's card: {@link askRows} in the lab's colors, else {@link boxRows}. */
 export function questionRows(theme: Theme, title: string, content: readonly string[], width: number): string[] {
-	return isLabTheme(theme) ? askRows(theme, title, content, width, "?") : boxRows(theme, title, content, width);
+	const rows = isLabTheme(theme) ? askRows(theme, title, content, width, "?") : boxRows(theme, title, content, width);
+	return rows.map(row => fillRow(theme, "customMessageBg", row, width));
 }
 
 /** Width of the answers' column when each reason fits beside its answer; undefined when one does not. */
