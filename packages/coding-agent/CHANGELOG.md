@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [6.5.0] - 2026-12-30
+
+### Added
+
+- The Memory tab now opens on Working memory. **Last sent** shows which sources were identified in the active chat’s last captured request. Protected instructions are labeled without showing their contents. [#900](https://github.com/thesiclab/trailcam/pull/900)
+- Close or reopen optional memory sources for future requests in one chat without deleting the stored pages or changing other chats. Fixed instructions stay in place. [#904](https://github.com/thesiclab/trailcam/pull/904)
+- Use `/fresh` to start over in the selected chat, in the same folder. It respects your scrapbook sorting preferences and leaves other chats and their pending questions alone. [#902](https://github.com/thesiclab/trailcam/pull/902)
+
+### Changed
+
+- Tasks and helpers inherit your default model unless you choose a more specific one. You can set models by role and list approved alternatives. Signing in to another provider does not automatically make it a fallback. [#899](https://github.com/thesiclab/trailcam/pull/899)
+
 ## [6.4.0] - 2026-12-30
 
 ### Added
