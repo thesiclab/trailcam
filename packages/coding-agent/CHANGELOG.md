@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-## [6.6.0] - 2026-12-30
+## [7.0.0] - 2026-12-30
+
+### Breaking changes
+
+- Ask no longer accepts the boxed yes/no quiz (`<booldeck>` and `<card>`). Put all questions on one standard form with a separate named radio group for each question. Read the selected values as strings instead of booleans. [#912](https://github.com/thesiclab/trailcam/pull/912)
 
 ### Added
 
@@ -12,7 +16,6 @@
 
 - Kiosk now shows one chat at a time. Click a chat name or use **F7/F8** to see its work, questions, running jobs and results without switching conversations. The four sections stack on narrow screens. [#914](https://github.com/thesiclab/trailcam/pull/914)
 - Memory lists the sources sent with each chat’s last request. Click a source to inspect its supplied text, or use **Shift+F7/F8** to switch chats without leaving Memory. Protected sources show names only. [#915](https://github.com/thesiclab/trailcam/pull/915)
-- Ask keeps standard forms, including multiple questions on one form, and no longer shows the boxed yes/no quiz. [#912](https://github.com/thesiclab/trailcam/pull/912)
 
 ## [6.5.0] - 2026-12-30
 
