@@ -58,20 +58,6 @@ export interface TextField {
 /** Any control the user answers. */
 export type FormField = ChoiceField | TextField;
 
-/**
- * One yes/no question of a `<booldeck>` deck ({@link HtmlForm.cards}): the user swipes it right (`true`), left
- * (`false`) or skips it (no answer).
- */
-export interface SwipeCard {
-	/** The `name` its answer is submitted under; empty when the card has none. */
-	name: string;
-	/** Its content in document order: pictures, diagrams, text, lists, code and tables, never fields. */
-	blocks: FormBlock[];
-	/** What swiping right and left mean: the card's `yes`/`no`, else its deck's, else `Yes`/`No`. */
-	yes: string;
-	no: string;
-}
-
 /** A renderable unit of a section, in document order. */
 export type FormBlock =
 	| { kind: "text"; spans: FormSpan[]; heading: boolean }
@@ -98,15 +84,11 @@ export interface FormSection {
 	fieldset: boolean;
 }
 
-/**
- * A parsed form: what to draw, the fields in document order, `<input type="hidden">` pairs, and the cards of
- * its `<booldeck>` decks (merged into one deck, in order; the sections hold the text around them).
- */
+/** The sections, fields and hidden inputs of one form. */
 export interface HtmlForm {
 	sections: FormSection[];
 	fields: FormField[];
 	hidden: [name: string, value: string][];
-	cards: SwipeCard[];
 }
 
 const SKIPPED: Record<string, true> = {
@@ -161,10 +143,36 @@ const IGNORED_INPUTS: Record<string, true> = { button: true, file: true, image: 
 
 const CONTROL_SELECTOR = "input, select, textarea";
 
-/** Parse agent-written form HTML; content outside the first `<form>` is ignored when one exists. */
-export function parseHtmlForm(html: string): HtmlForm {
+export const UNSUPPORTED_FORM =
+	"The <booldeck> and <card> controls are no longer supported. Use one <form> with a named radio group for each yes/no question.";
+
+function formRoot(html: string): Document | Element {
 	const document = parseHTML(html).document;
-	return new FormBuilder(document.querySelector("form") ?? document).build();
+	return document.querySelector("form") ?? document;
+}
+
+/** Saved answers must still mask passwords, even when their old form can no longer be asked. */
+export function passwordFieldNames(html: string): Set<string> {
+	const names = new Set<string>();
+	for (const input of formRoot(html).querySelectorAll("input")) {
+		const name = input.getAttribute("name");
+		if (name && input.getAttribute("type")?.toLowerCase() === "password") names.add(name);
+	}
+	return names;
+}
+
+/** Parse the first form (or a bare fragment). Never offer a partial form for retired markup. */
+export function tryParseHtmlForm(html: string): HtmlForm | undefined {
+	const root = formRoot(html);
+	if (root.querySelector("booldeck, card")) return undefined;
+	return new FormBuilder(root).build();
+}
+
+/** Parse a form for presentation, rejecting unsupported controls before asking for answers. */
+export function parseHtmlForm(html: string): HtmlForm {
+	const form = tryParseHtmlForm(html);
+	if (!form) throw new Error(UNSUPPORTED_FORM);
+	return form;
 }
 
 /** Append `text` to `spans`, merging into the previous span when the style matches. */
@@ -236,11 +244,6 @@ function mermaidSource(pre: Element): string | undefined {
 	return /(?:^|\s)(?:language-)?mermaid(?:\s|$)/i.test(classes) ? (pre.textContent ?? "").trim() : undefined;
 }
 
-/** A `yes`/`no` label attribute, whitespace collapsed; undefined when absent or blank. */
-function sideLabel(element: Element, name: "yes" | "no"): string | undefined {
-	return element.getAttribute(name)?.replace(/\s+/g, " ").trim() || undefined;
-}
-
 /** A placeholder paints as one hint row: its line breaks collapse to single spaces. */
 function placeholderAttr(control: Element): string {
 	return (control.getAttribute("placeholder") ?? "").replace(/[^\S\n]*\r?\n\s*/g, " ");
@@ -258,9 +261,6 @@ class FormBuilder {
 	readonly #sections: FormSection[] = [];
 	readonly #fields: FormField[] = [];
 	readonly #hidden: [string, string][] = [];
-	readonly #cards: SwipeCard[] = [];
-	/** Inside a `<card>`: content only, no controls and no sections. */
-	#inCard = false;
 	/** Radio/checkbox groups by `type\0name`, with the section and block of their first option. */
 	readonly #groups = new Map<
 		string,
@@ -296,7 +296,6 @@ class FormBuilder {
 			sections: this.#sections.filter(section => section.blocks.length > 0 || section.title.length > 0),
 			fields: this.#fields,
 			hidden: this.#hidden,
-			cards: this.#cards,
 		};
 	}
 
@@ -329,17 +328,8 @@ class FormBuilder {
 				this.#label(node, style);
 				return;
 			case "fieldset":
-				// A card has no sections: its fieldset is a plain block.
-				if (this.#inCard) break;
 				this.#fieldset(node);
 				return;
-			case "booldeck":
-				if (!this.#inCard) this.#deck(node);
-				return;
-			case "card":
-				// A card inside a card is a card of its deck on its own, not part of this one.
-				if (this.#inCard) return;
-				break;
 			case "legend":
 				this.#flush(false);
 				this.#children(node, style);
@@ -380,35 +370,13 @@ class FormBuilder {
 			this.#flush(true);
 			return;
 		}
-		if (BLOCK[tag] || tag === "fieldset") {
+		if (BLOCK[tag]) {
 			this.#flush(false);
 			this.#children(node, style);
 			this.#flush(false);
 			return;
 		}
 		this.#children(node, STYLE_OF[tag] ?? style);
-	}
-
-	/** A `<booldeck>` deck: each `<card>` in it becomes a {@link SwipeCard}; anything else inside is dropped. */
-	#deck(deck: Element): void {
-		this.#flush(false);
-		const yes = sideLabel(deck, "yes") ?? "Yes";
-		const no = sideLabel(deck, "no") ?? "No";
-		const outer = this.#section;
-		this.#inCard = true;
-		for (const card of deck.querySelectorAll("card")) {
-			this.#section = { title: [], blocks: [], fieldset: false };
-			this.#children(card, undefined);
-			this.#flush(false);
-			this.#cards.push({
-				name: card.getAttribute("name") ?? "",
-				blocks: this.#section.blocks,
-				yes: sideLabel(card, "yes") ?? yes,
-				no: sideLabel(card, "no") ?? no,
-			});
-		}
-		this.#inCard = false;
-		this.#section = outer;
 	}
 
 	/** Emit buffered inline content as a text block. */
@@ -560,13 +528,12 @@ class FormBuilder {
 			const cellTexts = plain.map(spansText);
 			const keys = rowKeys[index]!;
 			// A row that holds only row options adds no line of its own: its text joins their labels.
-			// A card drops its controls, so its rows stay text.
-			const optionRow = !this.#inCard && hasText[index]! && keys.length > 0 && keys.every(isRowOption);
+			const optionRow = hasText[index]! && keys.length > 0 && keys.every(isRowOption);
 			if (text.length > 0 && !optionRow) this.#section.blocks.push({ kind: "text", spans: text, heading: false });
 			// A column header captions a row option group where its first option shows, when several
 			// groups share that row, or when no text or legend before the table asks the question.
 			const asked = this.#section.blocks.at(-1)?.kind === "text" || this.#section.title.length > 0;
-			const captioned = !this.#inCard && (new Set(keys.filter(isRowOption)).size > 1 || !asked);
+			const captioned = new Set(keys.filter(isRowOption)).size > 1 || !asked;
 			cells.forEach((cell, column) => {
 				for (const control of cell.querySelectorAll(CONTROL_SELECTOR)) {
 					const key = choiceGroupKey(control);
@@ -610,7 +577,6 @@ class FormBuilder {
 
 	#control(control: Element, wrapping: FormSpan[] | undefined): void {
 		this.#flush(false);
-		if (this.#inCard) return;
 		const label = wrapping && wrapping.length > 0 ? wrapping : this.#detachedLabel(control);
 		const name = control.getAttribute("name") ?? "";
 		const required = control.hasAttribute("required");

@@ -62,7 +62,6 @@ import { normalizeCustomMessagePayload, USER_INTERRUPT_LABEL } from "../../sessi
 import { launchTerminal } from "../../subprocess/terminal-launch";
 import { approvalAnswerForChoice, approvalChoiceLabels, approvalOnceLabel } from "../../tools/approval";
 import {
-	cardQuestion,
 	choiceValue,
 	defaultFormData,
 	fieldError,
@@ -72,26 +71,11 @@ import {
 	type HtmlFormValue,
 	textValue,
 } from "../../tools/html-form/data";
-import {
-	type ChoiceField,
-	type HtmlForm,
-	parseHtmlForm,
-	spansText,
-	type SwipeCard,
-	type TextField,
-} from "../../tools/html-form/parse";
+import { type ChoiceField, type HtmlForm, parseHtmlForm, spansText, type TextField } from "../../tools/html-form/parse";
 import { extensionOutput, extensionTheme, renderExtension, singleNode } from "../../ui/extensions/render-output";
-import {
-	formMedia,
-	type HtmlFormAction,
-	HtmlFormDialog,
-	HtmlFormModel,
-	SwipeDeckDialog,
-	SwipeDeckModel,
-} from "../../ui/forms/html-form";
+import { formMedia, type HtmlFormAction, HtmlFormDialog, HtmlFormModel } from "../../ui/forms/html-form";
 import { isReachableField } from "../../ui/forms/html-form/layout";
 import { htmlFormKeyHints } from "../../ui/styles/forms/html-form";
-import { swipeDeckKeyHints } from "../../ui/styles/forms/swipe-deck";
 import { formatKeyHint, formatKeyHints } from "../../ui/keys/hints";
 import {
 	type ApprovalChoice,
@@ -153,8 +137,6 @@ const ASK_NEXT_OPTION = "Next →";
 function guestToggleHelpText(): string {
 	return guestAskHelpText("toggle", `${ASK_NEXT_OPTION} continue  `);
 }
-/** The guest's row leaving a `<booldeck>` card unanswered. */
-const ASK_SKIP_CARD_OPTION = "Skip";
 /** What an inline ask warns while sending the composer's draft would skip it. */
 const ASK_SKIP_NOTICE = "Sending your message skips these questions";
 
@@ -941,9 +923,8 @@ export class ExtensionUiController {
 	}
 
 	/**
-	 * An agent-written HTML form in the composer's place: a `<booldeck>` deck as a stack of cards
-	 * ({@link SwipeDeckDialog}), any other form whole ({@link HtmlFormDialog}). A collab guest answers
-	 * it field by field — a select per choice group and per card, an editor per text field — and the
+	 * An agent-written HTML form in the composer's place ({@link HtmlFormDialog}). A collab guest answers
+	 * it field by field — a select per choice group, an editor per text field — and the
 	 * first side to finish wins, as {@link showAskDialog}.
 	 */
 	async showFormDialog(
@@ -970,10 +951,7 @@ export class ExtensionUiController {
 		const form = parseHtmlForm(html);
 		return this.#raceGuest<ExtensionFormDialogResult | ExtensionFormDismissal>(
 			dialogOptions?.signal,
-			signal =>
-				form.cards.length > 0
-					? this.#showLocalSwipeDeck(form, signal, dialogOptions)
-					: this.#showLocalFormDialog(form, signal, dialogOptions, declinable),
+			signal => this.#showLocalFormDialog(form, signal, dialogOptions, declinable),
 			(host, signal) => this.#runGuestForm(host, form, signal),
 		);
 	}
@@ -1259,66 +1237,9 @@ export class ExtensionUiController {
 		});
 	}
 
-	/** A `<booldeck>` deck in the composer's place ({@link SwipeDeckDialog}). */
-	#showLocalSwipeDeck(
-		form: HtmlForm,
-		signal: AbortSignal | undefined,
-		dialogOptions: ExtensionUIDialogOptions = {},
-	): Promise<ExtensionFormDialogResult | undefined> {
-		const prompt = {
-			kind: "question",
-			msg: cardQuestion(form.cards[0]!),
-			callIds: dialogOptions.askCallId ? [dialogOptions.askCallId] : undefined,
-		} as const;
-		return this.#presentDialog<ExtensionFormDialogResult>(prompt, signal, settle => {
-			const model = new SwipeDeckModel(
-				form,
-				{
-					onSubmit: result => settle(result),
-					onCancel: () => settle(undefined),
-					onTimeout: result => {
-						dialogOptions.onTimeout?.();
-						settle({ ...result, timedOut: true });
-					},
-					claimKeys: () => this.focusAsk(),
-					releaseKeys: () => this.#focusComposer(),
-				},
-				{ focused: false, native: () => this.ctx.shell.native() },
-			);
-			const media = formMedia(form, this.ctx.sessionManager.getCwd());
-			const timeout = dialogOptions.timeout;
-			const unmount = this.#mountAsk(
-				() =>
-					SwipeDeckDialog({
-						model,
-						media,
-						now: askClock(timeout),
-						timeout,
-						terminalRows: () => this.ctx.shell.size().rows,
-						skipNotice: () => this.#skipNotice(),
-					}),
-				() => settle(undefined),
-				focused => model.focused.set(focused),
-				() => swipeDeckKeyHints(model),
-				index => {
-					model.hidden.set(false);
-					model.go(index);
-				},
-			);
-			return () => {
-				// Closed by its signal (a message sent instead, the turn aborted): the cards swiped so far go along.
-				if (signal?.aborted) {
-					const given = givenFormAnswers(form, model.result());
-					if (given) dialogOptions.onAbandon?.(given);
-				}
-				unmount();
-			};
-		});
-	}
-
 	/**
 	 * A guest's run through the form's named fields: choice groups as selects (defaults preselected),
-	 * text fields as prefilled editors, then named cards as selects of their two sides and Skip; re-asked
+	 * text fields as prefilled editors; re-asked
 	 * with the reason when an answer breaks a rule.
 	 */
 	async #runGuestForm(
@@ -1338,42 +1259,7 @@ export class ExtensionUiController {
 			if (result.kind !== "answered") return result;
 			if (result.value !== undefined) data[field.name] = result.value;
 		}
-		for (const card of form.cards) {
-			if (!card.name) continue;
-			const result = await this.#runGuestCard(host, card, sanitizeCarriageReturns(cardQuestion(card)), signal);
-			if (result.kind !== "answered") return result;
-			if (result.value !== undefined) data[card.name] = result.value;
-		}
 		return { kind: "answered", value: { data } };
-	}
-
-	/** A guest's verdict on a card: `true`/`false` for its two sides, nothing for Skip. */
-	async #runGuestCard(
-		host: CollabHost,
-		card: SwipeCard,
-		question: string,
-		signal: AbortSignal,
-	): Promise<GuestResult<boolean | undefined>> {
-		const rows = disambiguateDisplayLabels(
-			[card.yes, card.no].map(label => sanitizeCarriageReturns(label)),
-			[ASK_SKIP_CARD_OPTION],
-		);
-		const choice = await this.#requestGuestAsk(
-			host,
-			{
-				kind: "select",
-				title: question,
-				options: [...rows, ASK_SKIP_CARD_OPTION],
-				helpText: guestAskHelpText("select"),
-			},
-			signal,
-		);
-		if (choice.kind !== "answered") return choice;
-		const picked = rows.indexOf(choice.value);
-		return {
-			kind: "answered",
-			value: picked === 0 ? true : picked === 1 ? false : undefined,
-		};
 	}
 
 	/** A choice group as a guest select: radios pick one (or a typed Other); checkboxes toggle until Next. */

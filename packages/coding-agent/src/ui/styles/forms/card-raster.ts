@@ -1,5 +1,5 @@
 /**
- * Cards as 3D objects in a terminal, for the swipe deck's terminal look: a card is a rounded rectangle in
+ * Cards as 3D objects in a terminal, for the Wrapped terminal view: a card is a rounded rectangle in
  * space, posed (moved, scaled, rolled, turned, tipped), seen in perspective and rasterized into character
  * cells. A light in front of the cards shades them with an ASCII ramp: faint characters on the face, dense
  * ones on the rim, fewer at an edge a cell only partly covers. The face shows a {@link Face} of cells (text,

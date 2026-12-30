@@ -31,6 +31,21 @@ test("a streaming ask draws the form written so far, up to its last whole tag, u
 	expect(plainToolRows(call, env).join("").trim()).toBe("");
 });
 
+test("a retired mixed form shows no questions while streaming and keeps saved passwords masked", () => {
+	const env = staticEnvironment(loadThemeSync("dark"));
+	const html =
+		'<form><label>Token<input type="password" name="token"></label><booldeck><card name="ship">Ship it?</card></booldeck></form>';
+	const call = new ToolCall({ id: "old", name: "ask", presenter: askPresenter, args: { html } });
+	expect(plainToolRows(call, env).join("\n")).not.toMatch(/Ship it\?|Token/);
+	call.updateResult(
+		{ content: [], details: { answers: [{ name: "token", question: "Token", answer: "sensitive" }] } },
+		false,
+	);
+	const result = plainToolRows(call, env).join("\n");
+	expect(result).toContain("•••");
+	expect(result).not.toContain("sensitive");
+});
+
 test("a streaming ask draws its svg on a terminal with images, redrawing it as it grows", async () => {
 	// Each picture row names the blob it shows.
 	const images: PaintImages = {

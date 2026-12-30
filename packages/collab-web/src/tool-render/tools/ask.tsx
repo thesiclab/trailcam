@@ -68,7 +68,7 @@ function answersOf(details: Record<string, unknown> | null): AskAnswer[] | null 
 		const answer = str(entry.answer);
 		if (question !== null && answer !== null) out.push({ name: name ?? "", question, answer });
 	}
-	return out;
+	return out.length ? out : null;
 }
 
 /** Valid selected-option notes from persisted details; ignore malformed entries. */

@@ -275,7 +275,7 @@ defineRoleWidget("col", "omp.ask.card", {
 defineRolePainter("col", "omp.ask.card", (node, cx): Block => ({ ...paintAskCard(node, cx), fittable: true }));
 
 function paintAskCard(node: UiNode, cx: PaintContext): Block {
-	// No free row in the dock: every look (the html form and swipe deck too) draws nothing.
+	// No free row in the dock: every look (the HTML form too) draws nothing.
 	if (cx.height === 0) return EMPTY_BLOCK;
 	const theme = cx.theme;
 	const term = termOf<{ model: AskDialogModel; look: string }>(node);

@@ -746,87 +746,31 @@ describe("AskTool option note images", () => {
 	});
 });
 
-const DECK_FORM = `<form>
-  <p>Which findings should I fix?</p>
-  <booldeck yes="Fix" no="Ignore">
-    <card name="n_plus_one"><p>N+1 queries in /orders</p><p>12 queries per page.</p></card>
-    <card name="stale_badge"><p>Badge count lags after logout</p></card>
-    <card name="flaky"><p>Flaky upload test</p></card>
-  </booldeck>
-</form>`;
+describe("retired Ask markup", () => {
+	const deck = '<booldeck><card name="ship">Ship it?</card></booldeck>';
+	const mixed = `<form><input name="release" value="production">${deck}</form>`;
 
-describe("AskTool booldeck deck", () => {
-	it("returns swiped cards as booleans, a skipped card left out, each answer shown as its side's label", async () => {
-		const formDialog = vi.fn<FormDialog>(async () => ({ data: { n_plus_one: true, stale_badge: false } }));
-		const result = await new AskTool(createSession()).execute(
-			"call-deck",
-			{ html: DECK_FORM },
-			undefined,
-			undefined,
-			createContext({ formDialog }),
-		);
-		const body = text(result)!;
-		expect(JSON.parse(body.slice(body.indexOf("{")))).toEqual({ n_plus_one: true, stale_badge: false });
-		expect(result.details?.answers).toEqual([
-			{ name: "n_plus_one", question: "N+1 queries in /orders", answer: "Fix" },
-			{ name: "stale_badge", question: "Badge count lags after logout", answer: "Ignore" },
-			{ name: "flaky", question: "Flaky upload test", answer: "" },
-		]);
-	});
+	it.each([deck, mixed, '<form><card name="ship"></card><input name="release" value="production"></form>'])(
+		"rejects the whole request before opening a dialog: %s",
+		async html => {
+			const formDialog = vi.fn<FormDialog>();
+			const result = await ask({ formDialog }, html);
+			expect(formDialog).not.toHaveBeenCalled();
+			expect(result.isError).toBe(true);
+			expect(text(result)).toContain("named radio group");
+			expect(result.details?.answers).toEqual([]);
+		},
+	);
 
-	it("lists each card's note under its verdict, a skipped card's without a value", async () => {
-		const notes = [
-			{ name: "n_plus_one", question: "N+1 queries in /orders", option: "Fix", value: true, text: "list only" },
-			{ name: "flaky", question: "Flaky upload test", option: "Skip", text: "needs a repro" },
-		];
-		const formDialog = vi.fn<FormDialog>(async () => ({ data: { n_plus_one: true }, notes }));
-		const result = await new AskTool(createSession()).execute(
-			"call-deck-notes",
-			{ html: DECK_FORM },
-			undefined,
-			undefined,
-			createContext({ formDialog }),
-		);
-		expect(text(result)).toBe(
-			`User answers:\n${JSON.stringify({ n_plus_one: true }, null, 2)}\nOption notes:\n- N+1 queries in /orders: Fix [n_plus_one=true] — list only\n- Flaky upload test: Skip [flaky] — needs a repro`,
-		);
-	});
-
-	it("asks card by card without a form surface, the first card titled with the form's text", async () => {
-		const titles: string[] = [];
-		const picks = ["Fix", "Skip", "Ignore"];
-		const select = vi.fn<Select>(async (title, options) => {
-			titles.push(title);
-			expect(options.map(label)).toEqual(["Fix", "Ignore", "Skip"]);
-			return picks.shift();
-		});
-		const result = await new AskTool(createSession()).execute(
-			"call-deck-fallback",
-			{ html: DECK_FORM },
-			undefined,
-			undefined,
-			createContext({ select }),
-		);
-		const body = text(result)!;
-		expect(JSON.parse(body.slice(body.indexOf("{")))).toEqual({ n_plus_one: true, flaky: false });
-		expect(titles[0]).toBe("Which findings should I fix?\n\n12 queries per page.\n\nN+1 queries in /orders");
-		expect(titles[1]).toBe("Badge count lags after logout");
-	});
-
-	it("refuses a deck beside other controls or with an unnamed card, naming each problem", async () => {
-		const formDialog = vi.fn<FormDialog>();
-		const html = `<form><booldeck><card><p>No name here</p></card></booldeck><label>Why <input name="why"></label></form>`;
-		const result = await new AskTool(createSession()).execute(
-			"call-deck-bad",
-			{ html },
-			undefined,
-			undefined,
-			createContext({ formDialog }),
-		);
-		expect(formDialog).not.toHaveBeenCalled();
-		const body = text(result)!;
-		expect(body).toContain("other controls (why)");
-		expect(body).toContain("Cards without a `name`: No name here.");
-		expect(body).not.toContain("sharing a name");
+	it("does not walk other fields or submit their defaults in the fallback or a headless fork", async () => {
+		const fallback = await ask({}, mixed); // Every fallback UI primitive throws if called.
+		const tool = new AskTool(createSession({ hasUI: false, advertiseHeadlessAsk: true }));
+		const headless = await tool.execute("headless", { html: mixed });
+		for (const result of [fallback, headless]) {
+			expect(result.isError).toBe(true);
+			expect(text(result)).toContain("named radio group");
+			expect(text(result)).not.toContain("production");
+			expect(result.details?.answers).toEqual([]);
+		}
 	});
 });

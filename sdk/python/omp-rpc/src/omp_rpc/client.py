@@ -959,8 +959,7 @@ class RpcClient(WireClient):
     def send_ui_data(self, request_id: str, data: Mapping[str, str | bool | int | float | Sequence[str]]) -> None:
         """Answer a `form` request with the submitted values by control `name`.
 
-        Use booleans for `<booldeck>` cards and omit skipped cards. Raises
-        `TypeError` for unsupported values or non-string sequence members,
+        Booleans remain encodable for older servers. Raises `TypeError` for unsupported values or non-string sequence members,
         and `ValueError` for non-finite floats, which JSON cannot carry.
         """
         wire_data: JsonObject = {}

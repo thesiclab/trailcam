@@ -1,5 +1,5 @@
 /**
- * The idle countdown of an ask dialog (the HTML form, the swipe deck): any key or pointer action restarts it,
+ * The idle countdown of an ask dialog: any key or pointer action restarts it,
  * and when it runs out the dialog sends what it holds.
  */
 import { effect, signal, untrack } from "@thesiclab/trailcam-tui";
