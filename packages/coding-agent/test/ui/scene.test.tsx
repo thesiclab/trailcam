@@ -192,7 +192,7 @@ describe("the chat forest", () => {
 		};
 		const page = { stand, body: () => ({ rows: [] }) };
 		const places = new Places(
-			{ home: page, changes: page, memory: page, helpers: page, item17: page },
+			{ home: page, kiosk: page, memory: page, helpers: page, item17: page },
 			() => true,
 			"chat",
 			stand,

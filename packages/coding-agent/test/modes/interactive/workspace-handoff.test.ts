@@ -5,6 +5,7 @@ import { ExtensionRuntime, loadExtensionFromFactory } from "../../../src/extensi
 import { ExtensionRunner } from "../../../src/extensibility/extensions/runner";
 import type { Extension } from "../../../src/extensibility/extensions/types";
 import { EventBus } from "../../../src/utils/event-bus";
+import * as windows from "../../../src/modes/interactive/other-windows";
 import * as listing from "../../../src/session/session-listing";
 import { SessionManager } from "../../../src/session/session-manager";
 import * as picker from "../../../src/ui/overlays/pickers/session-selector";
@@ -170,6 +171,7 @@ it("keeps the current chat when a History transcript becomes unreadable after li
 	const h = await createModeHarness({ startTerminal: true });
 	try {
 		const saved = await savedSession(h.dir);
+		spyOn(windows, "readOtherWindows").mockResolvedValue({ open: new Set(), hosts: [] });
 		spyOn(listing, "listRecentSessions").mockResolvedValue([saved]);
 		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
 		await h.mode.init({ suppressWelcomeIntro: true });

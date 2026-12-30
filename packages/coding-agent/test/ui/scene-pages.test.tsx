@@ -575,7 +575,7 @@ describe("the panel", () => {
 		const places = new Places(
 			{
 				home: page("home"),
-				changes: page("changes"),
+				kiosk: page("kiosk"),
 				item17: page("item17"),
 				memory: memory ?? page("memory"),
 				helpers: page("helpers"),
@@ -594,14 +594,14 @@ describe("the panel", () => {
 		const { places, closed } = setup(1);
 		expect(places.pane(80)).toBeUndefined();
 		places.navigate(press("f2"));
-		expect(places.place()).toBe("changes");
+		expect(places.place()).toBe("kiosk");
 		places.navigate(press("shift+f2"));
 		expect(places.place()).toBe("chat");
 		places.navigate(press("f4"));
 		expect(places.place()).toBe("home");
 		places.navigate(press("f4"));
 		expect(places.place()).toBe("chat");
-		expect(closed).toEqual(["changes", "home"]);
+		expect(closed).toEqual(["kiosk", "home"]);
 	});
 
 	it("browses memory with arrows, but leaves them to a draft or another tab", async () => {
@@ -630,18 +630,18 @@ describe("the panel", () => {
 		focused.set(true);
 		expect(places.key(press("left"))).toBe(true);
 		expect(screen()!.join("\n")).toContain("Identity");
-		places.go("changes");
+		places.go("kiosk");
 		expect(places.key(press("right"))).toBe(false);
 	});
 
 	it("scrolls a long page and says how much is out of view", () => {
 		const { places, focused, screen } = setup(30);
-		places.go("changes");
+		places.go("kiosk");
 		expect(screen()!.at(-1)).toBe("↓ 21 more rows · PgDn");
 		places.key(press("pageDown"));
-		expect(screen()![1]).toBe("changes 8");
+		expect(screen()![1]).toBe("kiosk 8");
 		for (let i = 0; i < 9; i++) places.scroll(8);
-		expect(screen()!.at(-1)).toBe("changes 29");
+		expect(screen()!.at(-1)).toBe("kiosk 29");
 		focused.set(false);
 		expect(places.key(press("up"))).toBe(false);
 	});

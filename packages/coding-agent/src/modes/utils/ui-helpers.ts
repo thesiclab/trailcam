@@ -1389,7 +1389,7 @@ export class UiHelpers {
 		// Collapsed replay keeps in-flight calls so pending tools remain routable during mid-turn rebuilds.
 		const buildContext = (): SessionContext =>
 			ctx.viewSession.buildTranscriptSessionContext({
-				collapseCompactedHistory: cfgDisplayCollapseCompacted.get(settings),
+				collapseCompactedHistory: !options.expandCompacted && cfgDisplayCollapseCompacted.get(settings),
 				keepInFlightToolCalls: ctx.viewSession.isStreaming,
 			});
 		const parked = options.focus && this.#parked?.session === session ? this.#parked : undefined;

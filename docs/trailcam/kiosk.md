@@ -1,4 +1,26 @@
-# The kiosk feed
+# Work Kiosk
+
+Open **Kiosk** with the tab bar or **Shift+F4**. Use **↑/↓** to pick a row, **←/→** to pick its action, then **Enter**. Clicking a row opens its first action. No account or network is needed.
+
+- **Waiting on you** shows live questions and approval controls in this workspace and direct questions in completed replies, including requests under a decision heading. Code examples, quotations, and machine status reports do not count. Opening a decision reveals its source message and preselects the reply in that chat. For a live dialog the original control takes the answer. **Shift+F4** returns to the originating board, retaining its selection and scroll. Opening alone changes nothing; an accepted reply to the selected decision clears it. A message about something else never clears a decision. An interrupted `ask` can be answered as a quoted chat reply after reopening; old permissions are never reissued. Saved discovery stays inside this workspace’s session directory, including a custom `--session-dir`. Questions from a saved terminal chat reopen through the usual resume flow; a chat owned by another window cannot be opened a second time.
+- **In flight** shows native plan tasks and helpers from open chats. Saved terminal chats contribute their last recorded plan and observed helper results. Explicit ticket IDs, full GitHub `owner/repo#123` references, and GitHub/Linear issue links connect work; similar titles never do. One row may offer several chat and issue links. A board wait (including CI) is work, not a chat question.
+- **Finished** shows observed outcomes. **Changed files** opens the original per-file diff view for this chat; **F7/F8** browse files and **Esc** returns. The board does not add anything to transcript exports or the wall-screen feed.
+
+### Optional work sources
+
+The tab reads your **enabled** local `/kiosk` activity directory using the v2 scope and freshness rules below. It does not enable publishing. To include a separately configured work board, put `work-kiosk.json` in your agent directory, owned by you and not writable by others. Example (fictional account and origin):
+
+```json
+{
+  "origin": "https://board.example.invalid",
+  "repositories": { "demo": "example/demo" },
+  "linear": { "DEMO": "example" }
+}
+```
+
+Only while Kiosk is open, Trailcam reads `/api/inflight` and `/api/tasks` at that origin. No chat data, credentials or cookies are sent; redirects are refused. An API response with `show: false` stays hidden. Authentication, hours, filtering and ticket fetching remain the board’s responsibility. The optional mappings turn short repo names and ticket prefixes into accurate links; there is no default owner or workspace. Without `origin`, mappings still apply to local work. Remove `origin` to stop board requests. Source failures appear on the page without stopping local chat navigation.
+
+## The kiosk feed
 
 Show what the running Trailcam session is doing on a wall screen, dashboard or status page.
 

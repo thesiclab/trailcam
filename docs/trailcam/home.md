@@ -74,7 +74,7 @@ Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeo
 **F2** and **Shift+F2** walk through the tabs, **F4** goes home and back to the chat, and a click opens a tab. The input stays under every page: what you type goes to the chat, and what you type at Home starts a new job.
 
 - **Home** groups conversations under **Needs You**, **Running**, **Open Chats** and **History**. Click a row, or use the arrow keys and **Enter** when the input is empty. With a draft, **Enter** sends it as a new request. A live chat opens where you left it; a saved chat reopens with its history. Chats owned by another window are marked and cannot be opened a second time. That window's running or waiting status is known only when it shares it via `/collab`.
-- **Changes** shows each file that the calls in this chat changed, with what was done to it.
+- **[Kiosk](kiosk.md)** shows unanswered questions across chats, work in flight and finished outcomes. Choose **Changed files** under Finished for this chat’s diffs.
 - **Item 17** shows its [Home page](item17.md).
 - **Memory** shows the pages of Essence. With an empty draft, press **←** or **→** to select a page. On a writable store with an undo-capable companion, **Enter** edits the selected landscape, stroke or month; **Alt+U** undoes its last save while the tab stays open. [Memory editing](essence.md#browse-memory) explains conflicts and read-only stores. Identity keeps its own editor in `/essence`.
 - **Helpers** lists the agents that work or worked for this chat. **Enter** or a click shows an agent's chat.

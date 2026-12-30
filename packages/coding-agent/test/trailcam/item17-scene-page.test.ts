@@ -27,7 +27,7 @@ function panel(state?: Item17State) {
 	const session = { addDisposer: (dispose: () => void) => disposers.push(dispose) };
 	const page = item17ScenePage({ eventBus: bus, session } as unknown as InteractiveModeContext);
 	const endSession = () => disposers.splice(0).forEach(dispose => dispose());
-	const places = new Places({ home: page, changes: page, item17: page, memory: page, helpers: page }, () => true);
+	const places = new Places({ home: page, kiosk: page, item17: page, memory: page, helpers: page }, () => true);
 	const text = (columns = 100, rows = 30) =>
 		places
 			.pane(columns)!

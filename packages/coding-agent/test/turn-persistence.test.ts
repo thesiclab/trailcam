@@ -66,6 +66,17 @@ describe("sessionMessagePersistenceKey", () => {
 		expect(planTurnPersistence([key(second)], new Set([key(first)!]))).toEqual({ kind: "ok", toPersist: [0] });
 	});
 
+	test("distinct decisions on one message can receive identical replies in one millisecond", () => {
+		const first: AgentMessage = {
+			role: "user",
+			timestamp: TS,
+			content: "yes",
+			replyTo: { id: "one", decisionId: "one:0", at: 1, excerpt: "First" },
+		};
+		const second = { ...first, replyTo: { ...first.replyTo!, decisionId: "one:1" } };
+		expect(planTurnPersistence([key(second)], new Set([key(first)!]))).toEqual({ kind: "ok", toPersist: [0] });
+	});
+
 	test("returns undefined for non-persistent roles", () => {
 		expect(key({ role: "hookMessage", timestamp: 1 } as unknown as AgentMessage)).toBeUndefined();
 	});
