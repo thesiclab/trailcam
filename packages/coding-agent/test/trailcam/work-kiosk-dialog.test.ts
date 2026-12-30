@@ -52,18 +52,8 @@ it("Kiosk Enter reveals the live decision and returns focus without approving it
 	}
 });
 
-it.each([
-	{
-		kind: "field",
-		html: "<input><label>First field<input name='first'></label><label>Second field<input name='second'></label>",
-	},
-	{
-		kind: "card",
-		html: "<booldeck><card name='first'>First card</card><card name='second'>Second card</card></booldeck>",
-	},
-])("Kiosk opens the selected live $kind without submitting", async ({ kind, html: controls }) => {
-	const html = `<form>${controls}</form>`;
-	const h = await createModeHarness({
+function liveForm(html: string) {
+	return createModeHarness({
 		startTerminal: true,
 		sessionManager: dir => {
 			const manager = SessionManager.create(dir, dir);
@@ -75,6 +65,24 @@ it.each([
 			return manager;
 		},
 	});
+}
+
+it.each([
+	{
+		kind: "field",
+		html: [
+			"<input><label>First field<input name='first'></label>",
+			"<label>Unavailable<select name='target'><option disabled>Production</option></select></label>",
+			"<label>Second field<input name='second'></label>",
+		].join(""),
+	},
+	{
+		kind: "card",
+		html: "<booldeck><card name='first'>First card</card><card name='second'>Second card</card></booldeck>",
+	},
+])("Kiosk opens the selected live $kind without submitting", async ({ kind, html: controls }) => {
+	const html = `<form>${controls}</form>`;
+	const h = await liveForm(html);
 	const stop = new AbortController();
 	try {
 		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
@@ -92,6 +100,7 @@ it.each([
 		await h.term.waitFor(() => h.mode.shell.dock.slot("ask").occupied());
 		h.term.feed("\x1b[1;2S");
 		await h.term.waitFor(rows => places.place() === "kiosk" && rows.some(r => r.includes(`Second ${kind}`)));
+		expect(h.term.screen().join("\n")).not.toContain("Unavailable");
 		pressKey(h.mode.shell, "down");
 		pressKey(h.mode.shell, "enter");
 		await h.term.waitFor(() => places.place() === "chat");
@@ -100,6 +109,27 @@ it.each([
 		stop.abort();
 		expect(await answer).toBeUndefined();
 		expect(draft).toEqual({ second: kind === "card" ? true : "x" });
+	} finally {
+		stop.abort();
+		await h.dispose();
+	}
+});
+
+it("does not offer a fallback question for a live form with only disabled choices", async () => {
+	const html = "<form><label>Target<select name='target'><option disabled>Production</option></select></label></form>";
+	const h = await liveForm(html);
+	const stop = new AbortController();
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		h.term.frame.places.peek()!.go("chat");
+		const answer = h.mode.getToolUIContext()!.formDialog!(html, { askCallId: "pair", signal: stop.signal });
+		await h.term.waitFor(() => h.mode.shell.dock.slot("ask").occupied());
+		h.term.feed("\x1b[1;2S");
+		await h.term.waitFor(rows => rows.some(r => r.includes("No unanswered questions.")));
+		expect(h.mode.shell.dock.slot("ask").occupied()).toBe(true);
+		stop.abort();
+		expect(await answer).toBeUndefined();
 	} finally {
 		stop.abort();
 		await h.dispose();

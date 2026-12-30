@@ -505,12 +505,13 @@ const learnOld = buildModel({
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 });
 const learnNew = { ...learnOld, id: "new" };
+const learnSmall = { ...learnOld, id: "small", contextWindow: 4096 };
 async function learningHarness(answer: "enter" | "escape" | "alternative", confirm = true) {
 	const questions: { title: string; items: string[]; selected: string }[] = [];
 	const confirmations: string[] = [];
 	const h = harness({
 		learning: true,
-		models: [model, learnOld, learnNew],
+		models: [model, learnOld, learnNew, learnSmall],
 		select(title, items, selected) {
 			if (title.startsWith("Essence is on")) return "Got it";
 			if (title.includes("Which model picks the memory page")) return "Off: word ranking alone";
@@ -570,6 +571,23 @@ test.each(["escape", "decline"] as const)(
 		expect(h.profile.read()).toEqual(before);
 	},
 );
+
+test("Enter keeps the original choice when the new model cannot fit the learning probe", async () => {
+	const { h, switchTo, questions, confirmations } = await learningHarness("enter");
+	const before = h.profile.read();
+	await switchTo(learnSmall);
+	await typed(h);
+	expect(questions).toEqual([
+		{
+			title: expect.stringContaining("not eligible"),
+			items: ["Keep current learning choice: ollama/old", "ollama/old", "ollama/new"],
+			selected: "Keep current learning choice: ollama/old",
+		},
+	]);
+	expect(confirmations).toEqual([]);
+	expect(h.profile.read()).toEqual(before);
+	expect(h.notices.join("\n")).not.toContain("unresolved synthesis route");
+});
 
 test("an ineligible chat model offers explicit learning alternatives without preselecting another destination", async () => {
 	const { h, switchTo, questions } = await learningHarness("alternative");

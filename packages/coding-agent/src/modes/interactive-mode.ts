@@ -915,10 +915,13 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #kioskQuestions = computed(() => {
 		const d = this.#dialogQuestion();
 		const questions = this.#journalQuestions();
-		const calls = waitingOnUser()?.callIds;
+		const wait = waitingOnUser();
+		const calls = wait?.callIds;
 		// The durable question is the same row before, during and after a live form.
 		if (d && questions.some(q => q.callId && calls?.includes(q.callId)))
 			return questions.map(q => (q.callId && calls?.includes(q.callId) ? { ...q, dialog: true } : q));
+		// A form with no reachable named field still holds the keyboard, but has no question to open.
+		if (wait?.kind === "question" && calls?.length && !wait.msg) return questions;
 		return d ? [d, ...questions] : questions;
 	});
 	readonly #kioskWork = computed(() =>

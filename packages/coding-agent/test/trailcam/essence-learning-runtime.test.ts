@@ -376,6 +376,41 @@ test("Learning removes the signal, keeps the person's other words, and distingui
 	});
 });
 
+test("a failed capture keeps the learning choice and pending text for a later switch", async () => {
+	await enable();
+	const queue = new LearningQueue(dir(), profile.learningKey());
+	append("Pending at handoff");
+	const other = { ...ctx.modelRegistry.getAvailable()[0], id: "other" };
+	const registry = { ...ctx.modelRegistry, getAvailable: () => [other], find: () => other };
+	const switched = { ...ctx, model: other, modelRegistry: registry } as unknown as ExtensionContext;
+	const select = ctx.ui.select;
+	answer({ "Chat model changed": "fixture/other" });
+	const full = spyOn(LearningQueue.prototype, "enqueue").mockImplementation(() => {
+		throw new Error("queue_limit");
+	});
+	try {
+		await expect(runtime.chooseOnSwitch(switched, saved, engine)).rejects.toThrow("Learning choice unchanged");
+	} finally {
+		full.mockRestore();
+	}
+	expect(profile.read()).toEqual(saved);
+	expect(queue.counts("epoch-one")).toEqual([]);
+	expect(bodies).toEqual([]);
+
+	await runtime.chooseOnSwitch(switched, saved, engine);
+	ctx.ui.select = select;
+	const current = profile.read()!;
+	expect(current).toMatchObject({ learning: { id: "other" } });
+	expect(queue.list("epoch-one", "failed")).toHaveLength(1);
+	idle = true;
+	await runtime.drainIdle();
+	expect(bodies).toEqual([]);
+	await runtime.retry(switched, current);
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(bodies[0]).toContain("Pending at handoff");
+});
+
 test("a model switch holds earlier work across restart even when only PreCompact is native", async () => {
 	const receipt = owners.declare("SessionEnd", "legacy/1", "legacy")!;
 	if (!saved.learning) throw new Error("expected grant");
