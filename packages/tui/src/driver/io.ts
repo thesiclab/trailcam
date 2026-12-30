@@ -62,6 +62,8 @@ export interface TerminalInput extends Pick<
 	TerminalDriver,
 	"columns" | "rows" | "capabilities" | "start" | "onInput" | "onResize" | "onCapabilities" | "setTitle"
 > {
+	/** On a retained screen use its known VS16 width; omit it to start normally and probe. */
+	start(inheritedVs16Wide?: boolean): Promise<void>;
 	readonly identity: TerminalIdentity;
 	/** Quiesce input and consume trailing replies in raw mode before a graceful or fatal handoff. */
 	drainInput?(flush: () => Promise<void>): Promise<void>;
