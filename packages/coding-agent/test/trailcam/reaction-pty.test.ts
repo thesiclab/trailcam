@@ -113,7 +113,8 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("\r");
 		}
 		try {
-			await see("❯");
+			await see("Open Chats");
+			terminal.write("\x1bOS");
 			terminal.write("Make a plan.\r");
 			await see("Earlier plan: check A and B.");
 			await react("👍", ":thumbsup:", "");

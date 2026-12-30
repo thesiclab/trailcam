@@ -770,6 +770,7 @@ export class ExtensionUiController {
 										ready: () => !this.#keysHeld(),
 										reviewInput: {
 											key: key => {
+												if (this.ctx.chatInputHidden) return false;
 												this.#focusComposer();
 												if (key.id === "tab") return true;
 												const path = fieldPath();
@@ -778,6 +779,7 @@ export class ExtensionUiController {
 												return true;
 											},
 											paste: paste => {
+												if (this.ctx.chatInputHidden) return true;
 												this.#focusComposer();
 												const path = fieldPath();
 												if (!bubblePaste(path, paste))
@@ -856,6 +858,12 @@ export class ExtensionUiController {
 			const choice = await this.#raceCollabDialog(request, linkedSignal(dialogOptions?.signal, steered), signal =>
 				this.#presentDialog({ kind: "permission", msg: prompt.compact, callIds }, signal, settle => {
 					const composer = this.ctx.composer;
+					const canDraft = () => !this.ctx.chatInputHidden;
+					const draft: NonNullable<ApprovalDialogOptions["draft"]> = {
+						hasDraft: () => composer.text().length > 0 || composer.pendingImages.length > 0,
+						handleInput: key => this.#keyToDraft(key),
+						handlePaste: paste => this.#pasteToDraft(paste),
+					};
 					const grants = prompt.grants ?? [];
 					const answer = (choice: ApprovalChoice): void => {
 						if (choice.kind === "once") settle(onceLabel);
@@ -889,11 +897,8 @@ export class ExtensionUiController {
 										onTimeoutReset: dialogOptions?.onTimeoutReset,
 										...(sessionLabel ? { session: { label: sessionLabel } } : {}),
 										...(grants.length > 0 ? { grants } : {}),
-										draft: {
-											hasDraft: () => composer.text().length > 0 || composer.pendingImages.length > 0,
-											// Focus stays on the dialog; edits, pastes and undo go to the real composer field.
-											handleInput: key => this.#keyToDraft(key),
-											handlePaste: paste => this.#pasteToDraft(paste),
+										get draft() {
+											return canDraft() ? draft : undefined;
 										},
 									},
 								}),
@@ -904,7 +909,7 @@ export class ExtensionUiController {
 					if (node) this.ctx.shell.focus(node);
 					// Its submissions steer this (main) session, even from a focused agent's view.
 					this.ctx.approvalOwnsComposer = true;
-					const releaseComposerOwner = node ? this.#claimComposerOwner(node, () => true) : () => {};
+					const releaseComposerOwner = node ? this.#claimComposerOwner(node, canDraft) : () => {};
 					return () => {
 						this.ctx.approvalOwnsComposer = false;
 						releaseCaretFocus();
@@ -2308,11 +2313,13 @@ export class ExtensionUiController {
 		this.#releaseDraft?.();
 		const { composer, keybindings } = this.ctx;
 		let last = Date.now();
+		if (this.ctx.chatInputHidden) return;
 		if (!composer.text().trim() && !composer.pendingImages.length && last - this.#editedAt >= APPROVE_ARM_MS) return;
 		this.#keysHeld.set(true);
 		const paused = setTimeout(() => this.#keysHeld.set(false), APPROVE_ARM_MS);
 		const stop = this.ctx.interceptInput(event => {
-			if (this.ctx.kioskCoversDialog || (event.type !== "key" && event.type !== "paste")) return false;
+			if (this.ctx.chatInputHidden || this.ctx.kioskCoversDialog || (event.type !== "key" && event.type !== "paste"))
+				return false;
 			if (event.type === "key" && event.key.kind === "release") return false;
 			const now = Date.now();
 			if (now - last >= APPROVE_ARM_MS) {
@@ -2348,6 +2355,7 @@ export class ExtensionUiController {
 
 	/** Give `key` to the composer's draft while a dialog holds the focus; false when it means nothing there. */
 	#keyToDraft(key: KeyEvent): boolean {
+		if (this.ctx.chatInputHidden) return false;
 		const { composer, keybindings } = this.ctx;
 		if (keybindings.matches(key, "app.clear")) composer.clearDraft();
 		else if (keybindings.matches(key, "app.clipboard.pasteImage")) void this.ctx.handleImagePaste();
@@ -2357,6 +2365,7 @@ export class ExtensionUiController {
 	}
 
 	#pasteToDraft(paste: PasteEvent): void {
+		if (this.ctx.chatInputHidden) return;
 		const { composer } = this.ctx;
 		if (!bubblePaste(pathTo([composer.node], composer.field), paste))
 			widgetFor(composer.field)?.paste?.(composer.field, paste, this.#draftContext());

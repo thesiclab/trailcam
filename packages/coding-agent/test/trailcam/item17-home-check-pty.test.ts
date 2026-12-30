@@ -65,7 +65,8 @@ for (const [name, script, shown] of [
 				}
 			}
 			try {
-				await see(/Start a new job/);
+				await see(/Open Chats/);
+				tty.write("\r");
 				tty.write("/item17\r");
 				await see(/Item 17 +\S+ checking/);
 				tty.write("still typing");

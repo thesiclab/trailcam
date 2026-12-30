@@ -604,7 +604,7 @@ describe("the panel", () => {
 		expect(closed).toEqual(["kiosk", "home"]);
 	});
 
-	it("browses memory with arrows, but leaves them to a draft or another tab", async () => {
+	it("browses memory with arrows, but leaves them to a focused control or another tab", async () => {
 		const memory = new MemoryPage(() => ({
 			list: async () => [
 				{ id: "portrait", kind: "portrait", title: "Portrait" },

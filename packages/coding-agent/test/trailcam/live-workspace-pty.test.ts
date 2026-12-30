@@ -155,7 +155,8 @@ test.skipIf(process.platform === "win32")(
 			transition = undefined;
 		}
 		try {
-			await until(() => has("Start a new job"), "the composer");
+			await until(() => has("Open Chats"), "Home");
+			terminal.write("\r");
 			terminal.write("Check cedar 237\r");
 			await until(() => cedarStarted, "the first request");
 			terminal.write("cedar draft");

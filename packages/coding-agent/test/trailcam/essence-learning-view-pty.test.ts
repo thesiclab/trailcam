@@ -211,6 +211,8 @@ test.skipIf(!cli || process.platform === "win32")(
 			await see("1 of 1 (");
 			terminal.write("\r");
 			await see("Which model picks the memory page", false);
+			await see("Open Chats");
+			terminal.write("\x1bOS"); // F4: commands belong to Chat.
 			const store = join(home, ".trailcam-essence/default/essence-store");
 			const fixture = (name: string, text: string) => fs.writeFile(join(store, name), text, { mode: 0o600 });
 			// Two notes that disagree about the deadline; search must show both, in place.

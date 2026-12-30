@@ -400,7 +400,7 @@ export class InputController {
 	/** Removals of the key, input and draft hooks {@link setupKeyHandlers} installed. */
 	#keyHooks: (() => void)[] = [];
 	/** Extension shortcuts by canonical key id; the composer consults them after the app bindings. */
-	#extensionShortcuts = new Map<string, () => void>();
+	#extensionShortcuts = new Map<string, { run: () => void; owner: string }>();
 	/**
 	 * Settles when the latest submission (Enter or the follow-up key) has passed its input hooks.
 	 * Each submission awaits the previous one's, so queue placement follows submission order.
@@ -934,7 +934,7 @@ export class InputController {
 			["app.session.observe", () => this.ctx.showAgentHub()],
 		];
 		for (const [action, handler] of actions) if (km.matches(key, action)) return handler;
-		return key.kind === "release" ? undefined : this.#extensionShortcuts.get(key.id);
+		return key.kind === "release" ? undefined : this.#extensionShortcuts.get(key.id)?.run;
 	}
 
 	/** Vim keeps Esc while it means "leave Insert/Visual mode"; a quiet Normal mode gives it back. */
@@ -2553,7 +2553,7 @@ export class InputController {
 		this.ctx.updatePendingMessagesDisplay();
 	}
 
-	handleCtrlC(): void {
+	handleCtrlC(clearDraft = true): void {
 		// Sync-flush the session JSONL so in-flight writes survive a hard exit.
 		// The terminal driver consumes Ctrl+C as a key event in raw mode, so postmortem's
 		// process-level SIGINT handler never fires. shutdown() awaits its own
@@ -2598,8 +2598,10 @@ export class InputController {
 			void this.ctx.shutdown();
 			return;
 		}
-		if (this.#gateClear(now)) return;
-		this.ctx.clearEditor();
+		if (clearDraft) {
+			if (this.#gateClear(now)) return;
+			this.ctx.clearEditor();
+		}
 		this.ctx.lastSigintTime = now;
 	}
 
@@ -4719,6 +4721,19 @@ export class InputController {
 		return openLocalFileInEditor(this.ctx);
 	}
 
+	runItem17Shortcut(key: KeyEvent): boolean {
+		const shortcut = this.#extensionShortcuts.get(key.id);
+		// `/approvals` identifies the installed Item 17 extension, including copies with remapped keys.
+		if (
+			key.kind === "release" ||
+			!shortcut ||
+			shortcut.owner !== this.ctx.session.extensionRunner?.getCommand("approvals")?.extensionPath
+		)
+			return false;
+		shortcut.run();
+		return true;
+	}
+
 	/** Bind the extension shortcuts (again after an extension reload), replacing the earlier set. */
 	registerExtensionShortcuts(): void {
 		this.#extensionShortcuts.clear();
@@ -4729,18 +4744,21 @@ export class InputController {
 			const id = canonicalKeyId(keyId);
 			// The first registration of a chord wins.
 			if (this.#extensionShortcuts.has(id)) continue;
-			this.#extensionShortcuts.set(id, () => {
-				// Bound once at startup; a live `disabledExtensions` edit may have suspended the owner since.
-				if (!runner.isExtensionActive(shortcut.extensionPath)) return;
-				const ctx = runner.createCommandContext(shortcut.extensionPath);
-				void Promise.try(() => runner.runScoped(() => shortcut.handler(ctx))).catch(err => {
-					runner.emitError({
-						extensionPath: shortcut.extensionPath,
-						event: "shortcut",
-						error: err instanceof Error ? err.message : String(err),
-						stack: err instanceof Error ? err.stack : undefined,
+			this.#extensionShortcuts.set(id, {
+				owner: shortcut.extensionPath,
+				run: () => {
+					// Bound once at startup; a live `disabledExtensions` edit may have suspended the owner since.
+					if (!runner.isExtensionActive(shortcut.extensionPath)) return;
+					const ctx = runner.createCommandContext(shortcut.extensionPath);
+					void Promise.try(() => runner.runScoped(() => shortcut.handler(ctx))).catch(err => {
+						runner.emitError({
+							extensionPath: shortcut.extensionPath,
+							event: "shortcut",
+							error: err instanceof Error ? err.message : String(err),
+							stack: err instanceof Error ? err.stack : undefined,
+						});
 					});
-				});
+				},
 			});
 		}
 	}

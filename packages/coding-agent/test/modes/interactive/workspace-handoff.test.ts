@@ -10,6 +10,7 @@ import * as listing from "../../../src/session/session-listing";
 import { SessionManager } from "../../../src/session/session-manager";
 import * as picker from "../../../src/ui/overlays/pickers/session-selector";
 import { cfgDisplaySplitToolDetails } from "../../../src/modes/settings";
+import { pressKey } from "../../helpers/mode-terminal";
 import { createModeHarness } from "../../helpers/tcodingagen19";
 import { RelayScreen } from "../../../src/modes/interactive/workspace-screen";
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
@@ -130,27 +131,136 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 	},
 );
 
-it("opens a sibling for the second Home request while the first is still in an input hook", async () => {
-	const { h, entered, release } = await gatedMode();
+it("page input cannot send or change a draft waiting in Chat", async () => {
+	const h = await createModeHarness({ startTerminal: true });
 	try {
-		expect(h.mode.enableLiveWorkspace([])).toBe(true);
-		const open = spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
 		const prompt = spyOn(h.session, "prompt").mockResolvedValue(true);
-		const { composer } = h.mode;
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		h.mode.composer.setText("keep this");
+		for (const page of ["home", "item17", "memory", "kiosk", "helpers"] as const) {
+			places.go(page);
+			h.term.type("unlikely text");
+			h.term.feed("\x1b[200~not for Chat\x1b[201~");
+			h.term.press("enter");
+			expect(h.mode.composer.text()).toBe("keep this");
+		}
+		await h.mode.waitForSubmissionDispatches();
+		expect(prompt).not.toHaveBeenCalled();
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("Home keeps a tool approval's typing and pastes out of the hidden draft", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	const cancel = new AbortController();
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		h.mode.composer.setText("unsent chat draft");
+		places.go("home");
+		const prompt = spyOn(h.session, "prompt").mockResolvedValue(true);
+		const answer = h.mode.getToolUIContext()!.approve!(
+			{ compact: "Allow test action?", full: "Allow test action?" },
+			{ signal: cancel.signal },
+		);
+		await h.term.waitFor(() => h.mode.shell.dock.slot("approval").occupied());
+		pressKey(h.mode.shell, "x");
+		h.mode.shell.input({ type: "paste", paste: { text: "never insert" } });
+		expect(h.mode.composer.text()).toBe("unsent chat draft");
+		expect(h.mode.composerOwner?.owns()).toBe(false);
+		await Bun.sleep(550); // Explicit operator decision after the approval's arming delay.
+		pressKey(h.mode.shell, "down");
+		pressKey(h.mode.shell, "enter");
+		expect(await answer).toBe("deny");
+		expect(prompt).not.toHaveBeenCalled();
+		expect(h.mode.composer.text()).toBe("unsent chat draft");
+	} finally {
+		cancel.abort();
+		await h.dispose();
+	}
+});
+
+it("Stop on Home withdraws a Chat request before streaming begins", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		const submitted = h.mode.startPendingSubmission({ text: "cancel before admission" });
+		places.go("home");
+		pressKey(h.mode.shell, "escape");
+		expect(submitted.cancelled).toBe(true);
+		expect(h.mode.hasPendingSubmission()).toBe(false);
+		expect(h.mode.composer.text()).toBe("cancel before admission");
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("Item 17 dispatches its registered shortcuts, but not Chat-only bindings", async () => {
+	const used: string[] = [];
+	const runtime = new ExtensionRuntime();
+	const extensions: Extension[] = [];
+	const h = await createModeHarness({
+		startTerminal: true,
+		setup: async ({ dir }) => {
+			extensions.push(
+				await loadExtensionFromFactory(
+					pi => {
+						pi.registerCommand("approvals", { handler: async () => {} });
+						for (const key of ["ctrl+alt+w", "ctrl+alt+x"] as const)
+							pi.registerShortcut(key, {
+								handler: () => {
+									used.push(key);
+								},
+							});
+					},
+					dir,
+					new EventBus(),
+					runtime,
+					"item17-shortcuts",
+				),
+			);
+			extensions.push(
+				await loadExtensionFromFactory(
+					pi => {
+						pi.registerShortcut("ctrl+alt+z", {
+							handler: () => {
+								used.push("chat");
+							},
+						});
+					},
+					dir,
+					new EventBus(),
+					runtime,
+					"chat-shortcut",
+				),
+			);
+		},
+		session: ({ dir, modelRegistry, sessionManager }) => ({
+			extensionRunner: new ExtensionRunner(extensions, runtime, dir, sessionManager, modelRegistry),
+		}),
+	});
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		h.mode.composer.setText("kept");
 		const places = h.term.frame.places.peek()!;
 		places.go("home");
-		composer.setText("first job");
-		composer.submit();
-		await entered;
-		places.go("home");
-		composer.setText("second job");
-		composer.submit();
-		expect(open.mock.calls.map(([to]) => to.open?.draft?.rich)).toEqual([["second job"]]);
-		release();
-		await h.mode.waitForSubmissionDispatches();
-		expect(prompt.mock.calls.map(([text]) => text)).toEqual(["first job"]);
+		pressKey(h.mode.shell, "ctrl+alt+w");
+		places.go("item17");
+		for (const k of ["ctrl+alt+w", "ctrl+alt+x", "ctrl+alt+z", "z"]) pressKey(h.mode.shell, k);
+		await h.term.waitFor(() => used.length >= 2);
+		expect(used).toEqual(["ctrl+alt+w", "ctrl+alt+x"]);
+		expect(h.mode.composer.text()).toBe("kept");
 	} finally {
-		release();
 		await h.dispose();
 	}
 });
