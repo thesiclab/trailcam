@@ -25,6 +25,8 @@ export function boundPromptTitle(prefix: string, question: string, columns: numb
 }
 
 export interface HookEditorOptions {
+	/** Preserve literal tabs in a document and label its submit action Save. */
+	document?: boolean;
 	/** Edit text with the host's configured external editor. */
 	externalEditor?: (text: string) => Promise<string | null>;
 	/** When true, use prompt-style keybindings with the legacy ask prompt chrome. */

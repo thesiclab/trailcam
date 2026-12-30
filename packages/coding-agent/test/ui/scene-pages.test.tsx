@@ -350,6 +350,141 @@ describe("helpers", () => {
 });
 
 describe("memory", () => {
+	it("edits only the selected page and undoes its saved change from Memory", async () => {
+		const read = new Map([
+			["landscape:left", "Same note."],
+			["landscape:right", "Same note."],
+		]);
+		const page = new MemoryPage(
+			() => ({
+				list: async () => [
+					{ id: "portrait", kind: "portrait", title: "Identity" },
+					...[...read.keys()].map(id => ({ id, kind: "landscape" as const, title: "Twin" })),
+				],
+				read: async id => read.get(id) ?? "Fixture identity.",
+				editing: async () => ({
+					open: async id => {
+						const text = read.get(id)!;
+						return {
+							text,
+							save: async draft => {
+								read.set(id, draft);
+								return async () => {
+									read.set(id, text);
+								};
+							},
+						};
+					},
+				}),
+			}),
+			undefined,
+			async (title, draft) => {
+				expect(title).toContain("landscape:right");
+				expect(draft).toBe("Same note.");
+				return "Revised note.";
+			},
+		);
+		const close = page.open();
+		await Bun.sleep(0);
+		expect(page.key!(press("enter"))).toBe(false); // Identity has its own editor.
+		page.stand.pick(2);
+		await Bun.sleep(0);
+		expect(page.key!(press("enter"))).toBe(true);
+		await Bun.sleep(0);
+		expect(text(page)).toContain("Revised note.");
+		expect(read.get("landscape:left")).toBe("Same note.");
+		expect(text(page)).toContain("Undo edit");
+		expect(page.key!(press("alt+u"))).toBe(true);
+		await Bun.sleep(0);
+		expect(text(page)).toContain("Same note.");
+		expect(text(page)).not.toContain("Undo edit");
+		page.key!(press("enter"));
+		await Bun.sleep(0);
+		close();
+		const closeAgain = page.open();
+		await Bun.sleep(0);
+		expect(text(page)).toContain("Revised note.");
+		expect(text(page)).not.toContain("Undo edit");
+		expect(page.key!(press("alt+u"))).toBe(false);
+		closeAgain();
+	});
+
+	it("retains a refused draft for copying without rebasing or saving when canceled", async () => {
+		const seen: string[] = [];
+		let opens = 0,
+			attempts = 0,
+			stored = "First revision.";
+		const page = new MemoryPage(
+			() => ({
+				list: async () => [{ id: "stroke:sample", kind: "stroke", title: "Example" }],
+				read: async () => stored,
+				editing: async () => ({
+					open: async () => {
+						opens++;
+						return {
+							text: stored,
+							save: async () => {
+								attempts++;
+								throw new Error("Revision changed.");
+							},
+						};
+					},
+				}),
+			}),
+			undefined,
+			async (_title, text) => {
+				seen.push(text);
+				stored = "Concurrent revision.";
+				return seen.length === 1 ? "My draft." : undefined;
+			},
+		);
+		const close = page.open();
+		await Bun.sleep(0);
+		page.key!(press("enter"));
+		await Bun.sleep(0);
+		expect([opens, attempts]).toEqual([1, 1]);
+		expect(seen).toEqual(["First revision.", "My draft."]);
+		expect(text(page)).toContain("Concurrent revision.");
+		expect(text(page)).not.toContain("Undo edit");
+		close();
+	});
+
+	it("closing Memory discards an open draft, even if the dialog later resolves", async () => {
+		const dialog = Promise.withResolvers<string | undefined>();
+		const opened = Promise.withResolvers<AbortSignal>();
+		let saves = 0;
+		const page = new MemoryPage(
+			() => ({
+				list: async () => [{ id: "stroke:example", kind: "stroke", title: "Example" }],
+				read: async () => "Original text.",
+				editing: async () => ({
+					open: async () => ({
+						text: "Original text.",
+						save: async () => {
+							saves++;
+							return async () => {};
+						},
+					}),
+				}),
+			}),
+			undefined,
+			async (_title, _text, signal) => {
+				opened.resolve(signal);
+				return dialog.promise;
+			},
+		);
+		const close = page.open();
+		await Bun.sleep(0);
+		expect(page.key!(press("enter"))).toBe(true);
+		const signal = await opened.promise;
+		close();
+		expect(signal.aborted).toBe(true);
+		dialog.resolve("A draft after closing.");
+		await Bun.sleep(0);
+		expect(saves).toBe(0);
+		expect(text(page)).not.toContain("Original text.");
+	});
+
 	it("forgets what it read when the tab closes", async () => {
 		const page = new MemoryPage(() => ({
 			list: async () => [{ id: "portrait", kind: "portrait", title: "Portrait" }],
@@ -393,7 +528,7 @@ describe("memory", () => {
 				portrait: ["portrait"],
 				landscape: ["landscape:shop"],
 				stroke: ["stroke:pr"],
-				month: ["month:2020-01", month],
+				month: [`${month}-02`, "month:2020-01", month, `${month}-01`],
 			};
 			const asked: string[] = [];
 			const client = new EssenceClient(async request => {
@@ -407,7 +542,7 @@ describe("memory", () => {
 			fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
 			await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
 			const listed = await memoryPages(cwd, client, home)!.list();
-			expect(listed.map(({ id }) => id)).toEqual(["portrait", "landscape:shop", "stroke:pr", month]);
+			expect(listed.map(({ id }) => id)).toEqual(["portrait", "landscape:shop", "stroke:pr", `${month}-02`]);
 			expect(asked).toEqual(Object.keys(ids).map(kind => `browse.list ${kind}`));
 		} finally {
 			fs.rmSync(home, { recursive: true, force: true });

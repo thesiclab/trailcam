@@ -151,7 +151,7 @@ import {
 import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
-import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
+import { collabGuestConnected, shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
 import { findDraftReplyEntry } from "../session/transcript/reply";
 import {
 	type BashExecutionMessage,
@@ -2457,7 +2457,18 @@ export class InteractiveMode implements InteractiveModeContext {
 				),
 				item17: item17ScenePage(this),
 				memory: new MemoryPage(
-					() => memoryPages(this.sessionManager.getCwd()),
+					() => {
+						const session = this.sessionManager.getSessionId();
+						return memoryPages(
+							this.sessionManager.getCwd(),
+							undefined,
+							undefined,
+							() =>
+								this.sessionManager.getSessionId() === session &&
+								!this.collabGuest &&
+								!collabGuestConnected(this.sessionManager),
+						);
+					},
 					() => {
 						const used = new Set<string>();
 						for (const step of this.#details.trail.steps())
@@ -2469,6 +2480,13 @@ export class InteractiveMode implements InteractiveModeContext {
 							}
 						return used;
 					},
+					(title, text, signal) =>
+						this.#extensionUiController.showHookEditor(
+							title,
+							text,
+							{ hostOnly: true, signal },
+							{ document: true },
+						),
 				),
 				helpers: new HelpersPage(
 					this.#frame.workShelf.helpers,
