@@ -1,3 +1,4 @@
+import { getCodexAccountId } from "@thesiclab/trailcam-catalog/wire/codex";
 import { authPolicyFor } from "@thesiclab/trailcam-catalog/compat/auth";
 import { $env, $envExact, logger } from "@thesiclab/trailcam-utils";
 import {
@@ -13,8 +14,14 @@ import { anthropicIdentityProof } from "../registry/oauth/anthropic-constants";
 import { getProviderDefinition } from "../registry";
 import { assertProviderEnabled, providerPauseReason } from "../registry/oauth";
 import { AUTHENTICATED_SENTINEL, type ProviderDefinition } from "../registry/types";
+import type { RankingStrategyResolver } from "../usage/registry";
 import type { SessionAffinity, SessionCredential } from "./affinity";
-import { type CredentialBlocks, providerTypeKey, serviceTierBlockScope } from "./blocks";
+import {
+	type CredentialBlocks,
+	credentialBlockScopesForRequest,
+	providerTypeKey,
+	serviceTierBlockScope,
+} from "./blocks";
 import type { CredentialPool } from "./pool";
 import type { ApiKeySelection } from "./rank";
 import type { CredentialSelector, OAuthResolutionResult } from "./select";
@@ -170,6 +177,8 @@ export class KeyOverrides {
 
 /** Dependencies of the provider key precedence cascade. */
 export interface KeyCascadeDeps {
+	localStore?: boolean;
+	strategies: RankingStrategyResolver;
 	pool: CredentialPool;
 	overrides: KeyOverrides;
 	selector: CredentialSelector;
@@ -307,6 +316,11 @@ export class KeyCascade implements KeysApi {
 	/** Keep the key and its provenance together across async overrides and concurrent refreshes. */
 	async peekWithBinding(provider: string, options?: AuthPeekOptions): Promise<PeekedApiKey | undefined> {
 		if (providerPauseReason(provider) !== undefined) return undefined;
+		if (
+			options?.localCodexLogin &&
+			(provider !== "openai-codex" || !this.#deps.localStore || this.#deps.overrides.has(provider))
+		)
+			return undefined;
 		const runtimeKey = this.#deps.overrides.runtimeKey(provider);
 		if (runtimeKey) {
 			return { apiKey: runtimeKey };
@@ -327,6 +341,39 @@ export class KeyCascade implements KeysApi {
 		// A provider-owned key encoding (`getApiKey`) is shared with `getOAuthApiKey`, so a peek
 		// and a refresh of one row resolve the same key; a row it rejects is skipped, as `get()` does.
 		const getApiKey = getProviderDefinition(provider)?.getApiKey;
+		const local = options?.localCodexLogin;
+		const pin = local && this.#deps.affinity.get(provider, local.sessionId);
+		if (local) {
+			// Without a pin, do not guess between stored accounts, even when a sibling could
+			// only serve after a refresh. No ranking, mint, rotation, or key command here.
+			const entries = this.#deps.pool.entries(provider);
+			const eligible = entries.filter(
+				({ credential }, index) =>
+					credential.type === "oauth" &&
+					(!pin || index === pin.index) &&
+					this.#deps.affinity.allows(provider, local.sessionId, credential) &&
+					credential.refresh !== REMOTE_REFRESH_SENTINEL &&
+					(!local.accountIds || (!!credential.accountId && local.accountIds.includes(credential.accountId))),
+			);
+			const entry = eligible.length === 1 ? eligible[0] : undefined;
+			const row = entry?.credential;
+			if (!entry || row?.type !== "oauth" || !Number.isFinite(row.expires) || row.expires <= now) return undefined;
+			const context = { modelId: local.modelId };
+			const strategy = this.#deps.strategies(provider);
+			const scopes = credentialBlockScopesForRequest(strategy, context, strategy?.blockScope?.(context));
+			if (this.#deps.blocks.isBlocked(provider, providerTypeKey(provider, "oauth"), entries.indexOf(entry), scopes))
+				return undefined;
+			const key = getApiKey ? this.#encodeOAuthKey(getApiKey, row) : row.access;
+			const account = key && getCodexAccountId(key);
+			return key &&
+				key === row.access &&
+				typeof account === "string" &&
+				account &&
+				account === row.accountId &&
+				(!row.orgId || row.orgId === account)
+				? { apiKey: key, codexAccountId: account }
+				: undefined;
+		}
 		const servable = (credential: AuthCredential): credential is OAuthCredential =>
 			credential.type === "oauth" && (!getApiKey || this.#encodeOAuthKey(getApiKey, credential) !== undefined);
 		const oauthSelection =

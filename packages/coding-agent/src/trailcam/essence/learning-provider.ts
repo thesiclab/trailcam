@@ -4,6 +4,9 @@ import type { PeekedApiKey } from "@thesiclab/trailcam-ai/auth-storage";
 import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
 import type { Api, FetchImpl, Model } from "@thesiclab/trailcam-ai";
 import { Tokenizer } from "@thesiclab/trailcam-agent-core";
+import { CODEX_BASE_URL, getCodexAccountId, OPENAI_HEADERS } from "@thesiclab/trailcam-catalog/wire/codex";
+import { CODEX_DEBUG, resolveCodexResponsesUrl } from "@thesiclab/trailcam-ai/providers/openai-codex-responses";
+import { getProxyForUrl } from "@thesiclab/trailcam-ai/utils/proxy";
 import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
 import { getProviderDefinition } from "@thesiclab/trailcam-ai/registry";
 import { stream } from "@thesiclab/trailcam-ai/stream";
@@ -17,6 +20,7 @@ import type { InvalidOutputFailure } from "./learning-queue";
 const HTTP_TEXT_APIS: Record<string, true> = {
 	"openai-completions": true,
 	"openai-responses": true,
+	"openai-codex-responses": true,
 	"anthropic-messages": true,
 	"ollama-chat": true,
 };
@@ -38,7 +42,7 @@ export function unencryptedLan(baseUrl: string): boolean {
 	const url = URL.parse(baseUrl);
 	return url?.protocol === "http:" && lanHost(url.hostname);
 }
-// Codex needs dispatch-time attestation and mutable turn-routing metadata, so it cannot be previewed offline.
+const CODEX_ENDPOINT = resolveCodexResponsesUrl(CODEX_BASE_URL);
 export function supportsSynthesisModel(model: Model<Api>): boolean {
 	return synthesisRejection(model) === undefined;
 }
@@ -54,6 +58,22 @@ export function synthesisRejection(model: Model<Api>): string | undefined {
 		)
 	)
 		return url.protocol === "http:" ? "plain http to a non-LAN host" : `${url.protocol} address`;
+	if (model.api === "openai-codex-responses" || model.provider === "openai-codex") {
+		if (
+			model.api !== "openai-codex-responses" ||
+			model.provider !== "openai-codex" ||
+			resolveCodexResponsesUrl(model.baseUrl) !== CODEX_ENDPOINT
+		)
+			return "not the built-in ChatGPT route";
+		if (model.kind && model.kind !== "chat" && model.kind !== "tiny") return "not a ChatGPT text model";
+		if (
+			model.transport === "pi-native" ||
+			Object.keys(model.headers ?? {}).length ||
+			getProxyForUrl(model.provider, url)
+		)
+			return "custom ChatGPT transport, headers or proxy";
+		if (CODEX_DEBUG || process.env.NODE_TLS_REJECT_UNAUTHORIZED === "0") return "unsafe ChatGPT transport settings";
+	}
 	const definition = getProviderDefinition(model.provider);
 	if (definition?.prepareModel || definition?.prepareRequest) return "provider rewrites each request";
 	const compat = model.compat;
@@ -127,6 +147,8 @@ const deviceId = new Bun.CryptoHasher("sha256").update(crypto.randomUUID()).dige
 function endpointFor(model: Model<Api>, apiKey: string): string {
 	const base = model.baseUrl.replace(/\/+$/, "");
 	switch (model.api) {
+		case "openai-codex-responses":
+			return CODEX_ENDPOINT;
 		case "openai-completions":
 			return new URL(`${base}/chat/completions`).href;
 		case "openai-responses":
@@ -223,7 +245,7 @@ export interface LearningCall {
 	prompt: string;
 	signal: AbortSignal;
 	/** Start the one POST inside the same admission lock used by consent changes; do not hold it for the response. */
-	claim?: (send: () => Promise<Response>) => Promise<Response | false>;
+	claim?: (send: () => Promise<Response>, phase?: "device-check") => Promise<Response | false>;
 	expected?: LearningPayload;
 	route?: SynthesisRoute;
 	/** Whole-call limit, from the POST to the last token; defaults to MAX_WIRE_MS. */
@@ -239,10 +261,19 @@ export async function runSynthesis(
 	credential: string | PeekedApiKey,
 	call: LearningCall,
 ): Promise<LearningResult> {
-	const { apiKey, anthropicPrincipal, commandKey } =
+	const { apiKey, anthropicPrincipal, commandKey, codexAccountId } =
 		typeof credential === "string" ? { apiKey: credential } : credential;
 	if (!supportsSynthesisModel(model) || model.provider !== call.provider || model.id !== call.model || !apiKey)
 		throw new SynthesisError("unavailable", "model");
+	const codex = model.api === "openai-codex-responses";
+	if (
+		codex &&
+		(!codexAccountId ||
+			commandKey ||
+			getCodexAccountId(apiKey) !== codexAccountId ||
+			(model.accountAccess && !Object.hasOwn(model.accountAccess, codexAccountId)))
+	)
+		throw new SynthesisError("unavailable", "route");
 	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > limits.prompt)
 		throw new SynthesisError("unavailable", "prepare");
 	if (!fitsContext(model, call.system, call.prompt)) throw new SynthesisError("unavailable", "context");
@@ -271,13 +302,19 @@ export async function runSynthesis(
 			(call.route.api !== model.api || call.route.endpoint !== endpoint || call.route.wireModel !== wireModel))
 	)
 		throw new SynthesisError("unavailable", "route");
-	// An isolated auxiliary request, with no chat session/device identity lookup.
+	// An isolated auxiliary request, never carrying the active chat’s session identity.
 	// Keep its body deterministic across preview and submission for this payload.
 	const anthropicOAuth = model.api === "anthropic-messages" && (model.isOAuth ?? isAnthropicOAuthToken(apiKey));
 	const hash = prepared.requestHash;
 	const sessionId = anthropicOAuth
 		? `${hash.slice(0, 8)}-${hash.slice(8, 12)}-${hash.slice(12, 16)}-${hash.slice(16, 20)}-${hash.slice(20)}`
 		: undefined;
+	// Stable, isolated correlation IDs for this one proposal, never the live chat's IDs.
+	const id = (name: string) => Bun.randomUUIDv5(`essence-learning:${name}:${hash}`, "oid");
+	const identity = codex
+		? { sessionId: id("session"), threadId: id("thread"), windowId: id("window"), turnId: id("turn") }
+		: undefined;
+	let reviewed: { body: string; headers: string } | undefined;
 	let payload: LearningPayload | undefined;
 	const preview = call.claim ? undefined : Promise.withResolvers<LearningResult>();
 	let refused: SynthesisError | undefined;
@@ -292,7 +329,11 @@ export async function runSynthesis(
 	function rejectOutput(failure: InvalidOutputFailure): never {
 		return stop(new SynthesisError("invalid_output", "provider", failure));
 	}
-	const gate: FetchImpl = async (input, init) => {
+	const inspect = async (
+		input: Parameters<FetchImpl>[0],
+		init: Parameters<FetchImpl>[1],
+		beforeProof: boolean,
+	): Promise<Response> => {
 		signal.throwIfAborted();
 		if (payload) refuse("provider_failure", "provider");
 		const url = new URL(input instanceof Request ? input.url : String(input));
@@ -338,7 +379,7 @@ export async function runSynthesis(
 			!isRecord(value) ||
 			value.model !== wireModel ||
 			value.stream !== true ||
-			Object.keys(value).some(field => !fields.has(field)) ||
+			Object.keys(value).some(field => !fields.has(field) && !(codex && field === "client_metadata")) ||
 			(value.tools !== undefined && (!Array.isArray(value.tools) || value.tools.length)) ||
 			(value.tool_choice !== undefined &&
 				value.tool_choice !== "none" &&
@@ -349,6 +390,23 @@ export async function runSynthesis(
 					Object.keys(value.tool_choice).length === 1
 				)) ||
 			(value.store !== undefined && value.store !== false)
+		)
+			refuse("unavailable");
+		if (
+			identity &&
+			(!Array.isArray(value.input) ||
+				!value.input.length ||
+				value.store !== false ||
+				!value.input.every(
+					item =>
+						isRecord(item) &&
+						(item.type === undefined || item.type === "message") &&
+						(item.role === "user" || item.role === "developer") &&
+						Array.isArray(item.content) &&
+						item.content.every(
+							part => isRecord(part) && part.type === "input_text" && typeof part.text === "string",
+						),
+				))
 		)
 			refuse("unavailable");
 		for (const [field, allowed] of Object.entries(nestedFields)) {
@@ -376,6 +434,42 @@ export async function runSynthesis(
 		}
 		headers.set("accept-encoding", "identity");
 		headers.delete("content-length");
+		// The provider built these headers, from a local login, for its own endpoint only.
+		// The final fetch must match the reviewed bytes and *every* unsigned header exactly.
+		let routeHeaders = headers;
+		if (identity) {
+			const unsigned = new Headers(headers);
+			if (beforeProof && unsigned.has(OPENAI_HEADERS.ATTESTATION)) refuse("unavailable", "route");
+			unsigned.delete(OPENAI_HEADERS.ATTESTATION);
+			const seal = Bun.SHA256.hash(JSON.stringify([...unsigned]), "hex");
+			if (!beforeProof && (!reviewed || reviewed.body !== text || reviewed.headers !== seal)) refuse("conflict");
+			if (beforeProof && reviewed) refuse("unavailable", "route");
+			if (beforeProof) reviewed = { body: text, headers: seal };
+			if (
+				unsigned.get("authorization") !== `Bearer ${apiKey}` ||
+				unsigned.get(OPENAI_HEADERS.ACCOUNT_ID) !== codexAccountId
+			)
+				refuse("unavailable", "route");
+			const turn = unsigned.get(OPENAI_HEADERS.TURN_METADATA);
+			const meta = isRecord(value.client_metadata) ? value.client_metadata : undefined;
+			if (!turn || meta?.[OPENAI_HEADERS.TURN_METADATA] !== turn) refuse("unavailable", "route");
+			const parsed = JSON.parse(turn);
+			// Only these client-generated correlations vary across proposal ranges. Keep the
+			// installation, request kind, routing hint, residency and bearer in the grant.
+			for (const [field, header, expected] of [
+				["session_id", OPENAI_HEADERS.SESSION_ID, identity.sessionId],
+				["thread_id", OPENAI_HEADERS.THREAD_ID, identity.threadId],
+				["window_id", OPENAI_HEADERS.WINDOW_ID, identity.windowId],
+				["turn_id", "", identity.turnId],
+			] as const) {
+				if (parsed[field] !== expected || (header && unsigned.get(header) !== expected))
+					refuse("unavailable", "route");
+				parsed[field] = "<per-range>";
+				if (header) unsigned.set(header, "<per-range>");
+			}
+			unsigned.set(OPENAI_HEADERS.TURN_METADATA, JSON.stringify(parsed));
+			routeHeaders = unsigned;
+		}
 		// A proxy may assign its own tenant meaning to a bearer. Only the issuer's native
 		// messages endpoint, carrying the exact selected token, can use the issuer's identity.
 		const principal =
@@ -387,7 +481,7 @@ export async function runSynthesis(
 				: undefined;
 		function fingerprint(principal?: string): string {
 			const headerHash = new Bun.CryptoHasher("sha256");
-			for (const pair of headers) {
+			for (const pair of routeHeaders) {
 				// The client version changes with every Trailcam release; it never selects a tenant or credential.
 				if (pair[0] === "user-agent") continue;
 				// This adapter overwrites these correlation-only headers for each auxiliary request.
@@ -415,13 +509,25 @@ export async function runSynthesis(
 		const route = { api: model.api, endpoint, wireModel, headerHash };
 		if (call.route && route.headerHash !== call.route.headerHash) refuse("unavailable", "route");
 		signal.throwIfAborted();
-		payload = { endpoint, body: text, route };
+		const candidate = { endpoint, body: text, route };
 		const claim = call.claim;
 		if (!claim) {
-			preview?.resolve({ kind: "preview", payload });
+			preview?.resolve({ kind: "preview", payload: candidate });
 			throw new SynthesisError("consent_changed");
 		}
-		if (call.expected && (call.expected.endpoint !== endpoint || call.expected.body !== text)) refuse("conflict");
+		if (
+			call.expected &&
+			(call.expected.endpoint !== endpoint ||
+				call.expected.body !== text ||
+				(codex && call.expected.route.headerHash !== route.headerHash))
+		)
+			refuse("conflict");
+		if (beforeProof) {
+			if (!(await claim(async () => new Response(null), "device-check"))) refuse("consent_changed");
+			signal.throwIfAborted();
+			return new Response(null);
+		}
+		payload = candidate;
 		let started = false;
 		const response = await claim(() => {
 			if (started) throw new SynthesisError("provider_failure");
@@ -444,7 +550,23 @@ export async function runSynthesis(
 			},
 			{
 				apiKey,
-				fetch: gate,
+				beforeDispatch: () => {
+					if (!supportsSynthesisModel(model)) refuse("unavailable", "route");
+				},
+				fetch: (input, init) => inspect(input, init, false),
+				...(identity
+					? {
+							reviewedSse: {
+								identity,
+								beforeDeviceCheck: async (url: string, headers: Headers, body: string) => {
+									await inspect(url, { method: "POST", headers, body }, true);
+								},
+							},
+							responsesLite: false,
+							codexAccessPrograms: false,
+							codexSseMaxAttempts: 1,
+						}
+					: {}),
 				signal,
 				preferWebsockets: false,
 				maxHttpAttempts: 1,

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { resolveModelCacheProviderId } from "../src/provider-models/cache-provider-id";
 import { CODEX_CLIENT_VERSION } from "@thesiclab/trailcam-catalog/wire/codex";
 import {
 	__awaitCodexClientVersionRefreshForTests,
@@ -62,6 +63,22 @@ describe("Codex client version cache", () => {
 		await fs.rm(tempRoot, { recursive: true, force: true });
 		await fs.rm(path.join(os.homedir(), configDir), { recursive: true, force: true });
 	});
+
+	it.skipIf(!xdgPlatform)(
+		"cold catalog lookup stays offline without suppressing the normal dispatch refresh",
+		async () => {
+			const fetch = stubFetch("98.1.2");
+			try {
+				expect(resolveModelCacheProviderId("openai-codex")).toBe(`openai-codex:models-v2:${CODEX_CLIENT_VERSION}`);
+				expect(fetch).not.toHaveBeenCalled();
+				expect(getCodexClientVersion()).toBe(CODEX_CLIENT_VERSION);
+				await __awaitCodexClientVersionRefreshForTests();
+				expect(fetch).toHaveBeenCalledTimes(1);
+			} finally {
+				fetch.mockRestore();
+			}
+		},
+	);
 
 	it.skipIf(!xdgPlatform)("reads the recorded version from $XDG_CACHE_HOME/omp without refetching", async () => {
 		const recordPath = path.join(process.env.XDG_CACHE_HOME!, "omp", "codex-client-version.json");

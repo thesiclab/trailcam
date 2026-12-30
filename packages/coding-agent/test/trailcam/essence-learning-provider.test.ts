@@ -1,4 +1,9 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import * as https from "node:https";
+import { EventEmitter } from "node:events";
+import { Readable } from "node:stream";
+import * as attestation from "@thesiclab/trailcam-ai/providers/openai-codex-attestation";
+import * as utils from "@thesiclab/trailcam-utils";
+import { afterEach, beforeEach, expect, test, spyOn } from "bun:test";
 import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import type { Api, Model } from "@thesiclab/trailcam-ai";
 import {
@@ -498,4 +503,151 @@ test("a Claude model is offered for learning and its glyph-encoded request and a
 		output: JSON.stringify({ schemaVersion: 2, requestHash, edits: [{ append: "Status line \ue0a0 main" }] }),
 	});
 	expect(bodies).toEqual([preview.payload.body]);
+});
+
+// Only the final socket and the device service are fakes. The normal Codex SSE client
+// builds headers/JSON, requests its proof, and consumes the synthetic provider response.
+test("ChatGPT reviews the actual bytes offline and attests only a granted single POST", async () => {
+	const { model: fixture, call: base } = input();
+	const model = buildModel({
+		...fixture,
+		api: "openai-codex-responses",
+		provider: "openai-codex",
+		baseUrl: "https://chatgpt.com/backend-api",
+		compat: undefined,
+	});
+	const call = {
+		...base,
+		provider: model.provider,
+		origin: "https://chatgpt.com",
+		prompt: JSON.stringify({ requestHash, excerpt: "synthetic".repeat(300) }),
+	};
+	const account = "test-account";
+	const apiKey = `fixture.${Buffer.from(JSON.stringify({ "https://api.openai.com/auth": { chatgpt_account_id: account } })).toString("base64url")}.synthetic`;
+	const login = { apiKey, codexAccountId: account };
+	const steps: string[] = [];
+	const wire: { url: string; headers: Headers; body: string }[] = [];
+	const msg = { id: "msg_1", type: "message", role: "assistant" };
+	const sse = [
+		{ type: "response.output_item.added", output_index: 0, item: { ...msg, status: "in_progress", content: [] } },
+		{ type: "response.output_text.delta", item_id: msg.id, output_index: 0, delta: proposal },
+		{
+			type: "response.output_item.done",
+			output_index: 0,
+			item: { ...msg, status: "completed", content: [{ type: "output_text", text: proposal }] },
+		},
+		{
+			type: "response.completed",
+			response: { id: "r", status: "completed", usage: { input_tokens: 10, output_tokens: 10 } },
+		},
+	]
+		.map(e => `data: ${JSON.stringify(e)}\n\n`)
+		.join("");
+	let status = 200,
+		empty = false;
+	const socket = spyOn(https, "request").mockImplementation(((
+		url: URL,
+		init: { headers: Record<string, string> },
+		reply: (res: Readable) => void,
+	) =>
+		Object.assign(new EventEmitter(), {
+			end(bytes: Uint8Array) {
+				steps.push("post");
+				wire.push({ url: url.href, headers: new Headers(init.headers), body: Buffer.from(bytes).toString() });
+				reply(
+					Object.assign(Readable.from(empty ? [] : [Buffer.from(sse)]), {
+						complete: true,
+						headers: { "content-type": "text/event-stream" },
+						statusCode: status,
+					}),
+				);
+			},
+			destroy() {},
+		})) as unknown as typeof https.request);
+	const install = spyOn(utils, "getInstallId").mockReturnValue("00000000-0000-4000-8000-000000000000");
+	const proof = spyOn(attestation, "getCodexAttestationHeader").mockImplementation(async id => {
+		expect(id).toBe(account);
+		steps.push("proof");
+		return "synthetic-device-check";
+	});
+	const network = spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected network"));
+	const noProxy = process.env.NO_PROXY,
+		debug = process.env.PI_CODEX_DEBUG;
+	process.env.NO_PROXY = "chatgpt.com";
+	try {
+		for (const off of ["0", "false"]) {
+			process.env.PI_CODEX_DEBUG = off;
+			expect(supportsSynthesisModel(model)).toBe(true);
+		}
+		const first = await runSynthesis(model, login, call);
+		if (first.kind !== "preview") throw new Error("expected preview");
+		const route = first.payload.route;
+		await expect(
+			runSynthesis(model, login, { ...call, route, prompt: JSON.stringify({ requestHash: "b".repeat(32) }) }),
+		).resolves.toMatchObject({ kind: "preview" });
+		expect(JSON.stringify(first.payload)).not.toContain(apiKey);
+		const input = JSON.parse(first.payload.body);
+		expect(input.input.map((i: { role: string }) => i.role)).toEqual(["developer", "user"]);
+		expect(input.tools ?? []).toEqual([]);
+		expect(input.store).toBe(false);
+		expect(input.client_metadata.turn_id).toBeTruthy();
+		const admitted: LearningCall = {
+			...call,
+			route,
+			expected: first.payload,
+			claim: async (send, phase) => {
+				steps.push(phase ?? "claim");
+				return send();
+			},
+		};
+		for (const changed of [apiKey, { ...login, apiKey: apiKey + "changed" }, { ...login, codexAccountId: "other" }])
+			await expect(runSynthesis(model, changed, admitted)).rejects.toMatchObject({ code: "unavailable" });
+		for (const changed of [
+			{ ...model, baseUrl: model.baseUrl + "/other" },
+			{ ...model, headers: { "x-route": "other" } },
+			{ ...model, provider: "alias" },
+			{ ...model, requestModelId: "other" },
+			{ ...model, accountAccess: { other: {} } },
+		])
+			await expect(runSynthesis(changed, login, admitted)).rejects.toMatchObject({ code: "unavailable" });
+		await expect(
+			runSynthesis(model, login, { ...admitted, prompt: JSON.stringify({ requestHash, changed: true }) }),
+		).rejects.toMatchObject({ code: "conflict" });
+		await expect(runSynthesis(model, login, { ...admitted, claim: async () => false })).rejects.toMatchObject({
+			code: "consent_changed",
+		});
+		expect(steps).toEqual([]);
+		await expect(runSynthesis(model, login, admitted)).resolves.toEqual({ kind: "output", output: proposal });
+		expect(steps).toEqual(["device-check", "proof", "claim", "post"]);
+		expect(wire[0]?.url).toBe("https://chatgpt.com/backend-api/codex/responses");
+		expect(wire[0]?.body).toBe(first.payload.body);
+		expect(wire[0]?.headers.get("authorization")).toBe(`Bearer ${apiKey}`);
+		expect(wire[0]?.headers.get("chatgpt-account-id")).toBe(account);
+		expect(wire[0]?.headers.get("x-oai-attestation")).toBe("synthetic-device-check");
+		await expect(
+			runSynthesis(model, login, {
+				...admitted,
+				claim: async (send, phase) => (phase === "device-check" ? send() : false),
+			}),
+		).rejects.toMatchObject({ code: "consent_changed" });
+		expect(wire).toHaveLength(1);
+		status = 429;
+		await expect(runSynthesis(model, login, admitted)).rejects.toMatchObject({ code: "provider_failure" });
+		expect(wire).toHaveLength(2);
+		status = 200;
+		empty = true;
+		steps.length = 0;
+		await expect(runSynthesis(model, login, admitted)).rejects.toMatchObject({ code: "provider_failure" });
+		expect(steps).toEqual(["device-check", "proof", "claim", "post"]);
+		expect(network).not.toHaveBeenCalled();
+	} finally {
+		socket.mockRestore();
+		proof.mockRestore();
+		install.mockRestore();
+		network.mockRestore();
+		if (debug === undefined) delete process.env.PI_CODEX_DEBUG;
+		else process.env.PI_CODEX_DEBUG = debug;
+		if (noProxy === undefined) delete process.env.NO_PROXY;
+		else process.env.NO_PROXY = noProxy;
+	}
 });
