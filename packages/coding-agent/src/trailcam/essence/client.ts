@@ -8,7 +8,7 @@ import { TRAILCAM_PACKAGE } from "../version";
 import { untrustedPackage } from "./trusted-path";
 
 export const ESSENCE_PACKAGE = "@thesiclab/essence";
-export const ESSENCE_VERSION = "7.1.1";
+export const ESSENCE_VERSION = "7.2.0";
 const ENTRY = "scripts/essence-protocol.py";
 const LIMIT = 1024 * 1024;
 const reasons = {

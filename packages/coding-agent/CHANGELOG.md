@@ -6,6 +6,10 @@
 
 - When you switch chat models, Essence asks which model should learn. Earlier ranges wait for your confirmation. [#864](https://github.com/thesiclab/trailcam/issues/864)
 
+### Changed
+
+- Trailcam now installs Essence 7.2.0, enabling Save and tab-local Undo on writable Memory pages. [#875](https://github.com/thesiclab/trailcam/issues/875)
+
 ### Fixed
 
 - Essence learning can keep using a refreshed local Claude login when Anthropic confirms the same account and organization. [#128](https://github.com/thesiclab/trailcam/issues/128)

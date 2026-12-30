@@ -13,7 +13,7 @@ import sys
 
 GUARD = Path(__file__).resolve().parents[2] / 'packages/coding-agent/test/trailcam/fixtures/confine-installed-pair.py'
 PACKAGE = '@thesiclab/essence'
-VERSION = '7.1.1'
+VERSION = '7.2.0'
 
 
 def require(condition, reason):

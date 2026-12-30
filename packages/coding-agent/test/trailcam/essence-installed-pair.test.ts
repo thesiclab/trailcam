@@ -262,6 +262,76 @@ describe.skipIf(!installed)(
 			}
 		}, 90_000);
 
+		test("Memory saves a page and undoes it only while the tab is open, without changing Undo history", async () => {
+			await using f = new Pair();
+			const s = await fresh(f, profile, false);
+			const root = f.store(profile);
+			const id = "stroke:water";
+			const file = path.join(root, "strokes/water.md");
+			const original = "# Stroke: Water the pears\n\n1. Wait ten minutes.\n";
+			// Seed a real history entry: manual Save and Undo must neither add to it nor undo it.
+			const seed = await f.wire<{ transactionId: string }>(root, "memory.save", {
+				id,
+				create: original,
+				reason: "A release check.",
+			});
+			const history = () => f.wire(root, "history.list", { profileId: profile, saves: true });
+			const beforeHistory = await history();
+			expect(beforeHistory).toMatchObject({ items: [{ transactionId: seed.transactionId, undone: false }] });
+			const revision = async (expected: string) => {
+				expect(f.file("read", file)).toBe(expected);
+				const page = await f.wire<{ text: string; baseHash: string }>(root, "browse.read", { id, human: true });
+				expect(page.text).toBe(expected);
+				expect(page.baseHash).toMatch(/^[0-9a-f]{64}$/);
+				return page.baseHash;
+			};
+			const before = await revision(original);
+			const save = async (addition: string) => {
+				await s.see("Edit (Enter)");
+				s.key("\r");
+				await s.see(`Edit ${id}`);
+				await s.input(addition, "\x11"); // Ctrl+Q: Save
+				await s.see("Undo edit (Alt+U)");
+				await s.see(addition);
+				expect(await history()).toEqual(beforeHistory);
+				return revision(original + addition);
+			};
+
+			await s.tab("Memory");
+			await s.see("/essence, then Edit Identity");
+			s.key("\x1b[C"); // Right: the only stroke, after Identity.
+			await s.see("Wait ten minutes.");
+			const saved = await save("Check the soil.");
+			expect(saved).not.toBe(before);
+			s.key("\x1bu"); // Alt+U
+			await s.see("Edit undone.");
+			await s.see("Edit (Enter)");
+			expect(s.text()).not.toContain("Undo edit (Alt+U)");
+			expect(s.text()).not.toContain("Check the soil.");
+			const restored = await revision(original);
+			expect(restored).not.toBe(saved);
+			expect(restored).not.toBe(before); // Restored bytes are a new revision.
+			expect(await history()).toEqual(beforeHistory);
+
+			const kept = "Check the leaves.";
+			const last = await save(kept);
+			await s.tab("Home");
+			await s.see("Open Chats");
+			await s.tab("Memory");
+			await s.see(kept);
+			expect(s.text()).toContain("Edit (Enter)");
+			expect(s.text()).not.toContain("Undo edit (Alt+U)");
+			s.key("\x1bu");
+			s.key("\r");
+			await s.see(`Edit ${id}`); // The reopened editor still has the saved text after Alt+U.
+			await s.see(kept);
+			s.key("\x1b");
+			await s.see("Edit (Enter)");
+			expect(await revision(original + kept)).toBe(last);
+			expect(await history()).toEqual(beforeHistory);
+			expect(f.calls).toEqual([]);
+		}, 60_000);
+
 		test("a real Mabus portrait can be customized and is carried into the next turn", async () => {
 			await using f = new Pair();
 			const s = await fresh(f, profile, false);
