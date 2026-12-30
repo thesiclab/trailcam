@@ -159,6 +159,7 @@ import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
 import { enableHooks, sessionHooks } from "./trailcam/hooks";
 import { bridge } from "./trailcam/bridge";
+import { nameNewChat } from "./trailcam/chat-name";
 import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
 import { kiosk } from "./trailcam/kiosk";
@@ -2333,6 +2334,9 @@ export async function runRootCommand(
 			startupNotice(formatSessionContinuationNotice(continuation), { plainNewline: true });
 		}
 		const resuming = Boolean(parsedArgs.continue || parsedArgs.resume || parsedArgs.fork || foreignSource);
+		// Before the SDK can write startup metadata, even a header-only saved chat is distinguishable
+		// from a lazy new one. If model restoration fails, the fresh retry uses a different manager.
+		const savedChat = isInteractive && (resuming || sessionManager?.isSessionOnDisk()) ? sessionManager : undefined;
 		if (sessionManager && resuming) {
 			const pendingToolWarning = describePendingToolCalls(sessionManager.getBranch());
 			if (pendingToolWarning) {
@@ -2873,6 +2877,9 @@ export async function runRootCommand(
 			try {
 				stopStartupWatchdog();
 				logger.endTiming();
+				if (parsedArgs.join === undefined && session.sessionManager !== savedChat) {
+					await nameNewChat(session.sessionManager);
+				}
 				await runInteractiveMode(
 					session,
 					TRAILCAM_VERSION,

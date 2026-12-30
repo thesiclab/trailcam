@@ -347,6 +347,7 @@ import {
 	readSessionInfo,
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
+import { nameNewChat } from "../trailcam/chat-name";
 import { readBoard } from "../trailcam/work-kiosk-board";
 import {
 	cleanLabel,
@@ -8747,6 +8748,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		const previousSessionId = this.sessionManager.getSessionId();
 		await this.handleClearCommand();
 		if (this.sessionManager.getSessionId() === previousSessionId) return;
+		await nameNewChat(this.sessionManager);
 		await this.#applyPlanModeDefault();
 	}
 
