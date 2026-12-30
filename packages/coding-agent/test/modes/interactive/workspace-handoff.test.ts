@@ -1,5 +1,6 @@
 import { afterEach, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
+import { signal } from "@thesiclab/trailcam-tui";
 import { ExtensionRuntime, loadExtensionFromFactory } from "../../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../../src/extensibility/extensions/runner";
 import type { Extension } from "../../../src/extensibility/extensions/types";
@@ -9,8 +10,11 @@ import { SessionManager } from "../../../src/session/session-manager";
 import * as picker from "../../../src/ui/overlays/pickers/session-selector";
 import { cfgDisplaySplitToolDetails } from "../../../src/modes/settings";
 import { createModeHarness } from "../../helpers/tcodingagen19";
+import { RelayScreen } from "../../../src/modes/interactive/workspace-screen";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { LiveWorkspace, type ChatSummary, type WorkspaceDraft } from "../../../src/modes/interactive/live-workspace";
 
+const retained: RetainedScreen = { shell: { row: 7, partialLine: false }, vs16Wide: true, imageIds: [132] };
 const draft: WorkspaceDraft = { rich: ["new job"], images: [], links: [], audios: [], audioLinks: [] };
 const chat: ChatSummary = { id: "child", name: "Child", cwd: process.cwd(), state: "resting", said: "Idle" };
 const cleanups: (() => void)[] = [];
@@ -86,7 +90,7 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 			composer.insertText("ahead");
 			composer.setCursor(3);
 			composer.field.fieldSelection!.anchor = 1;
-			process.emit("message", { kind: "focus", draft }, undefined);
+			process.emit("message", { kind: "focus", draft, woodsFolded: false }, undefined);
 			if (outcome !== "transform veto") {
 				await gate.entered;
 				expect(receipts).toEqual([]);
@@ -105,7 +109,7 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 				else turn.resolve(false);
 			} else gate.release();
 			const receipt = await reply.promise;
-			if (receipt === "draft-declined") process.emit("message", { kind: "focus" }, undefined);
+			if (receipt === "draft-declined") process.emit("message", { kind: "focus", woodsFolded: false }, undefined);
 			expect(receipt).toBe(outcome === "admitted" ? "draft-accepted" : "draft-declined");
 			expect(prompt.mock.calls.map(([text]) => text)).toEqual(outcome === "transform veto" ? [] : ["new job"]);
 			expect(composer.text()).toBe("typeahead");
@@ -222,10 +226,11 @@ it("routes /new, /resume and an already-open picker in place after the split is 
 });
 
 /** An owned child with controllable IPC delivery and exit, independent of rendering and startup speed. */
-function start() {
+function start(outputBeforeExit?: string) {
 	const pending = Promise.withResolvers<number>();
 	const wakes = Promise.withResolvers<void>();
 	let page = "home";
+	let inherited: RetainedScreen | undefined;
 	const restores: WorkspaceDraft[] = [];
 	const sends: { kind: string; draft?: WorkspaceDraft }[] = [];
 	const stdin = process.stdin;
@@ -233,6 +238,7 @@ function start() {
 	Object.defineProperty(stdin, "setRawMode", { configurable: true, value: () => stdin });
 	const resume = spyOn(stdin, "resume").mockReturnValue(stdin);
 	const pause = spyOn(stdin, "pause").mockReturnValue(stdin);
+	const realSpawn = Bun.spawn;
 	const spawn = spyOn(Bun, "spawn").mockReturnValue({
 		exitCode: null,
 		exited: pending.promise,
@@ -241,6 +247,31 @@ function start() {
 		},
 		kill() {},
 	} as never);
+	if (outputBeforeExit !== undefined) {
+		const forwarded: string[] = [];
+		// A real subprocess writes through the workspace's real Bun.Terminal. Interrupt after the
+		// bytes of interest reached stdout, not when a second IPC channel predicts they will.
+		const reached = Promise.withResolvers<void>();
+		const stdout = spyOn(process.stdout, "write").mockImplementation(bytes => {
+			forwarded.push(String(Buffer.from(bytes as Uint8Array)));
+			if (forwarded.join("").includes(outputBeforeExit)) reached.resolve();
+			return true;
+		});
+		cleanups.push(() => stdout.mockRestore());
+		spawn.mockImplementation(((_cmd: unknown, options: { terminal: Bun.Terminal }) => {
+			const child = realSpawn(
+				[
+					process.execPath,
+					"-e",
+					`process.stdout.write(${JSON.stringify(outputBeforeExit)}); setInterval(() => {}, 60_000)`,
+				],
+				{ terminal: options.terminal },
+			);
+			void reached.promise.then(() => child.kill("SIGKILL"));
+			cleanups.push(() => child.kill());
+			return child;
+		}) as typeof Bun.spawn);
+	}
 	cleanups.push(() => {
 		spawn.mockRestore();
 		resume.mockRestore();
@@ -250,8 +281,10 @@ function start() {
 	});
 	const live = new LiveWorkspace(
 		{
-			async suspend(run) {
-				await run();
+			woodsFolded: signal(false),
+			async suspend(run, retainedScreen) {
+				await run(retained);
+				inherited = retainedScreen();
 				wakes.resolve();
 			},
 			showChat() {
@@ -273,9 +306,19 @@ function start() {
 		pending.resolve(0);
 	});
 	live.go({ id: chat.id, open: { cwd: chat.cwd, draft } });
-	const options = spawn.mock.calls[0]?.[1] as { ipc: (msg: unknown) => void } | undefined;
+	const options = spawn.mock.calls[0]?.[1] as { ipc: (msg: unknown) => void; env: Record<string, string> } | undefined;
 	if (!options?.ipc) throw new Error("child did not start");
-	return { live, page: () => page, ipc: options.ipc, sends, restores, exit: pending.resolve, woke: wakes.promise };
+	return {
+		live,
+		inherited: () => inherited,
+		spawnScreen: JSON.parse(options.env.TRAILCAM_WORKSPACE_SCREEN!),
+		page: () => page,
+		ipc: options.ipc,
+		sends,
+		restores,
+		exit: pending.resolve,
+		woke: wakes.promise,
+	};
 }
 
 it.skipIf(process.platform === "win32")(
@@ -288,6 +331,8 @@ it.skipIf(process.platform === "win32")(
 		h.exit(1);
 		await h.woke;
 		expect(h.restores).toEqual([draft]);
+		expect(h.spawnScreen).toEqual(retained);
+		expect(h.inherited()).toEqual(retained);
 		expect(h.page()).toBe("home");
 	},
 );
@@ -309,10 +354,36 @@ it.skipIf(process.platform === "win32")(
 	async () => {
 		const h = start();
 		h.ipc({ kind: "state", chat });
-		h.ipc({ kind: "draft-declined" });
+		h.ipc({ kind: "draft-declined", screen: retained });
 		await h.woke;
 		expect(h.live.otherCount).toBe(1);
 		expect(h.page()).toBe("home");
 		expect(h.restores).toEqual([draft]);
 	},
 );
+
+it.skipIf(process.platform === "win32")(
+	"does not adopt the shell when a child dies partway through re-entering fullscreen",
+	async () => {
+		const h = start("\x1b[?1049l\x1b[?1049");
+		await h.woke;
+		expect(h.inherited()).toBeUndefined();
+		expect(h.restores).toEqual([draft]);
+	},
+);
+
+it("recovers the physical screen after an interrupted editor repaint, including split PTY reads", () => {
+	const relay = new RelayScreen();
+	const feed = (s: string) => {
+		for (const byte of Buffer.from(s)) relay.observe(Uint8Array.of(byte));
+	};
+	feed("\x1b[?1049l"); // The editor has the shell.
+	feed("\x1b[?1049"); // The child died before forwarding the enable byte.
+	expect(relay.alternate).toBe(false);
+	feed("h");
+	expect(relay.alternate).toBe(true);
+	feed("\x1bPtmux;\x1b\x1b[?1049l\x1b\\"); // A quoted payload is not a physical screen switch.
+	expect(relay.alternate).toBe(true);
+	feed("\x1b[?25;1049l");
+	expect(relay.alternate).toBe(false);
+});

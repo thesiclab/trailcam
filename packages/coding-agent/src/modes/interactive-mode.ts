@@ -151,7 +151,7 @@ import {
 import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
-import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
+import { collabGuestConnected, shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
 import { findDraftReplyEntry } from "../session/transcript/reply";
 import {
 	type BashExecutionMessage,
@@ -354,6 +354,8 @@ import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
+import { isWorkspaceMember } from "./interactive/workspace-screen";
 import { LiveWorkspace, type ChatSummary, type WorkspaceDraft } from "./interactive/live-workspace";
 import { stepTitle, treeOf, viewStep } from "../ui/scene/steps";
 import { memoryPages } from "../trailcam/essence/pages";
@@ -2457,7 +2459,18 @@ export class InteractiveMode implements InteractiveModeContext {
 				),
 				item17: item17ScenePage(this),
 				memory: new MemoryPage(
-					() => memoryPages(this.sessionManager.getCwd()),
+					() => {
+						const session = this.sessionManager.getSessionId();
+						return memoryPages(
+							this.sessionManager.getCwd(),
+							undefined,
+							undefined,
+							() =>
+								this.sessionManager.getSessionId() === session &&
+								!this.collabGuest &&
+								!collabGuestConnected(this.sessionManager),
+						);
+					},
 					() => {
 						const used = new Set<string>();
 						for (const step of this.#details.trail.steps())
@@ -2469,6 +2482,13 @@ export class InteractiveMode implements InteractiveModeContext {
 							}
 						return used;
 					},
+					(title, text, signal) =>
+						this.#extensionUiController.showHookEditor(
+							title,
+							text,
+							{ hostOnly: true, signal },
+							{ document: true },
+						),
 				),
 				helpers: new HelpersPage(
 					this.#frame.workShelf.helpers,
@@ -2485,7 +2505,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				),
 			},
 			() => shell.focused() === composer.field && composer.text() === "" && composer.pendingImages.length === 0,
-			this.splitToolDetails && this.session.messages.length === 0 ? "home" : "chat",
+			this.splitToolDetails && this.session.messages.length === 0 && !isWorkspaceMember() ? "home" : "chat",
 			this.#conversationStand,
 		);
 	}
@@ -2547,7 +2567,8 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (this.#workspace.peek()) return true;
 		const workspace = new LiveWorkspace(
 			{
-				suspend: run => this.suspend(run),
+				woodsFolded: this.#frame.woodsFolded,
+				suspend: (run, retainedScreen) => this.suspend(run, retainedScreen),
 				showChat: () => this.#places.go("chat"),
 				showHome: () => this.#places.go("home"),
 				error: message => this.showError(message),
@@ -2778,6 +2799,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	#foldWoods(key: KeyEvent): boolean {
 		if (key.kind === "release" || key.id !== "f3") return false;
 		this.#frame.woodsFolded.update(folded => !folded);
+		this.#workspace.peek()?.woodsToggled();
 		return true;
 	}
 
@@ -7828,14 +7850,17 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.shell.addGlobalKeyHandler(handler);
 	}
 
-	async suspend<R>(run: () => Promise<R>): Promise<R> {
+	async suspend<R>(
+		run: (screen?: RetainedScreen) => Promise<R>,
+		retainedScreen?: () => RetainedScreen | undefined,
+	): Promise<R> {
 		const host = this.shell.host;
 		if (!host) return await run();
 		try {
-			return await host.suspend(async () => {
+			return await host.suspend(async screen => {
 				setTerminalTitleHandoff(true);
-				return await run();
-			});
+				return await run(screen);
+			}, retainedScreen);
 		} finally {
 			// The handoff left enhanced paste off with the other input modes.
 			setTerminalTitleHandoff(false);

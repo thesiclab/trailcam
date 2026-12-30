@@ -2,11 +2,13 @@
  * Switching parks only the renderer. The original CLI routes the physical terminal to exactly one
  * member, over private inherited IPC and a PTY; no chat server, socket or shared approval API. */
 import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
-import { signal } from "@thesiclab/trailcam-tui";
+import { type Signal, signal } from "@thesiclab/trailcam-tui";
 import type { AudioContent, ImageContent } from "@thesiclab/trailcam-ai";
 import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import { runtimeFlagsForRespawn } from "../../cli/restart-supervisor";
 import { resolveCliEntryCmd, workerEnvFromParent } from "../../subprocess/worker-client";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
+import { isWorkspaceMember, RelayScreen } from "./workspace-screen";
 import type { OpenJob } from "../../ui/scene/home-page";
 
 export interface WorkspaceDraft {
@@ -21,7 +23,11 @@ export interface WorkspaceDraft {
 export type ChatSummary = Omit<OpenJob, "trees" | "request">;
 export type ChatDestination = { id: string; open?: { cwd: string; file?: string; draft?: WorkspaceDraft } };
 interface WorkspaceHost {
-	suspend(run: () => Promise<void>): Promise<void>;
+	readonly woodsFolded: Signal<boolean>;
+	suspend(
+		run: (screen?: RetainedScreen) => Promise<void>,
+		retainedScreen: () => RetainedScreen | undefined,
+	): Promise<void>;
 	showChat(): void;
 	showHome(): void;
 	/** With send=true, return only on actual dispatch; refuse by throwing without consuming the editable draft. */
@@ -36,12 +42,13 @@ const LAUNCH_ERRORS = {
 } as const;
 type ToHost =
 	| { kind: "state"; chat: ChatSummary }
-	| { kind: "parked"; to: ChatDestination }
-	| { kind: "draft-accepted" | "draft-declined" }
+	| { kind: "woods"; folded: boolean }
+	| { kind: "parked"; to: ChatDestination; screen: RetainedScreen }
+	| { kind: "draft-accepted" }
+	| { kind: "draft-declined"; screen: RetainedScreen }
 	| { kind: "launch-error"; reason: keyof typeof LAUNCH_ERRORS };
-type ToChat =
-	| { kind: "list"; chats: ChatSummary[] }
-	| { kind: "focus"; draft?: WorkspaceDraft; error?: string; restore?: WorkspaceDraft };
+type Focus = { kind: "focus"; screen?: RetainedScreen; draft?: WorkspaceDraft; error?: string; restore?: WorkspaceDraft };
+type ToChat = { kind: "list"; chats: ChatSummary[] } | (Focus & { woodsFolded: boolean });
 interface Child {
 	job?: ChatSummary;
 	error?: string;
@@ -54,7 +61,7 @@ const ROOT = "root";
 
 export class LiveWorkspace {
 	readonly chats = signal<readonly ChatSummary[]>([]);
-	readonly member = process.env.TRAILCAM_WORKSPACE_CHILD === "1" && typeof process.send === "function";
+	readonly member = isWorkspaceMember();
 	readonly #children = new Map<string, Child>();
 	#awaitingFocus = this.member;
 	#here: ChatSummary | undefined;
@@ -62,6 +69,8 @@ export class LiveWorkspace {
 	#wake?: () => void;
 	#switching = false;
 	#relaying = false;
+	#retainedScreen?: RetainedScreen;
+	#physical = new RelayScreen();
 	#disposed = false;
 
 	constructor(
@@ -78,10 +87,17 @@ export class LiveWorkspace {
 	readonly #fromHost = (message: unknown): void => {
 		const msg = message as ToChat;
 		if (msg?.kind === "list") this.chats.set(msg.chats);
-		else if (msg?.kind === "focus") this.#focus(msg);
+		else if (msg?.kind === "focus") {
+			// A parked chat inherits the active chat's choice. On first focus this child has
+			// already been taking input, so its F3 choice is newer than the launch snapshot.
+			if (this.#wake) this.host.woodsFolded.set(msg.woodsFolded);
+			else if (this.host.woodsFolded.peek() !== msg.woodsFolded) this.woodsToggled();
+			this.#focus(msg);
+		}
 	};
-	#focus(msg: Extract<ToChat, { kind: "focus" }>): void {
+	#focus(msg: Focus): void {
 		this.#awaitingFocus = false;
+		this.#retainedScreen = msg.screen;
 		if (msg.restore) this.host.showHome();
 		else if (!msg.error) this.host.showChat();
 		this.#wake?.();
@@ -100,10 +116,15 @@ export class LiveWorkspace {
 			if (!this.#disposed) process.send!({ kind: "draft-accepted" } satisfies ToHost);
 		} catch {
 			if (!this.#disposed)
-				this.#park(() => process.send!({ kind: "draft-declined" } satisfies ToHost), this.#disconnect);
+				this.#park(screen => process.send!({ kind: "draft-declined", screen } satisfies ToHost), this.#disconnect);
 		} finally {
 			this.#awaitingFocus = false;
 		}
+	}
+
+	/** The root keeps the terminal's F3 choice even if the active child later closes. */
+	woodsToggled(): void {
+		if (this.member) process.send!({ kind: "woods", folded: this.host.woodsFolded.peek() } satisfies ToHost);
 	}
 
 	update(chat: ChatSummary): void {
@@ -140,8 +161,8 @@ export class LiveWorkspace {
 		}
 		if (to.id === this.#here?.id) return this.host.showChat();
 		this.#park(
-			() => {
-				if (this.member) process.send!({ kind: "parked", to } satisfies ToHost);
+			screen => {
+				if (this.member) process.send!({ kind: "parked", to, screen } satisfies ToHost);
 				else {
 					this.#startRelay();
 					this.#route(ROOT, to);
@@ -154,20 +175,25 @@ export class LiveWorkspace {
 		);
 	}
 
-	#park(notify: () => void, onError: (err: unknown) => void): void {
+	#park(notify: (screen: RetainedScreen) => void, onError: (err: unknown) => void): void {
 		this.#switching = true;
 		void this.host
-			.suspend(async () => {
-				const resume = Promise.withResolvers<void>();
-				this.#wake = resume.resolve;
-				try {
-					notify();
-					await resume.promise;
-				} finally {
-					this.#wake = undefined;
-					if (!this.member) this.#stopRelay();
-				}
-			})
+			.suspend(
+				async screen => {
+					if (!screen) throw new Error("Expected a fullscreen handoff");
+					this.#retainedScreen = screen;
+					const resume = Promise.withResolvers<void>();
+					this.#wake = resume.resolve;
+					try {
+						notify(screen);
+						await resume.promise;
+					} finally {
+						this.#wake = undefined;
+						if (!this.member) this.#stopRelay();
+					}
+				},
+				() => this.#retainedScreen,
+			)
 			.catch(onError)
 			.finally(() => {
 				this.#switching = false;
@@ -186,6 +212,7 @@ export class LiveWorkspace {
 	};
 	#wasRaw = false;
 	#startRelay(): void {
+		this.#physical = new RelayScreen(); // The root just parked on the alternate screen.
 		this.#wasRaw = process.stdin.isRaw;
 		process.stdin.setRawMode(true);
 		this.#relaying = true;
@@ -206,12 +233,13 @@ export class LiveWorkspace {
 		if (process.stdin.isTTY) process.stdin.setRawMode(this.#wasRaw);
 	}
 
-	#activate(key: string, message: Extract<ToChat, { kind: "focus" }> = { kind: "focus" }): void {
+	#activate(key: string, message: Focus = { kind: "focus" }): void {
+		message = { ...message, screen: this.#physical.alternate ? this.#retainedScreen : undefined };
 		this.#active = key;
 		if (key === ROOT) this.#focus(message);
 		else {
 			this.#resize();
-			this.#children.get(key)!.send(message);
+			this.#children.get(key)!.send({ ...message, woodsFolded: this.host.woodsFolded.peek() });
 		}
 	}
 	#route(from: string, to: ChatDestination): void {
@@ -239,7 +267,9 @@ export class LiveWorkspace {
 			rows: process.stdout.rows || 24,
 			name: process.env.TERM,
 			data: (_, data) => {
-				if (this.#active === key && !this.#disposed) process.stdout.write(data);
+				if (this.#active !== key || this.#disposed) return;
+				process.stdout.write(data);
+				this.#physical.observe(data);
 			},
 		});
 		const cmd = resolveCliEntryCmd();
@@ -256,6 +286,8 @@ export class LiveWorkspace {
 			OMP_LAUNCH_CWD: open.cwd,
 			TRAILCAM_WORKSPACE_CHILD: "1",
 			TRAILCAM_WORKSPACE_SESSION_ID: id,
+			TRAILCAM_WORKSPACE_WOODS_FOLDED: this.host.woodsFolded.peek() ? "1" : "0",
+			TRAILCAM_WORKSPACE_SCREEN: JSON.stringify(this.#retainedScreen),
 		});
 		try {
 			const proc = Bun.spawn(cmd, {
@@ -281,6 +313,7 @@ export class LiveWorkspace {
 						}
 					} else if (msg?.kind === "draft-accepted" && child.job) child.opening = undefined;
 					else if (msg?.kind === "draft-declined" && child.job && child.opening?.draft) {
+						this.#retainedScreen = msg.screen;
 						const { from, draft } = child.opening;
 						child.opening = undefined;
 						this.#activate(this.#children.has(from) ? from : ROOT, {
@@ -288,8 +321,11 @@ export class LiveWorkspace {
 							restore: draft,
 							error: "The new chat could not accept this request. Your draft is back on Home.",
 						});
-					} else if (msg?.kind === "parked" && child.job && !child.opening) this.#route(key, msg.to);
-					else if (msg?.kind === "launch-error" && child.opening && Object.hasOwn(LAUNCH_ERRORS, msg.reason))
+					} else if (msg?.kind === "woods" && key === this.#active) this.host.woodsFolded.set(msg.folded);
+					else if (msg?.kind === "parked" && child.job && !child.opening && key === this.#active) {
+						this.#retainedScreen = msg.screen;
+						this.#route(key, msg.to);
+					} else if (msg?.kind === "launch-error" && child.opening && Object.hasOwn(LAUNCH_ERRORS, msg.reason))
 						child.error = LAUNCH_ERRORS[msg.reason];
 				},
 			});

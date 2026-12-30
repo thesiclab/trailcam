@@ -276,7 +276,7 @@ export function HookEditor(props: HookEditorProps & { readonly ref?: (handle: Ho
 	const prompt = options.promptStyle === true;
 	const question = options.question;
 	const { head, detail } = splitTitle(props.title);
-	const initial = replaceTabs(props.prefill ?? "");
+	const initial = options.document ? (props.prefill ?? "") : replaceTabs(props.prefill ?? "");
 	const line = signal<LineValue>({ text: initial, cursor: initial.length });
 	const images = signal<readonly ImageContent[]>(options.images ?? []);
 	const history = new UndoHistory();
@@ -303,7 +303,7 @@ export function HookEditor(props: HookEditorProps & { readonly ref?: (handle: Ho
 	});
 	props.ref?.({
 		setText: text => {
-			const value = replaceTabs(text);
+			const value = options.document ? text : replaceTabs(text);
 			edit({ text: value, cursor: value.length });
 		},
 		paste: value => {
@@ -442,6 +442,7 @@ export function HookEditor(props: HookEditorProps & { readonly ref?: (handle: Ho
 				title: frameTitle(flatQuestion !== undefined ? `${props.title}: ${flatQuestion}` : head),
 				detail: flatQuestion === undefined ? detail : undefined,
 				prompt,
+				document: options.document,
 				caret: !(props.terminalCursor?.() ?? false),
 			})}
 			onKey={key => {
@@ -545,11 +546,11 @@ export function HookEditor(props: HookEditorProps & { readonly ref?: (handle: Ho
 				<CancelButton />
 				<ActionButton
 					id="submit"
-					label="Submit"
+					label={options.document ? "Save" : "Submit"}
 					title={
 						prompt
 							? `Submit  ${keyTitle("enter")} · New line  ${keyTitle("shift+enter")}`
-							: `Submit  ${keyTitle(followUpKey)} · New line  ${keyTitle("enter")}`
+							: `${options.document ? "Save" : "Submit"}  ${keyTitle(followUpKey)} · New line  ${keyTitle("enter")}`
 					}
 					tone="accent"
 					keys={kbdOf(prompt ? "enter" : followUpKey)}
