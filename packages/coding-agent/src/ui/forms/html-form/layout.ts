@@ -30,6 +30,11 @@ export interface FormLayout {
 	readonly groups: readonly FormGroup[];
 }
 
+/** Whether the form dialog has an input the user can focus for this field. */
+export function isReachableField(field: FormField): boolean {
+	return field.kind === "text" || field.other || field.options.some(option => !option.disabled);
+}
+
 /** Lay `form` out as its intro and question groups. */
 export function formLayout(form: HtmlForm): FormLayout {
 	const intro: FormPart[] = [];
@@ -51,9 +56,7 @@ export function formLayout(form: HtmlForm): FormLayout {
 		const cuts = section.fieldset
 			? []
 			: fieldBlocks.flatMap(({ at, through, field }, nth) => {
-					// A text field, or a choice with an enabled option or an Other answer.
-					const reachable = field.kind === "text" || field.other || field.options.some(option => !option.disabled);
-					if (!reachable) return [];
+					if (!isReachableField(field)) return [];
 					return [through <= (fieldBlocks[nth + 1]?.at ?? end) ? through : at + 1];
 				});
 		if (cuts.length === 0) cuts.push(end);

@@ -5,6 +5,8 @@ import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
 import { initTheme } from "../../src/ui/theme/service";
 import { type SessionEntry } from "../../src/session/session-entries";
+import { defaultFormData, type FormAnswer, formAnswers } from "../../src/tools/html-form/data";
+import { parseHtmlForm } from "../../src/tools/html-form/parse";
 import { savedKioskChat, pendingQuestions, localWork, KioskHistory } from "../../src/trailcam/work-kiosk";
 import { readBoard } from "../../src/trailcam/work-kiosk-board";
 import { KioskPage } from "../../src/ui/scene/kiosk-page";
@@ -355,6 +357,63 @@ it("keeps real requests, not a self-answered question or a sample question", () 
 		"Send me the release date.",
 	]);
 });
+it("drops a question answered in the next paragraph, not the next request", () => {
+	const m = assistant("asks", null, "Which branch did I use?\n\nI used main. Which branch should I deploy?");
+	expect(pendingQuestions([m], true).map(q => q.text)).toEqual(["Which branch should I deploy?"]);
+});
+
+it("keeps a permission question when the next paragraph provides background", () => {
+	const m = assistant("asks", null, "May I delete the backup?\n\nI used read-only access for the inspection.");
+	expect(pendingQuestions([m], true).map(q => q.text)).toEqual(["May I delete the backup?"]);
+});
+
+it("uses the unique quotation when an old prose reply index now points at a sibling", () => {
+	const first = "Which branch should I deploy?";
+	const second = "Which tag should I use?";
+	const m = assistant("asks", null, `Which branch did I use?\n\nI used main.\n\n${first}\n\n${second}`);
+	const reply = user("asks", { id: "asks", at: 1, excerpt: first, decisionId: "asks:1" });
+	expect(pendingQuestions([m, reply, reply], true).map(q => q.text)).toEqual([second]);
+	const last = user("asks", { id: "asks", at: 1, excerpt: second, decisionId: "asks:2" });
+	expect(pendingQuestions([m, reply, last], true)).toEqual([]);
+	if (m.type !== "message") throw Error("fixture");
+	// Stored indexes, unlike reparsed ones, still win over a mismatched preview.
+	expect(pendingQuestions([{ ...m, kioskDecisions: [first, second] }, reply], true).map(q => q.text)).toEqual([first]);
+});
+
+it("skips nested example headings until a peer heading starts real requests", () => {
+	const m = assistant(
+		"asks",
+		null,
+		[
+			"## Examples",
+			"### Questions for you",
+			"Which sample should I pick?",
+			"#### More",
+			"Choose a second sample.",
+			"## Still waiting on you",
+			"Send me the release date.",
+		].join("\n\n"),
+	);
+	expect(pendingQuestions([m], true).map(q => q.text)).toEqual(["Send me the release date."]);
+});
+
+it("keeps a real question on the same line after an example", () => {
+	const m = assistant(
+		"asks",
+		null,
+		[
+			"For example, staging is available. Which environment should I deploy to?",
+			"For example: “Which branch? Should I merge? Can I ship?” Which tag should I use?",
+			"E.g. should I ask for a sample? Would you like to see the release notes?",
+		].join("\n\n"),
+	);
+	expect(pendingQuestions([m], true).map(q => q.text)).toEqual([
+		"Which environment should I deploy to?",
+		"Which tag should I use?",
+		"Would you like to see the release notes?",
+	]);
+});
+
 it.skipIf(process.platform === "win32")(
 	"reads only the selected custom bucket, and only hides a parent whose latest turn the copy contains",
 	async () => {
@@ -390,6 +449,71 @@ it.skipIf(process.platform === "win32")(
 		expect(divergent.find(c => c.id === "parent")?.questions?.at(-1)?.text).toBe("Which map should I use?");
 	},
 );
+function askForm(html: string): SessionEntry {
+	const m = assistant("asked", null, "");
+	if (m.type !== "message" || m.message.role !== "assistant") throw Error("fixture");
+	m.message.stopReason = "toolUse";
+	m.message.content = [{ type: "toolCall", name: "ask", id: "form", arguments: { html } }];
+	return m;
+}
+
+function askResult(answers: FormAnswer[], timedOut: boolean): SessionEntry {
+	return {
+		type: "message",
+		id: "result",
+		parentId: "asked",
+		timestamp: date,
+		message: {
+			role: "toolResult",
+			toolName: "ask",
+			toolCallId: "form",
+			content: [],
+			isError: false,
+			details: { answers, ...(timedOut ? { timedOut } : {}) },
+			timestamp: 2,
+		},
+	};
+}
+
+it("retains only unanswered cards on timeout, but a submitted skip settles", () => {
+	const html = `<form><booldeck yes="Keep" no="Drop">
+		<card name="first">Keep this?</card><card name="second">Keep this?</card>
+		<card name="third">Keep the last?</card></booldeck></form>`;
+	const ask = askForm(html);
+	const form = parseHtmlForm(html);
+	const pending = (answers: FormAnswer[], timedOut: boolean) =>
+		pendingQuestions([ask, askResult(answers, timedOut)], true).map(q => q.control);
+	expect(pending(formAnswers(form, defaultFormData(form)), true)).toEqual([0, 1, 2]);
+	const partial = formAnswers(form, { first: false, third: true });
+	expect(pending(partial, true)).toEqual([1]);
+	expect(pending(partial, false)).toEqual([]);
+});
+
+it("omits unreachable selects without shifting later field targets or saved reply IDs", () => {
+	const html = `<form><input><input name="first" value="Default">
+		<select name="blocked"><option disabled>Stage</option><option disabled>Production</option></select>
+		<select name="target"><option disabled>Local</option><option>Remote</option></select></form>`;
+	const ask = askForm(html);
+	const ids = (entries: SessionEntry[]) => pendingQuestions(entries, true).map(q => [q.control, q.id]);
+	expect(ids([ask])).toEqual([
+		[1, "asked:ask:form:0"],
+		[3, "asked:ask:form:2"],
+	]);
+	expect(ids([ask, user("asked", { id: "asked", at: 1, excerpt: "target", decisionId: "asked:ask:form:2" })])).toEqual(
+		[[1, "asked:ask:form:0"]],
+	);
+	const form = parseHtmlForm(html);
+	expect(ids([ask, askResult(formAnswers(form, defaultFormData(form)), true)])).toEqual([]);
+});
+
+it("does not treat an unreachable duplicate label as a unique legacy quotation", () => {
+	const ask =
+		askForm(`<form><label>Which target?<select name="blocked"><option disabled>Local</option></select></label>
+		<label>Which target?<input name="reachable"></label></form>`);
+	const reply = user("asked", { id: "asked", at: 1, excerpt: "Which target?" });
+	expect(pendingQuestions([ask, reply], true).map(q => [q.text, q.control])).toEqual([["Which target?", 1]]);
+});
+
 it("recovers only a genuine unanswered ask call, keeps its source and never recreates an approval", async () => {
 	using tmp = TempDir.createSync("kiosk-ask-");
 	const file = tmp.join("ask.jsonl");
