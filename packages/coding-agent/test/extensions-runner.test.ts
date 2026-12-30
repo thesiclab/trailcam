@@ -1422,6 +1422,56 @@ describe("ExtensionRunner", () => {
 			});
 		});
 
+		it("lets both before_agent_start model dialogs finish past the handler budget", async () => {
+			const { runner, errors } = await setup({
+				"pick-models.ts": ext(`pi.on("before_agent_start", async (_event, ctx) => {
+					const page = await ctx.ui.select("Page model", ["lookup"]);
+					const learning = await ctx.ui.select("Learning model", ["updates"]);
+					return { systemPrompt: [page, learning] };
+				});`),
+			});
+			vi.useFakeTimers();
+			let now = 0;
+			vi.spyOn(performance, "now").mockImplementation(() => now);
+			init(runner, {
+				ui: uiWith(runner, {
+					select: async (_title, choices, options) => {
+						// Each answer takes 20s; together they exceed the 30s handler budget.
+						now += 20_000;
+						vi.advanceTimersByTime(20_000);
+						return options?.signal?.aborted ? undefined : choices[0];
+					},
+				}),
+			});
+
+			const result = await runner.emitBeforeAgentStart("hello", undefined, []);
+			expect(result?.systemPrompt).toEqual(["lookup", "updates"]);
+			expect(errors).toEqual([]);
+		});
+
+		it("times out before_agent_start work after a dialog and aborts the handler signal", async () => {
+			const { runner, errors } = await setup({
+				"stall.ts": ext(`pi.on("before_agent_start", async (_event, ctx) => {
+					await ctx.ui.select("Learning model", ["updates"]);
+					await Promise.withResolvers().promise;
+				});`),
+			});
+			let signal: AbortSignal | undefined;
+			init(runner, {
+				ui: uiWith(runner, {
+					select: async (_title, choices, options) => {
+						signal = options?.signal;
+						return choices[0];
+					},
+				}),
+			});
+			testSetExtensionHandlerTimeoutMs(25);
+
+			expect(await runner.emitBeforeAgentStart("hello", undefined, [])).toBeUndefined();
+			expect(signal?.aborted).toBe(true);
+			expect(errors).toEqual([timedOut(extPath("stall.ts"), "before_agent_start", 25)]);
+		});
+
 		it("keeps a session_before_* handler's dialog answerable past the handler budget, unlike a non-gate event", async () => {
 			const { runner, errors } = await setup({
 				"gate.ts": ext(`

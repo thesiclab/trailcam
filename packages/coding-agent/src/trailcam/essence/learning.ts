@@ -985,7 +985,7 @@ export class LearningRuntime {
 		const keep = prior && `Keep current learning choice: ${prior.provider}/${prior.id}`;
 		const label = await ctx.ui.select(
 			prior
-				? `Chat model changed. Which model should learn?\n${preferred ? "" : "The new chat model is not eligible. "}The model receives parts of your chat and memory.`
+				? `Chat model changed. Which model should propose updates to memory?\n${preferred ? "" : "The new chat model is not eligible. "}This model receives parts of your chat and memory. Choose “Keep current learning choice” to leave the learning model and its approved destination unchanged.`
 				: "Which provider and model may receive a session slice and store excerpts?",
 			keep ? (preferred ? [...labels, keep] : [keep, ...labels]) : labels,
 		);

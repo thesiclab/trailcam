@@ -109,8 +109,8 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	});
 	const answer = await ctx.ui.select(
 		[
-			"Essence • Which model picks the memory page for each message?",
-			"It gets your message, parts of the last few, and page names and summaries. After 3 seconds, the word ranking decides.",
+			"Essence • Which model picks the memory page relevant to your message?",
+			"It does not update memory. It gets your message, parts of the last few, and page names and summaries. After 3 seconds, the word ranking decides.",
 			"Only models whose address Trailcam can verify are listed. Change this at any time in /essence.",
 		].join("\n"),
 		[RANKING_ALONE, ...labels],
