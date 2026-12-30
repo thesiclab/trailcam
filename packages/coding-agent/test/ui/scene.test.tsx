@@ -176,32 +176,62 @@ describe("the tool pane's steps", () => {
 });
 
 describe("the chat forest", () => {
-	it("keeps Home buildings visible when step trees load beyond the first screen", () => {
-		const palette = paletteOf(currentTheme());
-		const photo = (shape: "cabin" | "tower" | "pines" | "birch", failed = false) => {
-			const view: View = {
-				width: 12,
-				rows: 6,
-				camera: 192,
-				at: [6],
-				things: [
-					{ shape, status: "done", lit: false, grown: 1, size: 1, trees: [{ grown: 1, size: 0.2, failed }] },
-				],
-				selected: 0,
-				walker: undefined,
-				slot: 12,
-				moon: 1,
-				flame: 0,
-			};
-			return paintHorizon(view, palette).join("");
+	const photo = (
+		shape: "cabin" | "tower" | "pines" | "birch",
+		status: "done" | "waiting" | "failed",
+		steps: boolean[],
+		home = true,
+	) => {
+		const trees = steps.map(failed => ({ grown: 1, size: 0.2, failed }));
+		const view: View = {
+			home,
+			width: 12,
+			rows: 6,
+			camera: 192,
+			at: [6],
+			things: [{ shape, status, lit: status === "waiting", grown: 1, size: 1, ...(trees.length && { trees }) }],
+			selected: 0,
+			walker: undefined,
+			slot: 12,
+			moon: 1,
+			flame: 0,
 		};
-		const scenes = [photo("pines"), photo("birch"), photo("cabin"), photo("tower")];
+		return paintHorizon(view, paletteOf(currentTheme())).join("\n");
+	};
+
+	// Half-block pixels use foreground on even lines and background on odd lines.
+	function hasPixel(scene: string, color: string): boolean {
+		const { depth } = currentTheme();
+		return scene.includes(fgSgr(color, depth)) || scene.includes(bgSgr(color, depth));
+	}
+
+	it("keeps Home landmarks visible when step trees load beyond the first screen", () => {
+		const palette = paletteOf(currentTheme());
+		const shapes = ["pines", "birch", "cabin", "tower"] as const;
+		const scenes = shapes.map(shape => photo(shape, "done", [false]));
 		expect(new Set(scenes).size).toBe(4);
-		// Half-block pixels use foreground on even lines and background on odd lines.
-		const hasPixel = (scene: string, color: string) =>
-			scene.includes(fgSgr(color, palette.depth)) || scene.includes(bgSgr(color, palette.depth));
 		for (const scene of scenes) expect(hasPixel(scene, palette.bright)).toBe(true);
-		expect(hasPixel(photo("cabin", true), palette.dead)).toBe(true);
+		expect(hasPixel(photo("cabin", "done", [true]), palette.dead)).toBe(true);
+	});
+
+	it("keeps the failure visible under a waiting lantern in the smallest slot", () => {
+		const palette = paletteOf(currentTheme());
+		const waiting = photo("cabin", "waiting", [true]);
+		expect(hasPixel(waiting, palette.dead)).toBe(true);
+		// Above the cabin roof, only the lantern can supply this light.
+		expect(hasPixel(waiting.split("\n")[1]!, palette.light)).toBe(true);
+	});
+
+	it("keeps a failed step visible when the following sapling shares its column", () => {
+		const scene = photo("cabin", "done", [false, true, false]);
+		expect(hasPixel(scene, paletteOf(currentTheme()).dead)).toBe(true);
+	});
+
+	it("keeps the History landmark before and after loading steps without changing other tabs", () => {
+		for (const shape of ["birch", "cabin", "tower"] as const) {
+			for (const steps of [[], [true]]) expect(photo(shape, "failed", steps)).toBe(photo(shape, "done", steps));
+		}
+		expect(hasPixel(photo("birch", "failed", [], false), paletteOf(currentTheme()).dead)).toBe(true);
 	});
 
 	it("switches among ten live chats by clicking and by key, including chats beyond the edge", () => {

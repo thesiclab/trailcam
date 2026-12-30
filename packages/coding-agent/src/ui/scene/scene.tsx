@@ -321,6 +321,7 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 		};
 		const used = model.facts()?.context.percent ?? 0;
 		const view = {
+			home: place === "home",
 			width,
 			rows: art,
 			camera: motion.camera,
