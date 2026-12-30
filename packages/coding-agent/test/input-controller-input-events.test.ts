@@ -899,6 +899,26 @@ describe("room composer routing", () => {
 	});
 });
 
+describe("local operator commands", () => {
+	it.each([ENTER, FOLLOW_UP])("only a host composer submission dispatches the command on %s", async key => {
+		const command = vi.fn(async () => {});
+		const input = vi.fn();
+		const h = await createHarness(pi => {
+			pi.on("input", input);
+			pi.registerCommand("hermes", { localOperatorOnly: true, handler: command });
+		});
+		h.editor.setText("/hermes researcher hello");
+		await h.pressSubmit(key);
+		expect(command).toHaveBeenCalledWith("researcher hello", expect.anything());
+		Object.assign(h.ctx, { collabGuest: {} });
+		h.editor.setText("/hermes researcher guest");
+		await h.pressSubmit(key);
+		expect(command).toHaveBeenCalledTimes(1);
+		expect(input).not.toHaveBeenCalled();
+		expect(h.prompt).not.toHaveBeenCalled();
+	});
+});
+
 describe("private room commands", () => {
 	it.each([
 		[ENTER, false, "/room example-private-argument"],

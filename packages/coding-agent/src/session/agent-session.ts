@@ -12371,6 +12371,9 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		const command = this.#extensionRunner.getCommand(commandName);
 		if (!command) return undefined;
 		onRouted?.();
+		// The main session can receive a remote collaborator's prompt even while its host is in TUI mode.
+		// Consume the command without executing it or falling through to the model.
+		if (command.localOperatorOnly) return "failed";
 
 		const ctx = this.#extensionRunner.createCommandContext(command.extensionPath);
 

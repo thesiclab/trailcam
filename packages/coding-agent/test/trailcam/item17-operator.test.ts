@@ -80,6 +80,25 @@ test("directory admission covers the config and implementation, including for a 
 	expect(await item17Factory(entry, cwd, () => [{ path: dir, ...custom }])).toEqual({ approval: custom.sha256 });
 });
 
+test("a custom operator adopts bundled Hermes only after the migration is reviewed", async () => {
+	using tmp = TempDir.createSync("operator-hermes-");
+	const { cwd, dir, entry, manifest, site, reviewed } = await fixture(tmp.path());
+	expect((await item17Factory(entry, cwd, () => reviewed))?.factory).toBeUndefined();
+	const settings = await Bun.file(site).json();
+	await Bun.write(site, JSON.stringify({ ...settings, hermesDispatcher: [process.execPath] }));
+	await Bun.write(manifest, JSON.stringify({ ...(await Bun.file(manifest).json()), trailcamItem17: "bundled" }));
+	await expect(item17Factory(entry, cwd, () => reviewed)).rejects.toThrow("reviewed operator directory");
+	const migrated = [{ path: dir, ...fingerprint(dir) }];
+	const selected = await item17Factory(entry, cwd, () => migrated);
+	if (!selected?.factory) throw new Error("Expected the bundled operator");
+	// Rebinding uses the reviewed configuration, never an unreviewed executable from disk.
+	await Bun.write(site, JSON.stringify(settings));
+	const bound = await loadExtensionFromFactory(selected.factory, cwd, new EventBus(), new ExtensionRuntime());
+	expect(bound.commands.has("hermes")).toBe(true);
+	expect(bound.handlers.get("tool_call")).toHaveLength(1);
+	expect(bound.shortcuts.has("ctrl+alt+p")).toBe(true);
+});
+
 test("a similarly named folder is not an opt-in and links inside an approved directory are refused", async () => {
 	using tmp = TempDir.createSync("operator-selection-");
 	const { cwd, dir, entry, site, reviewed } = await fixture(tmp.path(), "bundled");

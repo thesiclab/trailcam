@@ -9,6 +9,7 @@ import { type AccessMap, type AccessSite, accessMap, askRules } from "./access";
 import { operatorApi } from "./api";
 import { agentDoor, cancelRequests } from "./cancel";
 import { runGuard } from "./guard";
+import { hermesDispatch } from "./hermes";
 import { approvalsText, monitor, type OperatorMonitor } from "./indicator";
 import { DEFAULT_SAS_RENEW_SHORTCUT, parseSasLength, sampleSas, sasReading, type SasWatch, watchSas } from "./sas";
 import {
@@ -36,6 +37,7 @@ interface Site {
 	signers?: string;
 	sasStatus?: string;
 	access?: AccessSite;
+	hermesDispatcher?: string[];
 	guard: string[];
 	installed: (target: string) => boolean;
 	inspectToken: TokenInspector;
@@ -49,7 +51,7 @@ const defaultSiteFile = path.join(import.meta.dir, "site.json");
 
 function argv(value: unknown): value is string[] {
 	return (
-		Array.isArray(value) && value.length > 0 && value.every(v => typeof v === "string") && path.isAbsolute(value[0])
+		Array.isArray(value) && absolutePath(value[0]) && value.every(v => typeof v === "string" && !v.includes("\0"))
 	);
 }
 
@@ -77,6 +79,7 @@ async function loadSite(siteFile: string, home: string, siteText?: string): Prom
 					typeof s.access !== "object" ||
 					!absolutePath(s.access.file) ||
 					!ACCESS_SOURCES.every(k => s.access[k] === undefined || absolutePath(s.access[k])))) ||
+			(s.hermesDispatcher !== undefined && !argv(s.hermesDispatcher)) ||
 			!argv(s.guard)
 		)
 			return;
@@ -192,6 +195,11 @@ export default async function item17(
 	const cancelClash = chord(shortcut) === chord(cancelShortcut);
 	const renewClash = chord(renewShortcut) === chord(shortcut) || chord(renewShortcut) === chord(cancelShortcut);
 	let operator: OperatorMonitor | undefined;
+	let hermesLifetime: AbortController | undefined;
+	function stopHermes() {
+		hermesLifetime?.abort();
+		hermesLifetime = undefined;
+	}
 	let tierDialog: AbortController | undefined;
 	let cancelDialog: AbortController | undefined;
 	let operatorUi: ExtensionContext["ui"] | undefined;
@@ -222,6 +230,7 @@ export default async function item17(
 		pi.events.emit("item17:state", state);
 	}
 	function stop() {
+		stopHermes();
 		if (stopAnswering) {
 			stopAnswering();
 			stopAnswering = undefined;
@@ -378,6 +387,17 @@ export default async function item17(
 			if (isOperator(ctx)) return operator?.requestWindow();
 		},
 	});
+	const dispatcher = config?.hermesDispatcher;
+	if (dispatcher)
+		pi.registerCommand("hermes", {
+			localOperatorOnly: true,
+			description: "Dispatch a prompt to an Item 17 Hermes specialist or recover its receipt",
+			icon: "trailcam",
+			handler: async (args, ctx) => {
+				if (isOperator(ctx))
+					await hermesDispatch(dispatcher, args, ctx, (hermesLifetime ??= new AbortController()).signal);
+			},
+		});
 	pi.registerCommand("sas", {
 		description: "Sas Mode: /sas on [length], /sas renew [length], or /sas off",
 		icon: "trailcam",
@@ -451,10 +471,16 @@ export default async function item17(
 	pi.on("session_switch", (_event, ctx) => start(ctx));
 	pi.on("session_compact", () => void access?.refresh());
 	pi.on("session_before_switch", () => {
+		stopHermes();
 		tierDialog?.abort();
 		cancelDialog?.abort();
 		sasDialog?.abort();
 	});
+	if (dispatcher) {
+		pi.on("session_before_branch", stopHermes);
+		pi.on("session_before_tree", stopHermes);
+		pi.on("session_clear", stopHermes);
+	}
 	pi.on("session_shutdown", stop);
 	if (config) {
 		pi.on("before_agent_start", event => ({ systemPrompt: [...event.systemPrompt, agentInstructions.trimEnd()] }));
