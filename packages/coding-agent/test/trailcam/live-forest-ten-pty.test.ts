@@ -6,6 +6,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
 type Screen = {
+	openChat(): Promise<string>;
 	resize(cols: number, rows: number): void;
 	key(bytes: string): void;
 	text(): string;
@@ -38,10 +39,24 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 	);
 	using vt = KittyTerminal.createSync({ columns: 80, rows: 32, wasm });
 	let changed = Promise.withResolvers<void>();
+	let capture: { stream: string; first?: string } | undefined;
 	await using terminal = new Bun.Terminal({
 		cols: 80,
 		rows: 32,
 		data: (_, bytes) => {
+			if (capture && capture.first === undefined) {
+				// Ignore the outgoing renderer. After the child probes the terminal, take its very
+				// first synchronized paint, even if another frame arrives in the same PTY read.
+				const previous = capture.stream.length;
+				capture.stream += Buffer.from(bytes).toString("latin1");
+				const paint = /\x1b\[\?2026\$p[\s\S]*?\x1b\[\?2026h[\s\S]*?\x1b\[\?2026l/.exec(capture.stream);
+				if (paint) {
+					const cut = paint.index + paint[0].length - previous;
+					vt.write(bytes.subarray(0, cut));
+					capture.first = screen();
+					bytes = bytes.subarray(cut);
+				}
+			}
 			vt.write(bytes);
 			changed.resolve();
 			changed = Promise.withResolvers<void>();
@@ -66,6 +81,7 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 				HOME: home,
 				PATH: process.env.PATH,
 				TERM: "xterm-256color",
+				PI_TUI_SYNC_OUTPUT: "1",
 				OMP_TUI_NATIVE: "0",
 				PI_TUI_NATIVE: "0",
 				AWS_EC2_METADATA_DISABLED: "true",
@@ -88,6 +104,14 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 	};
 	try {
 		await run({
+			async openChat() {
+				capture = { stream: "" };
+				terminal.write("\x1b[15;2~"); // Shift+F5
+				await see(() => capture?.first !== undefined, "the first published child frame");
+				const first = capture.first!;
+				capture = undefined;
+				return first;
+			},
 			key: bytes => terminal.write(bytes),
 			text: screen,
 			see,
@@ -133,7 +157,7 @@ test.skipIf(process.platform === "win32")(
 		});
 		if ((await trust.exited) !== 0) throw new Error(await new Response(trust.stderr).text());
 		const args = ["--trusted-extension", hook];
-		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text, resize }) => {
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text, resize, openChat }) => {
 			await see(s => s.includes("Open Chats"), "Home");
 			key("\r");
 			key("/rename Cedar\r");
@@ -142,14 +166,16 @@ test.skipIf(process.platform === "win32")(
 			resize(153, 45);
 			const rowOf = (s: string, marker: string) => s.split("\n").findIndex(line => line.includes(marker));
 			await see(s => rowOf(s, "draft one") > 32, "first draft in the enlarged terminal");
-			const draftRow = rowOf(text(), "draft one");
-			key("\x1b[15;2~"); // Shift+F5
-			await see(s => s.includes("Waiting before workspace attachment") && s.includes("▀▀▀"), "child startup");
-			// The child is still in session_start, before focus can repair a bad first paint.
-			const first = text();
-			expect(rowOf(first, "Waiting before workspace attachment")).toBe(draftRow);
-			expect(first.split("\n")[0]!.indexOf("TRAILCAM")).toBeGreaterThan(80);
+			const before = text();
+			const draftRow = rowOf(before, "draft one");
+			const modelColumn = before.split("\n")[0]!.indexOf("  forest");
+			const first = await openChat();
+			expect(rowOf(first, "›")).toBe(draftRow);
+			expect(modelColumn).toBeGreaterThan(80);
+			expect(first.split("\n")[0]!.indexOf("  forest")).toBe(modelColumn);
 			expect(first).not.toContain("draft one");
+			expect(first).not.toContain("Waiting before workspace attachment");
+			await see(s => s.includes("Waiting before workspace attachment") && s.includes("▀▀▀"), "child startup");
 			key("\x1bOR"); // F3 while startup still owns the screen
 			await see(s => s.includes("Waiting before workspace attachment") && !s.includes("▀▀▀"), "early F3");
 			key("#"); // Release session_start; only now can the child attach.

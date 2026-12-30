@@ -234,8 +234,8 @@ export class LiveWorkspace {
 		this.#physical = new RelayScreen(); // The root just parked on the alternate screen.
 		// fd 1 is the terminal again. Resizes while the driver guarded stdout updated
 		// its private tty, not stdout's cached dimensions used to launch the child.
-		const stdout = process.stdout as typeof process.stdout & { _refreshSize(): void };
-		stdout._refreshSize();
+		const stdout = process.stdout as typeof process.stdout & { _refreshSize?(): void };
+		stdout._refreshSize?.();
 		this.#wasRaw = process.stdin.isRaw;
 		process.stdin.setRawMode(true);
 		this.#relaying = true;
