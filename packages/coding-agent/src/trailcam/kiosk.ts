@@ -180,6 +180,7 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 						continue;
 					rows.push({
 						id: `feed:${doc.session}:${item.key}`,
+						publisher: String(doc.session),
 						title: singleLine(title).slice(0, 160),
 						refs,
 						state: exit.has(item.key) ? `${item.state} · exit ${exit.get(item.key)}` : item.state,
@@ -201,6 +202,11 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 
 // Private correlation only: the wall feed never receives a chat ID or raw helper ID.
 const publishedRuns = signal<ReadonlyMap<string, string>>(new Map());
+// Current instance first; only this CLI knows which previous feeds belonged to this chat.
+const publishers = signal<ReadonlyMap<string, readonly string[]>>(new Map());
+export function kioskPublishers(chat: string): readonly string[] | undefined {
+	return publishers().get(chat);
+}
 const helperKey = (chat: string, helper: string) => JSON.stringify([chat, helper]);
 export function publishedHelperRun(chat: string, helper: string): string | undefined {
 	return publishedRuns().get(helperKey(chat, helper));
@@ -212,6 +218,7 @@ export class KioskFeed {
 	#root: string;
 	#destination: string;
 	#instance = randomUUID().replaceAll("-", "");
+	#previous = new Map<string, number>();
 	#uid: number;
 	#pattern: RegExp | undefined;
 	#clock: () => number;
@@ -230,6 +237,7 @@ export class KioskFeed {
 		clock = () => Math.floor(Date.now() / 1000),
 		redact?: (label: string) => string,
 		private readonly chat?: string,
+		previous?: KioskFeed,
 	) {
 		this.#fd = openKioskDirectory(directory);
 		this.#uid = process.getuid!();
@@ -246,6 +254,15 @@ export class KioskFeed {
 			const st = fs.lstatSync(file, { throwIfNoEntry: false });
 			if (st?.isFile() && safe(st, this.#uid) && st.nlink === 1 && clock() - st.mtimeMs / 1000 > DAY)
 				fs.unlinkSync(file);
+		}
+		if (chat) {
+			if (previous?.chat === chat) {
+				const cutoff = clock() - DAY;
+				for (const [id, seen] of previous.#previous) if (seen > cutoff) this.#previous.set(id, seen);
+				const last = Math.max(...Array.from(previous.#rows.values(), row => row.finished ?? -Infinity));
+				if (last > cutoff) this.#previous.set(previous.#instance, last);
+			}
+			publishers.update(old => new Map(old).set(chat, [this.#instance, ...this.#previous.keys()]));
 		}
 	}
 
@@ -492,6 +509,11 @@ export class KioskFeed {
 			}
 			this.#flush();
 		} finally {
+			if (this.chat && kioskPublishers(this.chat)?.[0] === this.#instance) {
+				const next = new Map(publishers.peek());
+				next.delete(this.chat);
+				publishers.set(next);
+			}
 			for (const [helper, run] of this.#workers) this.#published(helper, run.key, false);
 			clearTimeout(this.#expiry);
 			fs.closeSync(this.#fd);
@@ -527,6 +549,7 @@ export function kiosk(pi: ExtensionAPI): void {
 	};
 
 	const start = (config: KioskConfig, ctx: ExtensionContext): boolean => {
+		const previous = feed;
 		stop();
 		notify = (message, type) => ctx.ui.notify(message, type);
 		warned = false;
@@ -537,6 +560,7 @@ export function kiosk(pi: ExtensionAPI): void {
 				undefined,
 				ctx.redactJobLabel,
 				ctx.sessionManager.getSessionId(),
+				previous,
 			);
 		} catch (error) {
 			ctx.ui.notify(`Kiosk: cannot use ${config.directory}: ${(error as Error).message}`, "error");

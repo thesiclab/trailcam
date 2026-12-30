@@ -110,7 +110,7 @@ const TITLES: Readonly<Record<Place, string>> = {
 /** What the ground says where nothing stands yet. */
 const EMPTY: Readonly<Partial<Record<Place, string>>> = {
 	chat: "Each open chat will stand here.",
-	kiosk: "Your work, across chats.",
+	kiosk: "No open chats.",
 	helpers: "Each helper will pitch a tent here.",
 };
 
@@ -167,28 +167,33 @@ function stampRow(
 	width: number,
 	p: Palette,
 ): string {
+	const stamp = model.places()?.page()?.stamp?.();
+	if (stamp) {
+		const body = fitStamp(stamp, width - 4, 3);
+		return bed(
+			`  ${body}`,
+			width,
+			stamp.attention ? AMBER : p.night ? "#303237" : "#131416",
+			stamp.attention ? ON_AMBER : "#ffffff",
+			p,
+		);
+	}
 	const waiting = model.waiting();
 	const item17 = model.item17();
 	const requests = item17?.approvals?.waiting.length ?? 0;
 	const left: string[] = [];
 	let jobsWaiting = 0;
 	let jobsRunning = 0;
-	let tracked = 0;
 	const home = model.place() === "home";
-	const kiosk = model.place() === "kiosk";
-	if (stand && (home || kiosk || model.place() === "chat" || model.place() === "memory"))
+	if (stand && (home || model.place() === "chat" || model.place() === "memory"))
 		for (let i = stand.count() - 1; i >= 0; i--) {
 			const row = stand.view(i);
 			const { status } = row;
 			if (status === "waiting") jobsWaiting++;
-			else if (kiosk && row.tracked) tracked++;
 			else if (status === "running") jobsRunning++;
 		}
 	const amber = waiting !== undefined || requests > 0 || jobsWaiting > 0;
-	if (kiosk && jobsWaiting > 0) {
-		const questions = `${jobsWaiting} question${jobsWaiting === 1 ? "" : "s"}`;
-		left.push(`! NEEDS YOU  ${questions} waiting below`, `! NEEDS YOU  ${questions}`, "! NEEDS YOU");
-	} else if (jobsWaiting > 0 && (home || !waiting)) {
+	if (jobsWaiting > 0 && (home || !waiting)) {
 		const chats = `${jobsWaiting} chat${jobsWaiting > 1 ? "s" : ""}`;
 		left.push(
 			`! NEEDS YOU  ${chats} waiting ${home ? "below" : "in the forest"}`,
@@ -205,13 +210,6 @@ function stampRow(
 	} else if (requests > 0) {
 		const what = `${requests} Item 17 request${requests > 1 ? "s" : ""}`;
 		left.push(`! NEEDS YOU  ${what} waiting for you`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
-	} else if (kiosk && jobsRunning > 0) {
-		left.push(
-			`● RUNNING  ${jobsRunning} job${jobsRunning === 1 ? "" : "s"}${tracked ? ` · ${tracked} in flight` : ""}`,
-			"● RUNNING",
-		);
-	} else if (kiosk && tracked > 0) {
-		left.push(`● IN FLIGHT  ${tracked} work item${tracked === 1 ? "" : "s"}`, "● IN FLIGHT");
 	} else if (jobsRunning > 0 && (home || !model.working())) {
 		const jobs = `${jobsRunning} chat${jobsRunning > 1 ? "s" : ""} running`;
 		left.push(`● WORKING  ${jobs}, nothing waits for you`, `● WORKING  ${jobs}`, "● WORKING");

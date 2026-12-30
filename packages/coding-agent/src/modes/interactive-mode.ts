@@ -348,6 +348,7 @@ import {
 	readSessionInfo,
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
+import { kioskPublishers } from "../trailcam/kiosk";
 import { readBoard } from "../trailcam/work-kiosk-board";
 import {
 	cleanLabel,
@@ -933,16 +934,21 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (wait?.kind === "question" && calls?.length && !wait.msg) return questions;
 		return d ? [d, ...questions] : questions;
 	});
-	readonly #kioskWork = computed(() =>
-		localWork(
-			this.#frame.workShelf.todo.phases(),
-			this.#frame.workShelf.helpers(),
-			this.sessionManager.getSessionId(),
-		),
-	);
+	// The HUD follows focus; the board follows its root session even while a helper owns the HUD.
+	readonly #kioskPlan = signal<TodoPhase[]>([]);
+	readonly #kioskWork = computed(() => {
+		this.#liveIdentityRevision();
+		return localWork(this.#kioskPlan(), this.#frame.workShelf.helpers(), this.sessionManager.getSessionId());
+	});
 	readonly #liveIdentityRevision = signal(0);
 	readonly #chatRows = computed<readonly ChatSummary[]>(() => {
-		const here = { ...this.#openJob(false), questions: this.#kioskQuestions(), work: this.#kioskWork() };
+		const job = this.#openJob(false);
+		const here = {
+			...job,
+			publishers: kioskPublishers(job.id),
+			questions: this.#kioskQuestions(),
+			work: this.#kioskWork(),
+		};
 		const reported = this.#workspace()?.chats();
 		return reported?.some(row => row.id === here.id)
 			? reported.map(row => (row.id === here.id ? here : row))
@@ -2142,8 +2148,7 @@ export class InteractiveMode implements InteractiveModeContext {
 						if (!this.#places.navigate(key) && !this.#foldWoods(key)) this.#places.key(key, true);
 					} else if (key.id === "escape") {
 						if (!this.#kiosk.back()) this.#places.go("chat");
-					} else if (!this.#foldWoods(key) && !this.#places.navigate(key) && !this.#kiosk.key?.(key))
-						this.#places.key(key);
+					} else if (!this.#foldWoods(key) && !this.#places.navigate(key)) this.#places.key(key, true);
 				}
 				return true;
 			}),
@@ -2555,6 +2560,9 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#kiosk = new KioskPage(
 			{
 				live: () => (this.collabGuest ? [] : this.#chatRows()),
+				current: () => this.sessionManager.getSessionId(),
+				historyScope: () => (this.collabGuest ? "" : this.sessionManager.getSessionDir()),
+				changesOwner: () => this.viewSession.sessionManager.getSessionId(),
 				request,
 				board: signal =>
 					this.collabGuest
@@ -2791,6 +2799,7 @@ export class InteractiveMode implements InteractiveModeContext {
 							: "Idle",
 				question: chat.question,
 				questions: this.#kioskQuestions(),
+				publishers: kioskPublishers(chat.id),
 				work: this.#kioskWork(),
 				waitingSince: chat.waitingSince,
 				helpers: chat.helpers,
@@ -3349,6 +3358,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 
 		await logger.time("InteractiveMode.init:todos", () => this.#loadTodoList());
+		this.#eventBusUnsubscribers.push(this.session.subscribeTodoPhases(this.#kioskPlan.set));
 
 		this.#syncFrameSettings();
 		if (!this.#ownsStartedUi) {
