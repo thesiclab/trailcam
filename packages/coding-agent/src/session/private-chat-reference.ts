@@ -2,13 +2,14 @@ import type { Model, StreamOptions } from "@thesiclab/trailcam-ai";
 import { resolveDirectAnthropicBaseUrl } from "@thesiclab/trailcam-ai/providers/anthropic-state";
 import { CODEX_BASE_URL } from "@thesiclab/trailcam-catalog/wire/codex";
 import type { ReadonlySessionManager } from "./session-manager";
+import type { WorkingSource } from "./working-memory";
 
 interface PrivateChatReference {
 	model: string;
 	/** Without an explicit alias grant only the selected catalog ID may go on the wire. */
 	wireModel?: string;
 	endpoint: string;
-	read(): string | undefined;
+	read(include?: (source: WorkingSource) => boolean): string | undefined;
 }
 
 type Session = Pick<ReadonlySessionManager, "getSessionId">;
@@ -41,6 +42,7 @@ export function bindPrivateChatReference(
 	session: Session,
 	model: Model,
 	notify: (message: string) => void,
+	include?: (source: WorkingSource) => boolean,
 ): StreamOptions["privateChat"] {
 	const source = getPrivateChatReference(session);
 	if (!source) return undefined;
@@ -70,7 +72,7 @@ export function bindPrivateChatReference(
 				return undefined;
 			}
 			if (source !== getPrivateChatReference(session)) return undefined;
-			return source.read();
+			return source.read(include);
 		},
 	};
 }

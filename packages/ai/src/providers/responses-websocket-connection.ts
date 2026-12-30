@@ -2,6 +2,7 @@ import type { IncomingMessage } from "node:http";
 import type { RawSseEvent } from "../types";
 import { createRequestDebugSession, isRequestDebugEnabled, type RequestDebugResponseLog } from "../utils/request-debug";
 import { notifyRawSseEvent } from "../utils/sse-debug";
+import { dispatchReceipts, prepareReceipt } from "../utils/dispatch-receipt";
 import {
 	extractWebSocketHandshakeHeaders,
 	isOpenAIResponsesProgressEvent,
@@ -470,6 +471,9 @@ export class ResponsesWebSocketConnection {
 					: undefined;
 				this.sendControl(exchange.send);
 				if (exchange.more) for (const frame of exchange.more) this.sendControl(frame);
+			} else {
+				// The server created the successor. Reading it is not another dispatch.
+				dispatchReceipts.getStore()?.receiveOnly?.();
 			}
 			let sawFirstEvent = false;
 			let lastProgressAt = Date.now();
@@ -570,6 +574,7 @@ export class ResponsesWebSocketConnection {
 		}
 		try {
 			socket.send(payload);
+			if (frame.type === "response.create" || frame.type === "response.steer") prepareReceipt(frame)?.();
 		} catch (error) {
 			throw new ResponsesWebSocketTransportError(
 				"send",

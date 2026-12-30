@@ -7,6 +7,8 @@ import {
 } from "@thesiclab/trailcam-catalog/compat/request-compression";
 import { $flag, logger } from "@thesiclab/trailcam-utils";
 import type { FetchImpl, Model } from "../types";
+import { prepareReceipt, preparedReceipt, type ReceiptInit } from "./dispatch-receipt";
+import { privateChatBody } from "./transport-fetch";
 
 // Lazy loader: keeps node:zlib off CLI startup until a request body is actually gzip-compressed.
 let gzipFn: ((buf: Zlib.InputType, options?: Zlib.ZlibOptions) => Promise<Buffer>) | undefined;
@@ -172,11 +174,16 @@ export function wrapFetchForRequestCompression(base: FetchImpl, model: Model): F
 			return base(input, init);
 		}
 
-		const response = await base(input, {
+		const receipt =
+			(init as ReceiptInit | undefined)?.[preparedReceipt] ??
+			(init && !(privateChatBody in init) ? prepareReceipt(body) : undefined);
+		const compressedInit: ReceiptInit = {
 			...init,
+			...(receipt && { [preparedReceipt]: receipt }),
 			body: compressed,
 			headers: withContentEncoding(init?.headers, encoding),
-		});
+		};
+		const response = await base(input, compressedInit);
 		const suspect = await suspectEncodingRejection(response, policy);
 		if (!suspect) return response;
 		const refusal = `${origin} ${response.status}`;

@@ -63,6 +63,7 @@ import {
 	sameRuntimeIdentity,
 } from "../../session/runtime-identity";
 import type { NewSessionOptions } from "../../session/session-entries";
+import { randomChatName } from "../../trailcam/chat-name";
 import {
 	cleanSourceCheckoutIfConfigured,
 	createSessionWorktree,
@@ -1157,14 +1158,14 @@ export class CommandController {
 		});
 	}
 
-	async #runNewSessionFlow(options?: NewSessionOptions, label?: string): Promise<void> {
+	async #runNewSessionFlow(options?: NewSessionOptions, label?: string): Promise<boolean> {
 		if (this.ctx.session.isCompacting) {
 			this.ctx.session.abortCompaction();
 			while (this.ctx.session.isCompacting) {
 				await Bun.sleep(10);
 			}
 		}
-		if (!(await this.ctx.session.newSession(options))) return;
+		if (!(await this.ctx.session.newSession(options))) return false;
 		// Unfocus any subagent before resetting the transcript so the new session starts on main.
 		await this.ctx.unfocusSession();
 		this.ctx.eventController.resetTranscriptAnchors();
@@ -1181,21 +1182,15 @@ export class CommandController {
 		await this.ctx.reloadTodos();
 		// The old session's rows leave terminal scrollback too.
 		this.ctx.shell.host?.replayHistory();
+		return true;
 	}
 
 	async handleClearCommand(): Promise<void> {
 		await this.#runNewSessionFlow();
 	}
 
-	async handleFreshCommand(): Promise<void> {
-		const result = this.ctx.session.freshSession();
-		if (!result) {
-			this.ctx.showWarning("Wait for the current response to finish or abort it before refreshing provider state.");
-			return;
-		}
-		const stateLabel = result.closedProviderSessions === 1 ? "provider state" : "provider states";
-		this.ctx.statusLine.refresh();
-		this.ctx.showStatus(`Fresh provider session started (${result.closedProviderSessions} ${stateLabel} pruned).`);
+	handleNewCommand(): Promise<boolean> {
+		return this.#runNewSessionFlow({ initialChatName: randomChatName() });
 	}
 
 	async handleResetContextCommand(): Promise<void> {
@@ -1230,7 +1225,7 @@ export class CommandController {
 			this.ctx.showError("Nothing to delete (in-memory session)");
 			return;
 		}
-		await this.#runNewSessionFlow({ drop: true }, "Session deleted");
+		await this.#runNewSessionFlow({ drop: true, initialChatName: randomChatName() }, "Session deleted");
 	}
 
 	async handleForkCommand(placement?: "pane" | "window"): Promise<void> {

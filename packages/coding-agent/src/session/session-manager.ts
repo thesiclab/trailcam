@@ -105,6 +105,7 @@ import {
 	type PersistedSessionInit,
 	type SessionInitEntry,
 	type SessionMessageEntry,
+	NEW_CHAT_NAME_TRIGGER,
 	type SessionOrigin,
 	type SessionTitleSource,
 	type SessionSpend,
@@ -619,6 +620,8 @@ function isDraftOnlyMetadataEntry(entry: SessionEntry): boolean {
 		case "mode_change":
 		case "credential_pin":
 			return true;
+		case TITLE_CHANGE_ENTRY_TYPE:
+			return entry.trigger === NEW_CHAT_NAME_TRIGGER;
 		case "custom":
 			// A process start or session switch (`--restore` boundary), not conversation state.
 			return entry.customType === SESSION_ACTIVATION_CUSTOM_TYPE;
@@ -3331,6 +3334,7 @@ export class SessionManager {
 				: undefined;
 		await this.#drainAndCloseWriter();
 		const sessionFile = this.#resetToNewSession(options, undefined, origin);
+		if (options?.initialChatName) await this.setSessionName(options.initialChatName, "user", NEW_CHAT_NAME_TRIGGER);
 		if (options?.drop !== true) await this.ensureOnDisk();
 		return sessionFile;
 	}
@@ -4011,6 +4015,11 @@ export class SessionManager {
 		}
 	}
 
+	/** A terminal close has fenced writes and released every claim, even if its last disk drain rejected. */
+	get isSealedAndUnowned(): boolean {
+		return this.#released && !this.#sessionClaim && !this.#switchClaims.size;
+	}
+
 	/** Flush, then close the append writer. */
 	async close(): Promise<void> {
 		using _writer = this.#moveWriter.enter();
@@ -4580,7 +4589,13 @@ export class SessionManager {
 		this.#entries.push(entry);
 		this.#index.insert(entry);
 		this.#notifyEntryAppended(entry);
-		await this.#persistTitleChangeEntry(entry, { title, source, updatedAt: timestamp });
+		try {
+			await this.#persistTitleChangeEntry(entry, { title, source, updatedAt: timestamp });
+		} catch (error) {
+			// The starting name is already in memory. A latched disk error reaches the UI through
+			// onPersistenceError and the next entry retries; it need not prevent the chat from opening.
+			if (trigger !== NEW_CHAT_NAME_TRIGGER || error !== this.#diskFailure) throw error;
+		}
 		// Keep the recent-sessions title index current so welcome-screen lookups
 		// never have to content-scan this session's file. Another client's session
 		// stays out: the picker lists indexed titles without reading the header.

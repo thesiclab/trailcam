@@ -1,10 +1,57 @@
-/** Memory: the pages of Essence, read when the tab opens. Undo is available only while this tab is open. */
+/** What the current chat sent, alongside a separate local browser for stored Essence pages. */
 import { type Accessor, signal } from "@thesiclab/trailcam-tui";
 import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
-import { wrap } from "@thesiclab/trailcam-tui/text/width";
+import { wrap, wrapChars } from "@thesiclab/trailcam-tui/text/width";
+import { publicDocExcerpt } from "../../session/public-doc-excerpt";
+import { fileSource, type WorkingReceipt, type WorkingSource } from "../../session/working-memory";
 import type { MemoryEditor, MemoryPageEntry, MemoryPages, UndoMemoryEdit } from "../../trailcam/essence/pages";
 import type { Shape } from "./horizon";
-import type { PageBody, ScenePage } from "./page";
+import type { PageBody, PageView, ScenePage, Stand } from "./page";
+
+interface WorkingView {
+	readonly last?: WorkingReceipt;
+	readonly closed: ReadonlyMap<string, { source: WorkingSource; actor: "user" | "agent" }>;
+	change(id: string, action: "open" | "close"): { ok: boolean; message: string };
+}
+
+const GROUPS = ["Automatic", "Manual", "Conversation", "Fixed"] as const;
+const FORM: Record<WorkingSource["form"], string> = {
+	full: "Full text",
+	reference: "Reference",
+	excerpt: "Excerpt",
+	summary: "Summary",
+	file: "File as supplied",
+	document: "Document as supplied",
+	tool: "Tool result as supplied",
+	attachment: "Attachment as supplied",
+	protected: "Protected",
+};
+
+const THEME_NOTES_ID = fileSource(publicDocExcerpt.url).id;
+
+/** Never interpret terminal escapes or bidi controls in a literal receipt preview. */
+function hasPublicExcerpt(source: WorkingSource): source is WorkingSource & { publicExcerpt: string } {
+	return (
+		source.id === THEME_NOTES_ID &&
+		source.form !== "protected" &&
+		!!source.publicExcerpt &&
+		!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]|\r(?!\n)/u.test(
+			source.publicExcerpt,
+		)
+	);
+}
+
+function excerptButton(
+	rows: string[],
+	actions: NonNullable<PageBody["actions"]>[number][],
+	width: number,
+	label: string,
+	run: () => void,
+) {
+	const start = rows.length;
+	rows.push(...wrap(label, width));
+	for (let row = start; row < rows.length; row++) actions.push({ row, col: 0, width, run });
+}
 
 const LOOKS: Readonly<Record<MemoryPageEntry["kind"], readonly [Shape, fact: string, title: string]>> = {
 	portrait: ["cabin", "who I am", "Identity"],
@@ -61,6 +108,8 @@ const why = (error: unknown): string => (error instanceof Error ? error.message 
 export class MemoryPage implements ScenePage {
 	readonly #state = signal<State>({ kind: "loading" });
 	readonly #pick = signal(0);
+	readonly #preview = signal<{ receipt: WeakRef<WorkingReceipt>; at: number } | undefined>(undefined);
+	readonly #selected = signal<{ id: string; action: "close" | "open" } | undefined>(undefined);
 	/** The text of the pages opened so far, or why one could not be read. */
 	readonly #texts = signal<ReadonlyMap<string, string | Error>>(new Map());
 	readonly #reading = new Set<string>();
@@ -71,8 +120,7 @@ export class MemoryPage implements ScenePage {
 
 	constructor(
 		private readonly pages: () => MemoryPages | undefined,
-		/** Ids of the pages this chat read or wrote. */
-		private readonly used: Accessor<ReadonlySet<string>> = () => new Set(),
+		private readonly working?: Accessor<WorkingView>,
 		private readonly edit?: (title: string, text: string, signal: AbortSignal) => Promise<string | undefined>,
 	) {}
 
@@ -81,26 +129,31 @@ export class MemoryPage implements ScenePage {
 		return state.kind === "ready" ? state.entries : [];
 	};
 
-	readonly stand = {
-		count: () => this.#entries().length,
-		picked: () => Math.min(this.#pick(), this.#entries().length - 1),
+	// The first landmark is always the request. The others browse storage, even if Essence is off.
+	readonly stand: Stand = {
+		count: () => 1 + Math.max(1, this.#entries().length),
+		picked: () => Math.min(this.#pick(), this.stand.count() - 1),
 		view: (index: number) => {
-			const entry = this.#entries()[index]!;
-			const [shape, kind] = LOOKS[entry.kind];
-			const lit = this.used().has(entry.id);
-			const fact = lit ? "in use" : kind;
-			return { name: nameOf(entry), fact, shape, status: "done" as const, size: 0.6, grown: 1, lit };
+			const look = { status: "done" as const, size: 0.6, grown: 1, lit: false };
+			if (index === 0) return { ...look, name: "Working memory", fact: "this chat", shape: "lantern" };
+			const entry = this.#entries()[index - 1];
+			if (!entry) return { ...look, name: "Stored pages", fact: "browse", shape: "cabin" };
+			const [shape, fact] = LOOKS[entry.kind];
+			return { ...look, name: nameOf(entry), fact, shape };
 		},
 		pick: (index: number) => {
 			if (this.#action.peek()) return;
 			this.#note.set("");
 			this.#pick.set(index);
+			this.#preview.set(undefined);
 			void this.#read();
 		},
 	};
 
 	open(): () => void {
 		const generation = ++this.#generation;
+		this.#pick.set(0);
+		this.#selected.set(undefined);
 		this.#reading.clear();
 		this.#texts.set(new Map());
 		this.#state.set({ kind: "loading" });
@@ -123,6 +176,7 @@ export class MemoryPage implements ScenePage {
 		// Nothing of the memory stays behind on a closed tab.
 		return () => {
 			this.#generation++;
+			this.#preview.set(undefined);
 			this.#stop();
 			this.#undos.clear();
 			this.#reading.clear();
@@ -134,7 +188,7 @@ export class MemoryPage implements ScenePage {
 	async #read(): Promise<void> {
 		const generation = this.#generation;
 		const state = this.#state.peek();
-		const entry = this.#entries()[this.stand.picked()];
+		const entry = this.#entries()[this.stand.picked() - 1];
 		if (state.kind !== "ready" || !entry || this.#texts.peek().has(entry.id) || this.#reading.has(entry.id)) return;
 		this.#reading.add(entry.id);
 		const text = await state.pages.read(entry.id).catch((error: unknown) => new Error(why(error)));
@@ -152,7 +206,7 @@ export class MemoryPage implements ScenePage {
 
 	#run(id: string, undo: boolean): boolean {
 		const state = this.#state.peek();
-		const entry = this.#entries()[this.stand.picked()];
+		const entry = this.#entries()[this.stand.picked() - 1];
 		if (
 			!this.edit ||
 			state.kind !== "ready" ||
@@ -201,12 +255,7 @@ export class MemoryPage implements ScenePage {
 				next.delete(id);
 				return next;
 			});
-			this.#pick.set(
-				Math.max(
-					0,
-					entries.findIndex(entry => entry.id === id),
-				),
-			);
+			this.#pick.set(Math.max(0, entries.findIndex(entry => entry.id === id) + 1));
 			this.#state.set({ ...state, entries });
 			await this.#read();
 		} catch (error) {
@@ -239,19 +288,177 @@ export class MemoryPage implements ScenePage {
 		}
 	}
 
+	#lastSent(): WorkingReceipt | undefined {
+		return this.working?.().last;
+	}
+
+	#previewKey(key: string): boolean {
+		if (key !== "v" && key !== "b") return false;
+		const last = this.#lastSent();
+		if (!last) return false;
+		const preview = this.#preview.peek();
+		const current = preview?.receipt.deref() === last ? preview.at : -1;
+		if (key === "b") {
+			if (current < 0) return false;
+			this.#preview.set(undefined);
+			return true;
+		}
+		// V opens the first available excerpt, then advances in receipt order.
+		for (let step = 1; step <= last.sources.length; step++) {
+			const at = (current + step) % last.sources.length;
+			if (!hasPublicExcerpt(last.sources[at]!)) continue;
+			this.#preview.set({ receipt: new WeakRef(last), at });
+			return true;
+		}
+		return false;
+	}
+
+	#controls(view?: WorkingView): string[] {
+		const ids = new Set(view?.closed.keys());
+		for (const group of GROUPS)
+			for (const source of view?.last?.sources ?? [])
+				if (source.group === group && source.closable && source.form !== "protected") ids.add(source.id);
+		return [...ids];
+	}
+
+	#workingBody({ width, theme }: PageView): PageBody {
+		const view = this.working?.();
+		const last = view?.last;
+		const rows: string[] = [];
+		const actions: NonNullable<PageBody["actions"]>[number][] = [];
+		let reveal: PageBody["reveal"];
+		const line = (text: string) => rows.push(...wrap(text, width));
+		const title = (text: string) => line(theme.style("strong", text));
+		const selected = this.#selected();
+		const drawn = new Set<string>();
+		const control = (source: WorkingSource, action: "open" | "close") => {
+			if (drawn.has(source.id)) return;
+			drawn.add(source.id);
+			const start = rows.length;
+			const picked = selected?.id === source.id && selected.action === action;
+			line(theme.fg("accent", `${picked ? "› " : ""}${action === "open" ? "Reopen" : "Close"} for future requests`));
+			if (picked) reveal = [Math.max(0, start - 1), rows.length + 1];
+			for (let row = start; row < rows.length; row++) {
+				actions.push({ row, col: 0, width, run: () => this.#note.set(view!.change(source.id, action).message) });
+			}
+		};
+		const generation = this.#generation;
+		const preview = this.#preview();
+		const excerpts = new Map<number, number>();
+		for (const [at, source] of last?.sources.entries() ?? [])
+			if (hasPublicExcerpt(source)) excerpts.set(at, excerpts.size + 1);
+		const shown = last && preview?.receipt.deref() === last ? last.sources[preview.at] : undefined;
+		if (last && shown && hasPublicExcerpt(shown)) {
+			title(`Last sent · ${publicDocExcerpt.url}`);
+			excerptButton(rows, actions, width, theme.fg("accent", "Back to receipt (B)"), () =>
+				this.#preview.set(undefined),
+			);
+			if (excerpts.size > 1)
+				line(theme.fg("muted", `Excerpt ${excerpts.get(preview!.at)} of ${excerpts.size} · V: next`));
+			rows.push("", ...wrapChars(shown.publicExcerpt.replaceAll("\r\n", "\n"), width));
+			return { rows, actions, reveal: [0, 1] };
+		}
+		title("Working memory · this chat");
+		line(theme.fg("muted", "Right: browse stored pages locally."));
+		if (this.#controls(view).length) line(theme.fg("muted", "N/P: select a control · Enter: apply"));
+		if (this.#note()) line(this.#note());
+		rows.push("");
+		title("Next request · pending controls");
+		if (!view?.closed.size) line("No sources closed.");
+		else
+			for (const { source, actor } of view.closed.values()) {
+				line(`${source.label} · closed by ${actor === "user" ? "you" : "the agent"}`);
+				control(source, "open");
+			}
+		rows.push("");
+		title("Last sent");
+		if (!last) line("No request captured for this chat.");
+		else {
+			if (last.exclusion === "present")
+				line(theme.fg("warning", "A requested closure was still present in this request."));
+			else if (last.exclusion === "unverified")
+				line(theme.fg("warning", "Some inputs could not be attributed; exclusion is unverified."));
+			if (last.partial) line("Partial record: not every source could be identified.");
+			if (!last.sources.length) line("No sources identified in this request.");
+			for (const group of GROUPS) {
+				let heading = false;
+				for (const [at, source] of last.sources.entries()) {
+					if (source.group !== group) continue;
+					if (!heading) title(group);
+					heading = true;
+					line(`${source.label} · ${FORM[source.form]}`);
+					if (source.form === "protected") line(theme.fg("muted", "Contents hidden."));
+					else {
+						const detail = [source.reason, source.bytes === undefined ? undefined : `${source.bytes} text bytes`]
+							.filter(Boolean)
+							.join(" · ");
+						if (detail) line(theme.fg("muted", detail));
+						const occurrence = excerpts.get(at);
+						if (occurrence !== undefined) {
+							excerptButton(
+								rows,
+								actions,
+								width,
+								theme.fg(
+									"accent",
+									`Inspect ${publicDocExcerpt.url}${excerpts.size > 1 ? ` · ${occurrence}/${excerpts.size}` : ""} (V)`,
+								),
+								() => {
+									if (
+										this.#generation !== generation ||
+										this.stand.picked() !== 0 ||
+										this.#lastSent() !== last
+									)
+										return;
+									this.#preview.set({ receipt: new WeakRef(last), at });
+								},
+							);
+						}
+						if (source.closable && !view!.closed.has(source.id)) control(source, "close");
+					}
+				}
+			}
+		}
+		return { rows, actions, reveal };
+	}
+
 	key: ScenePage["key"] = key => {
-		const entry = this.#entries()[this.stand.picked()];
+		if (this.stand.picked() === 0 && this.#previewKey(key.id)) return true;
+		if (this.stand.picked() === 0) {
+			if (!["n", "p", "enter"].includes(key.id)) return false;
+			const view = this.working?.();
+			if (view?.last && this.#preview.peek()?.receipt.deref() === view.last) return false;
+			const ids = this.#controls(view);
+			const selected = this.#selected();
+			const index = selected ? ids.indexOf(selected.id) : -1;
+			if (!ids.length || !view) return false;
+			if (key.id === "enter") {
+				if (!selected || index === -1 || view.closed.has(selected.id) !== (selected.action === "open"))
+					return false;
+				this.#note.set(view.change(selected.id, selected.action).message);
+				this.#selected.set(undefined);
+			} else {
+				const by = key.id === "n" ? 1 : -1;
+				const from = index < 0 && by < 0 ? 0 : index;
+				const id = ids[(from + by + ids.length) % ids.length]!;
+				this.#selected.set({ id, action: view.closed.has(id) ? "open" : "close" });
+			}
+			return true;
+		}
+		const entry = this.#entries()[this.stand.picked() - 1];
 		return !!entry && (key.id === "enter" || key.id === "alt+u") && this.#run(entry.id, key.id === "alt+u");
 	};
 
-	body: ScenePage["body"] = ({ width, theme }) => {
+	body: ScenePage["body"] = view => {
+		if (this.stand.picked() === 0) return this.#workingBody(view);
+		const { width, theme } = view;
 		const quiet = (text: string): string => theme.fg("muted", text);
 		const say = (text: string): { rows: string[] } => ({ rows: wrap(quiet(text), width) });
 		const state = this.#state();
 		if (state.kind === "loading") return say("Opening the memory…");
 		if (state.kind === "off") return say("Essence is off in this profile. /essence shows why and turns it on.");
 		if (state.kind === "failed") return say(`The memory could not be read: ${state.why}. /essence shows more.`);
-		const entry = this.#entries()[this.stand.picked()];
+		const entry = this.#entries()[this.stand.picked() - 1];
 		if (!entry) return say("The memory has no pages yet.");
 		const [, , kind] = LOOKS[entry.kind];
 		const name = nameOf(entry, true);
@@ -287,7 +494,6 @@ export class MemoryPage implements ScenePage {
 		const { about, body } = split(entry, text);
 		if (about) rows.push(...wrap(quiet(about), width));
 		rows.push("", ...renderMarkdownFrame(body.trim(), width, { theme, paddingX: 0, colorful: false }).rows);
-		if (this.used().has(entry.id)) rows.push("", quiet("In use in this chat."));
 		return { rows, actions };
 	};
 }

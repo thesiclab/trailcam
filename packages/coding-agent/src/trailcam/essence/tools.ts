@@ -221,7 +221,7 @@ export function essenceTools(
 					if (a.engine.capabilities.sectionRead !== 1)
 						throw new Error("This Essence companion cannot open one section. Read the whole document.");
 					const found = await a.store.section(params.id, heading, ages);
-					if (!found.length) return text(`[${params.id}] No section “${display(heading)}”.`);
+					if (!found.length) return { ...text(`[${params.id}] No section “${display(heading)}”.`), isError: true };
 					return text(
 						[
 							...(found.length > 1

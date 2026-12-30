@@ -297,10 +297,15 @@ describe.skipIf(!installed)(
 				return revision(original + addition);
 			};
 
-			await s.tab("Memory");
-			await s.see("/essence, then Edit Identity");
-			s.key("\x1b[C"); // Right: the only stroke, after Identity.
-			await s.see("Wait ten minutes.");
+			const openWaterStroke = async () => {
+				await s.tab("Memory");
+				await s.see("No request captured for this chat.");
+				s.key("\x1b[C"); // Working memory → stored Identity.
+				await s.see("/essence, then Edit Identity");
+				s.key("\x1b[C"); // Identity → the seeded stroke.
+				await s.see("Wait ten minutes.");
+			};
+			await openWaterStroke();
 			const saved = await save("Check the soil.");
 			expect(saved).not.toBe(before);
 			s.key("\x1bu"); // Alt+U
@@ -317,7 +322,7 @@ describe.skipIf(!installed)(
 			const last = await save(kept);
 			await s.tab("Home");
 			await s.see("Open Chats");
-			await s.tab("Memory");
+			await openWaterStroke();
 			await s.see(kept);
 			expect(s.text()).toContain("Edit (Enter)");
 			expect(s.text()).not.toContain("Undo edit (Alt+U)");

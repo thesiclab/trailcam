@@ -10,6 +10,7 @@ import { resolveCliEntryCmd, workerEnvFromParent } from "../../subprocess/worker
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { isWorkspaceMember, RelayScreen } from "./workspace-screen";
 import type { KioskChat, KioskJump } from "../../trailcam/work-kiosk";
+import type { SessionWorktree } from "../../worktree/backend";
 import type { OpenJob } from "../../ui/scene/home-page";
 
 export interface WorkspaceDraft {
@@ -45,8 +46,15 @@ const LAUNCH_ERRORS = {
 	occupied: "That chat is already open in another window.",
 	changed: "That saved chat changed before it could be opened. Select it again in History.",
 } as const;
+export interface WorkspaceRestart {
+	cwd: string;
+	file?: string;
+}
+export type FreshCloseFailure = "journal-failed" | "incomplete";
 type ToHost =
 	| { kind: "state"; chat: ChatSummary }
+	| { kind: "fresh"; previous: string; cwd: string; failure?: FreshCloseFailure; worktrees: SessionWorktree[] }
+	| { kind: "restart"; previous: string; target: WorkspaceRestart }
 	| { kind: "woods"; folded: boolean }
 	| { kind: "parked"; to: ChatDestination; screen: RetainedScreen }
 	| { kind: "draft-accepted" }
@@ -59,9 +67,14 @@ type Focus = {
 	draft?: WorkspaceDraft;
 	error?: string;
 	restore?: WorkspaceDraft;
+	worktrees?: SessionWorktree[];
 };
-type ToChat = { kind: "list"; chats: ChatSummary[] } | (Focus & { woodsFolded: boolean });
+type ToChat =
+	| { kind: "list"; chats: ChatSummary[]; original: boolean }
+	| { kind: "slot-released" }
+	| (Focus & { woodsFolded: boolean });
 interface Child {
+	restart?: WorkspaceRestart;
 	job?: ChatSummary;
 	error?: string;
 	terminal: Bun.Terminal;
@@ -74,7 +87,12 @@ const ROOT = "root";
 export class LiveWorkspace {
 	readonly chats = signal<readonly ChatSummary[]>([]);
 	readonly member = isWorkspaceMember();
+	/** The terminal owner assigns this role over private IPC, not by chat name or list order. */
+	originalSlot = false;
+	readonly #worktreesBySlot = new Map<string, SessionWorktree[]>();
 	readonly #children = new Map<string, Child>();
+	/** Stable directory positions, including a slot temporarily without a process while retrying. */
+	readonly #slots = new Set<string>([ROOT]);
 	#awaitingFocus = this.member;
 	#here: ChatSummary | undefined;
 	#active = ROOT;
@@ -85,10 +103,15 @@ export class LiveWorkspace {
 	#retainedScreen?: RetainedScreen;
 	#physical = new RelayScreen();
 	#disposed = false;
+	#closingSlot = false;
+	#releaseAck?: () => void;
+	#relayDone?: (restart?: WorkspaceRestart) => void;
+	#recovery?: { retry?: () => void };
 
 	constructor(
 		private readonly host: WorkspaceHost,
 		private readonly argv: readonly string[],
+		private readonly ownedWorktrees: SessionWorktree[] = [],
 	) {
 		if (this.member) {
 			process.on("message", this.#fromHost);
@@ -99,8 +122,11 @@ export class LiveWorkspace {
 	readonly #disconnect = () => process.kill(process.pid, "SIGHUP");
 	readonly #fromHost = (message: unknown): void => {
 		const msg = message as ToChat;
-		if (msg?.kind === "list") this.chats.set(msg.chats);
-		else if (msg?.kind === "focus") {
+		if (msg?.kind === "slot-released") this.#releaseAck?.();
+		else if (msg?.kind === "list") {
+			this.originalSlot = msg.original;
+			this.chats.set(msg.chats);
+		} else if (msg?.kind === "focus") {
 			// A parked chat inherits the active chat's choice. On first focus this child has
 			// already been taking input, so its F3 choice is newer than the launch snapshot.
 			if (this.#wake) this.host.woodsFolded.set(msg.woodsFolded);
@@ -110,6 +136,7 @@ export class LiveWorkspace {
 	};
 	#focus(msg: Focus): void {
 		this.#awaitingFocus = false;
+		if (msg.worktrees) this.ownedWorktrees.push(...msg.worktrees);
 		this.#retainedScreen = msg.screen;
 		if (msg.restore) this.host.showHome();
 		else if (!msg.error) {
@@ -157,18 +184,19 @@ export class LiveWorkspace {
 	}
 
 	#broadcast(): void {
-		const chats = [
-			...(this.#here ? [this.#here] : []),
-			...Array.from(this.#children.values()).flatMap(c => (c.job ? [c.job] : [])),
-		];
+		const chats = Array.from(this.#slots).flatMap(key => {
+			const chat = key === ROOT && this.#here ? this.#here : this.#children.get(key)?.job;
+			return chat ? [chat] : [];
+		});
 		this.chats.set(chats);
-		for (const child of this.#children.values()) if (child.job) child.send({ kind: "list", chats });
+		for (const [key, child] of this.#children)
+			if (child.job) child.send({ kind: "list", chats, original: key === ROOT });
 	}
 
 	/** Returns immediately. Not one more input event is sent to the new owner until the old
 	 * renderer has given the terminal back, including its trailing input drain. */
 	go(to: ChatDestination): void {
-		if (this.#disposed || this.#switching || this.#awaitingFocus) {
+		if (this.#disposed || this.#closingSlot || this.#switching || this.#awaitingFocus) {
 			if (to.open?.draft) {
 				this.host.draft(to.open.draft, false);
 				this.host.error("Chat switch in progress. Your request was kept as a draft.");
@@ -220,6 +248,21 @@ export class LiveWorkspace {
 	}
 
 	readonly #input = (bytes: Buffer): void => {
+		if (this.#recovery) {
+			// A key used to recover is never forwarded to another chat's input/approval host.
+			const key = bytes.toString().toLowerCase();
+			if (key === "r") this.#recovery.retry?.();
+			else if (key === "b") {
+				this.#recovery = undefined;
+				if (this.#worktreesBySlot.get(this.#active)?.length) {
+					process.stdout.write("\r\nKept the closed chat’s worktrees; no replacement took ownership.\r\n");
+				}
+				this.#worktreesBySlot.delete(this.#active);
+				this.#slots.delete(this.#active);
+				this.#returnToChat();
+			}
+			return;
+		}
 		this.#children.get(this.#active)?.terminal.write(bytes);
 	};
 	readonly #resize = (): void => {
@@ -259,7 +302,7 @@ export class LiveWorkspace {
 	#activate(key: string, message: Focus = { kind: "focus" }): void {
 		message = { ...message, screen: this.#physical.alternate ? this.#retainedScreen : undefined };
 		this.#active = key;
-		if (key === ROOT) this.#focus(message);
+		if (key === ROOT && !this.#relayDone) this.#focus(message);
 		else {
 			this.#resize();
 			this.#children.get(key)!.send({ ...message, woodsFolded: this.host.woodsFolded.peek() });
@@ -282,15 +325,114 @@ export class LiveWorkspace {
 		}
 	}
 
-	#spawn(from: string, id: string, open: NonNullable<ChatDestination["open"]>, jump?: KioskJump): void {
-		// Stable process key: /clear and forks may change the underlying session ID.
-		const key = Bun.randomUUIDv7();
-		const terminal = new Bun.Terminal({
+	/** Freeze navigation while the selected chat asks permission. No ownership changes until close succeeds. */
+	async replaceHere(
+		cwd: string,
+		close: () => Promise<boolean | FreshCloseFailure>,
+	): Promise<boolean | WorkspaceRestart> {
+		if (this.#disposed || this.#closingSlot || this.#awaitingFocus || this.#switching || !this.#here) {
+			this.host.error("This chat is not ready for replacement. Try /fresh again once the switch finishes.");
+			return false;
+		}
+		this.#closingSlot = true;
+		const previous = this.#here.id;
+		try {
+			const closed = await close();
+			if (!closed) return false;
+			const failure = closed === true ? undefined : closed;
+			if (this.member) {
+				// Wait for the terminal owner to take the slot before exiting this CLI. A late
+				// exit/PTY write cannot evict or write over a replacement using the same key.
+				const ack = Promise.withResolvers<void>();
+				this.#releaseAck = ack.resolve;
+				process.send!({ kind: "fresh", previous, cwd, failure, worktrees: this.ownedWorktrees } satisfies ToHost);
+				await ack.promise;
+				return true;
+			}
+			// The original process also owns the physical terminal and the other chats' IPC.
+			// Retire its agent, NOT its workspace. It now only relays until the last chat exits.
+			this.#here = undefined;
+			this.#broadcast();
+			const done = Promise.withResolvers<WorkspaceRestart | undefined>();
+			this.#relayDone = restart => done.resolve(restart);
+			this.#worktreesBySlot.set(ROOT, this.ownedWorktrees.splice(0));
+			this.#startRelay();
+			this.#takeReleasedSlot(ROOT, cwd, failure);
+			return (await done.promise) ?? true;
+		} finally {
+			this.#closingSlot = false;
+		}
+	}
+
+	/** A replacement original has a PTY, not the physical terminal or restart supervisor. */
+	async restartViaOwner(target: WorkspaceRestart): Promise<void> {
+		if (!this.member || !this.originalSlot || !this.#here) throw new Error("Not the original workspace slot");
+		const ack = Promise.withResolvers<void>();
+		this.#releaseAck = ack.resolve;
+		process.send!({ kind: "restart", previous: this.#here.id, target } satisfies ToHost);
+		await ack.promise;
+	}
+
+	#returnToChat(preferred?: string, focus: Focus = { kind: "focus" }): void {
+		const key =
+			preferred && this.#children.has(preferred)
+				? preferred
+				: !this.#relayDone || this.#children.has(ROOT)
+					? ROOT
+					: this.#children.keys().next().value;
+		if (key !== undefined) this.#activate(key, focus);
+		else this.#relayDone?.();
+	}
+
+	#takeReleasedSlot(key: string, cwd: string, failure: FreshCloseFailure | undefined): void {
+		if (!failure) return this.#replaceSlot(key, cwd);
+		this.#active = key;
+		this.#retainedScreen = undefined;
+		if (failure === "journal-failed") {
+			this.#recovery = { retry: () => this.#replaceSlot(key, cwd, true) };
+			process.stdout.write(
+				"\r\nFinal journal save failed. This chat ended; its last changes may not be saved. No replacement started. [R] Start fresh here or [B]ack/exit.\r\n",
+			);
+		} else {
+			this.#recovery = {};
+			process.stdout.write("\r\nChat shutdown did not finish. No replacement started. [B]ack/exit.\r\n");
+		}
+	}
+	#replaceSlot(key: string, cwd: string, journalFailed = false): void {
+		this.#recovery = undefined;
+		this.#retainedScreen = undefined; // old CLI handed back the PTY, not a retained renderer
+		try {
+			this.#spawn(key, Bun.randomUUIDv7(), { cwd }, undefined, key, journalFailed);
+		} catch {
+			this.#children.delete(key);
+			this.#offerRetry(key, cwd, journalFailed);
+		}
+	}
+	#offerRetry(key: string, cwd: string, journalFailed: boolean): void {
+		this.#active = key;
+		this.#recovery = { retry: () => this.#replaceSlot(key, cwd, journalFailed) };
+		const history = journalFailed
+			? "Final journal save failed; the last changes may not be saved."
+			: "History is kept.";
+		process.stdout.write(`\r\nFresh chat could not start. ${history} [R]etry here or [B]ack/exit.\r\n`);
+	}
+
+	#spawn(
+		from: string,
+		id: string,
+		open: NonNullable<ChatDestination["open"]>,
+		jump?: KioskJump,
+		slot?: string,
+		journalFailed = false,
+	): void {
+		// A normal new chat gets another slot; /fresh reuses the exact old key.
+		const key = slot ?? Bun.randomUUIDv7();
+		const terminal: Bun.Terminal = new Bun.Terminal({
 			cols: process.stdout.columns || 80,
 			rows: process.stdout.rows || 24,
 			name: process.env.TERM,
 			data: (_, data) => {
-				if (this.#active !== key || this.#disposed) return;
+				if (this.#active !== key || this.#disposed || this.#children.get(key)?.terminal !== terminal) return;
 				process.stdout.write(data);
 				this.#physical.observe(data);
 			},
@@ -310,7 +452,8 @@ export class LiveWorkspace {
 			TRAILCAM_WORKSPACE_CHILD: "1",
 			TRAILCAM_WORKSPACE_SESSION_ID: id,
 			TRAILCAM_WORKSPACE_WOODS_FOLDED: this.host.woodsFolded.peek() ? "1" : "0",
-			TRAILCAM_WORKSPACE_SCREEN: JSON.stringify(this.#retainedScreen),
+			TRAILCAM_WORKSPACE_SCREEN: this.#retainedScreen ? JSON.stringify(this.#retainedScreen) : "",
+			TRAILCAM_WORKSPACE_FRESH: slot ? "1" : "0",
 		});
 		try {
 			const proc = Bun.spawn(cmd, {
@@ -319,9 +462,26 @@ export class LiveWorkspace {
 				terminal,
 				ipc: (raw: unknown) => {
 					const child = this.#children.get(key);
-					if (!child || this.#disposed) return;
+					if (!child || child.terminal !== terminal || this.#disposed) return;
 					const msg = raw as ToHost;
-					if (msg?.kind === "state") {
+					if (msg?.kind === "fresh" && child.job?.id === msg.previous && !child.opening && key === this.#active) {
+						child.send({ kind: "slot-released" });
+						// The departing member no longer owns input, even if B is pressed before its process exits.
+						this.#children.delete(key);
+						this.#worktreesBySlot.set(key, msg.worktrees);
+						this.#broadcast();
+						this.#takeReleasedSlot(key, msg.cwd, msg.failure);
+					} else if (
+						msg?.kind === "restart" &&
+						this.#relayDone &&
+						key === ROOT &&
+						this.#active === key &&
+						!child.opening &&
+						child.job?.id === msg.previous
+					) {
+						child.restart = msg.target;
+						child.send({ kind: "slot-released" });
+					} else if (msg?.kind === "state") {
 						const opening = child.opening;
 						if (opening && msg.chat.id !== id) {
 							child.stop();
@@ -332,14 +492,16 @@ export class LiveWorkspace {
 						this.#broadcast();
 						if (first && opening) {
 							if (!opening.draft) child.opening = undefined;
-							this.#activate(key, { kind: "focus", draft: opening.draft, jump: opening.jump });
+							const worktrees = this.#worktreesBySlot.get(key);
+							this.#worktreesBySlot.delete(key);
+							this.#activate(key, { kind: "focus", draft: opening.draft, jump: opening.jump, worktrees });
 						}
 					} else if (msg?.kind === "draft-accepted" && child.job) child.opening = undefined;
 					else if (msg?.kind === "draft-declined" && child.job && child.opening?.draft) {
 						this.#retainedScreen = msg.screen;
 						const { from, draft } = child.opening;
 						child.opening = undefined;
-						this.#activate(this.#children.has(from) ? from : ROOT, {
+						this.#returnToChat(from, {
 							kind: "focus",
 							restore: draft,
 							error: "The new chat could not accept this request. Your draft is back on Home.",
@@ -366,16 +528,21 @@ export class LiveWorkspace {
 				},
 				stop: () => proc.kill("SIGHUP"),
 			};
+			this.#slots.add(key);
 			this.#children.set(key, child);
 			this.#active = key;
 			void proc.exited.then(code => {
-				this.#children.delete(key);
 				terminal.close();
+				if (this.#children.get(key) !== child) return;
+				this.#children.delete(key);
+				if (!slot || !child.opening) this.#slots.delete(key);
 				if (this.#disposed) return;
+				if (child.restart && code === 0) return this.#relayDone?.(child.restart);
 				this.#broadcast();
-				if (this.#active !== key) return;
+				if (this.#active !== key || this.#recovery) return;
+				if (slot && child.opening) return this.#offerRetry(key, open.cwd, journalFailed);
 				const back = child.opening?.from;
-				this.#activate(back && this.#children.has(back) ? back : ROOT, {
+				this.#returnToChat(back, {
 					kind: "focus",
 					restore: child.opening?.draft,
 					...(child.opening || code !== 0

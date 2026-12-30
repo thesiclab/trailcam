@@ -17,9 +17,13 @@ import type { SessionEntry } from "../../src/session/session-entries";
 import { importedMemory } from "../../src/trailcam/claude-import/memory";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
+import type { ScrapbookNote } from "../../src/trailcam/essence/content";
 import { identityDraft, questions } from "../../src/trailcam/essence/interview";
 import { hookScripts, LearningOwners } from "../../src/trailcam/essence/learning-owners";
+import * as provider from "../../src/trailcam/essence/learning-provider";
+import { LearningQueue } from "../../src/trailcam/essence/learning-queue";
 import { essenceOnNotice, nativeEssenceExtension } from "../../src/trailcam/essence/native";
+import { OpenChat } from "../../src/trailcam/essence/scrapbook";
 import {
 	cfgEssenceNudgeAgainKb,
 	cfgEssenceNudgeFirstKb,
@@ -69,6 +73,8 @@ function harness(
 		load?: () => void;
 		check?: boolean;
 		learning?: boolean;
+		sessionId?: string;
+		scrapbook?: { notes: ScrapbookNote[]; remove(ids: string[]): void };
 		/** The companion ships hooks that read host facts. */
 		listChecks?: () => Promise<unknown>;
 		answer?: string;
@@ -111,6 +117,7 @@ function harness(
 					browse: 1,
 					...(options.check && { check: 1 }),
 					...(options.learning && { proposal: 1, synthesis: 3, history: 1 }),
+					...(options.scrapbook && { scrapbook: 1, memorySave: 1 }),
 					...(options.models && { landscapeShortlist: 1 }),
 				},
 			};
@@ -119,6 +126,13 @@ function harness(
 			await options.create?.(req.args.path as string);
 			result = { ...store, documents };
 		} else if (req.op === "store.inspect") result = { ...(options.inspect ?? store), documents };
+		else if (options.scrapbook && req.op === "scrapbook.list")
+			result = { items: options.scrapbook.notes, nextCursor: null };
+		else if (options.scrapbook && req.op === "scrapbook.remove") {
+			const ids = req.args.ids as string[];
+			options.scrapbook.remove(ids);
+			result = { removed: ids.length };
+		} else if (options.scrapbook && req.op === "browse.list") result = { items: [], nextCursor: null };
 		else if (req.op === "store.undoMigration")
 			result = {
 				kind: "legacy",
@@ -223,8 +237,8 @@ function harness(
 			},
 		},
 		sessionManager: {
-			getSessionFile: () => path.join(temp, "session.jsonl"),
-			getSessionId: () => "session",
+			getSessionFile: () => path.join(temp, `${options.sessionId ?? "session"}.jsonl`),
+			getSessionId: () => options.sessionId ?? "session",
 			getHeader: () => ({}),
 			getBranch: () => history,
 			getEntries: () => [],
@@ -538,6 +552,143 @@ async function learningHarness(answer: "enter" | "escape" | "alternative" | "kee
 	};
 	return { h, switchTo, questions, confirmations };
 }
+
+/** The same marker and IPC capability as a fresh slot child during extension registration. */
+function replacement(options: Parameters<typeof harness>[0]) {
+	const child = process.env.TRAILCAM_WORKSPACE_CHILD;
+	const fresh = process.env.TRAILCAM_WORKSPACE_FRESH;
+	const send = Object.getOwnPropertyDescriptor(process, "send");
+	try {
+		process.env.TRAILCAM_WORKSPACE_CHILD = process.env.TRAILCAM_WORKSPACE_FRESH = "1";
+		Object.defineProperty(process, "send", { configurable: true, value: () => {} });
+		return harness(options);
+	} finally {
+		if (child === undefined) delete process.env.TRAILCAM_WORKSPACE_CHILD;
+		else process.env.TRAILCAM_WORKSPACE_CHILD = child;
+		if (fresh === undefined) delete process.env.TRAILCAM_WORKSPACE_FRESH;
+		else process.env.TRAILCAM_WORKSPACE_FRESH = fresh;
+		if (send) Object.defineProperty(process, "send", send);
+		else Reflect.deleteProperty(process, "send");
+	}
+}
+
+test.each(["unbound", "unbound before login", "Essence off", "learning disabled", "paused", "review"])(
+	"fresh startup preserves consent without sorting: %s",
+	async state => {
+		const profile = new EssenceProfile(home, undefined, cwd);
+		fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
+		const options = { learning: true, models: [learnOld] };
+		let paused: (() => boolean) | undefined;
+		if (state === "Essence off") await profile.save(undefined, { mode: "off" });
+		if (state === "learning disabled") {
+			await profile.save(undefined, { mode: "fresh", path: profile.freshPath, scope: "personal", learning: false });
+		}
+		if (state === "review" || state === "paused") {
+			const first = harness(options);
+			first.ctx.model = learnOld;
+			await first.start();
+			await first.fire("session_shutdown");
+			const bound = profile.read();
+			if (bound?.mode !== "fresh" || !bound.learning) throw new Error("Missing fixture grant");
+			if (state === "review") {
+				await profile.save(bound, { ...bound, learning: { ...bound.learning, policy: "review" } });
+			} else {
+				const queue = new LearningQueue(path.dirname(profile.file), profile.learningKey());
+				const { revision } = bound.learning;
+				queue.pause(revision, true);
+				paused = () => queue.paused(revision);
+			}
+		}
+		const seed = new OpenChat();
+		seed.hold(profile, "closed", true);
+		seed.release();
+		const next = replacement({
+			...options,
+			sessionId: "replacement",
+			scrapbook: {
+				notes: [{ id: "n", sessionId: "closed", time: "", text: "Loose note." }],
+				remove() {
+					throw new Error("Should not sort");
+				},
+			},
+		});
+		const before = fs.existsSync(profile.file) ? fs.readFileSync(profile.file, "utf8") : undefined;
+		const settingsBefore = next.settings.getGlobalSettings();
+		const synthesis = spyOn(provider, "runSynthesis").mockRejectedValue(new Error("Should not synthesize"));
+		try {
+			if (state !== "unbound before login" && state !== "learning disabled") next.ctx.model = learnOld;
+			await next.start();
+			if (!next.ctx.model) {
+				next.ctx.model = learnOld;
+				await next.fire("model_selected");
+			}
+			await typed(next);
+			expect(next.dialogs).toEqual([]);
+			expect(synthesis).not.toHaveBeenCalled();
+			expect(next.ops).not.toContain("scrapbook.list");
+			expect(next.ops).not.toContain("scrapbook.remove");
+			expect(fs.existsSync(profile.file) ? fs.readFileSync(profile.file, "utf8") : undefined).toBe(before);
+			expect(next.settings.getGlobalSettings()).toEqual(settingsBefore);
+			if (paused) expect(paused()).toBe(true);
+		} finally {
+			await next.fire("session_shutdown");
+			synthesis.mockRestore();
+		}
+	},
+);
+
+test("fresh startup sorts the closed chat's scraps in the background without sending another open chat's notes", async () => {
+	const options = { learning: true, models: [learnOld] };
+	const old = harness({ ...options, sessionId: "departing" });
+	const other = harness({ ...options, sessionId: "other" });
+	// A pre-existing scrapbook, reopened by both owners at their normal session_start.
+	const seed = new OpenChat();
+	seed.hold(old.profile, "departing", true);
+	seed.release();
+	fs.mkdirSync(old.profile.freshPath, { recursive: true, mode: 0o700 });
+	for (const tab of [old, other]) {
+		tab.ctx.model = learnOld;
+		await tab.start();
+	}
+
+	const notes = ["departing", "other", "replacement"].map(sessionId => ({
+		id: sessionId,
+		sessionId,
+		time: "",
+		text: `Temporary note of ${sessionId}.`,
+	}));
+	const removed = Promise.withResolvers<string[]>();
+	const next = replacement({
+		...options,
+		sessionId: "replacement",
+		scrapbook: { notes, remove: ids => removed.resolve(ids) },
+	});
+	const sent = Promise.withResolvers<string>();
+	const answer = Promise.withResolvers<string>();
+	const modelCall = spyOn(provider, "runSynthesis").mockImplementation(async (_model, _auth, request) => {
+		sent.resolve(request.prompt);
+		return { kind: "output", output: await answer.promise };
+	});
+	try {
+		await old.fire("session_shutdown");
+		const before = fs.readFileSync(next.profile.file, "utf8");
+		const settingsBefore = next.settings.getGlobalSettings();
+		next.ctx.model = learnOld;
+		await next.start(); // Even the first prompt is ready before the sorter gets its answer.
+		const prompt = JSON.parse(await sent.promise);
+		expect(prompt.notes.map((note: { text: string }) => note.text)).toEqual(["Temporary note of departing."]);
+		answer.resolve(JSON.stringify({ edits: [{ note: 1, delete: true }] }));
+		expect(await removed.promise).toEqual(["departing"]);
+		expect(fs.readFileSync(next.profile.file, "utf8")).toBe(before);
+		expect(next.settings.getGlobalSettings()).toEqual(settingsBefore);
+		expect(next.dialogs).toEqual([]);
+	} finally {
+		answer.resolve("{}");
+		await next.fire("session_shutdown");
+		await other.fire("session_shutdown");
+		modelCall.mockRestore();
+	}
+});
 
 test("learning offers the explicit chat model first, after the page prompt, and keeps a paused grant paused", async () => {
 	const { h, switchTo, questions, confirmations } = await learningHarness("enter");

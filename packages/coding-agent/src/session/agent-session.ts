@@ -678,6 +678,7 @@ import {
 	type SkillVisibilitySnapshot,
 } from "./session-tools";
 import { resolveWebsocketPreference } from "./settings-stream-fn";
+import { sourceProjectionGuard } from "./source-closure";
 import { ToolChoiceQueue } from "./tool-choice-queue";
 import { isEmojiOnly } from "./transcript/reaction";
 import { planTurnPersistence, sameMessageContent, sessionMessagePersistenceKey } from "./turn-persistence";
@@ -3443,6 +3444,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			imageDescriptions: config.imageDescriptions,
 			transformContext: (messages, signal) => this.#transformContext(messages, signal),
 			convertToLlm: config.convertToLlm ?? ((messages, model) => convertToLlm(messages, model, this.#obfuscator)),
+			onProviderConversionStart: config.onProviderConversionStart,
 			onPayload: this.#onPayload,
 			onResponse: this.#onResponse,
 			onSseEvent: this.#onSseEvent,
@@ -3740,7 +3742,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				// provider transforms (inline imaging, image budgets) decide per
 				// request, so a separately transformed prefix can differ.
 				const prefix = await this.convertMessagesToLlm(history, signal, model);
-				const whole = await this.convertMessagesToLlm([...history, ...retained], signal, model);
+				const conversion = {};
+				const whole = await this.convertMessagesToLlm([...history, ...retained], signal, model, conversion);
 				// Context hooks see each input whole and may place messages by position
 				// (an extension reminder appended after the last message), so the history
 				// converted alone need not lead the whole. Cutting at its length would then
@@ -3755,7 +3758,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				) {
 					prefixLength++;
 				}
-				const live = await this.agent.buildSideRequestContext(whole, undefined, signal);
+				const live = await this.agent.buildSideRequestContext(whole, undefined, signal, conversion);
 				// Date/cwd reminder controls are the only messages the transforms
 				// insert: count past them, and leave out any at the cut, so the kept
 				// turns follow the summarized range directly.
@@ -3850,7 +3853,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			thinkingLevel: () => this.thinkingLevel,
 			sessionId: () => this.sessionId,
 			obfuscateTextForProvider: text => this.#obfuscateTextForProvider(text),
-			convertMessagesToLlm: (messages, signal, model) => this.convertMessagesToLlm(messages, signal, model),
+			convertMessagesToLlm: (messages, signal, model, conversion) =>
+				this.convertMessagesToLlm(messages, signal, model, conversion),
 			sideRequestOptions: (model, sessionId, request) => this.sideRequestOptions(model, sessionId, request),
 			prepareConversationRequest: (model, context, options) =>
 				this.prepareConversationRequest(model, context, options),
@@ -10141,9 +10145,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 * snapcompact archive is the view that model may read, swapped in a copy;
 	 * interrupted-thinking quotes convert only for an eligible reader.
 	 */
-	async convertMessagesToLlm(messages: AgentMessage[], signal?: AbortSignal, model = this.model): Promise<Message[]> {
+	async convertMessagesToLlm(
+		messages: AgentMessage[],
+		signal?: AbortSignal,
+		model = this.model,
+		conversion?: object,
+	): Promise<Message[]> {
 		const readable = model ? await this.#maintenance.messagesForModel(messages, model) : messages;
-		return await this.#providerBoundary.convertMessagesToLlm(readable, model, signal);
+		return await this.#providerBoundary.convertMessagesToLlm(readable, model, signal, conversion);
 	}
 
 	/** Apply session-level stream hooks to a direct side request. */
@@ -17094,10 +17103,18 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			args.conversationKey,
 			reminder,
 		);
-		const llmMessages = await this.convertMessagesToLlm(snapshot, args.signal, model);
-		assertEphemeralTurnReady();
-		const buildSide = () => this.agent.buildSideRequestContext(llmMessages, undefined, args.signal);
-		const builtContext = await (this.#imageDescriptions?.sideRequest(buildSide) ?? buildSide());
+		const guard = sourceProjectionGuard(this.sessionManager);
+		const buildRound = async (messages: AgentMessage[]) => {
+			guard();
+			const conversion = {};
+			const llmMessages = await this.convertMessagesToLlm(messages, args.signal, model, conversion);
+			assertEphemeralTurnReady();
+			const buildSide = () => this.agent.buildSideRequestContext(llmMessages, undefined, args.signal, conversion);
+			const context = await (this.#imageDescriptions?.sideRequest(buildSide) ?? buildSide());
+			guard();
+			return context;
+		};
+		const builtContext = await buildRound(snapshot);
 		// `AssistantMessageEventStream` has no iterator-return cancellation hook, so
 		// throwing out of the consumer loop below (a rejected `onTextDelta` delivery,
 		// an `error` event) would leave the transport streaming: still burning
@@ -17113,6 +17130,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			model,
 			builtContext,
 			this.sideRequestOptions(model, sideSessionId, {
+				beforeDispatch: guard,
 				minimizeEffort: args.minimizeEffort,
 				// Budget-thinking transports can raise explicit caps to make room for their
 				// default thinking budget. A side turn's cap is a hard resource boundary.
@@ -17170,6 +17188,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				// Rounds read as one reply: what the model wrote before its calls, then after them.
 				if (round > 0 && providerReplyText && !providerReplyText.endsWith("\n\n")) providerReplyText += "\n\n";
 				let roundMessage: AssistantMessage | undefined;
+				guard();
 				const source = await this.#sideStreamFn(model, context, options);
 				const stream = obfuscateProviderStream(this.#obfuscator, source);
 				for await (const event of stream) {
@@ -17229,10 +17248,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				);
 				roundMessages.push(roundMessage, ...results);
 				assertEphemeralTurnReady();
-				context = obfuscateProviderContext(this.#obfuscator, {
-					...sideContext,
-					messages: [...sideContext.messages, ...roundMessages],
-				});
+				// Reproject the entire raw snapshot: a new result may supply a resolved source ID
+				// that its call or a previous mention alone could not identify.
+				const builtRound = await buildRound([...snapshot, ...roundMessages]);
+				const prepared = this.prepareConversationRequest(model, builtRound, options);
+				context = obfuscateProviderContext(this.#obfuscator, prepared.context);
 			}
 		} catch (error) {
 			streamAbort.abort();
@@ -17291,7 +17311,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				context && { ...context, abort: () => abort.abort(), toolNames: [...tools.keys()] },
 			);
 			const readsImages = model.input.includes("image");
-			return {
+			const message: ToolResultMessage = {
 				role: "toolResult",
 				toolCallId: call.id,
 				toolName: call.name,
@@ -17299,6 +17319,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				isError: result.isError === true,
 				timestamp: Date.now(),
 			};
+			// Side rounds have no journal: retain the local resolver evidence for projection,
+			// not as a provider field (conversion copies only enumerable message fields).
+			if (result.details !== undefined) Object.defineProperty(message, "details", { value: result.details });
+			return message;
 		} catch (error) {
 			return sideToolResult(call, toError(error).message);
 		}

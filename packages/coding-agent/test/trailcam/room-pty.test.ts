@@ -171,8 +171,9 @@ test.skipIf(process.platform === "win32")(
 			timeout: 9000,
 		});
 		const text = () => Bun.stripANSI(output);
-		const seen = async (needle: string, from = 0) => {
-			while (!text().slice(from).includes(needle)) {
+		const seen = async (needle: string | RegExp, from = 0) => {
+			const found = (value: string) => (typeof needle === "string" ? value.includes(needle) : needle.test(value));
+			while (!found(text().slice(from))) {
 				if (!(await Promise.race([changed.promise.then(() => true), proc.exited.then(() => false)]))) {
 					const prompts = calls.map(call =>
 						call.messages
@@ -188,7 +189,7 @@ test.skipIf(process.platform === "win32")(
 				}
 			}
 		};
-		const command = async (line: string, visible: string) => {
+		const command = async (line: string, visible: string | RegExp) => {
 			const from = text().length;
 			terminal.write(`${line}\r`);
 			await seen(visible, from);
@@ -364,6 +365,7 @@ test.skipIf(process.platform === "win32")(
 			const retried = await sendReverse(inbound, retryPrompt, busyMessageId, "new-model-context");
 			expect(await retried.text()).toContain("A2A answered on switched-model.");
 
+			await command("/rename Paired-room", "TRAILCAM  Paired-room");
 			terminal.write("@hermes SwitchCase\r");
 			await Promise.race([
 				reachedSwitch.promise,
@@ -371,18 +373,8 @@ test.skipIf(process.platform === "win32")(
 					throw new Error("Terminal exited before the switch call.");
 				}),
 			]);
-			// /new redraws the Forest with the new chat id, not a success banner.
-			const chat = () =>
-				text()
-					.match(/Chat [0-9a-f]{5}\b/g)
-					?.at(-1);
-			const before = chat();
-			expect(before).toBeDefined();
-			terminal.write("/new\r");
-			while (chat() === before) {
-				if (!(await Promise.race([changed.promise.then(() => true), proc.exited.then(() => false)])))
-					throw new Error("Terminal exited before the new chat appeared.");
-			}
+			// A first-name header distinguishes the new chat from the explicitly named paired chat.
+			await command("/new", /TRAILCAM  [A-Z][a-z]+  /);
 			releaseSwitch.resolve();
 			await command("/room status", "Room off.");
 			await expect(fetch(url)).rejects.toThrow();

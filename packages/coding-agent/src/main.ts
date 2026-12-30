@@ -1,4 +1,4 @@
-import { isWorkspaceMember } from "./modes/interactive/workspace-screen";
+import { isFreshWorkspaceMember, isWorkspaceMember } from "./modes/interactive/workspace-screen";
 import * as fsSync from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -159,6 +159,7 @@ import { registerLocalInferenceApi } from "./tiny/local-inference-api";
 import { automaticThinkingLevel, concreteThinkingLevel, parseConfiguredThinkingLevel } from "./thinking/levels";
 import { enableHooks, sessionHooks } from "./trailcam/hooks";
 import { bridge } from "./trailcam/bridge";
+import { nameNewChat } from "./trailcam/chat-name";
 import { doctor } from "./trailcam/doctor";
 import { inbox } from "./trailcam/inbox";
 import { kiosk } from "./trailcam/kiosk";
@@ -783,7 +784,8 @@ async function runInteractiveMode(
 		) {
 			await setupWizard.markSetupWizardComplete(settings);
 		}
-		const offersStartupWorktree = !resuming && joinLink === undefined;
+		// A replacement owns the exact working directory the person just confirmed.
+		const offersStartupWorktree = !isFreshWorkspaceMember() && !resuming && joinLink === undefined;
 		const foreignConfigTools = await pendingForeignConfigMigration([
 			settings.getGlobalSettings(),
 			settings.getProjectSettings(),
@@ -2333,6 +2335,8 @@ export async function runRootCommand(
 			startupNotice(formatSessionContinuationNotice(continuation), { plainNewline: true });
 		}
 		const resuming = Boolean(parsedArgs.continue || parsedArgs.resume || parsedArgs.fork || foreignSource);
+		// Before SDK initialization, even a header-only saved chat is distinguishable from a lazy new one.
+		let newInteractiveChat = isInteractive && !resuming && !sessionManager?.isSessionOnDisk();
 		if (sessionManager && resuming) {
 			const pendingToolWarning = describePendingToolCalls(sessionManager.getBranch());
 			if (pendingToolWarning) {
@@ -2644,6 +2648,7 @@ export async function runRootCommand(
 			await sessionManager.close();
 			sessionManager = undefined;
 			parsedArgs.continue = false;
+			newInteractiveChat = true;
 			// The failed SDK attempt consumed this queue; the fresh attempt clears source registrations again.
 			extensionsResult.runtime.pendingProviderRegistrations.unshift(...preloadProviderRegistrations);
 			const startupDeadline = sessionOptions.deadline;
@@ -2872,6 +2877,8 @@ export async function runRootCommand(
 			try {
 				stopStartupWatchdog();
 				logger.endTiming();
+				// A join starts in a local chat. The replica is adopted later, by the join command.
+				if (newInteractiveChat) await nameNewChat(session.sessionManager);
 				await runInteractiveMode(
 					session,
 					TRAILCAM_VERSION,

@@ -1,6 +1,7 @@
 import { resolveExtraCa, withExtraCaInit } from "@thesiclab/trailcam-utils";
 import type * as CoworkFetchModule from "../providers/cowork-fetch";
 import { withInferenceUserAgent } from "../providers/inference-headers";
+import { prepareReceipt, preparedReceipt, type ReceiptInit } from "./dispatch-receipt";
 
 // Lazy loader: keeps cowork-fetch (node:https, internal:http, node:tls, node:zlib)
 // off CLI startup until an Anthropic Messages request actually runs.
@@ -62,23 +63,28 @@ export function transportFetch(
 		const signal = init?.signal !== undefined ? init.signal : input instanceof Request ? input.signal : undefined;
 		signal?.throwIfAborted();
 		beforeDispatch?.();
-		if ((init?.method ?? (input instanceof Request ? input.method : "GET")) === "POST") {
-			recordDispatchOrigin(model, input);
-		}
 		init = withInferenceUserAgent(input, init);
 		const extraCa = resolveExtraCa();
 		if (extraCa) init = withExtraCaInit(init, extraCa);
 		if (proxyUrl || proxyFallback) init = withProxyInit(input, init, proxyUrl, proxyFallback);
-		if (!isRequestDebugEnabled()) return base(input, init);
-		if (init && privateChatBody in init) {
-			await createFetchRequestDebugSession(input, {
-				method: init.method,
-				body: "[private chat request redacted]",
-			});
-			return base(input, init);
-		}
-		const session = await createFetchRequestDebugSession(input, init);
-		return session.wrapResponse(await base(input, init));
+		const isPrivate = !!init && privateChatBody in init;
+		const debug = isRequestDebugEnabled()
+			? await createFetchRequestDebugSession(
+					input,
+					isPrivate ? { method: init?.method, body: "[private chat request redacted]" } : init,
+				)
+			: undefined;
+		signal?.throwIfAborted();
+		const post = (init?.method ?? (input instanceof Request ? input.method : "GET")) === "POST";
+		const receipt = post
+			? ((init as ReceiptInit | undefined)?.[preparedReceipt] ??
+				(!isPrivate ? prepareReceipt(init?.body) : undefined))
+			: undefined;
+		// A dispatch is the handoff to fetch, not TLS/proxy/debug preparation or a successful response.
+		const sent = base(input, init);
+		if (post) recordDispatchOrigin(model, input);
+		receipt?.();
+		return debug && !isPrivate ? debug.wrapResponse(await sent) : sent;
 	};
 	if (base.preconnect) fetch.preconnect = base.preconnect;
 	fetch[TRANSPORT_FETCH] = true;
