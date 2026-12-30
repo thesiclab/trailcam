@@ -26,7 +26,7 @@ import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { padTo, replaceTabs, truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { AskDialogModel, AskFoldSummary, AskPill, AskRow } from "../../overlays/panels/ask-dialog";
 import { foldPills, inlineCodeSpans, inlineText } from "../../overlays/panels/ask-dialog";
-import { answerHit, bindingGlyph, keyGlyph, questionRows, termOf } from "./common";
+import { answerHit, bindingGlyph, fillChoices, keyGlyph, questionRows, termOf } from "./common";
 import { isLabTheme } from "../../scene/lab";
 
 const DIALOG_HEIGHT_RATIO = 0.7;
@@ -348,7 +348,7 @@ function paintAskCard(node: UiNode, cx: PaintContext): Block {
 	const question = model.questions[model.current];
 	const answers = isLabTheme(theme) && question ? model.rows(question) : [];
 	return {
-		rows: questionRows(theme, title(model), content, cx.width),
+		rows: fillChoices(theme, questionRows(theme, title(model), content, cx.width), cx.width),
 		hits: answers.flatMap(({ key }, i) => {
 			const from = Math.max(starts[i]!, offset);
 			const to = Math.min(starts[i + 1]!, offset + bodyRows);

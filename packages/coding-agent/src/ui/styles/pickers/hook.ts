@@ -23,8 +23,9 @@ import {
 	answerKey,
 	answerRows,
 	askRoom,
+	askRows,
 	bindingGlyph,
-	questionRows,
+	fillChoices,
 	reasonColumn,
 	selectNavGlyphs,
 	wrapLine,
@@ -320,8 +321,10 @@ export function paintHookPanel(theme: Theme, width: number, term: HookLookTerm, 
 function paintHook(node: UiNode, cx: PaintContext): Block {
 	const term = (node.props() as { term?: HookLookTerm }).term;
 	if (!term || cx.width < 4) return { rows: [] };
-	if (isLabTheme(cx.theme)) return { ...paintHookCard(node, cx, term), fittable: true };
-	return { rows: paintHookPanel(cx.theme, cx.width, term, cx.height), fittable: term.detailWindow !== undefined };
+	const card = isLabTheme(cx.theme)
+		? { ...paintHookCard(node, cx, term), fittable: true }
+		: { rows: paintHookPanel(cx.theme, cx.width, term, cx.height), fittable: term.detailWindow !== undefined };
+	return { ...card, rows: fillChoices(cx.theme, card.rows, cx.width) };
 }
 
 /** The split screen's card: the question, its details, the numbered answers with their reasons, the keys. */
@@ -440,10 +443,9 @@ function paintHookCard(node: UiNode, cx: PaintContext, term: HookLookTerm): Bloc
 			details.push(truncate(theme.fg("warning", `${said.join(" · ")} · ${keys} scroll`), inner, symbols.ellipsis));
 		}
 	} else for (const line of term.details) details.push(...wrapLine(theme, line, inner));
-	const content = [...head, ...details, ...slider, ...answers, ...help];
-	const air = cx.height === undefined && term.maxVisible >= 15 && content.length + 1 < height;
-	if (air) content.splice(head.length + details.length + slider.length, 0, "");
-	const rows = questionRows(theme, "", content, width);
+	const rows = askRows(theme, "", [...head, ...details, ...slider, ...answers, ...help], width, "?");
+	const air = cx.height === undefined && term.maxVisible >= 15 && rows.length < height;
+	if (air) rows.splice(1 + head.length + details.length + slider.length, 0, "");
 	const hits: Hit[] = [];
 	if (rows.length <= height) {
 		let at = 1 + head.length + details.length + slider.length + (air ? 1 : 0);
@@ -459,7 +461,7 @@ function paintHookCard(node: UiNode, cx: PaintContext, term: HookLookTerm): Bloc
 	const tight = [head[0] ?? "", ...(details.at(-1) ? [details.at(-1)!] : []), own];
 	const act = term.options[term.cursor]?.act;
 	if (act && tight.length <= height) hits.push(answerHit(node, act, tight.length - 1, 1, width));
-	return { rows: questionRows(theme, "", tight, width).slice(1, 1 + height), hits };
+	return { rows: askRows(theme, "", tight, width, "?").slice(1, 1 + height), hits };
 }
 
 definePickerLook("omp.hook", paintHook);

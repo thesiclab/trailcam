@@ -1059,7 +1059,7 @@ function paintHtmlForm(node: UiNode, cx: PaintContext): Block {
 			: undefined;
 	const boxed = questionRows(theme, omissions ? `${omissions} ${head}` : head, content, cx.width);
 	return {
-		rows: boxed,
+		rows: model.fields.some(field => field.kind === "choice") ? fillChoices(theme, boxed, cx.width) : boxed,
 		hits: [
 			{ row: 0, col: 0, width: cx.width, height: boxed.length, node },
 			...column.answers.flatMap(({ act, start, end }) => {

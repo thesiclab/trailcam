@@ -187,8 +187,12 @@ export function askRoom(screenRows: number, height = Number.POSITIVE_INFINITY): 
 
 /** A question's card: {@link askRows} in the lab's colors, else {@link boxRows}. */
 export function questionRows(theme: Theme, title: string, content: readonly string[], width: number): string[] {
-	const rows = isLabTheme(theme) ? askRows(theme, title, content, width, "?") : boxRows(theme, title, content, width);
-	return rows.map(row => fillRow(theme, "customMessageBg", row, width));
+	return isLabTheme(theme) ? askRows(theme, title, content, width, "?") : boxRows(theme, title, content, width);
+}
+
+/** Fill only choice cards. Keep explicit option colors, resolving terminal-default ink against the theme. */
+export function fillChoices(theme: Theme, rows: readonly string[], width: number): string[] {
+	return rows.map(row => fillRow(theme, "customMessageBg", theme.fgResolved("text", row), width));
 }
 
 /** Width of the answers' column when each reason fits beside its answer; undefined when one does not. */

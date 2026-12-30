@@ -3,8 +3,9 @@
 import { afterEach, beforeAll, expect, test, vi } from "bun:test";
 import { type JSXNode, type KeyEvent, signal } from "@thesiclab/trailcam-tui";
 import { createTestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
-import { SgrState, tokens } from "@thesiclab/trailcam-tui/text/ansi";
+import { SgrState, sgrPair, tokens } from "@thesiclab/trailcam-tui/text/ansi";
 import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { HtmlFormDialog, HtmlFormModel } from "../../../../src/ui/forms/html-form";
 import { parseHtmlForm } from "../../../../src/tools/html-form/parse";
@@ -126,6 +127,32 @@ test.each([true, false])("a multiple-choice card fills every cell and resets at 
 	using card = mount(() => <HtmlFormDialog model={model} />, 40, 48, labTheme(currentTheme(), dark));
 	expect(card.text()).toContain("Where?");
 	expectSolidCard(card.term.rows(), 48);
+});
+
+test("classic choice panels resolve default answer ink and fill through the border", () => {
+	const theme = loadThemeSync("alabaster");
+	const options = [{ label: "Yes" }, { label: "No" }];
+	using card = mount(
+		() => <HookSelector title="Continue?" options={options} onSelect={() => {}} onCancel={() => {}} inline confirm />,
+		40,
+		48,
+		theme,
+	);
+	expect(card.text()).toContain("Continue?");
+	expectSolidCard(card.term.rows(), 48);
+	const answer = card.term.rows().find(row => row.includes("No"))!;
+	const [ink] = sgrPair(text => theme.fgResolved("text", text));
+	expect(answer.slice(0, answer.indexOf("No"))).toEndWith(ink);
+});
+
+test("a text-only form keeps the terminal background", () => {
+	const model = new HtmlFormModel(parseHtmlForm('<form><label>Name <input name="n"></label></form>'), {
+		onSubmit() {},
+		onCancel() {},
+	});
+	using card = mount(() => <HtmlFormDialog model={model} />);
+	expect(card.text()).toContain("Name");
+	expect(card.term.rows()[0]).not.toContain("\x1b[48;");
 });
 
 test("a selector numbers its options, marks a wrapped reason and stays whole on a short screen", () => {

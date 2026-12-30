@@ -2,7 +2,7 @@
 
 > Asks the interactive user to fill in one HTML form and returns the submitted form data.
 
-Question cards have a solid background so you can read the choices even when your terminal is transparent.
+Multiple-choice cards have a solid background so you can read the choices even when your terminal is transparent.
 
 ## Source
 
