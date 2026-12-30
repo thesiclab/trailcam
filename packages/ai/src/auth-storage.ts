@@ -379,6 +379,8 @@ class LocalAuthStorageBackend implements AuthStorageBackend {
 		});
 		const limits = new RateLimits({ store, pool, overrides, blocks, affinity, usage, strategies });
 		const keys = new KeyCascade({
+			localStore: base instanceof SqliteAuthCredentialStore,
+			strategies,
 			pool,
 			overrides,
 			selector,

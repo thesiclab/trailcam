@@ -40,6 +40,8 @@ const { values: opt } = parseArgs({
 });
 if (!opt.companion || !(opt["base-url"] || opt.provider))
 	throw new Error("--companion and --base-url or --provider are required");
+if (opt.provider === "openai-codex")
+	throw new Error("ChatGPT learning needs explicit consent in /essence; use the offline provider fixtures here.");
 const companion = opt.companion;
 const log = (...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), ...a);
 

@@ -128,6 +128,12 @@ type Active = {
 export type LearningNote = {
 	ask?: { documentId: string; text: string }[];
 };
+/** Recheck only the reviewed local login; resolving dispatch auth could refresh sibling accounts. */
+async function sameCodexLogin(ctx: ExtensionContext, model: Model<Api>, key: string) {
+	const local = await ctx.modelRegistry.peekApiKeyWithBinding(model, ctx.sessionManager.getSessionId());
+	return !!local?.codexAccountId && local.apiKey === key;
+}
+
 export class LearningRuntime {
 	#active?: Active;
 	#draining?: Promise<void>;
@@ -241,7 +247,7 @@ export class LearningRuntime {
 			valid,
 			fits: (system, prompt) => fitsContext(model, system, prompt),
 			ask: async (system, prompt) => {
-				const key = await ctx.modelRegistry.peekApiKeyWithBinding(model);
+				const key = await ctx.modelRegistry.peekApiKeyWithBinding(model, ctx.sessionManager.getSessionId());
 				if (!key) throw new SynthesisError("unavailable");
 				const result = await runSynthesis(model, key, {
 					provider: g.provider,
@@ -256,6 +262,9 @@ export class LearningRuntime {
 						await withFileLock(
 							this.profile.file,
 							async () => {
+								if (!valid()) return;
+								if (model.api === "openai-codex-responses" && !(await sameCodexLogin(ctx, model, key.apiKey)))
+									throw new SynthesisError("unavailable", "route");
 								if (valid()) response = send();
 							},
 							{ signal },
@@ -534,7 +543,7 @@ export class LearningRuntime {
 			stage = "model";
 			const model = grantedModel(ctx.modelRegistry, g);
 			stage = "credential";
-			const key = await ctx.modelRegistry.peekApiKeyWithBinding(model);
+			const key = await ctx.modelRegistry.peekApiKeyWithBinding(model, ctx.sessionManager.getSessionId());
 			if (!key) throw new SynthesisError("unavailable");
 			if (!valid()) throw new SynthesisError("consent_changed");
 			const range = bodySource(w, s);
@@ -593,7 +602,7 @@ export class LearningRuntime {
 				expected: preview ? undefined : expected?.payload,
 				claim: preview
 					? undefined
-					: send => {
+					: (send, phase) => {
 							const { promise, resolve, reject } = Promise.withResolvers<Response | false>();
 							stage = "dispatch claim";
 							void withFileLock(
@@ -603,6 +612,11 @@ export class LearningRuntime {
 										resolve(false);
 										return;
 									}
+									if (
+										model.api === "openai-codex-responses" &&
+										!(await sameCodexLogin(ctx, model, key.apiKey))
+									)
+										throw new SynthesisError("unavailable", "route");
 									try {
 										await readLearningRange(w, q.key, abort.signal);
 									} catch (err) {
@@ -610,8 +624,10 @@ export class LearningRuntime {
 										dispatchCheck = { error: err };
 										return resolve(false);
 									}
-									if (!ctx.isIdle() || ctx.hasPendingMessages()) return resolve(false);
-									if (!valid() || !(attempt = q.attempt(w, misses))) return resolve(false);
+									if (!valid() || !q.current(w, "ready") || !ctx.isIdle() || ctx.hasPendingMessages())
+										return resolve(false);
+									if (phase === "device-check") return resolve(send());
+									if (!(attempt = q.attempt(w, misses))) return resolve(false);
 									// The durable attempted state precedes the only permitted transmission.
 									stage = "provider";
 									resolve(send());
@@ -1021,7 +1037,7 @@ export class LearningRuntime {
 		if (
 			!(await ctx.ui.confirm(
 				prior ? "Change learning model?" : "Enable learning?",
-				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}).${m.provider === "anthropic" ? " A verified local Claude login can refresh for the same account and organization." : ""} ${saved.learning ? "Earlier queued ranges are held for explicit retry, not automatically sent to the new destination." : "Past text will not be sent."} ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
+				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}).${m.provider === "anthropic" ? " A verified local Claude login can refresh for the same account and organization." : ""}${m.api === "openai-codex-responses" ? " Preview stays on this computer. Only when sending, ChatGPT performs its normal separate device check, which can include a device token, locale and time zone. It does not change the message, model, destination or login. A changed login token needs new consent." : ""} ${saved.learning ? "Earlier queued ranges are held for explicit retry, not automatically sent to the new destination." : "Past text will not be sent."} ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
 			))
 		)
 			return;
@@ -1048,7 +1064,14 @@ export class LearningRuntime {
 	/** Learning is on by default: grant the chat model, applying automatically, when it can do synthesis. */
 	async enableAutomatic(ctx: ExtensionContext, saved: Consent, engine: Description): Promise<Consent> {
 		const m = ctx.model;
-		if (saved.mode !== "fresh" || saved.learning || !available(engine) || !m || !supportsSynthesisModel(m))
+		if (
+			saved.mode !== "fresh" ||
+			saved.learning ||
+			!available(engine) ||
+			!m ||
+			m.api === "openai-codex-responses" ||
+			!supportsSynthesisModel(m)
+		)
 			return saved;
 		let route;
 		try {
@@ -1064,7 +1087,7 @@ export class LearningRuntime {
 	}
 	/** Resolve the exact wire route without sending anything. */
 	async #route(ctx: ExtensionContext, m: Model<Api>): Promise<SynthesisRoute> {
-		const key = await ctx.modelRegistry.peekApiKeyWithBinding(m);
+		const key = await ctx.modelRegistry.peekApiKeyWithBinding(m, ctx.sessionManager.getSessionId());
 		if (!key) throw new Error("no usable local credential for this synthesis route.");
 		try {
 			const probe = await runSynthesis(m, key, {

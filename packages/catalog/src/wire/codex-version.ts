@@ -78,6 +78,15 @@ async function refreshRecord(): Promise<void> {
 	}
 }
 
+/** Version a local request preview would send. Never schedules a cache refresh. */
+export function peekCodexClientVersion(): string {
+	return (
+		process.env.PI_AI_CODEX_CLIENT_VERSION ||
+		resolvedVersion ||
+		(isDynamicResolutionDisabled() ? CODEX_CLIENT_VERSION : newerOf(readRecord()?.version))
+	);
+}
+
 /**
  * Codex client version to present on the wire and to key the model cache:
  * `PI_AI_CODEX_CLIENT_VERSION` → latest npm release recorded on disk (when newer

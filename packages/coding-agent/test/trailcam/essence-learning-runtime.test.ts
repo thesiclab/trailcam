@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
+import * as https from "node:https";
 import * as os from "node:os";
 import * as path from "node:path";
+import * as attestation from "@thesiclab/trailcam-ai/providers/openai-codex-attestation";
+import * as utils from "@thesiclab/trailcam-utils";
+import { getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import * as ai from "@thesiclab/trailcam-ai";
 import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import type { ExtensionContext } from "../../src/extensibility/extensions/types";
@@ -1136,6 +1140,112 @@ test("learning turns itself on with a chat model that can do synthesis, applying
 	// Resolving the route sends nothing.
 	expect(bodies).toEqual([]);
 });
+test("selecting ChatGPT for chat does not enable learning or inspect a login", async () => {
+	const fresh = profile.read()!;
+	Object.assign(ctx, {
+		model: {
+			...ctx.modelRegistry.find("fixture", "example"),
+			provider: "openai-codex",
+			api: "openai-codex-responses",
+			baseUrl: "https://chatgpt.com/backend-api",
+		},
+	});
+	const peek = spyOn(ctx.modelRegistry, "peekApiKeyWithBinding");
+	expect(await runtime.enableAutomatic(ctx, fresh, engine)).toBe(fresh);
+	expect(peek).not.toHaveBeenCalled();
+	expect(profile.read()).toEqual(fresh);
+	peek.mockRestore();
+});
+test("ChatGPT discloses the separate send-time device check before granting learning and checks the journal after the final login peek", async () => {
+	const fresh = profile.read()!;
+	const model = getBundledModel("openai-codex", "gpt-6.3-astra")!;
+	const codexAccountId = "fixture";
+	const apiKey = `fixture.${Buffer.from(JSON.stringify({ "https://api.openai.com/auth": { chatgpt_account_id: codexAccountId } })).toString("base64url")}.test`;
+	Object.assign(ctx.modelRegistry, {
+		getAvailable: () => [model],
+		find: () => model,
+		peekApiKeyWithBinding: async () => ({ apiKey, codexAccountId }),
+		getApiKey: async () => {
+			throw new Error("must not resolve dispatch auth during consent");
+		},
+	});
+	answer({ "Which provider and model": `openai-codex/${model.id}`, "What happens": "Review first" });
+	const confirms: string[] = [];
+	ctx.ui.confirm = async (_title, message) => {
+		confirms.push(message);
+		return confirms.length === 2;
+	};
+	const original = process.env.NO_PROXY;
+	process.env.NO_PROXY = "chatgpt.com";
+	const install = spyOn(utils, "getInstallId").mockReturnValue("00000000-0000-4000-8000-000000000001");
+	const proof = spyOn(attestation, "getCodexAttestationHeader").mockResolvedValue(undefined);
+	const post = spyOn(https, "request").mockImplementation(() => {
+		throw new Error("unexpected POST");
+	});
+	const network = spyOn(globalThis, "fetch").mockRejectedValue(new Error("unexpected network"));
+	try {
+		expect(await runtime.enable(ctx, fresh, engine)).toBeUndefined();
+		expect(profile.read()).toEqual(fresh);
+		const consent = await runtime.enable(ctx, fresh, engine);
+		expect(consent).toMatchObject({ learning: { provider: model.provider, id: model.id, policy: "review" } });
+		if (consent?.mode !== "fresh" || !consent.learning || !consent.learning.route)
+			throw new Error("missing approved route");
+		const nextRange = await runSynthesis(
+			model,
+			{ apiKey, codexAccountId },
+			{
+				provider: model.provider,
+				model: model.id,
+				origin: new URL(model.baseUrl).origin,
+				system: "Synthetic review",
+				prompt: JSON.stringify({ requestHash: "b".repeat(32), excerpt: "another range" }),
+				signal: AbortSignal.timeout(5000),
+				route: consent.learning.route,
+			},
+		);
+		expect(nextRange).toMatchObject({ kind: "preview", payload: { route: consent.learning.route } });
+		expect(proof).not.toHaveBeenCalled();
+		expect(network).not.toHaveBeenCalled();
+		expect(confirms).toHaveLength(2);
+		expect(confirms[0]).toContain("Only when sending");
+		expect(confirms[0]).toContain("separate device check");
+		expect(confirms[0]).not.toContain(apiKey);
+		// DeviceCheck runs between the two admissions. Change the journal *during* the
+		// final login peek; even this last asynchronous boundary must precede verification.
+		let checkedDevice = false,
+			changed = false;
+		proof.mockImplementation(async () => {
+			checkedDevice = true;
+			return "synthetic";
+		});
+		ctx.modelRegistry.peekApiKeyWithBinding = async () => {
+			if (checkedDevice && !changed) {
+				await Promise.resolve();
+				const text = fs.readFileSync(session, "utf8");
+				fs.writeFileSync(session, text.replace("Original journal line", "Replaced journal line"));
+				changed = true;
+			}
+			return { apiKey, codexAccountId };
+		};
+		await runtime.start(ctx, consent, engine);
+		append("Original journal line");
+		runtime.capture(ctx, "SessionEnd");
+		idle = true;
+		await runtime.drainIdle();
+		expect(changed).toBe(true);
+		expect(new LearningQueue(dir(), profile.learningKey()).counts(consent.learning.revision)).toEqual([
+			{ state: "quarantined", reason: null, count: 1 },
+		]);
+		expect(post).not.toHaveBeenCalled();
+	} finally {
+		post.mockRestore();
+		install.mockRestore();
+		proof.mockRestore();
+		network.mockRestore();
+		if (original === undefined) delete process.env.NO_PROXY;
+		else process.env.NO_PROXY = original;
+	}
+});
 test("a command-backed key on a LAN model turns learning on, with a note that the slice is unencrypted", async () => {
 	const fresh = profile.read()!;
 	const lan = { ...ctx.modelRegistry.find("fixture", "example")!, baseUrl: "http://192.168.6.56:11434/v1" };
@@ -1195,7 +1305,7 @@ test("Enable learning with no usable provider names each rejected provider, its 
 	answer({});
 	expect(await runtime.enable(ctx, profile.read()!, engine)).toBeUndefined();
 	expect(notices).toEqual([
-		"Essence: no provider can receive learning. Rejected: anthropic (custom headers or authHeader), ollama (plain http to a non-LAN host), openai-codex (unsupported API openai-codex-responses). Next: fix a reason above, or add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.",
+		"Essence: no provider can receive learning. Rejected: anthropic (custom headers or authHeader), ollama (plain http to a non-LAN host), openai-codex (not the built-in ChatGPT route). Next: fix a reason above, or add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.",
 	]);
 });
 test("keep learning with a carried grant asks nothing", async () => {

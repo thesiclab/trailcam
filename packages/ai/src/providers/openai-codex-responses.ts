@@ -10,7 +10,7 @@ import {
 	OPENAI_HEADER_VALUES,
 	OPENAI_HEADERS,
 } from "@thesiclab/trailcam-catalog/wire/codex";
-import { getCodexClientVersion } from "@thesiclab/trailcam-catalog/wire/codex-version";
+import { getCodexClientVersion, peekCodexClientVersion } from "@thesiclab/trailcam-catalog/wire/codex-version";
 import {
 	$env,
 	$flag,
@@ -198,6 +198,12 @@ import {
 import { normalizeToolCallId, redactSensitiveInObject, transformMessages } from "./transform-messages";
 
 export interface OpenAICodexResponsesOptions extends StreamOptions {
+	/** Isolated, single-attempt SSE turn: inspect the final JSON and unsigned headers locally.
+	 * Throw to stop before DeviceCheck; a normal return permits the normal just-in-time proof. */
+	reviewedSse?: {
+		identity: { sessionId: string; threadId: string; windowId: string; turnId: string };
+		beforeDeviceCheck(url: string, headers: Headers, body: string): Promise<void>;
+	};
 	reasoning?: CodexRequestOptions["reasoningEffort"];
 	/**
 	 * Run with the least reasoning the model allows; takes precedence over
@@ -274,7 +280,7 @@ export interface OpenAICodexCompatibilityMetadata {
 	headers: Record<string, string>;
 }
 
-const CODEX_DEBUG = $flag("PI_CODEX_DEBUG");
+export const CODEX_DEBUG = $flag("PI_CODEX_DEBUG");
 const CODEX_MAX_RETRIES = 5;
 const CODEX_RETRY_DELAY_MS = 500;
 
@@ -1332,7 +1338,7 @@ function createCodexRequestContext(
 	const url = resolveCodexResponsesUrl(baseUrl);
 
 	const transportSessionId = normalizeOpenAIPromptCacheKey(options?.sessionId);
-	const codexClientVersion = getCodexClientVersion();
+	const codexClientVersion = options?.reviewedSse ? peekCodexClientVersion() : getCodexClientVersion();
 	const requestHeaders = { ...model.headers, ...options?.headers };
 	const rawRequestDump: RawHttpRequestDump = {
 		provider: model.provider,
@@ -1369,8 +1375,10 @@ function createCodexRequestContext(
 		websocketState.disableWebsocket = sharedWebsocketState.disableWebsocket;
 		websocketState.modelsEtag = sharedWebsocketState.modelsEtag;
 	}
-	const metadataSessionId = transportSessionId ?? crypto.randomUUID();
-	const metadataSession = getOrCreateCodexMetadataSessionState(metadataSessionId, providerSessionState);
+	const isolated = options?.reviewedSse?.identity;
+	const metadataSession = isolated
+		? { ...isolated, turnStates: new Map<string, CodexTurnStateCell>() }
+		: getOrCreateCodexMetadataSessionState(transportSessionId ?? crypto.randomUUID(), providerSessionState);
 	const compaction = options?.codexCompaction;
 	const requestKind: OpenAICodexRequestKind = compaction ? "compaction" : "turn";
 	const startNewTurn = resolveCodexStartNewTurn(metadataSession, requestKind, compaction, contextOptions.startNewTurn);
@@ -1380,7 +1388,7 @@ function createCodexRequestContext(
 	// the same credential/backend/model/Lite key as its transport session.
 	const turnState = standaloneCompaction ? {} : getOrCreateCodexTurnState(metadataSession, sessionKey);
 	const requestMetadata = createCodexRequestMetadata(metadataSession, requestKind, {
-		startNewTurn,
+		startNewTurn: !isolated && startNewTurn,
 		turnStartedAtUnixMs: compaction
 			? startNewTurn || !metadataSession.turnId
 				? Date.now()
@@ -1567,6 +1575,7 @@ async function openInitialCodexEventStream(
 	const { transformedBody, websocketState } = requestContext;
 	if (
 		!options?.privateChat &&
+		!options?.reviewedSse &&
 		websocketState &&
 		shouldUseCodexWebSocket(model, websocketState, options?.preferWebsockets)
 	) {
@@ -1617,7 +1626,10 @@ async function openInitialCodexEventStream(
 	try {
 		return await openCodexSseTransport(model, requestContext, requestSetup, options, websocketState, transformedBody);
 	} catch (error) {
-		if (!dropRejectedCodexAccessPrograms(transformedBody, model, requestContext.accountId, error)) {
+		if (
+			options?.reviewedSse ||
+			!dropRejectedCodexAccessPrograms(transformedBody, model, requestContext.accountId, error)
+		) {
 			throw error;
 		}
 		return openCodexSseTransport(model, requestContext, requestSetup, options, websocketState, transformedBody);
@@ -2021,10 +2033,12 @@ async function openCodexSseTransport(
 				requestContext.requestMetadata,
 				requestSetup.requestSignal,
 				requestSetup.firstEventTimeoutMs,
-				options?.codexSseMaxAttempts,
+				options?.reviewedSse ? 1 : options?.codexSseMaxAttempts,
 				codexRawEventObserver(options, model),
 				privateChatFetch(
-					wrapFetchForRequestCompression(options?.fetch ?? fetch, model),
+					options?.requestCompression === false
+						? (options.fetch ?? fetch)
+						: wrapFetchForRequestCompression(options?.fetch ?? fetch, model),
 					options?.privateChat,
 					model,
 					requestContext.baseUrl,
@@ -2035,6 +2049,7 @@ async function openCodexSseTransport(
 					? response => notifyProviderResponse(options, response, model, response.headers.get("x-request-id"))
 					: undefined,
 				retry => notifyProviderRetry(options, model, retry),
+				options?.reviewedSse?.beforeDeviceCheck,
 			),
 		);
 	};
@@ -2217,7 +2232,7 @@ class CodexStreamProcessor {
 				// steers its own response.
 				const steered = await this.#retireSteering();
 				this.#stopSteeringOnNativeLaneRejection(error, steered);
-				const recovered = await this.#recoverStreamError(error);
+				const recovered = !this.options?.reviewedSse && (await this.#recoverStreamError(error));
 				if (!recovered) {
 					await this.#settleSteering(false);
 					throw error;
@@ -3389,7 +3404,7 @@ export const streamOpenAICodexResponses: StreamFunction<"openai-codex-responses"
 						baseUrl: model.baseUrl || CODEX_BASE_URL,
 						url: "",
 						requestHeaders: {},
-						codexClientVersion: getCodexClientVersion(),
+						codexClientVersion: options?.reviewedSse ? peekCodexClientVersion() : getCodexClientVersion(),
 						turnState: {},
 						responsesLite: options?.responsesLite === true,
 						transformedBody: { model: model.id },
@@ -4267,6 +4282,7 @@ async function openCodexSseEventStream(
 	fetchOverride?: FetchImpl,
 	onResponse?: (response: Response) => Promise<void>,
 	onRetry?: (retry: FetchRetry) => void,
+	beforeDeviceCheck?: NonNullable<OpenAICodexResponsesOptions["reviewedSse"]>["beforeDeviceCheck"],
 ): Promise<AsyncGenerator<Record<string, unknown>>> {
 	const headers = createCodexHeaders(
 		requestHeaders,
@@ -4279,9 +4295,15 @@ async function openCodexSseEventStream(
 		turnState,
 		responsesLite,
 		requestMetadata,
-		await getCodexAttestationHeader(accountId),
+		undefined,
 		body,
 	);
+	const wireBody = JSON.stringify(withCodexRoutingFieldsFirst(body));
+	if (beforeDeviceCheck) await beforeDeviceCheck(url, new Headers(headers), wireBody);
+	signal?.throwIfAborted();
+	const proof = await getCodexAttestationHeader(accountId);
+	if (proof) headers.set(OPENAI_HEADERS.ATTESTATION, proof);
+	signal?.throwIfAborted();
 	// `wrapCodexSseStream` arms the iterator-level idle watchdog only after this
 	// fetch resolves. Each transport attempt needs its own pre-response timer:
 	// the retry loop's base signal remains reserved for caller cancellation, so
@@ -4320,7 +4342,7 @@ async function openCodexSseEventStream(
 		response = await fetchWithRetry(url, {
 			method: "POST",
 			headers,
-			body: JSON.stringify(withCodexRoutingFieldsFirst(body)),
+			body: wireBody,
 			signal,
 			onRetry,
 			prepareInit: () => {

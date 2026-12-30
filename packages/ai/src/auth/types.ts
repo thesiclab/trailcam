@@ -781,12 +781,16 @@ export interface AuthSourceOptions {
 export interface PeekedApiKey {
 	apiKey: string;
 	commandKey?: true;
+	/** Local, unexpired ChatGPT login whose stored account matches its exact bearer. */
+	codexAccountId?: string;
 	/** Opaque digest of the account and organization confirmed for this exact Anthropic bearer. */
 	anthropicPrincipal?: string;
 }
 
 /** Options for {@link KeysApi.peek}. */
 export interface AuthPeekOptions {
+	/** Only a local ChatGPT login; never runs a key command, consults a broker, or refreshes. */
+	localCodexLogin?: { sessionId?: string; modelId?: string; accountIds?: readonly string[] };
 	/**
 	 * Fall back to an expired OAuth access token when no stored account holds an
 	 * unexpired one. Only for reads that never send the token, e.g. keying an

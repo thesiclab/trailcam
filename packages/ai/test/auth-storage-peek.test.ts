@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, mock } from "bun:test";
 import { AuthStorage } from "@thesiclab/trailcam-ai/auth-storage";
 
 /**
@@ -45,6 +45,64 @@ describe("AuthStorage keys.peek", () => {
 		pending.resolve("same-bytes");
 		expect(await command).toEqual({ apiKey: "same-bytes", commandKey: true });
 		expect(await storage.keys.peekWithBinding("fixture")).toEqual({ apiKey: "same-bytes" });
+	});
+
+	it("ChatGPT learning peeks only a current local OAuth row, never running a fallback or key command", async () => {
+		const storage = await AuthStorage.create(":memory:");
+		storages.push(storage);
+		const accountId = "synthetic";
+		const access = `fixture.${Buffer.from(JSON.stringify({ "https://api.openai.com/auth": { chatgpt_account_id: accountId } })).toString("base64url")}.test`;
+		const row = {
+			type: "oauth" as const,
+			accountId,
+			orgId: accountId,
+			access,
+			refresh: "fixture",
+			expires: Date.now() + 3600_000,
+		};
+		const peek = () => storage.keys.peekWithBinding("openai-codex", { localCodexLogin: {} });
+		for (const bad of [
+			{ ...row, expires: 0 },
+			{ ...row, refresh: "__remote__" },
+			{ ...row, accountId: "other" },
+			{ type: "api_key" as const, key: "!fixture" },
+		]) {
+			await storage.credentials.set("openai-codex", bad);
+			expect(await peek()).toBeUndefined();
+		}
+		await storage.credentials.set("openai-codex", row);
+		expect(await peek()).toEqual({ apiKey: access, codexAccountId: accountId });
+		storage.keys.setResolver(async () => {
+			throw new Error("must not run");
+		});
+		storage.keys.setConfig("openai-codex", "!fixture");
+		expect(await peek()).toBeUndefined();
+	});
+
+	it("never refreshes an expired sibling or guesses an unpinned ChatGPT account", async () => {
+		const refresh = mock(async (): Promise<never> => {
+			throw new Error("unexpected refresh");
+		});
+		const storage = await AuthStorage.create(":memory:", { refreshOAuthCredential: refresh });
+		storages.push(storage);
+		const row = (accountId: string, expires: number) => ({
+			type: "oauth" as const,
+			accountId,
+			orgId: accountId,
+			access: `fixture.${Buffer.from(JSON.stringify({ "https://api.openai.com/auth": { chatgpt_account_id: accountId } })).toString("base64url")}.synthetic`,
+			refresh: `fixture-${accountId}`,
+			expires,
+		});
+		const current = row("current", Date.now() + 3600_000);
+		const provider = "openai-codex",
+			sessionId = "synthetic";
+		await storage.credentials.set(provider, [row("expired", Date.now() - 1000), current]);
+		const peek = () => storage.keys.peekWithBinding(provider, { localCodexLogin: { sessionId } });
+		expect(await peek()).toBeUndefined();
+		const target = storage.oauth.accounts(provider, sessionId).find(a => a.accountId === current.accountId)!;
+		expect(storage.sessions.pin(provider, sessionId, target.credentialId)).toBe(true);
+		expect(await peek()).toEqual({ apiKey: current.access, codexAccountId: current.accountId });
+		expect(refresh).not.toHaveBeenCalled();
 	});
 
 	it("treats an incomplete Kiro OAuth row as no credential and serves a complete sibling", async () => {

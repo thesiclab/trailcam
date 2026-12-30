@@ -5684,10 +5684,21 @@ export class ModelRegistry {
 		return this.authStorage.keys.peek(model.provider);
 	}
 
-	async peekApiKeyWithBinding(model: Model<Api>): Promise<PeekedApiKey | undefined> {
+	async peekApiKeyWithBinding(model: Model<Api>, sessionId?: string): Promise<PeekedApiKey | undefined> {
 		if (this.#isProviderDisabled(model.provider)) return undefined;
 		if (this.#isKeylessProvider(model.provider)) return { apiKey: kNoAuth };
-		return this.authStorage.keys.peekWithBinding(model.provider);
+		return this.authStorage.keys.peekWithBinding(
+			model.provider,
+			model.provider === "openai-codex"
+				? {
+						localCodexLogin: {
+							sessionId,
+							modelId: model.id,
+							accountIds: model.accountAccess && Object.keys(model.accountAccess),
+						},
+					}
+				: undefined,
+		);
 	}
 
 	/** Resolve request authentication through the historical Pi extension facade. */
