@@ -2547,6 +2547,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (this.#workspace.peek()) return true;
 		const workspace = new LiveWorkspace(
 			{
+				woodsFolded: this.#frame.woodsFolded,
 				suspend: run => this.suspend(run),
 				showChat: () => this.#places.go("chat"),
 				showHome: () => this.#places.go("home"),
@@ -2778,6 +2779,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	#foldWoods(key: KeyEvent): boolean {
 		if (key.kind === "release" || key.id !== "f3") return false;
 		this.#frame.woodsFolded.update(folded => !folded);
+		this.#workspace.peek()?.woodsToggled();
 		return true;
 	}
 
