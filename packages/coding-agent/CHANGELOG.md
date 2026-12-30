@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [6.6.0] - 2026-12-30
+
+### Added
+
+- An agent can use `new_chat` to open a fresh top-level chat in a live workspace. The new chat starts empty in the same folder. The original chat stays open and keeps working. [#916](https://github.com/thesiclab/trailcam/issues/916)
+
+### Changed
+
+- Kiosk now shows one chat at a time. Click a chat name or use **F7/F8** to see its work, questions, running jobs and results without switching conversations. The four sections stack on narrow screens. [#914](https://github.com/thesiclab/trailcam/pull/914)
+- Memory lists the sources sent with each chat’s last request. Click a source to inspect its supplied text, or use **Shift+F7/F8** to switch chats without leaving Memory. Protected sources show names only. [#915](https://github.com/thesiclab/trailcam/pull/915)
+- Ask keeps standard forms, including multiple questions on one form, and no longer shows the boxed yes/no quiz. [#912](https://github.com/thesiclab/trailcam/pull/912)
+
 ## [6.5.0] - 2026-12-30
 
 ### Added
