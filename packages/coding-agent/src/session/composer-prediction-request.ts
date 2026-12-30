@@ -1,13 +1,14 @@
 /**
  * The question behind the composer's next-message guess: a short system text and the last few messages,
- * sent to a small model of the chat model's own company, or to the model the user set as `modelRoles.tiny`.
+ * sent to the selected private helper, or to the model the user set as `modelRoles.tiny`.
  */
 import { isExcludedFromContext } from "@thesiclab/trailcam-agent-core";
 import type { AssistantMessage, Model } from "@thesiclab/trailcam-ai";
 import { withCredentialRedaction } from "@thesiclab/trailcam-ai/providers/transform-messages";
+import { routedModelsAreEqual } from "@thesiclab/trailcam-catalog/models";
 import { prompt } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
-import { normalizeModelPatternList, resolveModelOverride } from "../config/model-resolver";
+import { disabledProviderIds, normalizeModelPatternList, resolveModelOverride } from "../config/model-resolver";
 import { roleCandidatePool } from "../config/model-roles";
 import systemPrompt from "../prompts/system/next-message-system.md" with { type: "text" };
 import questionPrompt from "../prompts/system/next-message-user.md" with { type: "text" };
@@ -30,7 +31,7 @@ const EARLIER_REPLY_CHARS = 300;
 const MAX_TOKENS = 1_024;
 
 /**
- * The model that guesses: the user's `modelRoles.tiny`, else a small model of the chat model's own company, else the
+ * The model that guesses: the user's `modelRoles.tiny`, else the selected private helper, else the
  * chat model. Only an exact `provider/model-id` in the user's own settings counts: a project, a role alias or a loose
  * name must not send messages to a company the user never named. With `models.offline`, never Ollama's cloud.
  */
@@ -39,16 +40,35 @@ export function predictionModel(
 ): Model | undefined {
 	const { model: chat, modelRegistry, settings } = session;
 	if (!chat) return;
-	const { model } = resolveModelOverride(
-		normalizeModelPatternList(settings.grantAuthority().getModelRole("tiny")),
-		{ getAvailable: () => roleCandidatePool("tiny", settings, modelRegistry) },
-		settings,
-		{ exactOnly: true },
-	);
+	const authority = settings.grantAuthority();
+	const tiny = authority.getModelRole("tiny");
 	const offline = cfgOffline.get(settings);
-	if (model && (!offline || sameCompany(model, chat, settings))) return model;
-	if (verifiedAddress(chat)) return ownSmallModel({ model: chat, modelRegistry }, settings);
-	return offline && ollamaCloud(chat) ? undefined : chat;
+	const disabled = disabledProviderIds(settings);
+	const verified = verifiedAddress(chat);
+	if (tiny) {
+		const candidates = roleCandidatePool("tiny", settings, modelRegistry).filter(
+			model => !disabled.has(model.provider) && (!offline || (verified && sameCompany(model, chat, settings))),
+		);
+		if (offline && !verified && !disabled.has(chat.provider) && !ollamaCloud(chat)) candidates.push(chat);
+		const selected = resolveModelOverride(
+			normalizeModelPatternList(tiny),
+			{ getAvailable: () => candidates },
+			authority,
+			{
+				exactOnly: true,
+			},
+		).model;
+		if (offline && !verified && selected) return routedModelsAreEqual(selected, chat) ? chat : undefined;
+		return selected;
+	}
+	if (verified) return ownSmallModel({ model: chat, modelRegistry }, settings);
+	if (disabled.has(chat.provider) || (offline && ollamaCloud(chat))) return;
+	const choice = authority.getModelRole("smol") ?? authority.getModelRole("default");
+	if (!choice) return chat;
+	const selected = resolveModelOverride(normalizeModelPatternList(choice), { getAvailable: () => [chat] }, authority, {
+		exactOnly: true,
+	}).model;
+	return selected && routedModelsAreEqual(selected, chat) ? chat : undefined;
 }
 
 /**

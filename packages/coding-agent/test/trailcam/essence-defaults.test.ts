@@ -448,8 +448,9 @@ const typed = async (h: ReturnType<typeof harness>, source = "interactive") => {
 	await h.fire("before_agent_start", { reason: "prompt", prompt: "hello", systemPrompt: [] });
 };
 
-test("the first start asks once for a page model, on a small one of the chat's own company", async () => {
+test("the first start suggests the user's own-company fast role and asks once", async () => {
 	const h = harness({ models: [haiku, luna], select: answering("openai-codex/gpt-5.6-luna") });
+	h.settings.setModelRole("smol", "openai-codex/gpt-5.6-luna");
 	await h.turnOn();
 	expect(h.pageQuestions).toHaveLength(1);
 	const [{ selected, items }] = h.pageQuestions as [(typeof h.pageQuestions)[0]];

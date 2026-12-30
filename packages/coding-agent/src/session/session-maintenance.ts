@@ -80,9 +80,10 @@ import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import * as fs from "node:fs/promises";
 import { writeArtifact } from "./artifacts";
 import { cfgOffline } from "../config/auxiliary-model-policy";
+import { disabledProviderIds, formatModelStringWithRouting } from "../config/model-resolver";
 import type { PromptCacheStatus } from "../modes/view-model/status-line/host";
 import type { ModelRegistry } from "../config/model-registry";
-import { CHAT_MODEL_ROLE_IDS } from "../config/model-roles";
+import { expandOnlineTinyModelFallbacks } from "../tiny/online-candidates";
 import type { Settings } from "../config/settings";
 import type { ExtensionRunner, SessionBeforeCompactResult } from "../extensibility/extensions";
 import type { CompactOptions, ContextUsage } from "../extensibility/extensions/types";
@@ -4466,7 +4467,9 @@ export class SessionMaintenance {
 
 		const configured = resolveContextPromotionConfiguredTarget(currentModel, availableModels);
 		// Judge the window this session would actually run the target with.
-		const candidate = configured && this.#host.modelRegistry.fitContextWindow(configured, this.#host.settings);
+		const candidate =
+			configured?.provider === currentModel.provider &&
+			this.#host.modelRegistry.fitContextWindow(configured, this.#host.settings);
 		if (!candidate) return undefined;
 		if (modelsAreEqual(candidate, currentModel)) return undefined;
 		if (candidate.contextWindow == null || candidate.contextWindow <= contextWindow) return undefined;
@@ -4498,7 +4501,7 @@ export class SessionMaintenance {
 		// and compact with the window this session's settings select.
 		const registry = this.#host.modelRegistry;
 		const settings = this.#host.settings;
-		availableModels = availableModels.map(model => registry.fitContextWindow(model, settings));
+		const disabled = disabledProviderIds(settings);
 		const candidates: Model[] = [];
 		const seen = new Set<string>();
 		const activeProvider = this.#model?.provider;
@@ -4508,36 +4511,25 @@ export class SessionMaintenance {
 			offline && (!activeProvider || model.provider !== activeProvider);
 
 		const addCandidate = (model: Model | undefined): void => {
-			if (!model || offlineBlocked(model)) return;
-			const key = `${model.provider}/${model.id}`;
+			if (!model || disabled.has(model.provider) || offlineBlocked(model)) return;
+			const key = formatModelStringWithRouting(model);
 			if (seen.has(key)) return;
 			seen.add(key);
-			// `seen` still tracks rejected models so the largest-context fallback
-			// scan below doesn't reintroduce them; the filter just suppresses
-			// inclusion in this caller's candidate chain.
 			if (filter && !filter(model)) return;
 			candidates.push(model);
 		};
 
-		if (preferredModel) {
-			addCandidate(resolveCompactionConfiguredTarget(preferredModel, availableModels));
+		if (this.#host.modelFallbackDisabled?.()) {
+			addCandidate(this.#model ?? undefined);
+			return candidates;
 		}
-		addCandidate(preferredModel ?? undefined);
-		for (const role of CHAT_MODEL_ROLE_IDS) {
-			addCandidate(
-				resolveRoleModelFull(this.#host.settings, role, availableModels, preferredModel ?? undefined).model,
-			);
-		}
-
-		const sortedByContext = [...availableModels].sort((a, b) => (b.contextWindow ?? 0) - (a.contextWindow ?? 0));
-		for (const model of sortedByContext) {
-			// Offline skips other providers' models without consuming the single
-			// largest-context slot; a caller-filter rejection still consumes it.
-			if (offlineBlocked(model)) continue;
-			if (!seen.has(`${model.provider}/${model.id}`)) {
-				addCandidate(model);
-				break;
-			}
+		if (!preferredModel) return [];
+		availableModels = availableModels.map(model => registry.fitContextWindow(model, settings));
+		const primary = preferredModel.compactionModel?.trim()
+			? resolveCompactionConfiguredTarget(preferredModel, availableModels)
+			: preferredModel;
+		if (primary) {
+			for (const model of expandOnlineTinyModelFallbacks(primary, settings, availableModels)) addCandidate(model);
 		}
 
 		return candidates;
@@ -4552,7 +4544,7 @@ export class SessionMaintenance {
 		}
 		return new Error(
 			`Compaction requires usable credentials for ${currentModel.provider}/${currentModel.id}. ` +
-				`Configure ${currentModel.provider} credentials or assign an authenticated fallback role such as modelRoles.smol.`,
+				`Configure ${currentModel.provider} credentials or an explicit retry.fallbackChains entry.`,
 		);
 	}
 
@@ -7787,7 +7779,9 @@ export class SessionMaintenance {
 		query: string | undefined,
 		signal: AbortSignal,
 	): Promise<CompactionResult | undefined> {
-		const available = this.#host.modelRegistry.getAvailable();
+		const available = this.#host.modelRegistry
+			.getAvailable()
+			.filter(model => !cfgOffline.get(this.#host.settings) || model.provider === activeModel?.provider);
 		const resolved = resolveRoleModelFull(this.#host.settings, "smol", available, activeModel);
 		const smolModel = resolved.model;
 		if (!smolModel) {

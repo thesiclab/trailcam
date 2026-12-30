@@ -23,7 +23,7 @@ import type { ModelRoleLookup } from "../modes/view-model/overlays/model-browser
 import { errorMessage, isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
 import type { AgentSession } from "../session/agent-session";
 import { cfgDefaultThinkingLevel } from "../session/settings";
-import { pickDefaultAvailableModel, resolveModelRoleValue, scopeAllowList } from "./model-resolver";
+import { resolveModelRoleValue, scopeAllowList } from "./model-resolver";
 import {
 	cfgModelPreset,
 	cfgModelPresets,
@@ -325,14 +325,6 @@ export function roleModelCandidates(
 	return session.getAvailableModels(roleLookup);
 }
 
-/** First authed model for a preset with no `default`, mirroring startup's automatic pick. */
-function pickAutomaticDefault(session: ModelPresetSession, candidates: Model[]): Model | undefined {
-	return pickDefaultAvailableModel(
-		candidates.filter(candidate => session.modelRegistry.hasConfiguredAuth(candidate)),
-		provider => session.modelRegistry.hasConcreteAuth(provider),
-	);
-}
-
 /**
  * Resolve the default model and thinking selector of `preview`, the settings as the switch leaves
  * them. Without an explicit `:level` on the selector, their `defaultThinkingLevel` applies: the
@@ -344,15 +336,10 @@ function resolvePresetDefault(
 	settings: Settings,
 	preview: Settings,
 ): { model: Model; thinkingLevel: ConfiguredThinkingLevel | undefined } | string {
-	const options = { settings, roleLookup: preview };
+	const options = { settings, roleLookup: preview.grantAuthority() };
 	const fallbackLevel = parseConfiguredThinkingLevel(cfgDefaultThinkingLevel.get(preview));
-	const roleValue = preview.getModelRole("default");
-	if (!roleValue) {
-		const model = pickAutomaticDefault(session, candidates);
-		return model
-			? { model, thinkingLevel: automaticThinkingLevel(model, fallbackLevel) }
-			: "no model with configured credentials is available";
-	}
+	const roleValue = options.roleLookup.getModelRole("default");
+	if (!roleValue) return "no default model selected; choose a model for this preset";
 	const resolved = resolveModelRoleValue(roleValue, candidates, options);
 	if (!resolved.model) return `default model \`${roleValue}\` is not available`;
 	if (!session.modelRegistry.hasConfiguredAuth(resolved.model)) {

@@ -285,9 +285,14 @@ afterEach(() => {
 
 describe("ChainJudge", () => {
 	it.each(["models.noJudge", "models.offline"])(
-		"%s prevents foreign judge requests and retains same-provider fallback",
+		"%s prevents foreign judge requests and retains an approved same-provider fallback",
 		async key => {
-			const settings = Settings.isolated({ [key]: true, modelRoles: { judge: ref(JEV_PREVIEW) } });
+			const settings = Settings.isolated({
+				[key]: true,
+				modelRoles: { judge: ref(JEV_PREVIEW) },
+				"retry.modelFallback": true,
+				"retry.fallbackChains": { judge: [ref(ONLINE)] },
+			});
 			const registry = makeRegistry([JEV_PREVIEW, ONLINE], KEYS);
 			const { spy } = mockFetch();
 			const complete = mockChat(() => "level: low");
@@ -303,46 +308,33 @@ describe("ChainJudge", () => {
 		},
 	);
 
-	it.each([false, true])("tries the lead first and falls back on failure (%s)", async leadFails => {
+	it("a blocked judge does not release the question to an unselected session model", async () => {
+		const settings = Settings.isolated({ "models.offline": true, modelRoles: { judge: ref(JEV_PREVIEW) } });
+		const registry = makeRegistry([JEV_PREVIEW, ONLINE], KEYS);
+		const { spy } = mockFetch();
+		const complete = mockChat(() => "level: low");
+		await expect(
+			new ChainJudge({ settings, registry, purpose: "test", sessionModel: ONLINE }).judge(LEVEL_REQUEST),
+		).rejects.toThrow("no judge model available");
+		expect(spy).not.toHaveBeenCalled();
+		expect(complete).not.toHaveBeenCalled();
+	});
+
+	it("does not send a failed per-run judge request to the role provider", async () => {
 		const { judge } = setup([JEV_PREVIEW], [JEV_PREVIEW, OPENROUTER_JEV]);
-		const { urls } = mockFetch(url =>
-			leadFails && url === OPENROUTER_DECISIONS_URL ? new Response("rejected", { status: 400 }) : undefined,
-		);
-		const onUsage = vi.fn();
-		const chain = judge({ leadModel: ref(OPENROUTER_JEV), onUsage });
-
-		expect(chain.primaryModel()?.id).toBe(OPENROUTER_JEV.id);
-		const result = await chain.judge(LEVEL_REQUEST);
-
-		expect(result.answers.level.choice).toBe("high");
-		expect(urls).toEqual(leadFails ? [OPENROUTER_DECISIONS_URL, TYPESAFE_URL] : [OPENROUTER_DECISIONS_URL]);
-		expect(onUsage.mock.calls.map(([usage]) => [usage.model, usage.stopReason])).toEqual(
-			leadFails
-				? [
-						[OPENROUTER_JEV.id, "error"],
-						[JEV_PREVIEW.id, "stop"],
-					]
-				: [[OPENROUTER_JEV.id, "stop"]],
-		);
+		const { urls } = mockFetch(() => new Response("unavailable", { status: 429 }));
+		await expect(judge({ leadModel: ref(OPENROUTER_JEV) }).judge(LEVEL_REQUEST)).rejects.toThrow();
+		expect(urls.length).toBeGreaterThan(0);
+		expect(new Set(urls)).toEqual(new Set([OPENROUTER_DECISIONS_URL]));
 	});
 
-	it("does not retry a lead that also appears in the role chain", async () => {
-		const { judge } = setup([JEV_PREVIEW, OPENROUTER_JEV]);
-		const { urls } = mockFetch(() => new Response("rejected", { status: 400 }));
-		await expect(judge({ leadModel: ref(OPENROUTER_JEV) }).judge(LEVEL_REQUEST)).rejects.toThrow(
-			"every judge candidate failed",
-		);
-		expect(urls).toEqual([OPENROUTER_DECISIONS_URL, TYPESAFE_URL]);
-	});
-
-	it("ignores a lead that matches no candidate", async () => {
+	it("an unavailable judge override makes no provider request", async () => {
 		const { judge } = setup([JEV_PREVIEW]);
 		const { urls } = mockFetch();
-		const chain = judge({ leadModel: "nace/drex-max-v1.1" });
-		const result = await chain.judge(LEVEL_REQUEST);
-		expect(result.answers.level.choice).toBe("high");
-		expect(chain.primaryModel()?.id).toBe(JEV_PREVIEW.id);
-		expect(urls).toEqual([TYPESAFE_URL]);
+		await expect(judge({ leadModel: "nace/drex-max-v1.1" }).judge(LEVEL_REQUEST)).rejects.toThrow(
+			"no judge model available",
+		);
+		expect(urls).toEqual([]);
 	});
 
 	it("never degrades a native lead to a prompted model, and keeps the native gate on the judge role", async () => {
@@ -721,8 +713,8 @@ describe("ChainJudge", () => {
 	it.each([
 		{ name: "after filtering the text-only native candidate", chain: [OPENROUTER_TEXT_ONLY, VISION_CHAT] },
 		{
-			name: "from a capable session model when filtering removes every native",
-			chain: [JEV_PREVIEW, OPENROUTER_TEXT_ONLY],
+			name: "from an explicitly listed compatible fallback",
+			chain: [JEV_PREVIEW, OPENROUTER_TEXT_ONLY, VISION_CHAT],
 			sessionModel: VISION_CHAT,
 		},
 	])("uses vision chat $name", async ({ chain, sessionModel }) => {

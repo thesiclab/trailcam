@@ -2393,7 +2393,6 @@ export async function runRootCommand(
 				authStorage,
 				modelRegistry,
 				hasUI: isInteractive || mode === "rpc-ui",
-				allowSessionModelFallback: isInteractive,
 				settingsApproval: isInteractive,
 				tuiTranscript: isInteractive,
 				backgroundLifecycle: isInteractive ? "interactive" : "externalHost",

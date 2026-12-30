@@ -76,23 +76,16 @@ describe("default web chain", () => {
 			{ query: "anything" },
 			{ sessionModel: sonnet(), settings: Settings.isolated({ "models.offline": true }) },
 		);
-		expect(attempted).toEqual(["anthropic/claude-haiku-4-5", "anthropic/claude-sonnet-4-5"]);
+		expect(attempted).toEqual(["anthropic/claude-sonnet-4-5"]);
 	});
 
 	it.each([
-		["anthropic", "claude-sonnet-4-5", "claude-haiku-4-5"],
-		["openai", "gpt-6.1-sol", "gpt-6-luna"],
-		["openai-codex", "gpt-6.1-sol", "gpt-6-luna"],
-	])("keeps hosted search and its fallback on the session's %s provider", async (host, sessionId, searchId) => {
+		["anthropic", "claude-sonnet-4-5"],
+		["openai", "gpt-6.1-sol"],
+		["openai-codex", "gpt-6.1-sol"],
+	])("uses the active %s model without a cheaper swap or another provider", async (host, sessionId) => {
 		await run({ query: "anything" }, { sessionModel: sessionModel(host, sessionId) });
-		// The cheaper same-provider swap runs first; its failure falls back to the session model as-is.
-		expect(attempted.slice(0, 3)).toEqual(["web/parallel", `${host}/${searchId}`, `${host}/${sessionId}`]);
-		expect(attempted.filter(selector => !selector.startsWith("web/"))).toEqual([
-			`${host}/${searchId}`,
-			`${host}/${sessionId}`,
-		]);
-		for (const paid of ["web/perplexity", "web/tavily", "web/kagi", "web/brave", "web/zai"])
-			expect(attempted).not.toContain(paid);
+		expect(attempted).toEqual([`${host}/${sessionId}`]);
 	});
 
 	it("runs hosted search on a healthcare configuration itself so it reaches the clinical index", async () => {
@@ -102,7 +95,7 @@ describe("default web chain", () => {
 
 	it("advances past a failing self-targeted hosted model without retrying its registry instance", async () => {
 		await run({ query: "anything" }, { sessionModel: { ...sessionModel("openai-codex", "gpt-6-luna") } });
-		expect(attempted.slice(0, 3)).toEqual(["web/parallel", "openai-codex/gpt-6-luna", "web/exa"]);
+		expect(attempted).toEqual(["openai-codex/gpt-6-luna"]);
 		expect(attempted.filter(selector => !selector.startsWith("web/"))).toEqual(["openai-codex/gpt-6-luna"]);
 	});
 
@@ -200,7 +193,7 @@ describe("default web chain", () => {
 			authStorage.keys.setRuntime("parallel", "test-parallel-key");
 			await run({ query: "anything" }, { sessionModel: sonnet() });
 			// Keyless Exa, Firecrawl, and the scraped engines in the default chain never run.
-			expect(attempted).toEqual(["web/parallel", "anthropic/claude-haiku-4-5", "anthropic/claude-sonnet-4-5"]);
+			expect(attempted).toEqual(["anthropic/claude-sonnet-4-5"]);
 		});
 
 		it("skips keyless engines the web role lists and says why nothing ran", async () => {

@@ -19,8 +19,6 @@ import { bindEffects, lookup } from "@thesiclab/trailcam-coding-agent/config/reg
 import * as discovery from "@thesiclab/trailcam-coding-agent/discovery";
 import { editVariantForModel } from "@thesiclab/trailcam-coding-agent/utils/edit-mode";
 import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
-import { getBundledModels } from "@thesiclab/trailcam-catalog/models";
-import { resolveRoleChain } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
 import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-storage";
 import { getAgentDbPath, getProjectAgentDir, logger, TempDir } from "@thesiclab/trailcam-utils";
 import * as fileLock from "@thesiclab/trailcam-utils/file-lock";
@@ -101,11 +99,7 @@ function interceptOnce(method: FsPromiseMethod, target: string, effect: () => un
 }
 
 const MODEL_PRIO = roleDefaultModels();
-const prioritized = (kind: "web" | "image", head: string[]) => [
-	...head,
-	...MODEL_PRIO[kind].filter(selector => !head.includes(selector)),
-];
-const webExaCandidates = prioritized("web", ["web/exa"]);
+const webExaCandidates = ["web/exa"];
 
 /** [config.yml object or raw text, expected values by setting id, config.yml keys after the next save, unconfigured ids] */
 type MigrationCase = readonly [
@@ -1308,23 +1302,18 @@ describe("Settings", () => {
 		const judgeCase = (legacyPath: string, local: string): LegacyMigrationCase => [
 			legacyPath,
 			local,
-			{ judge: "typesafe/jev-1.14.0" },
-			{ judge: [`local/${local}`, "@tiny", "@smol", "@default"] },
+			{ judge: `local/${local}` },
+			{ judge: [] },
 		];
 		const cases: LegacyMigrationCase[] = [
-			chainCase(
-				"providers.webSearchOrder",
-				["gemini", "anthropic", "codex", "xai", "exa", "tavily"],
-				"web",
-				prioritized("web", [
-					"google/gemini-2.5-flash",
-					"anthropic/claude-haiku-4-5",
-					"openai-codex/gpt-6-luna",
-					"xai/grok-4.5",
-					"web/exa",
-					"web/tavily",
-				]),
-			),
+			chainCase("providers.webSearchOrder", ["gemini", "anthropic", "codex", "xai", "exa", "tavily"], "web", [
+				"google/gemini-2.5-flash",
+				"anthropic/claude-haiku-4-5",
+				"openai-codex/gpt-6-luna",
+				"xai/grok-4.5",
+				"web/exa",
+				"web/tavily",
+			]),
 			chainCase(
 				"providers.webSearchExclude",
 				["xai", "public"],
@@ -1336,23 +1325,23 @@ describe("Settings", () => {
 				"providers.imageOrder",
 				["openai", "openai-codex", "xai", "openrouter", "gemini", "deepinfra"],
 				"image",
-				prioritized("image", [
+				[
 					"openai/gpt-image-2",
 					"openai-codex/gpt-image-2",
 					"xai/grok-imagine-image",
 					"openrouter/google/gemini-nano-banana-3",
 					"google/gemini-nano-banana-3",
 					"deepinfra/black-forest-labs/FLUX-2-pro",
-				]),
+				],
 			),
 			["providers.tts", "xai", {}, {}],
-			["providers.judgmentProvider", "llm", { judge: "@tiny" }, { judge: ["@smol", "@default"] }],
+			["providers.judgmentProvider", "llm", { judge: "@tiny" }, { judge: [] }],
 			judgeCase("providers.autoThinkingModel", "qwen3-1.7b"),
 			judgeCase("providers.unexpectedStopModel", "gemma-3-1b"),
 			["providers.tinyModel", "lfm2.5-230m", { tiny: "local/lfm2.5-230m" }, {}],
 			["providers.memoryModel", "lfm2-1.2b", {}, {}],
 			chainCase("providers.webSearch", "exa", "web", webExaCandidates),
-			chainCase("providers.image", "xai", "image", prioritized("image", ["xai/grok-imagine-image"])),
+			chainCase("providers.image", "xai", "image", ["xai/grok-imagine-image"]),
 		];
 
 		it.each(cases)("migrates nested and flat %s=%j", async (legacyPath, value, expectedRoles, expectedChains) => {
@@ -1372,34 +1361,16 @@ describe("Settings", () => {
 			}
 		});
 
-		it("repairs the old generated web fallback pair without changing unrelated chains", async () => {
+		it("does not rewrite an existing web chain or add new models to an existing role", async () => {
+			const web = ["web/searxng", "openai-codex/gpt-5.6", "openai-codex/gpt-5.5"];
 			await writeSettings({
-				modelRoles: { web: "web/parallel" },
-				retry: {
-					fallbackChains: {
-						web: [
-							"web/searxng",
-							"openai-codex/gpt-6-luna",
-							"openai-codex/gpt-5.6",
-							"openai-codex/gpt-5.5",
-							"xai/grok-4.5",
-						],
-						slow: ["openai-codex/gpt-5.5"],
-					},
-				},
+				modelRoles: { web: "web/parallel", image: "custom/image" },
+				retry: { fallbackChains: { web } },
+				providers: { imageOrder: ["openai", "xai"] },
 			});
-
 			const settings = await init();
-
-			expect(cfgRetryFallbackChains.get(settings)).toEqual({
-				web: ["web/searxng", "openai-codex/gpt-6-luna", "openai-codex/gpt-5.6-sol", "xai/grok-4.5"],
-				slow: ["openai-codex/gpt-5.5"],
-			});
-			const codex = getBundledModels("openai-codex").filter(model => model.webSearch);
-			expect(resolveRoleChain("web", settings, codex).map(candidate => candidate.model.id)).toEqual([
-				"gpt-6-luna",
-				"gpt-5.6-sol",
-			]);
+			expect(cfgRetryFallbackChains.get(settings)).toEqual({ web });
+			expect(cfgModelRoles.get(settings)).toEqual({ web: "web/parallel", image: "custom/image" });
 		});
 
 		it("preserves explicit roles and empty chains while prepending the local tiny model", async () => {

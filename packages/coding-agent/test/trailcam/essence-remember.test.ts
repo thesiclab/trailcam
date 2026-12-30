@@ -272,8 +272,10 @@ async function live(setup: Setup = {}) {
 	};
 }
 
-test("a yes puts one hidden note before the answer, asked of the small model of the chat model's company", async () => {
-	const { asked, say } = await open();
+test("a yes puts one hidden note before the answer, asked of the explicitly chosen remember model", async () => {
+	const { asked, say } = await open({
+		settings: Settings.isolated({ modelRoles: { "essence-remember": `anthropic/${small.id}` } }),
+	});
 	expect(await say(`${wish} ${secret}`)).toHaveLength(1);
 	expect(asked.map(q => q.model)).toEqual(["anthropic/claude-haiku-5-5"]);
 	expect(asked[0]!.text).toContain("the spare key is in the blue box");

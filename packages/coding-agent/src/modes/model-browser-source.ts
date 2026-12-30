@@ -56,7 +56,7 @@ export function createModelBrowserSource(
 			return cfgDisabledProviders.get(settings);
 		},
 		get fallbackChains() {
-			return cfgRetryFallbackChains.get(settings);
+			return cfgRetryFallbackChains.get(settings.grantAuthority());
 		},
 		get modelRoleStorage() {
 			// A session on a preset keeps role edits to itself (no persisted scope to pick).
@@ -65,7 +65,7 @@ export function createModelBrowserSource(
 		get cycleOrder() {
 			return cfgCycleOrder.get(settings);
 		},
-		getModelRole: role => settings.getModelRole(role),
+		getModelRole: role => (role === "default" ? settings.grantAuthority() : settings).getModelRole(role),
 		getProjectModelRole: role => settings.getProjectModelRole(role),
 		getGlobalModelRole: role => settings.getGlobalModelRole(role),
 		getModelRoleSource: role => settings.getModelRoleSource(role),

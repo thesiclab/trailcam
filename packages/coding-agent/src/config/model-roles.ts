@@ -68,7 +68,7 @@ export const MODEL_ROLES: Record<ModelRole, ModelRoleInfo> = {
 		name: "Crew builder",
 		color: "muted",
 		section: "chat",
-		accepts: model => model.provider === "openai-codex" && acceptsChat(model),
+		accepts: acceptsChat,
 	},
 	advisor: { tag: "ADVISOR", name: "Advisor", color: "accent", section: "chat", accepts: acceptsChat },
 	widget: { tag: "WIDGET", name: "Job widgets", color: "dim", section: "chat", accepts: acceptsChat },

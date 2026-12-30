@@ -20,7 +20,6 @@ import {
 	resolveConfiguredModelPatterns,
 	resolveProviderModelReference,
 	resolveRoleChain,
-	resolveRoleSelection,
 } from "../config/model-resolver";
 import type { Settings } from "../config/settings";
 import { trackStep } from "../downloads/activity";
@@ -105,10 +104,7 @@ export function createSkillDescriptionCompressor(
 			}
 			available = registry.getAvailable();
 		}
-		return (
-			resolveRoleChain("smol", settings, available)[0]?.model ??
-			resolveRoleSelection(["tiny"], settings, available)?.model
-		);
+		return resolveRoleChain("smol", settings, available)[0]?.model;
 	};
 	return {
 		modelKey() {

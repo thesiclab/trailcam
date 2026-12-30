@@ -802,27 +802,27 @@ describe("AgentSession retry fallback", () => {
 			notice: `Turn stopped: ${SOFT_TOOL_ABORT}`,
 		},
 		{
-			cause: "the Fast tier rejecting a request (Fireworks Fast → Standard)",
+			cause: "the Fast tier rejecting a request with Standard explicitly configured",
 			model: "fireworks/kimi-k3-fast",
 			to: "fireworks/kimi-k3",
 			failure: { errorMessage: "upstream connect error or disconnect/reset before headers" },
 			trigger: "request-error",
-			notice: "Request rejected by the Fast tier. Retrying on the Standard tier.",
+			notice: "Request failed: upstream connect error or disconnect/reset before headers",
 		},
 		{
-			cause: "the agent loop stopping a Fireworks Fast turn",
+			cause: "the agent loop stopping a Fireworks Fast turn with Standard explicitly configured",
 			model: "fireworks/kimi-k3-fast",
 			to: "fireworks/kimi-k3",
 			failure: { errorMessage: SOFT_TOOL_ABORT, errorFromAgentLoop: true },
 			trigger: "agent-loop",
-			notice: `Turn stopped: ${SOFT_TOOL_ABORT} Retrying on the Standard tier.`,
+			notice: `Turn stopped: ${SOFT_TOOL_ABORT}`,
 		},
 	])(
 		"records why $cause moved the session to a fallback on its model_change entry",
 		async ({ model, to, failure, trigger, notice }) => {
 			const { session, sessionManager, events } = h.fallback({
 				model,
-				chains: model === SONNET ? [MINI] : undefined,
+				chains: [to],
 				respond: { [model]: errorStream(bundled(model), failure) },
 			});
 
@@ -3155,18 +3155,17 @@ describe("AgentSession retry fallback", () => {
 		for (const serving of servingDuringSwaps) expect(serving?.selector).not.toBe(SONNET);
 	});
 
-	it("reports a Fireworks Fast degrade as fallback-routed even though it arms no chain", async () => {
+	it("does not send a rate-limited Fast request to Standard without an explicit chain", async () => {
 		const fast = "fireworks/kimi-k3-fast";
-		const base = "fireworks/kimi-k3";
-		const { session, requested } = h.fallback({ model: fast, respond: { [fast]: RATE_LIMITED } });
-
-		await turn(session, "Degrade off Fast and answer on the base model");
-
-		expect(requested).toEqual([fast, base]);
-		expect(session.servingModel).toEqual(servedBy(base, true));
-		// Switching sessions in place must not describe the new session's model as fallback-routed.
-		vi.spyOn(session.sessionManager, "getSessionId").mockReturnValue("some-other-session");
-		expect(session.servingModel).toEqual(servedBy(base, false));
+		const { session, requested, events } = h.fallback({
+			model: fast,
+			settings: { "retry.maxRetries": 0 },
+			respond: { [fast]: RATE_LIMITED },
+		});
+		await turn(session, "Stay on the selected model");
+		expect(requested).toEqual([fast]);
+		expect(events("retry_fallback_applied")).toEqual([]);
+		expect(sel(session.model!)).toBe(fast);
 	});
 
 	it("re-checks context before a cooldown-expiry revert onto a smaller-window model in the auto-continue path", async () => {

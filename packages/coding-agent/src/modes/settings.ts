@@ -1654,7 +1654,7 @@ export const cfgComposerPredictions = register({
 		group: "Input",
 		label: "Composer Predictions",
 		get description() {
-			return `After a completed turn, ask a small model to predict your next message and show it as ghost text in the empty composer; ${formatKeyHint("tab")} or ${formatKeyHint("right")} inserts it without sending. Every completed turn sends one small request (counted in /stats) with your last few messages and the replies to them, secrets masked. It goes to a small model of your chat model's own company, or to the model you set for the Tiny role`;
+			return `After a completed turn, ask a small model to predict your next message and show it as ghost text in the empty composer; ${formatKeyHint("tab")} or ${formatKeyHint("right")} inserts it without sending. Every completed turn sends one small request (counted in /stats) with your last few messages and the replies to them, secrets masked. It goes to your Tiny role, otherwise Fast or Default at your chat provider, or the chat model if none is set`;
 		},
 	},
 });

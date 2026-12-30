@@ -394,7 +394,7 @@ function resolveSubagentInheritedRetryFallbackChain(
 	modelRegistry: ModelRegistry,
 	role: string | undefined,
 ): string[] | undefined {
-	const configuredChains = cfgRetryFallbackChains.get(settings);
+	const configuredChains = cfgRetryFallbackChains.get(settings.grantAuthority());
 	// An explicitly emptied role chain means "no fallbacks", not "inherit
 	// default" — mirrors expandDefaultRetryFallbackChains.
 	const fallbackChain = (role !== undefined ? configuredChains?.[role] : undefined) ?? configuredChains?.default;
@@ -414,10 +414,9 @@ function installSubagentRetryFallbackChain(args: {
 	candidates: SubagentRetryFallbackCandidate[];
 	inheritedFallbackChain: string[] | undefined;
 	model: Model<Api> | undefined;
-	authFallbackUsed: boolean;
 }): string | undefined {
-	const { settings, id, candidates, inheritedFallbackChain, model, authFallbackUsed } = args;
-	if (!model || authFallbackUsed || candidates.length === 0) return undefined;
+	const { settings, id, candidates, inheritedFallbackChain, model } = args;
+	if (!model || candidates.length === 0) return undefined;
 
 	const selectedIndex = candidates.findIndex(
 		candidate => candidate.model.provider === model.provider && candidate.model.id === model.id,
@@ -5323,8 +5322,7 @@ function createWarmSubagentReviver(capture: WarmReviveCapture): AgentReviver {
 		const agentAccountPools = validateAgentAccountPools(cfgTaskAgentAccountPools.get(capture.settings.parent));
 		capture.spec.prompt.reviving = true;
 		// A session-local switch since spawn (a prewalk handoff) owns the model and effort: the
-		// transcript restores the effort, and the spawn selection only backs the model up when it is
-		// unavailable. The spawn's prewalk stays configured; the coordinator sees it was spent.
+		// transcript restores the effort. Do not substitute the old spawn provider if this model is unavailable.
 		// A per-call worker never switches models, so its warm revive never prepends a session-local switch.
 		const sessionLocalModel = capture.perCallModel ? undefined : reopened.getSessionLocalModelChange()?.model;
 		try {
@@ -5342,14 +5340,7 @@ function createWarmSubagentReviver(capture: WarmReviveCapture): AgentReviver {
 					...(sessionLocalModel
 						? {
 								model: undefined,
-								modelPattern: [
-									sessionLocalModel,
-									...(options.model
-										? [formatModelStringWithRouting(options.model)]
-										: options.modelPattern === undefined
-											? []
-											: [options.modelPattern].flat()),
-								],
+								modelPattern: sessionLocalModel,
 								modelPatternFallbackRole: undefined,
 								modelPatternDefaultFallbackChain: undefined,
 								thinkingLevel: undefined,
@@ -5744,7 +5735,6 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 			}
 			const allowedProvider = cfgOffline.get(settings)
 				? (options.parentActiveProvider ??
-					pinnedModel?.model.provider ??
 					(options.parentActiveModelPattern
 						? resolveModelOverride([options.parentActiveModelPattern], modelRegistry, settings).model?.provider
 						: undefined) ??
@@ -5763,21 +5753,18 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 				model,
 				thinkingLevel: resolvedThinkingLevel,
 				explicitThinkingLevel,
-				authFallbackUsed,
 				warning: modelResolutionWarning,
 			} = pinnedModel
-				? { ...pinnedModel, explicitThinkingLevel: true, authFallbackUsed: false, warning: undefined }
+				? { ...pinnedModel, explicitThinkingLevel: true, warning: undefined }
 				: await awaitAbortable(
-						resolveModelOverrideWithAuthFallback(
-							modelPatterns,
-							userTaggedModel ? undefined : options.parentActiveModelPattern,
-							modelRegistry,
-							settings,
-							id,
-							{ exactOnly: !!options.perCallModelGrants || userTaggedModel, allowedProvider },
-						),
+						resolveModelOverrideWithAuthFallback(modelPatterns, modelRegistry, settings, id, {
+							exactOnly: !!options.perCallModelGrants || userTaggedModel,
+							allowedProvider,
+						}),
 					);
-			if (cfgOffline.get(settings) && !model) {
+			if (model && cfgDisabledProviders.get(settings).includes(model.provider))
+				throw new Error(`Subagent model provider ${model.provider} is disabled.`);
+			if (cfgOffline.get(settings) && (!model || model.provider !== allowedProvider)) {
 				throw new Error("Offline mode: no subagent model is available on the active parent provider.");
 			}
 			if (userTaggedModel) {
@@ -5809,14 +5796,6 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 				logger.warn("Subagent model resolution warning", {
 					warning: modelResolutionWarning,
 					requested: modelPatterns,
-				});
-			}
-			if (authFallbackUsed && model) {
-				logger.warn("Subagent model has no working credentials; falling back to parent session model", {
-					requested: modelPatterns,
-					parentModel: options.parentActiveModelPattern,
-					resolvedProvider: model.provider,
-					resolvedModel: model.id,
 				});
 			}
 			// Preflight skips these checks while the registry is cold, so hold the model
@@ -5860,7 +5839,6 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 											return candidate?.provider === allowedProvider;
 										}),
 							model,
-							authFallbackUsed,
 						});
 			if (retryFallbackRole) {
 				logger.debug("Configured subagent runtime model fallback chain", {
@@ -5982,7 +5960,10 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 			let prewalk: Prewalk | undefined;
 			const judgmentUsage: JudgmentUsage[] = [];
 			const canPrewalk =
-				!pinnedModel && !perCallModelGrants && (toolNames === undefined || canArmPrewalkHandoff(toolNames));
+				!pinnedModel &&
+				!userTaggedModel &&
+				!perCallModelGrants &&
+				(toolNames === undefined || canArmPrewalkHandoff(toolNames));
 			const unconditionalPattern = !canPrewalk
 				? undefined
 				: resolveAgentPrewalkPattern({
@@ -6088,9 +6069,7 @@ async function runSubprocessOnThisThread(options: ExecutorOptions): Promise<Sing
 					inheritedNamedSecrets: options.inheritedNamedSecrets,
 					inheritedSecretKeyDir: options.inheritedSecretKeyDir,
 					model,
-					modelPattern: model || modelOverride === undefined ? undefined : modelPatterns,
-					modelPatternParentFallback:
-						model || modelOverride === undefined ? undefined : options.parentActiveModelPattern,
+					modelPattern: model || !modelPatterns.length ? undefined : modelPatterns,
 					modelPatternFallbackRole:
 						model || modelOverride === undefined ? undefined : subagentRetryFallbackRole(id),
 					modelPatternDefaultFallbackChain:

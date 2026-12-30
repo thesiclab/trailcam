@@ -371,8 +371,6 @@ describe("AgentSession model persistence", () => {
 			[EPHEMERAL_MODEL_CHANGE_ROLE, cerebras, sambanova, cerebras],
 			[TEMPORARY_MODEL_CHANGE_ROLE, GLM, GLM, GLM],
 			["smol", S45, S46, S46],
-			// The last role's model is gone: the session's default wins over the configured default.
-			["smol", S45, "anthropic/not-loaded-anymore", S45],
 		] as const)("restores %s from %s then %s as %s", async (role, defaultSelector, lastSelector, expected) => {
 			const targetSessionFile = await writeRoleModelSession(defaultSelector, lastSelector, role);
 			if (restorePath === "startup resume") {
@@ -383,6 +381,25 @@ describe("AgentSession model persistence", () => {
 			}
 
 			expect(routing(session!.model!)).toBe(expected);
+		});
+
+		it("refuses an unavailable last selection instead of restoring either default", async () => {
+			const missing = "anthropic/not-loaded-anymore";
+			const file = await writeRoleModelSession(S45, missing);
+			const before = await Bun.file(file).text();
+			if (restorePath === "startup resume") {
+				await expect(resumeFile(file, settingsWith({ default: S46 }))).rejects.toThrow(
+					`Could not restore model ${missing}`,
+				);
+			} else {
+				const original = routedModel("cerebras");
+				const { session } = createSession({ initialModel: original, modelRoles: { default: S46 }, persist: true });
+				const activeFile = session.sessionFile;
+				await expect(session.switchSession(file)).rejects.toThrow(`Could not restore model ${missing}`);
+				expect(session.sessionFile).toBe(activeFile);
+				expect(routing(session.model!)).toBe(routing(original));
+			}
+			expect(await Bun.file(file).text()).toBe(before);
 		});
 	});
 
@@ -653,7 +670,7 @@ describe("AgentSession model persistence", () => {
 	);
 
 	it.each([
-		[TEMPORARY_MODEL_CHANGE_ROLE, [S46, S45]],
+		[TEMPORARY_MODEL_CHANGE_ROLE, [S46]],
 		// Ephemeral fallback restores list only the default model.
 		[EPHEMERAL_MODEL_CHANGE_ROLE, [S45]],
 	] as const)("lists restorable models for a %s last role", (role, expected) => {

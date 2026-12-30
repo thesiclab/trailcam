@@ -12,7 +12,7 @@ import type { SingleResult } from "../../task/task-details";
 import type { AgentDefinition } from "../../task/types";
 import type { ToolSession } from "../../tools";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
-import { resolveProjectHelperModel } from "./models";
+import { ProjectModelSelectionError, resolveProjectHelperModel } from "./models";
 
 export type HelperKind = "interview" | "landing" | "assistant";
 
@@ -68,8 +68,8 @@ export async function runProjectHelper(
 	onRunning: (agentId: string | undefined) => void,
 ): Promise<SingleResult> {
 	const settings = parent.settings.persistedGlobalView();
-	if (!parent.modelRegistry) throw new Error("Project Manager helper model catalog unavailable.");
-	const pinnedModel = resolveProjectHelperModel(parent.modelRegistry, settings);
+	if (!parent.modelRegistry) throw new ProjectModelSelectionError("Project Manager helper model catalog unavailable.");
+	const pinnedModel = resolveProjectHelperModel(parent.modelRegistry, parent.settings);
 	const name = `pm-${kind}-${randomUUID()}`;
 	const definition: AgentDefinition = {
 		name,

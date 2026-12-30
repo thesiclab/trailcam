@@ -12,6 +12,7 @@ import { shortenPath } from "../utils/render-utils";
 import { modelKind } from "@thesiclab/trailcam-catalog/types";
 import {
 	resolveAgentModelSelection,
+	normalizeModelPatternList,
 	resolveConfiguredModelPatterns,
 	resolveExplicitModelRole,
 	getModelMatchPreferences,
@@ -508,7 +509,24 @@ export async function resolveEffectiveSubagentPolicy(
 	await request.session.settings.reloadFromDisk({
 		includeParents: request.perCallModel !== undefined,
 	});
-	if (!request.pinnedModel) request = applyTrailcamSubagentModel(request);
+	let lockedModel: string | undefined;
+	if (!request.pinnedModel) {
+		const locked = applyTrailcamSubagentModel(request);
+		if (locked !== request) {
+			lockedModel = normalizeModelPatternList(locked.model)[0];
+			for (const requested of [request.perCallModel, request.model]) {
+				if (requested === undefined) continue;
+				const selector = Array.isArray(requested) && requested.length === 1 ? requested[0] : requested;
+				if (!matchesTrailcamSubagentModel(request.session.settings, selector)) {
+					throw new StructuredSubagentError(
+						"preflight",
+						"Requested model conflicts with the user's subagents.model setting.",
+					);
+				}
+			}
+		}
+		request = locked;
+	}
 	const spawnPolicy = resolveSpawnPolicy(request.session.getSessionSpawns());
 	const agentName = request.agent?.trim() || spawnPolicy.defaultAgent;
 	const planMode = request.session.getPlanModeState?.()?.enabled === true;
@@ -615,6 +633,12 @@ export async function resolveEffectiveSubagentPolicy(
 		: perCallModelGrants
 			? { patterns: [(perCallSelector as string).trim()], role: undefined }
 			: resolveAgentModelSelection(modelResolution);
+	if (!request.pinnedModel && !modelOverride?.length) {
+		throw new StructuredSubagentError(
+			"preflight",
+			`No model selected for ${agentName}. Choose a model for this run or set modelRoles.default.`,
+		);
+	}
 	const isolationEnabled = cfgTaskIsolationEnabled.get(request.session.settings);
 	const isIsolated = request.isolation?.requested === true;
 	if (isIsolated && !isolationEnabled) {
@@ -636,7 +660,7 @@ export async function resolveEffectiveSubagentPolicy(
 		oauthAccountPools,
 		parentActiveModelPattern,
 		perCallModelGrants,
-		taggedModel: userTagged ? agent.model?.[0] : undefined,
+		taggedModel: lockedModel ?? (userTagged ? agent.model?.[0] : undefined),
 		structured,
 		schema,
 		planMode,
@@ -686,7 +710,14 @@ async function applySpawnHook(
 	if (spawnResult?.block) {
 		throw new StructuredSubagentError("preflight", spawnResult.reason ?? "Subagent spawn blocked by extension.");
 	}
-	if (request.pinnedModel || spawnResult?.model === undefined) return policy;
+	if (
+		request.pinnedModel ||
+		request.perCallModel !== undefined ||
+		request.model !== undefined ||
+		matchesTrailcamSubagentModel(request.session.settings, policy.taggedModel) ||
+		spawnResult?.model === undefined
+	)
+		return policy;
 	const replacement = resolveConfiguredModelPatterns(spawnResult.model, request.session.settings);
 	if (replacement.length === 0) return policy;
 	return { ...policy, modelOverride: replacement, modelRoute: spawnResult.note };
@@ -793,6 +824,13 @@ function resolveAutoloadSkills(session: ToolSession, agent: AgentDefinition) {
 	return { skills, autoloadSkills };
 }
 
+function subagentDescription(request: StructuredSubagentRequest, policy: EffectiveSubagentPolicy): string | undefined {
+	const label = trimToUndefined(request.identity?.label);
+	// Pinned work must not send its assignment to a second model just to name the child.
+	if (request.pinnedModel || policy.perCallModelGrants || policy.taggedModel) return label ?? policy.agent.name;
+	return request.invocationKind === "eval" ? label : undefined;
+}
+
 function buildExecutorOptions(
 	request: StructuredSubagentRequest,
 	policy: EffectiveSubagentPolicy,
@@ -815,9 +853,7 @@ function buildExecutorOptions(
 		assignment: request.assignment.trim(),
 		context: request.context?.trim() || undefined,
 		planReference: undefined,
-		// Task `name` is the spawn handle (id allocation). Eval `label` is a
-		// real UI description. Copy it only for eval so generateTaskLabel can run.
-		description: request.invocationKind === "eval" ? trimToUndefined(request.identity?.label) : undefined,
+		description: subagentDescription(request, policy),
 		index: request.index ?? 0,
 		parentToolCallId: request.parentToolCallId,
 		detached: request.detached,
@@ -955,7 +991,7 @@ function buildFailureResult(
 			agentSource: policy.agent.source,
 			task: renderSubagentUserPrompt(request.assignment),
 			assignment: request.assignment.trim(),
-			description: request.invocationKind === "eval" ? trimToUndefined(request.identity?.label) : undefined,
+			description: subagentDescription(request, policy),
 			exitCode: 1,
 			output: "",
 			stderr: message,

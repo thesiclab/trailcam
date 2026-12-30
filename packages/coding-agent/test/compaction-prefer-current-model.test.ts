@@ -16,6 +16,7 @@ import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session
 import {
 	cfgRetryBaseDelayMs,
 	cfgRetryEnabled,
+	cfgRetryFallbackChains,
 	cfgRetryMaxRetries,
 } from "@thesiclab/trailcam-coding-agent/session/settings";
 import { TempDir } from "@thesiclab/trailcam-utils";
@@ -55,6 +56,7 @@ async function createSession(
 	settings: Settings,
 	keys: Record<string, string>,
 	promptCacheKey?: string,
+	disableModelFallback = false,
 ): Promise<AgentSession> {
 	authStorage = await AuthStorage.create(path.join(tempDir.path(), "testauth.db"));
 	for (const provider in keys) authStorage.keys.setRuntime(provider, keys[provider]);
@@ -66,6 +68,7 @@ async function createSession(
 		modelRegistry,
 		// Compaction requests go through the session's side transport; recovery tests stub `completeSimple`.
 		sideStreamFn: completeSimpleSideStream,
+		disableModelFallback,
 	});
 	session = created;
 	created.subscribe(() => {});
@@ -141,10 +144,14 @@ describe("compaction prefers the current session model over modelRoles.default",
 	it("falls back when the authenticated Bedrock candidate cannot resolve AWS credentials", async () => {
 		const current = bundled("amazon-bedrock", "global.anthropic.claude-opus-4-6-v1");
 		const fallback = bundled("anthropic", "claude-sonnet-4-5");
-		await createSession(current, makeSettings(SOFT, { smol: fallback }), {
-			[current.provider]: "bedrock-credentials",
-			anthropic: "anthropic-token",
-		});
+		await createSession(
+			current,
+			makeSettings({ ...SOFT, "retry.fallbackChains": { [key(current)]: [key(fallback)] } }),
+			{
+				[current.provider]: "bedrock-credentials",
+				anthropic: "anthropic-token",
+			},
+		);
 		const { attempts } = stubCompact(model => {
 			if (key(model) === key(current)) {
 				return new AIError.AwsCredentialsError("opaque provider setup failure", "resolution");
@@ -162,7 +169,11 @@ describe("compaction prefers the current session model over modelRoles.default",
 		const current = withCompactionModel(bundled("anthropic", "claude-sonnet-4-5"), otherProvider);
 		await createSession(
 			current,
-			makeSettings({ ...SOFT, "models.offline": true }, { smol: sameProvider, default: otherProvider }),
+			makeSettings({
+				...SOFT,
+				"models.offline": true,
+				"retry.fallbackChains": { [key(otherProvider)]: [key(current), key(sameProvider)] },
+			}),
 			{ anthropic: "anthropic-token", openai: "openai-token" },
 		);
 		const { attempts } = stubCompact(model =>
@@ -185,10 +196,33 @@ describe("compaction prefers the current session model over modelRoles.default",
 		expect(key(session!.model!)).toBe(key(current));
 	});
 
+	it("a pinned worker never compacts on its compaction target or a configured fallback", async () => {
+		const other = bundled("openai", "gpt-5");
+		const pinned = withCompactionModel(bundled("anthropic", "claude-sonnet-4-5"), other);
+		await createSession(
+			pinned,
+			makeSettings({ ...SOFT, "retry.fallbackChains": { [key(pinned)]: [key(other)] } }),
+			{ anthropic: "anthropic-token", openai: "openai-token" },
+			undefined,
+			true,
+		);
+		const { attempts } = stubCompact(model =>
+			key(model) === key(pinned)
+				? new AIError.AwsCredentialsError("credential failure", "resolution")
+				: "unexpected fallback",
+		);
+		await expect(session!.compact()).rejects.toThrow("Compaction requires usable credentials");
+		expect(attempts).toEqual([key(pinned)]);
+	});
+
 	it("/compact remote skips a non-remote-capable compactionModel and uses the active remote-capable model", async () => {
 		// Without filtering, the Anthropic compactionModel would run a silent local summary.
 		const current = withCompactionModel(bundled("openai", "gpt-5"), bundled("anthropic", "claude-sonnet-4-5"));
-		await createSession(current, makeSettings({}), { openai: "openai-token", anthropic: "anthropic-token" });
+		await createSession(
+			current,
+			makeSettings({ "retry.fallbackChains": { [current.compactionModel!]: [key(current)] } }),
+			{ openai: "openai-token", anthropic: "anthropic-token" },
+		);
 		const { attempts } = stubCompact(() => "ok");
 
 		await session!.compact(undefined, { mode: "remote" });
@@ -218,7 +252,10 @@ describe("compaction candidate fallback after native and auth failures", () => {
 		);
 		await createSession(
 			current,
-			makeSettings({ "compaction.methodOrder": ["remote", "soft"] }, withFallback ? { smol: fallback } : {}),
+			makeSettings({
+				"compaction.methodOrder": ["remote", "soft"],
+				"retry.fallbackChains": { [key(current)]: withFallback ? [key(fallback)] : [] },
+			}),
 			withFallback
 				? { [current.provider]: "codex-token", [fallback.provider]: "anthropic-token" }
 				: { [current.provider]: "codex-token" },
@@ -232,7 +269,7 @@ describe("compaction candidate fallback after native and auth failures", () => {
 			remoteStreamingV2Enabled: true,
 		});
 
-	/** OpenAI session whose smol role is a second native-capable OpenAI model and slow role an Anthropic one. */
+	/** OpenAI session with an expressly configured native candidate and cross-provider fallback. */
 	async function createNativeSession(options: { sameProviderNativeEnabled?: boolean; softFallback?: boolean } = {}) {
 		const current = getTestModel(
 			"openai",
@@ -259,14 +296,12 @@ describe("compaction candidate fallback after native and auth failures", () => {
 			"anthropic",
 			model => model.api === "anthropic-messages" && model.input.includes("text"),
 		);
-		const settings = makeSettings(
-			{
-				"compaction.autoContinue": false,
-				"compaction.methodOrder": options.softFallback ? ["remote", "soft"] : ["remote"],
-				"contextPromotion.enabled": false,
-			},
-			{ smol: same, slow: cross },
-		);
+		const settings = makeSettings({
+			"compaction.autoContinue": false,
+			"compaction.methodOrder": options.softFallback ? ["remote", "soft"] : ["remote"],
+			"contextPromotion.enabled": false,
+			"retry.fallbackChains": { [key(current)]: [key(same), key(cross)] },
+		});
 		const created = await createSession(current, settings, { openai: "openai-token", anthropic: "anthropic-token" });
 		vi.spyOn(modelRegistry, "getAvailable").mockReturnValue([current, same, cross]);
 		const apiKeySpy = vi.spyOn(modelRegistry, "getApiKey").mockResolvedValue("test-key");
@@ -333,8 +368,7 @@ describe("compaction candidate fallback after native and auth failures", () => {
 
 	it("skips unauthenticated cross-provider candidates before enforcing the native boundary", async () => {
 		const { apiKeySpy, cross, current, same, triggerAutoCompaction } = await createNativeSession();
-		session!.settings.setModelRole("smol", key(cross));
-		session!.settings.setModelRole("slow", key(same));
+		cfgRetryFallbackChains.set(session!.settings, { [key(current)]: [key(cross), key(same)] });
 		apiKeySpy.mockImplementation(async model => (model.provider === cross.provider ? undefined : "test-key"));
 		const { attempts } = stubCompact(model => {
 			if (key(model) === key(current)) return nativeError("native compaction transport failed");

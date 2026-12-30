@@ -88,6 +88,11 @@ export interface ProjectStepInput {
 	supersedes?: string;
 }
 
+/** Crew's --model-id syntax. Broker policy, not the parser, decides which IDs may run. */
+export function isCrewModelId(value: string): boolean {
+	return /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)+$/.test(value);
+}
+
 export interface CrewPipelineReceipt {
 	folder: string;
 	status: "reviewed" | "fixed" | "skipped";

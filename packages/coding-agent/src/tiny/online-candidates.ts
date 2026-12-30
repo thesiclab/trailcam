@@ -33,7 +33,7 @@ function createFallbackContext(
 ): RetryFallbackResolutionContext {
 	return {
 		chains,
-		getModelRole: role => settings.getModelRole(role),
+		getModelRole: role => settings.grantAuthority().getModelRole(role),
 		modelLookup: {
 			find: (provider, id) => availableModels.find(model => model.provider === provider && model.id === id),
 			hasProvider: provider => availableModels.some(model => model.provider === provider),
@@ -141,7 +141,7 @@ export function collectOnlineTinyCandidates(
 	}
 	if (!fallbackEnabled) return out;
 
-	const configuredChains = cfgRetryFallbackChains.get(settings);
+	const configuredChains = cfgRetryFallbackChains.get(settings.grantAuthority());
 	if (!configuredChains || typeof configuredChains !== "object") return out;
 
 	const context = createFallbackContext(
@@ -187,7 +187,7 @@ export function expandOnlineTinyModelFallbacks(
 	const out: OnlineTinyCandidate[] = [{ role: "current", model }];
 	if (cfgRetryModelFallback.get(settings) === false) return [model];
 
-	const configuredChains = cfgRetryFallbackChains.get(settings);
+	const configuredChains = cfgRetryFallbackChains.get(settings.grantAuthority());
 	if (!configuredChains || typeof configuredChains !== "object") return [model];
 
 	const chains = role ? expandDefaultRetryFallbackChains(configuredChains, [role]) : configuredChains;

@@ -60,9 +60,9 @@ function fixture() {
 
 const CREW_INTENT = {
 	role: "crew-builder",
-	model: "openai-codex/example",
+	model: "another-provider/team/example",
 	effort: "inherit",
-	args: ["--model-id", "openai-codex/example"],
+	args: ["--model-id", "another-provider/team/example"],
 } as const;
 const CREW_PATCH = "diff --git a/change b/change\n--- a/change\n+++ b/change\n@@ -1 +1 @@\n-before\n+after\n";
 
@@ -90,6 +90,12 @@ function writePipeline(root: string, argv: readonly string[], status = "reviewed
 		schema: 1,
 		receipt: directory,
 		lane: "fixture-lane",
+		models: {
+			build: CREW_INTENT.model,
+			codex: CREW_INTENT.model,
+			"codex-security": CREW_INTENT.model,
+			judge: CREW_INTENT.model,
+		},
 		run,
 		source,
 		ref,
@@ -146,10 +152,11 @@ function crewPorts(session: ProjectSession, root: string, run: NativeHandoffRunn
 			const ref = adapter.launchReference(action);
 			if (!reservation) throw new Error("Missing Crew reservation");
 			const protectedAdapter = new NativeHandoffObservations(
-				(tool, argv) => session.confirmDispatch(reservation, () => run(tool, argv), {
-					reference: ref && encodeObservationRef(ref),
-					audit: true,
-				}),
+				(tool, argv) =>
+					session.confirmDispatch(reservation, () => run(tool, argv), {
+						reference: ref && encodeObservationRef(ref),
+						audit: true,
+					}),
 				undefined,
 				root,
 			);
@@ -534,6 +541,54 @@ test("Crew status does not treat unreadable or occupied slots as free", () => {
 	).toBe(1);
 });
 
+test.each(["", " (legacy lane)"])(
+	"Crew capacity reads the broker status header%s and still requires every builder lock",
+	async suffix => {
+		let rows = "crew-b1 free\ncrew-b2 busy build\n";
+		const adapter = new NativeHandoffObservations(async (_tool, argv) => ({
+			status: 0,
+			stdout:
+				argv[0] === "boss" ? JSON.stringify(bossCapacity().boss) : `builders: 2; reviewers: 1${suffix}\n${rows}`,
+		}));
+		expect(crewFreeSlots(await adapter.crewCapacity(), Date.now())).toBe(1);
+		rows = "crew-b1 free\n";
+		await expect(adapter.crewCapacity()).rejects.toThrow("incomplete");
+	},
+);
+
+test("builder-only --model-id help is not authority to send the spec to reviewers", async () => {
+	let help = "options:\n  --model-id MODEL_ID\n  --help  show help";
+	const adapter = new NativeHandoffObservations(async (_tool, argv) => {
+		expect(argv).toEqual(["build", "--help"]);
+		return { status: 0, stdout: help };
+	});
+	await expect(adapter.requireCrewPipelinePin()).rejects.toThrow("full-pipeline");
+	help = "options:\n  --model-id MODEL_ID  pin builder, reviewers\n                       and judge";
+	await adapter.requireCrewPipelinePin();
+});
+
+test("broker denial never selects a replacement or unblocks dependent work", async () => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "denied", target, dir);
+	const models: string[] = [];
+	const handoffs = new ProjectHandoffs(
+		store,
+		session,
+		crewPorts(session, root, async (_tool, argv) => {
+			models.push(argv[argv.indexOf("--model-id") + 1]);
+			return { status: 2, stdout: "Model not permitted by broker policy" };
+		}),
+	);
+	expect(await handoffs.request("denied", "build")).toMatchObject({
+		status: "unknown",
+		detail: expect.stringContaining(CREW_INTENT.model),
+	});
+	expect((await handoffs.reconcile({ reopen: true })).ready).toEqual([]);
+	expect(await handoffs.request("denied", "build")).toMatchObject({ status: "rejected" });
+	expect(models).toEqual([CREW_INTENT.model]);
+});
+
 test("Crew pipeline never claims an unaudited effort or changes the approved flags", async () => {
 	const { dir } = fixture();
 	const { root, target } = crewFixture(dir);
@@ -564,8 +619,12 @@ test("Crew pipeline never claims an unaudited effort or changes the approved fla
 	);
 	expect(launches).toEqual([]);
 	expect(adapter.launchReference({ ...build, modelIntent: pinned })).toBeUndefined();
-	expect(await adapter.dispatch({ ...build, modelIntent: pinned })).toMatchObject({ status: "unknown", ref: undefined });
-	expect(launches[0].slice(-4)).toEqual(["--model-id", CREW_INTENT.model, "--effort", "xhigh"]);
+	expect(await adapter.dispatch({ ...build, modelIntent: pinned })).toMatchObject({ status: "rejected" });
+	expect(await adapter.dispatch(build)).toMatchObject({ status: "rejected" });
+	expect(
+		await adapter.dispatch({ ...build, modelIntent: { ...CREW_INTENT, args: ["--model-id", "other/model"] } }),
+	).toMatchObject({ status: "rejected" });
+	expect(launches).toEqual([]);
 });
 
 test("Crew dispatch uses only the active grant's approved spec snapshot", async () => {
@@ -616,6 +675,7 @@ test("Crew dispatch uses only the active grant's approved spec snapshot", async 
 		isInteractive: () => true,
 		observe: async () => undefined,
 		crewCapacity: async () => bossCapacity(),
+		resolveModel: () => CREW_INTENT,
 		dispatch: action => adapter.dispatch(action),
 	});
 	expect(await handoffs.request("not-approved", "build")).toMatchObject({
@@ -637,10 +697,16 @@ test.each(["reviewed", "fixed", "skipped"])("Crew %s completion unlocks the depe
 		session,
 		crewPorts(session, root, async (tool, argv) => {
 			expect(tool).toBe("crew");
-			expect(argv.slice(0, 9)).toEqual([
-				"build", "--model", "codex", "--src", target.resource, "--ref", HEAD, "--spec", join(dir, "spec.md"),
+			expect(argv.slice(0, 7)).toEqual([
+				"build",
+				"--src",
+				target.resource,
+				"--ref",
+				HEAD,
+				"--spec",
+				join(dir, "spec.md"),
 			]);
-			expect(argv.slice(11)).toEqual([...CREW_INTENT.args]);
+			expect(argv.slice(9)).toEqual([...CREW_INTENT.args]);
 			launches++;
 			return pipelineResult(writePipeline(root, argv, status).receipt, status);
 		}),
@@ -652,6 +718,28 @@ test.each(["reviewed", "fixed", "skipped"])("Crew %s completion unlocks the depe
 	expect((await handoffs.reconcile({ reopen: true })).notices).toEqual([]);
 	expect(await handoffs.request("pipeline", "build")).toMatchObject({ status: "rejected" });
 	expect(launches).toBe(1);
+});
+
+test("legacy unpinned references cannot use a receipt from a previously ineligible provider", async () => {
+	const { dir, store, session } = fixture();
+	const { root, target } = crewFixture(dir);
+	await planCrew(session, "legacy", target, dir);
+	const adapter = new NativeHandoffObservations(
+		async () => {
+			throw new Error("No external command");
+		},
+		undefined,
+		root,
+	);
+	const request = (await store.snapshot()).requests[0];
+	const label = `pm-${"a".repeat(24)}`;
+	const ref = { source: "crew", id: `${label}~pipeline~default` } as const;
+	const step = { ...request.steps[0], state: "unknown" as const, reference: encodeObservationRef(ref) };
+	const written = writePipeline(root, ["--src", target.resource, "--ref", HEAD, "--name", label]);
+	written.writeState({ models: undefined });
+	expect(await adapter.observe(ref, { step, request })).toBeUndefined();
+	writeFileSync(written.log, written.buildLine.replace(CREW_INTENT.model, "openai-codex/legacy"));
+	expect(await adapter.observe(ref, { step, request })).toMatchObject({ state: "succeeded" });
 });
 
 test("reopening verifies only the original pipeline after the launching process dies", async () => {
@@ -685,10 +773,14 @@ test("reopening verifies only the original pipeline after the launching process 
 		let replays = 0;
 		const reopened = store.openSession();
 		sessions.push(reopened);
-		const resumed = new ProjectHandoffs(store, reopened, crewPorts(reopened, root, async () => {
-			replays++;
-			throw new Error("Cannot launch a replacement");
-		}));
+		const resumed = new ProjectHandoffs(
+			store,
+			reopened,
+			crewPorts(reopened, root, async () => {
+				replays++;
+				throw new Error("Cannot launch a replacement");
+			}),
+		);
 		pipeline.writeState({ status: "reviewed" });
 		expect((await resumed.reconcile({ reopen: true })).ready).toEqual([]);
 		expect((await store.snapshot()).requests[0].steps[0].state).toBe("launching");
@@ -721,7 +813,12 @@ test("graceful close keeps a still-live Crew stdout audit ineligible for proof",
 		throw new Error("Native tool rejected the incomplete stdout");
 	};
 	const running = new ProjectHandoffs(store, session, crewPorts(session, root, runner)).request("closing", "build");
-	await Promise.race([staged.promise, running.then(() => { throw new Error("No Crew start"); })]);
+	await Promise.race([
+		staged.promise,
+		running.then(() => {
+			throw new Error("No Crew start");
+		}),
+	]);
 	try {
 		session.close();
 		const reopened = store.openSession();
@@ -745,13 +842,17 @@ test("unavailable receipt evidence can later verify only the exact returned pipe
 	await planCrew(session, "retry-read", target, dir);
 	let pendingFile: string | undefined;
 	let launches = 0;
-	const handoffs = new ProjectHandoffs(store, session, crewPorts(session, root, async (_tool, argv) => {
-		launches++;
-		const pipeline = writePipeline(root, argv);
-		pendingFile = pipeline.log;
-		renameSync(pipeline.log, `${pipeline.log}.later`);
-		return pipelineResult(pipeline.receipt);
-	}));
+	const handoffs = new ProjectHandoffs(
+		store,
+		session,
+		crewPorts(session, root, async (_tool, argv) => {
+			launches++;
+			const pipeline = writePipeline(root, argv);
+			pendingFile = pipeline.log;
+			renameSync(pipeline.log, `${pipeline.log}.later`);
+			return pipelineResult(pipeline.receipt);
+		}),
+	);
 	expect(await handoffs.request("retry-read", "build")).toMatchObject({ status: "unknown" });
 	expect((await handoffs.reconcile({ reopen: true })).ready).toEqual([]);
 	if (!pendingFile) throw new Error("Missing fixture log");
@@ -765,6 +866,8 @@ test.each([
 	"wrong ref",
 	"wrong base",
 	"wrong model",
+	"wrong reviewer model",
+	"missing role receipts",
 	"wrong builder base",
 	"wrong branch",
 	"wrong directory",
@@ -809,7 +912,20 @@ test.each([
 					written.writeState({ base: NEW_HEAD });
 					break;
 				case "wrong model":
-					writeFileSync(written.log, written.buildLine.replace(CREW_INTENT.model, "openai-codex/wrong"));
+					writeFileSync(written.log, written.buildLine.replace(CREW_INTENT.model, "other-provider/team/example"));
+					break;
+				case "wrong reviewer model":
+					written.writeState({
+						models: {
+							build: CREW_INTENT.model,
+							codex: CREW_INTENT.model,
+							"codex-security": "other-provider/team/example",
+							judge: CREW_INTENT.model,
+						},
+					});
+					break;
+				case "missing role receipts":
+					written.writeState({ models: undefined });
 					break;
 				case "wrong builder base":
 					writeFileSync(written.log, written.buildLine.replace(`commit=${HEAD}`, `commit=${NEW_HEAD}`));
@@ -1329,6 +1445,7 @@ test("verified CI and merge only satisfy the matching head and destination crite
 	});
 	const handoffs = new ProjectHandoffs(store, session, {
 		isInteractive: () => true,
+		resolveModel: () => CREW_INTENT,
 		dispatch: action => adapter.dispatch(action),
 		observe: (ref, context) => adapter.observe(ref, context),
 	});

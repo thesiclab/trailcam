@@ -5,12 +5,11 @@
 import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import type { Api, Model } from "@thesiclab/trailcam-ai";
 import { completeSimple, retryTransientCompletion } from "@thesiclab/trailcam-ai";
-import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
 import { logger, prompt } from "@thesiclab/trailcam-utils";
 
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
-import { getModelMatchPreferences, resolveModelRoleValue } from "../config/model-resolver";
+import { resolveRoleChain } from "../config/model-resolver";
 import type { Settings } from "../config/settings";
 import commitSystemPrompt from "../prompts/system/commit-message-system.md" with { type: "text" };
 import { journalCompletion, type ModelUsageLedger } from "../session/model-usage-journal";
@@ -53,31 +52,9 @@ function getSmolModelCandidates(
 		: registry.getAvailable();
 	if (availableModels.length === 0) return [];
 
-	const candidates: Array<{ model: Model<Api>; thinkingLevel?: ThinkingLevel }> = [];
-	const addCandidate = (model?: Model<Api>, thinkingLevel?: ThinkingLevel): void => {
-		if (!model) return;
-		if (candidates.some(c => c.model.provider === model.provider && c.model.id === model.id)) return;
-		candidates.push({ model, thinkingLevel });
-	};
-
-	const matchPreferences = getModelMatchPreferences(settings);
-	const configuredSmol = resolveModelRoleValue(settings.getModelRole("smol"), availableModels, {
-		settings,
-		matchPreferences,
-	});
-	addCandidate(configuredSmol.model, concreteThinkingLevel(configuredSmol.thinkingLevel));
-
-	for (const pattern of roleDefaultModels().smol) {
-		const needle = pattern.toLowerCase();
-		addCandidate(availableModels.find(m => m.id.toLowerCase() === needle));
-		addCandidate(availableModels.find(m => m.id.toLowerCase().includes(needle)));
-	}
-
-	for (const model of availableModels) {
-		addCandidate(model);
-	}
-
-	return candidates;
+	return resolveRoleChain(settings.getModelRole("commit") ? "commit" : "smol", settings, availableModels).map(
+		({ model, thinkingLevel }) => ({ model, thinkingLevel: concreteThinkingLevel(thinkingLevel) }),
+	);
 }
 
 /**

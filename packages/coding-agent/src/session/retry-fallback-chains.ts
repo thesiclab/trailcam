@@ -199,8 +199,10 @@ export function expandDefaultRetryFallbackChains(
 
 /** Resolves configured fallback chains, applying the default chain to named roles. */
 export function getRetryFallbackChains(settings: Settings): RetryFallbackChains {
-	const configuredChains = cfgRetryFallbackChains.get(settings);
-	if (!configuredChains || typeof configuredChains !== "object") return {};
+	// The executor installs its child-specific chain in this instance's runtime override;
+	// never read chains from a writable repository layer.
+	const own = settings.ownOverrideValue(cfgRetryFallbackChains) as RetryFallbackChains | undefined;
+	const configuredChains = { ...cfgRetryFallbackChains.get(settings.grantAuthority()), ...own };
 	return expandDefaultRetryFallbackChains(configuredChains, Object.keys(settings.getModelRoles()));
 }
 
@@ -243,7 +245,7 @@ export function installRetryFallbackRole(
 	modelRoles[role] = primary;
 	cfgModelRoles.override(settings, modelRoles);
 	const fallbackChains: RetryFallbackChains = { [role]: chain };
-	const existingChains = cfgRetryFallbackChains.get(settings);
+	const existingChains = cfgRetryFallbackChains.get(settings.grantAuthority());
 	for (const key in existingChains) {
 		if (key !== role) fallbackChains[key] = existingChains[key];
 	}

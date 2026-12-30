@@ -4,10 +4,12 @@ import type { ModelRegistry } from "../config/model-registry";
 import { formatModelSelectorValue, parseModelString } from "../config/model-selector";
 import {
 	extractExplicitThinkingSelector,
+	resolveImplicitDefaultRole,
 	getModelMatchPreferences,
 	type ResolvedModelRoleValue,
 	resolveModelRoleValue,
 } from "../config/model-resolver";
+import { formatModelRoleAlias, getRoleInfo } from "../config/model-roles";
 import type { Settings } from "../config/settings";
 
 /** Formats a role assignment while preserving its explicit thinking selector. */
@@ -73,16 +75,10 @@ export function resolveRoleModelFull(
 	availableModels: Model[],
 	currentModel: Model | undefined,
 ): ResolvedModelRoleValue {
-	const roleModelStr =
-		role === "default"
-			? (settings.getModelRole("default") ??
-				(currentModel ? `${currentModel.provider}/${currentModel.id}` : undefined))
-			: settings.getModelRole(role);
-	if (!roleModelStr) {
-		return { model: undefined, thinkingLevel: undefined, explicitThinkingLevel: false, warning: undefined };
+	const pool = availableModels.filter(getRoleInfo(role, settings).accepts);
+	const preferences = getModelMatchPreferences(settings);
+	if (role === "default" && currentModel && !settings.grantAuthority().getModelRole(role)) {
+		return resolveImplicitDefaultRole(currentModel, pool, preferences);
 	}
-	return resolveModelRoleValue(roleModelStr, availableModels, {
-		settings,
-		matchPreferences: getModelMatchPreferences(settings),
-	});
+	return resolveModelRoleValue(formatModelRoleAlias(role), pool, { settings, matchPreferences: preferences });
 }

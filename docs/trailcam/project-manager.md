@@ -10,12 +10,14 @@ Set this in your **user** `~/.trailcam/agent/config.yml`, then open a new intera
 projectManager:
   enabled: true
 modelRoles:
-  project-manager: openai-codex/gpt-6.3-astra:xhigh
+  default: anthropic/claude-sonnet-4-6
 ```
 
-The model shown is the coordinator's default. Set the PM, helper and builder roles in your user config, not in a checkout. If the assigned model is unavailable, the coordinator reports that instead of substituting your main model. `/pm status` does not need a model.
+The model above is an example. The coordinator, native helpers and Crew builder inherit `modelRoles.default` from your saved **user** config, not the workspace or the current chat. Override them independently with `modelRoles.project-manager`, `modelRoles.task` and `modelRoles.crew-builder`. An existing user `subagents.model` setting takes precedence for native helpers. If no model is selected, or the selected model is unavailable, the PM does not try another. `/pm status` does not need a model.
 
-`modelRoles.task` selects native assistants, including an interview secretary or a PR landing assistant. At most five PM helpers can be active at once. Design panels and Crew builders are separate. To override Crew's own default, set `modelRoles.crew-builder` to an OpenAI Codex model. Only include an effort if the installed `crew build` supports `--effort`. Otherwise the build won't start.
+Use an exact `provider/model-id` or an alias to a saved role. The PM and native helpers can use a supported `:effort`; they do not send requests to a separate judge for `:auto`. Crew receives `--model-id provider/model-id` for the whole pipeline: builder, fix builder, reviewers and judge. Its broker decides whether that model may run for every role. The PM refuses older Crew versions that only pin the builder. Crew does not verify effort pins. If your default includes one, give `modelRoles.crew-builder` its own model ID without an effort. The PM does not retry a denied or unverified build on a different model.
+
+At most five native helpers (including interview secretaries and PR landing assistants) can be active at once. Design panels and Crew builders are separate.
 
 ## Talk to the PM
 
