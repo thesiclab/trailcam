@@ -2,6 +2,7 @@ import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import type { LoadContext } from "../capability/types";
 import { enterProductCli, type DiscoveryAdmission } from "../extensibility/executable-policy";
 import { recordSkipped } from "./trust-banner";
+import { checkItem17Scope, checkSkippedItem17 } from "./item17-operator";
 import { type Approval, displayPath, fingerprint, readApprovals, reviewFile, trustDisabled } from "./trust-store";
 
 const warned = new Set<string>();
@@ -119,7 +120,13 @@ function discoveryAdmission(id: string, ctx: LoadContext): DiscoveryAdmission | 
 		}
 		// Catalog-only custom tools are not executable modules.
 		if (!requiresSourceApproval(id, source.path)) return item;
-		return admitted(source) ? item : undefined;
+		if (!admitted(source)) {
+			if (id === "extension-modules") checkSkippedItem17(source.path, ctx.cwd, source.level === "project");
+			return;
+		}
+		// A project-selected operator needs a project-scoped directory approval, not just its entry.
+		if (id === "extension-modules" && source.level === "project") checkItem17Scope(source.path, ctx.cwd, true);
+		return item;
 	};
 }
 

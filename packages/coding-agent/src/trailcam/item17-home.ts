@@ -112,7 +112,7 @@ function heading(home: Item17Home): { word: string; symbol: string; color: strin
 				word: "unknown",
 				symbol: "status.warning",
 				color: "warning",
-				note: "The Item 17 extension in this session is from another release. Copy the one from this release and trust it.",
+				note: "This operator does not report its state. See the Item 17 upgrade guide before changing a custom extension.",
 			};
 		case "installed":
 			return {

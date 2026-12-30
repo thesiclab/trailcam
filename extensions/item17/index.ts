@@ -53,9 +53,9 @@ function argv(value: unknown): value is string[] {
 	);
 }
 
-async function loadSite(siteFile: string, home: string): Promise<Site | undefined> {
+async function loadSite(siteFile: string, home: string, siteText?: string): Promise<Site | undefined> {
 	try {
-		const s = await Bun.file(siteFile).json();
+		const s = siteText === undefined ? await Bun.file(siteFile).json() : JSON.parse(siteText);
 		const url = new URL(s.approvalOrigin);
 		if (
 			url.protocol !== "https:" ||
@@ -176,10 +176,14 @@ function temporaryTarget(target: unknown, home: string): string[] | undefined {
 
 export default async function item17(
 	pi: ExtensionAPI,
-	{ siteFile = defaultSiteFile, sample = sampleSas }: { siteFile?: string; sample?: typeof sampleSas } = {},
+	{
+		siteFile = defaultSiteFile,
+		siteText,
+		sample = sampleSas,
+	}: { siteFile?: string; siteText?: string; sample?: typeof sampleSas } = {},
 ) {
 	const home = os.homedir();
-	const config = await loadSite(siteFile, home);
+	const config = await loadSite(siteFile, home, siteText);
 	const shortcut = config?.windowShortcut ?? "ctrl+alt+w";
 	const cancelShortcut = config?.cancelShortcut ?? "ctrl+alt+x";
 	const renewShortcut = config?.sasRenewShortcut ?? DEFAULT_SAS_RENEW_SHORTCUT;

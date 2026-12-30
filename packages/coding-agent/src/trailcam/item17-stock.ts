@@ -1,0 +1,25 @@
+// Fingerprints of the original operator implementations, oldest first. This list is closed:
+// later releases declare bundled mode in the manifest. Each row hashes sorted `path:sha256\n`
+// records for every file except the manifest, README, site settings/example and MCP settings. Independent commands/*.md are not implementation files.
+export const stockItem17 = new Set([
+	"f29c9310e173f1382886cecffdaf88da8dd8fdb0def2d1da40b9dfe77827fd7b", // 1b394abf1f
+	"336f3d06e9ba2d30dfe9c79a33d230398a0fabd522e6a123caafbf0c7d8977d9", // fa067bf1fc
+	"dd0e6bfeab851274ec51cf950e1ba8087225c917d7cc613d1f274da3ba35ac96", // 55a7b6b4a0
+	"7413f21bbdf137ca042255cb450f1b9cb90b77efbe7a467fd4480e566a582a79", // 71b36fba0a
+	"47b863dda562cd7331e71d6f12fcfb66dce84852cf79803856a4ef6a4ba21e1a", // 3e0813c199
+	"1fa286cda13aa9380f747d87c92c0477586a892b69b5ec4665216be110eeb7e0", // 146db1fb7e
+	"a4e870b8f61670c25be21c23e74f3edf385e695a9f08504a73643924c812421c", // 083af1be8c
+	"7c0e842d4fd9a6c499ec40db6f1891097771b96b1ac4b45d984f3cc546ab957b", // 2ffb1f0d64
+	"7ba84019a6caf0c2a0563edd8df67ce803b2006506c69db5fced171d7de3aec4", // 6a7522027b
+	"bf62a9aa68a90bd5c1c5706f9f9370ef84f49e7fd3e2c34ccb70164f59710cd0", // 5dd53c879f
+	"eb8cc9eef104390eb0c4d25aab713441b7f15d548ca743855949be21aed59be2", // 68f1dd71dc
+	"4312b09b5094780f502f26947c8bb9dd78d7fe777939f2f099c76f17c64e9be7", // 90572496b7
+	"37c1c6a935e5a8d5397307878c07f06b327a0a02b26537d8c5dca6e5b1e8a593", // 94861b0415
+	"f59b481ee47525d1322ea7103cc010059415d029112e5b2906eec2fd98163f58", // df659fa788
+	"79e3cdd8be9781ea20786cebc286630d0c0a758926168a484bc5ac61f88d1456", // 1c25726473
+	"5780e5bf90012a60877a55cb8228d320385ebc6595dd3b4ac10a765a53f951df", // 40898e9bd7
+	"fddb61b7369515f8914819ae63e7c18a6adddd5703c25890456afde87ad66c02", // 233b6fd2fd
+	"1f9bc0b0e87e5600d03a975bdb79d3fbda700c265379dff21859bc0acec476d9", // 4df52e599a
+	"259528dfe002914889d94327e92de4bb5b3405c00290b0a331bf00a18928674c", // 574db72b23
+	"848e0cfc60242736965ff68223fdf290fa5aaae92f4fcdad44bab21600a73eb4", // 3603dc6bdf
+]);

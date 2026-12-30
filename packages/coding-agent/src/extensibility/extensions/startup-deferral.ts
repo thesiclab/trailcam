@@ -19,6 +19,8 @@ import * as fs from "node:fs/promises";
 import { isRecord, logger } from "@thesiclab/trailcam-utils";
 import type { AgentStorageApi } from "../../session/agent-storage";
 import { resolvePath } from "../utils";
+import { productCliEntry } from "../executable-policy";
+import { item17Package } from "../../trailcam/item17-operator";
 import type { Extension } from "./types";
 
 // Bumped whenever canBindAfterStartup counts a new registration, so verdicts recorded without it
@@ -104,6 +106,8 @@ export async function partitionStartupExtensions(
 			const resolvedPath = resolvePath(extensionPath, cwd);
 			const verdict = readVerdict(storage, resolvedPath);
 			if (!verdict?.deferrable || verdict.todoBackends.includes(todoBackend)) return false;
+			// The selected operator must admit this launch and bind its guard before the first tool call.
+			if (productCliEntry && item17Package(resolvedPath)) return false;
 			return verdict.fingerprint === (await fingerprintSource(resolvedPath));
 		}),
 	);

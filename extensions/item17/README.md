@@ -8,10 +8,16 @@ The [optional native installer](https://github.com/thesiclab/trailcam/blob/main/
 
 ## Set up the operator session
 
-1. Copy this directory from the Trailcam checkout or npm package to a private directory **outside your projects and outside automatically discovered extension directories**. For example, use `$HOME/.local/share/trailcam-item17`. Use the extension from the same release as the CLI.
+1. Copy this directory from the Trailcam checkout or npm package to a private directory **outside your projects and outside automatically discovered extension directories**. For example, use `$HOME/.local/share/trailcam-item17`. This is a one-time setup. The manifest selects the operator built into Trailcam; future upgrades do not import or replace the copied implementation.
 2. Copy `site.example.json` to `site.json`. Set `approvalOrigin` to the exact trusted HTTPS origin (no trailing slash). If the host does not resolve the approval name, set optional `approvalAddress` to the site's verified tailnet IP. This selects only the connection address: TLS must still verify the origin's certificate. Set optional `signers` to the approval service's `signers.json` (absolute path). `guard` is the administrator-controlled `PreToolUse` guard: an absolute executable followed by fixed arguments, not a shell command. On the approval host, set optional `agentDoor` to the adapter's agent door socket (absolute path) to cancel waiting requests from the terminal. Never put credentials here.
 3. No MCP servers are bundled. If your site provides one, install its door and use the site's matching client. Set `mcp.shared: false` in the operator profile so that the client runs in the operator session's scope.
-4. Review the copy and run `trailcam trust "$HOME/.local/share/trailcam-item17"` from the project. Start one operator TUI with `trailcam --extension "$HOME/.local/share/trailcam-item17"`. Check `/mcp` for the configured server and `/approvals` for the window state. After changing the extension, review and trust its new fingerprint.
+4. Review the copy and run `trailcam trust "$HOME/.local/share/trailcam-item17"` from the project. Start one operator TUI with `trailcam --extension "$HOME/.local/share/trailcam-item17"`. Check `/mcp` for the configured server and `/approvals` for the window state. To enable it for every session in this profile, add the same directory to its `extensions:` list instead of passing `--extension`. Review and trust the directory again if its files change. Do not approve just `index.ts`.
+
+## Upgrade an existing operator
+
+Once a release includes this change, use `trailcam update` for a package installation, or update your source checkout. Restart Trailcam with the same profile or `--extension` path. Leave the approved directory and `site.json` where they are. Trailcam recognizes the unmodified implementations from earlier releases and binds the operator shipped with the running CLI in their place. The CLI uses the approved settings, including the guard, from the first tool call. It does not copy files, write approvals, or enroll a new operator. A changed directory is not approved by upgrading Trailcam.
+
+A customized implementation stays on the normal external extension path: its code and guard still run under the directory approval. It does **not** gain new built-in features. To pin that choice, set `"trailcamItem17": "custom"` in its `package.json`, review the directory and approve the change. To migrate, back up the directory outside discovered extension paths, move any custom behavior out of the old operator factory into a separate reviewed extension (do not register a second Item 17 guard), then set `"trailcamItem17": "bundled"` in the operator manifest and approve the changed directory once. Standalone `commands/*.md` and MCP settings in the operator directory continue to use their normal discovery paths. Restart and check the page, guard and your custom commands. To undo, restore the backup and its profile selection, review its fingerprint and restart. Do not delete the old copy as part of upgrading.
 
 ## Answer a request
 
@@ -21,7 +27,7 @@ Press **Ctrl+Alt+W** or enter `/window` (or `/approvals window`) to request the 
 
 ## The Item 17 page
 
-Enter `/item17` to open or close a page above the input with the window, Sas Mode, the number of doors and the waiting requests. It shows what this extension already reads: Sas Mode needs `sasStatus` and the number of doors needs `access` with `doors` in `site.json`; without them these say **unknown**. A copy of this extension from an older release does not send its state, and the page says so.
+Enter `/item17` to open or close a page above the input with the window, Sas Mode, the number of doors and the waiting requests. It shows what this extension already reads: Sas Mode needs `sasStatus` and the number of doors needs `access` with `doors` in `site.json`; without them these say **unknown**. An older custom operator might not send state; see [Upgrade an existing operator](#upgrade-an-existing-operator).
 
 `/item17 doors` lists the doors in the `doors` folder. Their tiers come from the `tiers` file when `site.json` names one, otherwise from the door files. The install test comes from `<door>.probe.json`; a door without that file says **unknown**. Trailcam does not test doors itself.
 

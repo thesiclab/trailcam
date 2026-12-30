@@ -20,6 +20,8 @@ Review the canonical path and SHA-256 before confirming. Trailcam reads `~/.trai
 
 The [bundled Essence adapter](essence.md) is a static factory, not a filesystem extension. The implicit hook settings come from the trusted user home, not project config. Setting `ESSENCE_HOOKS_FILE` in the launch environment explicitly selects a file whose Bash commands you trust.
 
+The [Item 17 operator](../../extensions/item17/README.md#upgrade-an-existing-operator) is opt-in. Its standard implementation is bundled with the CLI; its external `site.json` can name a guard to execute, so the whole selected operator directory still needs a matching approval with the right project scope. A file approval cannot stand in for that review.
+
 ## When something is not loaded
 
 Trailcam asks about each new or changed extension, tool, MCP file, and executable project settings file in a popup, with **Approve** and **Not now**. Only you can answer, at the terminal Trailcam runs in. After Approve, restart Trailcam to load it. Not now does not ask again for the same content in this session. Hooks ask in the same way and run without a restart: see [Hooks](hooks.md#approval).
