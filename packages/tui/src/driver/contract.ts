@@ -8,6 +8,13 @@
 import type { KeyEvent, PasteEvent } from "../events";
 import type { EmojiSupport } from "../theme/contract";
 
+/** State of a fullscreen buffer handed off between terminal drivers. No frame or transcript content. */
+export interface RetainedScreen {
+	readonly shell: { readonly row: number | null; readonly partialLine: boolean };
+	readonly imageIds: readonly number[];
+	readonly vs16Wide: boolean;
+}
+
 export interface TerminalWriteOptions {
 	/** Keep these bytes out of the terminal's debug write log. */
 	readonly sensitive?: boolean;

@@ -6,6 +6,12 @@
 
 - Essence can recall notes when tools reveal a new topic, before an action and after a failure. Learning shows possible missed recalls over time. [#836](https://github.com/thesiclab/trailcam/issues/836)
 
+## [6.1.1] - 2026-12-29
+
+### Fixed
+
+- Opening a chat or switching between chats keeps Trailcam visible until the next chat is ready, instead of briefly showing the shell ([#846](https://github.com/thesiclab/trailcam/issues/846)).
+
 ## [6.1.0] - 2026-12-29
 
 ### Added

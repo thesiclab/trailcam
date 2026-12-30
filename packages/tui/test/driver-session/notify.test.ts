@@ -9,7 +9,7 @@ import {
 	sendNotification,
 	type TerminalNotification,
 } from "../../src/driver/notify";
-import { notifyTerminal } from "../../src/driver/session";
+import { activeTerminalDriver, emergencyTerminalRestore, notifyTerminal } from "../../src/driver/session";
 import { type ProcessDriverTest, startProcessDriver } from "../../src/testing/process-driver";
 
 const CMUX_SURFACE = "123e4567-e89b-12d3-a456-426614174000";
@@ -285,6 +285,20 @@ describe("OSC 99 capability probe", () => {
 });
 
 describe("notifyTerminal", () => {
+	it("delivers notifications while parked without giving up emergency terminal restoration", async () => {
+		const term = (active = await startProcessDriver());
+		term.driver.present({ fullscreen: ["root"], viewport: [], cursor: null });
+		await term.driver.park();
+		term.output.length = 0;
+		const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+		expect(activeTerminalDriver()).toBeNull();
+		notifyTerminal("root needs approval");
+		expect(stdout).toHaveBeenCalled();
+		expect(term.output).toEqual([]);
+		emergencyTerminalRestore();
+		expect(term.output.join("")).toContain("\x1b[?1049l");
+	});
+
 	it("sends structured OSC 99 through the running driver once rich support is confirmed", async () => {
 		const term = (active = await startProcessDriver({ env: { KITTY_WINDOW_ID: "1" } }, confirmOsc99));
 		term.output.length = 0;

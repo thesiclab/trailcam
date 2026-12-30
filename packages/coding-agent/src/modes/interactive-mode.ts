@@ -354,6 +354,8 @@ import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
+import { isWorkspaceMember } from "./interactive/workspace-screen";
 import { LiveWorkspace, type ChatSummary, type WorkspaceDraft } from "./interactive/live-workspace";
 import { stepTitle, treeOf, viewStep } from "../ui/scene/steps";
 import { memoryPages } from "../trailcam/essence/pages";
@@ -2485,7 +2487,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				),
 			},
 			() => shell.focused() === composer.field && composer.text() === "" && composer.pendingImages.length === 0,
-			this.splitToolDetails && this.session.messages.length === 0 ? "home" : "chat",
+			this.splitToolDetails && this.session.messages.length === 0 && !isWorkspaceMember() ? "home" : "chat",
 			this.#conversationStand,
 		);
 	}
@@ -2548,7 +2550,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		const workspace = new LiveWorkspace(
 			{
 				woodsFolded: this.#frame.woodsFolded,
-				suspend: run => this.suspend(run),
+				suspend: (run, retainedScreen) => this.suspend(run, retainedScreen),
 				showChat: () => this.#places.go("chat"),
 				showHome: () => this.#places.go("home"),
 				error: message => this.showError(message),
@@ -7830,14 +7832,17 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.shell.addGlobalKeyHandler(handler);
 	}
 
-	async suspend<R>(run: () => Promise<R>): Promise<R> {
+	async suspend<R>(
+		run: (screen?: RetainedScreen) => Promise<R>,
+		retainedScreen?: () => RetainedScreen | undefined,
+	): Promise<R> {
 		const host = this.shell.host;
 		if (!host) return await run();
 		try {
-			return await host.suspend(async () => {
+			return await host.suspend(async screen => {
 				setTerminalTitleHandoff(true);
-				return await run();
-			});
+				return await run(screen);
+			}, retainedScreen);
 		} finally {
 			// The handoff left enhanced paste off with the other input modes.
 			setTerminalTitleHandoff(false);

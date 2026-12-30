@@ -378,9 +378,20 @@ export class TerminalImages {
 		return deletes ? { uploads: "", commands: deletes + uploads + commands } : { uploads, commands };
 	}
 
-	/** The alternate screen was entered: its image store starts empty. */
-	enteredAlternate(): void {
-		this.#queued.alternate = "";
+	get alternateImageIds(): number[] {
+		return Array.from(this.#entries.values())
+			.filter(entry => entry.held.has("alternate"))
+			.map(entry => entry.id);
+	}
+
+	/** A fresh alternate buffer starts empty. An inherited one can still hold virtual Kitty placements. */
+	enteredAlternate(previousIds?: readonly number[]): void {
+		// A borrowed buffer still holds the previous chat's placements. Retire them with our first frame.
+		const caps = this.#capabilities();
+		this.#queued.alternate =
+			previousIds && (previousIds.length || caps.images === "kitty")
+				? kittyDeleteAll(caps.multiplexer) + previousIds.map(id => kittyDelete(id, caps.multiplexer)).join("")
+				: "";
 		for (const entry of this.#entries.values()) {
 			entry.held.delete("alternate");
 			entry.virtual.alternate.clear();

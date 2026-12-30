@@ -83,7 +83,7 @@ On a page, **F7** and **F8** pick the previous or next thing in the photo, and t
 
 ## Live chats
 
-Press **Shift+F5** in Home or Chat, or type `/new`, to open an empty conversation. Sending a new request from Home also opens a conversation (an empty initial chat is reused only if no request is pending). Switching never cancels work. Each chat keeps its own draft, history, tools and pending questions. Return to its tree to respond; selecting a tree does not approve anything. If the new chat refuses a Home request or closes before accepting it, the request returns to Home. Typing, selections and undo in the new chat stay separate from the incoming request. All chats use the same profile and Mabus identity.
+Press **Shift+F5** in Home or Chat, or type `/new`, to open an empty conversation. Sending a new request from Home also opens a conversation (an empty initial chat is reused only if no request is pending). Opening or switching chats keeps the current screen visible until the next chat draws. Switching never cancels work. Each chat keeps its own draft, history, tools and pending questions. Return to its tree to respond; selecting a tree does not approve anything. If the new chat refuses a Home request or closes before accepting it, the request returns to Home. Typing, selections and undo in the new chat stay separate from the incoming request. All chats use the same profile and Mabus identity.
 
 There is no ten-chat limit. For example, open ten chats, leave an unsent note in the first, start a request in the tenth, and use **Shift+F7** to return to the first. Its draft is still there while the tenth keeps working. Home can take you straight to a particular chat without walking the whole row.
 
