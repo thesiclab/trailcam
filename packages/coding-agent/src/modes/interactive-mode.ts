@@ -2825,12 +2825,25 @@ export class InteractiveMode implements InteractiveModeContext {
 	// Until startup decides whether this launch supports live chats, remember an explicit new-chat key.
 	#startupWorkspace: "pending" | "requested" | undefined = "pending";
 
-	#newLiveChat(): void {
+	/** Request the live-only handoff. Never replace the current session when there is no workspace. */
+	requestNewLiveChat(): boolean {
 		const workspace = this.#activeWorkspace();
-		if (workspace) workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd() } });
-		else {
-			this.showWarning("New live chats are unavailable for this launch. Your current chat is unchanged.");
-		}
+		if (
+			!workspace ||
+			this.#isShuttingDown ||
+			this.session.isDisposed ||
+			this.#workspaceClosePrompt ||
+			this.#tutorial.peek() ||
+			!["chat", "home"].includes(this.#places.place()) ||
+			(this.shell.overlays.ownsKeyboard() && !waitingOnUser())
+		)
+			return false;
+		return workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd() } });
+	}
+
+	#newLiveChat(): void {
+		if (!this.requestNewLiveChat())
+			this.showWarning("New live chats are unavailable right now. Your current chat is unchanged.");
 	}
 
 	#workspaceKey(key: KeyEvent): boolean {

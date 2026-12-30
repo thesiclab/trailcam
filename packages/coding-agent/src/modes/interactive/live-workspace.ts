@@ -196,15 +196,18 @@ export class LiveWorkspace {
 
 	/** Returns immediately. Not one more input event is sent to the new owner until the old
 	 * renderer has given the terminal back, including its trailing input drain. */
-	go(to: ChatDestination): void {
+	go(to: ChatDestination): boolean {
 		if (this.#disposed || this.#closingSlot || this.#switching || this.#awaitingFocus) {
 			if (to.open?.draft) {
 				this.host.draft(to.open.draft, false);
 				this.host.error("Chat switch in progress. Your request was kept as a draft.");
 			}
-			return;
+			return false;
 		}
-		if (to.id === this.#here?.id) return this.host.showChat(to.jump);
+		if (to.id === this.#here?.id) {
+			this.host.showChat(to.jump);
+			return true;
+		}
 		this.#park(
 			screen => {
 				if (this.member) process.send!({ kind: "parked", to, screen } satisfies ToHost);
@@ -218,6 +221,7 @@ export class LiveWorkspace {
 				this.host.error(`Could not switch chats: ${String(error)}`);
 			},
 		);
+		return true;
 	}
 
 	#park(notify: (screen: RetainedScreen) => void, onError: (err: unknown) => void): void {

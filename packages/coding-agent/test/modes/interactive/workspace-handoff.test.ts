@@ -310,7 +310,7 @@ it("routes /new, /resume and an already-open picker in place after the split is 
 		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
 		await h.mode.init({ suppressWelcomeIntro: true });
 		expect(h.mode.enableLiveWorkspace([])).toBe(true);
-		const open = spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+		const open = spyOn(LiveWorkspace.prototype, "go").mockReturnValue(true);
 		const saved = await savedSession(h.dir);
 		spyOn(SessionManager, "listForPicker").mockResolvedValue({
 			sessions: [saved],
@@ -327,6 +327,8 @@ it("routes /new, /resume and an already-open picker in place after the split is 
 		ready.onSelect(saved);
 		await h.term.waitFor(() => h.mode.sessionManager.getSessionId() === saved.id);
 		await h.term.waitFor(() => !h.mode.shell.overlays.open());
+		expect(h.mode.requestNewLiveChat()).toBe(false);
+		expect(h.mode.sessionManager.getSessionId()).toBe(saved.id);
 		await h.mode.handleNewCommand();
 		const manager = h.mode.sessionManager;
 		const id = manager.getSessionId();

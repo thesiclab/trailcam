@@ -55,6 +55,7 @@ import { BashTool } from "./bash";
 import { type BuiltinToolName, type HiddenToolName, normalizeToolName, normalizeToolNames } from "./builtin-names";
 import { type CheckpointState, CheckpointTool, type CompletedRewindState, RewindTool } from "./checkpoint";
 import { ContextNotesTool, NewContextTool } from "./context-notes";
+import { NewChatTool } from "./new-chat";
 import { WorkingMemoryTool } from "./working-memory";
 import { DebugTool } from "./debug";
 import { EvalTool } from "./eval";
@@ -189,6 +190,8 @@ export interface ToolSession {
 	costGate?: CostGateApi;
 	/** Additional workspace directories beyond cwd (multi-root), forwarded to subagents. */
 	additionalDirectories?: string[];
+	/** Top-level workspace action. True acknowledges a handoff request, not arrival. */
+	requestNewChat?: () => boolean;
 	/** Whether UI is available */
 	hasUI: boolean;
 	/** Whether `ask` can reach a human. Defaults to `hasUI`. */
@@ -662,6 +665,7 @@ export const BUILTIN_TOOLS: Record<BuiltinToolName, ToolFactory> = {
 	rewind: RewindTool.createIf,
 	context_notes: ContextNotesTool.createIf,
 	working_memory: WorkingMemoryTool.createIf,
+	new_chat: NewChatTool.createIf,
 	new_context: NewContextTool.createIf,
 	task: s => TaskTool.create(s),
 	wait: s => new WaitTool(s),
@@ -852,6 +856,7 @@ async function buildBuiltinToolPlan(
 		if (name === "web_search") return cfgWebSearchEnabled.get(session.settings);
 		if (name === "security_scan") return cfgSecurityEnabled.get(session.settings);
 		if (name === "think") return externalThinkingActive;
+		if (name === "new_chat") return !!session.requestNewChat;
 		if (name === "ask") return cfgAskEnabled.get(session.settings);
 		if (name === "context_notes" || name === "new_context")
 			return cfgCompactionExperimentalContextManagement.get(session.settings);
