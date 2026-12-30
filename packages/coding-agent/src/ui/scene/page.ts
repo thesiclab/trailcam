@@ -24,6 +24,10 @@ import { labTheme } from "./lab";
 export const PLACES = ["home", "chat", "kiosk", "item17", "memory", "helpers"] as const;
 export type Place = (typeof PLACES)[number];
 
+export function hasTabOnlyFooter(place: Place): boolean {
+	return place === "kiosk" || place === "item17";
+}
+
 /** Widest line of text: longer ones are hard to read. */
 const MEASURE = 100;
 /** From this many columns the chat and the tool calls stand side by side; below, one takes the other's place. */
@@ -218,7 +222,13 @@ export class Places {
 
 	/** The open page in the chat's place; undefined in the chat. */
 	pane(columns: number): FullscreenSidePane | undefined {
-		return this.page() && { width: columns, scroll: this.scroll, rows: this.#rows };
+		if (!this.page()) return undefined;
+		return {
+			width: columns,
+			preserveTranscriptAnchor: hasTabOnlyFooter(this.place()),
+			scroll: this.scroll,
+			rows: this.#rows,
+		};
 	}
 
 	readonly #rows: FullscreenSidePane["rows"] = (columns, rows, paint, theme = labTheme(currentTheme())) => {

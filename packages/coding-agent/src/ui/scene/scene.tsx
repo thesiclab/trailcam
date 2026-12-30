@@ -17,7 +17,7 @@ import type { Item17State } from "../../trailcam/item17-home";
 import { fitStamp, stampTime } from "../welcome/stamp";
 import { MARKS, type Palette, paintHorizon, paletteOf, SASSY_WIDTH, TONES, type Walker } from "./horizon";
 import { AMBER, ON_AMBER } from "./lab";
-import { type Place, PLACES, type Places, type Stand, textColumns } from "./page";
+import { hasTabOnlyFooter, type Place, PLACES, type Places, type Stand, textColumns } from "./page";
 import { type Step, stepTitle, type StepView, viewStep } from "./steps";
 
 /** The steps and which of them is picked; the tool pane keeps them. */
@@ -433,10 +433,6 @@ export interface KeysModel {
 type KeyWord = readonly [shown: string, does: string, press?: string];
 
 const NEXT_TAB: KeyWord = ["F2", "next tab", "f2"];
-
-export function hasTabOnlyFooter(place: Place): boolean {
-	return place === "kiosk" || place === "item17";
-}
 
 function keyWords(
 	model: KeysModel,

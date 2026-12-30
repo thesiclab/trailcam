@@ -86,8 +86,8 @@ import {
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
 import { labTheme } from "../../ui/scene/lab";
-import { type Place, type Places, SPLIT_MIN, textColumns } from "../../ui/scene/page";
-import { hasTabOnlyFooter, KeyRows, type KeysModel, Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
+import { hasTabOnlyFooter, type Place, type Places, SPLIT_MIN, textColumns } from "../../ui/scene/page";
+import { KeyRows, type KeysModel, Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
 import type { Item17State } from "../../trailcam/item17-home";
 import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
 import { holdSettle, type Shell, Shell as ShellClass, type TranscriptBlock, ViewList } from "../../ui/shell";

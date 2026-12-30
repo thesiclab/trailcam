@@ -160,6 +160,11 @@ test.skipIf(process.platform !== "linux")(
 			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
 			expect(vt.line(rowOf("Todo · Checklist entry 0"))).toContain("…  │"); // The shelf stands under the chat.
 			capture("Tasks");
+			terminal.write("\x1b[1;5F"); // Start at the tail, then read a few rows above it.
+			await until(() => rowOf("Chat 34") >= 0 && chatArrow() === -1);
+			terminal.write("\x1b[<64;10;20M".repeat(5));
+			await until(() => chatArrow() >= 0 && rowOf("Chat 34") < 0);
+			const reading = left();
 			const expectTabOnlyFooter = () => {
 				expect(screen().at(-1)?.trim()).toBe("F2 next tab");
 				expect(rowOf("Work ·")).toBe(-1);
@@ -172,10 +177,13 @@ test.skipIf(process.platform !== "linux")(
 			click(screen().at(-1)!.indexOf("F2"), vt.rows - 1);
 			await until(() => rowOf("/window") >= 0); // The approval window still belongs in the Item 17 page body.
 			expectTabOnlyFooter();
-			terminal.write("\x1bOS"); // F4 still opens Home without an advertised shortcut.
-			await until(() => rowOf("Open Chats") >= 0 || rowOf("Nothing needs you.") >= 0);
-			terminal.write("\x1bOS");
-			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
+			terminal.write("\x1b[1;2Q"); // The unadvertised Shift+F2 still takes the previous tab.
+			await until(() => rowOf("Waiting on you") >= 0);
+			terminal.write("\x1b[1;2Q");
+			await until(() => paneTop() >= 0 && rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
+			expect(left()).toEqual(reading);
+			scrollChatUp();
+			await until(() => rowOf("Chat 0") >= 0);
 			expect(layout()).toEqual(open);
 			expect(rowOf("Credentials locked")).toBe(footer);
 			state = { mode: "active", seconds_left: 65 };

@@ -96,6 +96,8 @@ export type SidePaneAction = Cell & { readonly width: number; run(): void };
 /** A companion to the fullscreen transcript and its dock. Full width covers chat, not the dock. */
 export interface FullscreenSidePane {
 	readonly width: number;
+	/** Keep the reader’s place when this pane covers Chat and its viewport has a different height. */
+	readonly preserveTranscriptAnchor?: boolean;
 	rows(
 		width: number,
 		height: number,
@@ -1888,12 +1890,14 @@ export class TermBackend {
 		const index = first?.index ?? main.length;
 		const skip = first ? offset - first.top : 0;
 		const below = offset < maxTop ? maxTop - offset + 1 : 0; // The indicator replaces the last content row.
-		this.#anchor =
-			below && first
-				? placed?.node === first.node && placed.row === skip
-					? placed
-					: placeReadingAnchor({ node: first.node, row: skip }, first, this.#paint(first.node, width), width)
-				: undefined;
+		if (left || !pane?.preserveTranscriptAnchor) {
+			this.#anchor =
+				below && first
+					? placed?.node === first.node && placed.row === skip
+						? placed
+						: placeReadingAnchor({ node: first.node, row: skip }, first, this.#paint(first.node, width), width)
+					: undefined;
+		}
 
 		// The window: entry rows from the top down, the indicator taking its last row while anchored.
 		const indicator = below > 0 && !lane && room > 0;
