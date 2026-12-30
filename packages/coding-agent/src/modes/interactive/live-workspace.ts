@@ -140,7 +140,8 @@ export class LiveWorkspace {
 		this.#retainedScreen = msg.screen;
 		if (msg.restore) this.host.showHome();
 		else if (!msg.error) {
-			if (msg.jump && this.#wake) this.#afterWake = msg.jump;
+			// The receipt needs no dialog focus; select it before the first resumed paint.
+			if (msg.jump && msg.jump.page !== "memory" && this.#wake) this.#afterWake = msg.jump;
 			else this.host.showChat(msg.jump);
 		}
 		this.#wake?.();

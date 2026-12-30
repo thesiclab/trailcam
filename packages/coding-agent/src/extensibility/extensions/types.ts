@@ -603,7 +603,7 @@ export interface ExtensionUIContext {
 		title: string,
 		prefill?: string,
 		dialogOptions?: ExtensionUIDialogOptions,
-		editorOptions?: { promptStyle?: boolean },
+		editorOptions?: { promptStyle?: boolean; document?: boolean },
 	): Promise<string | undefined>;
 
 	/**

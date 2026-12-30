@@ -1,4 +1,5 @@
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
+import { collabRoomOpen } from "../../session/collab-private-turn";
 import { isFreshWorkspaceMember } from "../../modes/interactive/workspace-screen";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -274,6 +275,7 @@ export function nativeEssenceExtension(
 		let runtime: LearningRuntime | undefined;
 		let checks: NativeChecks | undefined;
 		let lifecycle = 0;
+		let browserLife = new AbortController();
 		let shuttingDown = false;
 		let noticeOpen: number | undefined;
 		const memory = new MemoryRuntime(
@@ -316,6 +318,7 @@ export function nativeEssenceExtension(
 		pi.on("session_shutdown", async (_event, ctx) => {
 			shuttingDown = true;
 			lifecycle++;
+			browserLife.abort();
 			const stopped = checks?.shutdown();
 			builtins?.reset();
 			runtime?.capture(ctx, "SessionEnd");
@@ -478,6 +481,7 @@ export function nativeEssenceExtension(
 		async function run(ctx: ExtensionContext, startup: boolean, command: string) {
 			if (!attends(ctx)) return;
 			const activation = lifecycle;
+			const session = ctx.sessionManager.getSessionId();
 			ctx = hostEssenceContext(ctx);
 			if (!persistent || !ctx.sessionManager.getSessionFile()) {
 				if (!startup) ctx.ui.notify("Essence: no session persistence. No store is read or bound.", "info");
@@ -665,7 +669,19 @@ export function nativeEssenceExtension(
 					return ctx.ui.notify(`Undone. The name in your agent's Identity is ${named.from} again.`, "info");
 				}
 				if (action === pageModelMenu) return await choosePageModel(ctx, settings());
-				if (action && readable && (await memory.menu(action, ctx, bound, engine, writable))) return;
+				if (
+					action &&
+					readable &&
+					(await memory.menu(action, ctx, bound, engine, writable, {
+						signal: browserLife.signal,
+						active: () =>
+							activation === lifecycle &&
+							profile.name === (getActiveProfile() ?? "default") &&
+							session === ctx.sessionManager.getSessionId() &&
+							!collabRoomOpen(ctx.sessionManager),
+					}))
+				)
+					return;
 				if (command)
 					throw new Error(
 						readable
@@ -816,6 +832,8 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_switch", async (event, ctx) => {
 			lifecycle++;
+			browserLife.abort();
+			browserLife = new AbortController();
 			replacement = false;
 			switched = undefined;
 			chatted = chatName(ctx);
@@ -827,6 +845,7 @@ export function nativeEssenceExtension(
 			void open(ctx, true);
 		});
 		pi.registerCommand("essence", {
+			localOperatorOnly: true,
 			description: "Essence settings, browse, search, sketch, context or interview",
 			icon: "trailcam",
 			handler: (args, ctx) => open(ctx, false, args.trim()),

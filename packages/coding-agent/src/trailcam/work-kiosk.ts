@@ -49,7 +49,10 @@ export interface KioskChat {
 	questions?: readonly Question[];
 	work?: readonly WorkFact[];
 }
-export type KioskJump = { page: "kiosk" } | { page: "chat"; from: string; question?: Question; helper?: string };
+export type KioskJump =
+	| { page: "memory" }
+	| { page: "kiosk" }
+	| { page: "chat"; from: string; question?: Question; helper?: string };
 
 interface IndexedQuestion extends Question {
 	unreachable?: boolean;

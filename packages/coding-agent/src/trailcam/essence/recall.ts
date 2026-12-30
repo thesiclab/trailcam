@@ -119,16 +119,16 @@ export class LiveRecall {
 	readonly #awaitingProjection = new Set<string>();
 	readonly #blocks = new Map<
 		string,
-		{ id: string; partial: boolean; bytes: number; text: string; pendingAction: boolean; shown: boolean }
+		{ id: string; partial: boolean; excerpt: string; text: string; pendingAction: boolean; shown: boolean }
 	>();
 	readonly #seen = new Set<string>();
 	#bytes = 0;
 	constructor(readonly turn: string) {}
-	project(include?: (id: string, partial: boolean, bytes: number) => boolean) {
+	project(include?: (id: string, partial: boolean, excerpt: string) => boolean) {
 		this.#awaitingProjection.clear();
 		let text = "";
 		for (const block of this.#blocks.values()) {
-			if (!include || include(block.id, block.partial, block.bytes)) text += block.text;
+			if (!include || include(block.id, block.partial, block.excerpt)) text += block.text;
 			block.pendingAction = false;
 			block.shown = true;
 		}
@@ -183,7 +183,7 @@ export class LiveRecall {
 					this.#blocks.set(fingerprint, {
 						id,
 						partial: clipped || ranked.omitted.has(id) || cards,
-						bytes: Buffer.byteLength(excerpt),
+						excerpt,
 						text: block,
 						pendingAction: trigger === "action",
 						shown: false,

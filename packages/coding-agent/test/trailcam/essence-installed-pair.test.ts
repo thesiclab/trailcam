@@ -262,7 +262,7 @@ describe.skipIf(!installed)(
 			}
 		}, 90_000);
 
-		test("Memory saves a page and undoes it only while the tab is open, without changing Undo history", async () => {
+		test("/essence browse saves a page and undoes it only while the browser is open, without changing Undo history", async () => {
 			await using f = new Pair();
 			const s = await fresh(f, profile, false);
 			const root = f.store(profile);
@@ -287,31 +287,29 @@ describe.skipIf(!installed)(
 			};
 			const before = await revision(original);
 			const save = async (addition: string) => {
-				await s.see("Edit (Enter)");
-				s.key("\r");
+				await s.see("e edit page");
+				s.key("e");
 				await s.see(`Edit ${id}`);
 				await s.input(addition, "\x11"); // Ctrl+Q: Save
-				await s.see("Undo edit (Alt+U)");
+				await s.see("u undo edit");
 				await s.see(addition);
 				expect(await history()).toEqual(beforeHistory);
 				return revision(original + addition);
 			};
 
 			const openWaterStroke = async () => {
-				await s.tab("Memory");
-				await s.see("No request captured for this chat.");
-				s.key("\x1b[C"); // Working memory → stored Identity.
-				await s.see("/essence, then Edit Identity");
-				s.key("\x1b[C"); // Identity → the seeded stroke.
+				await s.command("/essence browse");
+				await s.pick("Essence • Memory browser", "Strokes");
+				await s.pick("Essence • Strokes", id);
 				await s.see("Wait ten minutes.");
 			};
 			await openWaterStroke();
 			const saved = await save("Check the soil.");
 			expect(saved).not.toBe(before);
-			s.key("\x1bu"); // Alt+U
+			s.key("u");
 			await s.see("Edit undone.");
-			await s.see("Edit (Enter)");
-			expect(s.text()).not.toContain("Undo edit (Alt+U)");
+			await s.see("e edit page");
+			expect(s.text()).not.toContain("u undo edit");
 			expect(s.text()).not.toContain("Check the soil.");
 			const restored = await revision(original);
 			expect(restored).not.toBe(saved);
@@ -320,18 +318,18 @@ describe.skipIf(!installed)(
 
 			const kept = "Check the leaves.";
 			const last = await save(kept);
-			await s.tab("Home");
-			await s.see("Open Chats");
+			s.key("q");
+			await s.pick("Essence • Memory browser", "Back");
 			await openWaterStroke();
 			await s.see(kept);
-			expect(s.text()).toContain("Edit (Enter)");
-			expect(s.text()).not.toContain("Undo edit (Alt+U)");
-			s.key("\x1bu");
-			s.key("\r");
-			await s.see(`Edit ${id}`); // The reopened editor still has the saved text after Alt+U.
+			expect(s.text()).toContain("e edit page");
+			expect(s.text()).not.toContain("u undo edit");
+			s.key("u");
+			s.key("e");
+			await s.see(`Edit ${id}`); // The reopened editor still has the saved text after an unbound u.
 			await s.see(kept);
 			s.key("\x1b");
-			await s.see("Edit (Enter)");
+			await s.see("e edit page");
 			expect(await revision(original + kept)).toBe(last);
 			expect(await history()).toEqual(beforeHistory);
 			expect(f.calls).toEqual([]);

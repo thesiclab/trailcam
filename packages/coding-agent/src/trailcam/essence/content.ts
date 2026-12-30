@@ -145,6 +145,26 @@ export interface Ranking {
 	/** Return this page instead of the companion's own pick. */
 	landscape?: string;
 }
+/** Owner-inspectable portions are named by their actual native id, never a file path or inferred title. */
+export function inspectablePortion(
+	id: string,
+	text: string,
+	rules: string | undefined,
+	mask: (value: string) => string,
+) {
+	if (
+		!["landscape", "cards", "stroke", "month"].includes(kindOf(id) ?? "") ||
+		id.replace(/^cards:/, "landscape:") === rules ||
+		!text.trim() ||
+		display(text) !== text ||
+		/\$\$SEC\d+\$\$/i.test(text) ||
+		mask(id) !== id ||
+		mask(text) !== text
+	)
+		return;
+	return { name: id, text };
+}
+
 export function isEditablePage(id: string): boolean {
 	const kind = kindOf(id);
 	return kind === "landscape" || kind === "stroke" || kind === "month";

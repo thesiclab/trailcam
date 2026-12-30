@@ -185,7 +185,7 @@ function stampRow(
 	let jobsWaiting = 0;
 	let jobsRunning = 0;
 	const home = model.place() === "home";
-	if (stand && (home || model.place() === "chat"))
+	if (stand && (home || model.place() === "chat" || model.place() === "memory"))
 		for (let i = stand.count() - 1; i >= 0; i--) {
 			const row = stand.view(i);
 			const { status } = row;
@@ -202,7 +202,11 @@ function stampRow(
 		);
 	} else if (waiting) {
 		const what = waiting.kind === "question" ? "a question" : "an approval";
-		left.push(`! NEEDS YOU  ${what} is waiting below`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
+		left.push(
+			`! NEEDS YOU  ${what} is waiting ${model.place() === "memory" ? "in Chat" : "below"}`,
+			`! NEEDS YOU  ${what}`,
+			"! NEEDS YOU",
+		);
 	} else if (requests > 0) {
 		const what = `${requests} Item 17 request${requests > 1 ? "s" : ""}`;
 		left.push(`! NEEDS YOU  ${what} waiting for you`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
@@ -367,7 +371,8 @@ function paintScene(node: UiNode, cx: PaintContext): Block {
 	}
 	views.forEach((view, i) => {
 		const name = ` ${truncate(view.name, slot - 2)} `;
-		const marked = place === "home" || place === "chat" || place === "helpers" || view.status === "waiting";
+		const marked =
+			place === "home" || place === "chat" || place === "memory" || place === "helpers" || view.status === "waiting";
 		const fact = truncate(marked ? `${MARKS[view.status]} ${view.fact}` : view.fact, slot - 1);
 		const words = first + i === picked ? inverse(bold(name)) : bold(name);
 		names = padTo(names, at[i]! - Math.floor(visibleWidth(name) / 2)) + words;
@@ -467,7 +472,7 @@ function keyWords(
 			if (trail?.reference()) keys.push(["F10", "reference", "f10"]);
 		}
 	} else {
-		if (place === "memory" && typing) keys.push(["← →", "previous or next file"]);
+		if (place === "memory") keys.push(["Shift+F7/F8", "switch chats"]);
 		else if (place !== "home") keys.push(["F7/F8", "previous or next"]);
 		if (typing) keys.push([place === "home" ? "PgUp/PgDn" : "↑↓ PgUp/PgDn", "scroll"]);
 	}

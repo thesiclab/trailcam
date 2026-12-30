@@ -36,7 +36,7 @@ export class TrailcamProtocolHandler implements ProtocolHandler {
 		const resolved = await this.#read(name);
 		const resource = markdown(url.href, resolved.content);
 		const canonical = `trailcam://${resolved.name}`;
-		if (canonical === publicDocExcerpt.url) {
+		if (publicDocExcerpt.supports(canonical)) {
 			resource.details = {};
 			publicDocExcerpt.attest(resource.details, canonical, resolved.content);
 		}

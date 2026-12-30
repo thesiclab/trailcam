@@ -1594,6 +1594,15 @@ function convertOneCached(
 			fragment[0] = withWorkingProof(fragment[0], [
 				{
 					source: { ...summarySource(m.timestamp), reason: "Earlier conversation summarized" },
+					summary:
+						m.role === "branchSummary" ||
+						(!m.providerPayload &&
+							!m.blocks?.length &&
+							!m.retainedPrompts?.length &&
+							!m.images?.length &&
+							m.method !== "handoff")
+							? m.summary
+							: undefined,
 					text,
 					native,
 				},
