@@ -127,7 +127,7 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 		!!(body.previous_response_id || body.thread_id || body.cachedContent || body.cached_content);
 	if (body.instructions || body.system || body.systemInstruction)
 		add(fixed("instructions", "Instructions and safeguards"));
-	if (list(body.tools).length) add(fixed("tools", "Tool definitions"));
+	if (list(body.tools).length || list(obj(body.toolConfig).tools).length) add(fixed("tools", "Tool definitions"));
 	const texts: string[] = [];
 	const media = new Map<string, number>();
 	const mediaCandidates = new Map<string, WorkingSource[]>();
@@ -156,6 +156,11 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 		let bytes = 0;
 		for (const part of typeof content === "string" ? [content] : list(content)) {
 			const b = obj(part);
+			if ("reasoningContent" in b) {
+				add(fixed("opaque", "Protected provider context"));
+				partial = true;
+				continue;
+			}
 			const text = typeof part === "string" ? part : b.text;
 			if (
 				typeof text === "string" &&

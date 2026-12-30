@@ -90,6 +90,40 @@ test.each(["google-generative-ai", "google-vertex"] as const)(
 	},
 );
 
+test("Bedrock: toolConfig.tools reports definitions without inspecting them", () => {
+	const tools = [
+		{
+			get toolSpec(): never {
+				throw new Error("fixture definition must not be read");
+			},
+		},
+	];
+	const receipt = requestReceipt({ messages: [] }, { messages: [], toolConfig: { tools } });
+	expect(receipt.sources).toEqual([
+		{ id: "tools", label: "Tool definitions", group: "Fixed", form: "protected", closable: false },
+	]);
+	expect(receipt.partial).toBe(false);
+	expect(requestReceipt({ messages: [] }, { messages: [], toolConfig: { tools: [] } }).sources).toEqual([]);
+});
+
+test("Bedrock: a reasoningContent block reports only opaque presence", () => {
+	// No reasoning value exists; attempting to read the property fails the test.
+	const block = {
+		get reasoningContent(): never {
+			throw new Error("fixture value must not be read");
+		},
+	};
+	const receipt = requestReceipt({ messages: [] }, { messages: [{ role: "assistant", content: [block] }] });
+	expect(receipt.sources.find(s => s.id === "opaque")).toEqual({
+		id: "opaque",
+		label: "Protected provider context",
+		group: "Fixed",
+		form: "protected",
+		closable: false,
+	});
+	expect(receipt.partial).toBe(true);
+});
+
 test("Bedrock: a native toolResult from the captured request identifies the read", async () => {
 	const model = bedrockTestModel({ baseUrl: endpoint });
 	const ctx = history(model);
