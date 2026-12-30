@@ -6,6 +6,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
 type Screen = {
+	resize(cols: number, rows: number): void;
 	key(bytes: string): void;
 	text(): string;
 	see(check: (text: string) => boolean, label: string): Promise<void>;
@@ -86,7 +87,16 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 		}
 	};
 	try {
-		await run({ key: bytes => terminal.write(bytes), text: screen, see });
+		await run({
+			key: bytes => terminal.write(bytes),
+			text: screen,
+			see,
+			resize(cols, rows) {
+				vt.resize(cols, rows);
+				terminal.resize(cols, rows);
+				process.kill(proc.pid, "SIGWINCH"); // Bun PTY children need not own the foreground group.
+			},
+		});
 	} finally {
 		proc.kill();
 		await proc.exited;
@@ -123,15 +133,23 @@ test.skipIf(process.platform === "win32")(
 		});
 		if ((await trust.exited) !== 0) throw new Error(await new Response(trust.stderr).text());
 		const args = ["--trusted-extension", hook];
-		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text }) => {
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text, resize }) => {
 			await see(s => s.includes("Open Chats"), "Home");
 			key("\r");
 			key("/rename Cedar\r");
 			await see(s => s.includes("Cedar") && !s.includes("/rename Cedar") && s.includes("idle"), "first tree");
 			key("draft one");
-			await see(s => s.includes("draft one"), "first draft");
+			resize(153, 45);
+			const rowOf = (s: string, marker: string) => s.split("\n").findIndex(line => line.includes(marker));
+			await see(s => rowOf(s, "draft one") > 32, "first draft in the enlarged terminal");
+			const draftRow = rowOf(text(), "draft one");
 			key("\x1b[15;2~"); // Shift+F5
 			await see(s => s.includes("Waiting before workspace attachment") && s.includes("▀▀▀"), "child startup");
+			// The child is still in session_start, before focus can repair a bad first paint.
+			const first = text();
+			expect(rowOf(first, "Waiting before workspace attachment")).toBe(draftRow);
+			expect(first.split("\n")[0]!.indexOf("TRAILCAM")).toBeGreaterThan(80);
+			expect(first).not.toContain("draft one");
 			key("\x1bOR"); // F3 while startup still owns the screen
 			await see(s => s.includes("Waiting before workspace attachment") && !s.includes("▀▀▀"), "early F3");
 			key("#"); // Release session_start; only now can the child attach.
@@ -155,8 +173,9 @@ test.skipIf(process.platform === "win32")(
 			};
 			await see(s => s.includes("draft two") && height(s) >= 0, "both trees after first focus");
 			expect(height(text())).toBe(0);
-			click("Cedar");
-			await see(s => s.includes("draft one") && height(s) === 0, "first chat, still minimized");
+			key("\x1b[18;2~"); // Shift+F7
+			await see(s => rowOf(s, "draft one") > 32 && height(s) === 0, "first chat and its draft, still minimized");
+			expect(text()).not.toContain("draft two");
 			click("Birch");
 			await see(s => s.includes("draft two") && height(s) === 0, "second chat, still minimized");
 			click("Cedar");
