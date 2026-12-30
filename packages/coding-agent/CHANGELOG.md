@@ -2,9 +2,21 @@
 
 ## [Unreleased]
 
+## [6.2.0] - 2026-12-30
+
 ### Added
 
+- In Memory, press Enter to edit a writable page. Alt+U undoes the last save while the tab stays open, when the companion supports undo ([#859](https://github.com/thesiclab/trailcam/pull/859)).
 - Essence can recall notes when tools reveal a new topic, before an action and after a failure. Learning shows possible missed recalls over time. [#836](https://github.com/thesiclab/trailcam/issues/836)
+
+### Changed
+
+- The manual and CLI help explain how to run multiple coding sessions in one terminal ([#849](https://github.com/thesiclab/trailcam/pull/849)).
+
+### Fixed
+
+- Switching chats keeps the Forest at the size you chose ([#855](https://github.com/thesiclab/trailcam/pull/855)).
+- Multiple-choice questions have a solid background, even in a transparent terminal ([#854](https://github.com/thesiclab/trailcam/pull/854)).
 
 ## [6.1.1] - 2026-12-29
 
