@@ -87,6 +87,8 @@ In the default fullscreen view, you can run multiple sessions in one terminal. E
 
 Press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another chat. Click a landmark in Chat or use **Shift+F7** (previous) and **Shift+F8** (next) to switch. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a chat does not approve anything.
 
+A new chat gets a random first name, like Margie, Tom or Bob, before you type. The name stays as you talk and when you reopen the chat. Use `/rename <name>` to change it.
+
 There is no ten-chat limit. To jump straight to a chat, select it on Home.
 
 Each additional chat is a live local CLI process and uses memory until it closes. Quitting an additional chat returns to the original one. Quitting the original chat asks before closing its other chats. Closing the terminal ends the workspace; saved transcripts can be reopened from History. The workspace is for the fullscreen terminal. Inline mode, native rendering and collab guests do not launch siblings. Launches with `--no-session`, `--api-key`, extension-owned CLI flags, literal prompt overrides or relative `PI_CONFIG_FILES` overlays stay single-chat rather than transferring secrets or silently changing policy. Turning off `display.splitToolDetails` switches `/new` and `/resume` to in-place operation, including selections from the resume picker. In single-chat mode, selecting a History entry resumes it in place and asks before stopping active work. If a History file cannot be opened, the current chat stays open. In a live workspace, History does not reopen a chat when exclusive ownership cannot be confirmed.

@@ -328,9 +328,18 @@ it("routes /new, /resume and an already-open picker in place after the split is 
 		await h.term.waitFor(() => h.mode.sessionManager.getSessionId() === saved.id);
 		await h.term.waitFor(() => !h.mode.shell.overlays.open());
 		await h.mode.handleNewCommand();
-		expect(h.mode.sessionManager.getSessionId()).not.toBe(saved.id);
+		const manager = h.mode.sessionManager;
+		const id = manager.getSessionId();
+		const name = manager.getSessionName();
+		const file = manager.getSessionFile()!;
+		expect(id).not.toBe(saved.id);
+		expect(name).toMatch(/^[A-Z][a-z]+$/);
 		await h.mode.handleResumeSession(saved.path);
-		expect(h.mode.sessionManager.getSessionId()).toBe(saved.id);
+		expect(manager.getSessionId()).toBe(saved.id);
+		expect(manager.getSessionName()).toBeUndefined();
+		await h.mode.handleResumeSession(file);
+		expect(manager.getSessionId()).toBe(id);
+		expect(manager.getSessionName()).toBe(name);
 		expect(open).not.toHaveBeenCalled();
 	} finally {
 		await h.dispose();

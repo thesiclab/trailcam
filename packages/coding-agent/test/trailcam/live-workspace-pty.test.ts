@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { join, resolve } from "node:path";
 import { TempDir } from "@thesiclab/trailcam-utils";
 import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
+import { TestDaemon } from "../fixtures/daemon-proc-harness";
 
 const launcher = resolve(import.meta.dir, "../../../../trailcam");
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
@@ -10,6 +11,9 @@ test.skipIf(process.platform === "win32")(
 	"open chats keep independent requests and drafts while another chat is still working",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-workspace-");
+		// History only reopens a chat after the session lease daemon confirms no other window owns it.
+		const { daemon } = await TestDaemon.start();
+		await using _cleanup = { [Symbol.asyncDispose]: () => daemon.dispose() };
 		const home = tmp.path();
 		const dir = join(home, ".trailcam", "agent");
 		const model = "workspace-test";
@@ -107,12 +111,13 @@ test.skipIf(process.platform === "win32")(
 			},
 		});
 		vt.onOutput = reply => terminal.write(reply);
-		const proc = Bun.spawn([launcher, "--offline", "--no-lsp", "--no-title"], {
+		const proc = Bun.spawn([launcher, "--offline", "--no-lsp"], {
 			cwd: home,
 			terminal,
 			timeout: 65_000,
 			env: {
 				HOME: home,
+				OMP_DAEMON_DIR: daemon.dir,
 				PATH: process.env.PATH,
 				TERM: "xterm-256color",
 				PI_TUI_NATIVE: "0",
@@ -134,6 +139,7 @@ test.skipIf(process.platform === "win32")(
 				);
 		};
 		const has = (text: string) => screen().some(line => line.includes(text));
+		const headerName = () => screen()[0]!.split("TRAILCAM  ")[1]?.split("  ")[0];
 		// The spawn timeout ends a stuck run; the wait then reports the screen it stopped on.
 		async function until(ok: () => boolean, what: string) {
 			const deadline = AbortSignal.timeout(12_000);
@@ -155,15 +161,27 @@ test.skipIf(process.platform === "win32")(
 			transition = undefined;
 		}
 		try {
-			await until(() => has("Open Chats"), "Home");
+			await until(() => has("Open Chats") && has("current chat"), "Home");
+			const currentRow = screen().find(line => line.includes("current chat"))!;
 			terminal.write("\r");
+			await until(() => has("switch chats"), "the first composer");
+			const cedarName = headerName();
+			expect(cedarName).toMatch(/^[A-Z][a-z]+$/);
+			expect(currentRow).toContain(`✓ ${cedarName} `);
 			terminal.write("Check cedar 237\r");
 			await until(() => cedarStarted, "the first request");
 			terminal.write("cedar draft");
 			await until(() => has("cedar draft"), "the first draft");
-			await switchChat("\x1b[15;2~", () => has("switch chats") && !has("cedar draft"), "a fresh composer");
+			await switchChat(
+				"\x1b[15;2~",
+				() => has("switch chats") && has("running") && has("idle") && !has("cedar draft"),
+				"a fresh composer beside the running chat",
+			);
+			const birchName = headerName();
+			expect(birchName).toMatch(/^[A-Z][a-z]+$/);
 			terminal.write("Check birch 179\r");
 			await until(() => has("Birch answered."), "the second answer before releasing the first");
+			expect(headerName()).toBe(birchName);
 			expect(birchContext).toContain("Check birch 179");
 			expect(birchContext).not.toContain("Check cedar 237");
 			expect(birchContext).not.toContain("cedar draft");
@@ -176,6 +194,7 @@ test.skipIf(process.platform === "win32")(
 				"the first answer and draft",
 			);
 			expect(has("birch draft")).toBe(false);
+			expect(headerName()).toBe(cedarName);
 			await switchChat(
 				"\x1b[19;2~",
 				() => has("Birch answered.") && has("birch draft"),
@@ -198,6 +217,9 @@ test.skipIf(process.platform === "win32")(
 				"the reopened transcript",
 			);
 			expect(has("birch draft")).toBe(false);
+			expect(headerName()).toBe(birchName);
+			terminal.write("/rename Field Notes\r");
+			await until(() => headerName() === "Field Notes", "the manually renamed chat");
 
 			// The root Kiosk visits an existing child, returns without answering and resumes it after close.
 			const kiosk = () => has("Waiting on you") && has("In flight") && has("Finished");
@@ -237,9 +259,11 @@ test.skipIf(process.platform === "win32")(
 			await until(() => kiosk() && has("Which label should birch use?"), "the closed chat's exact question");
 			terminal.write("\r");
 			await until(() => !kiosk() && has("Replying to: Which label should birch use?"), "the resumed question");
+			expect(headerName()).toBe("Field Notes");
 			await capture("resumed");
 			terminal.write("Use the blue label\r");
 			await until(() => has("Blue recorded."), "the accepted reply in the resumed child");
+			expect(headerName()).toBe("Field Notes");
 			terminal.write(back);
 			await until(
 				() => kiosk() && has("No unanswered questions.") && !has("Which label should birch use?"),

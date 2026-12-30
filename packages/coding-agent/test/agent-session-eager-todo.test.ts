@@ -15,6 +15,7 @@ import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session
 import * as titleDriftClassifier from "@thesiclab/trailcam-coding-agent/session/title-drift-classifier";
 import { TodoTool } from "@thesiclab/trailcam-coding-agent/tools";
 import { logger, setInteractiveHost, TempDir } from "@thesiclab/trailcam-utils";
+import { nameNewChat } from "../src/trailcam/chat-name";
 import { createAssistantMessage } from "./helpers/agent-session-setup";
 
 const model = getBundledModel("anthropic", "claude-sonnet-4-5")!;
@@ -282,6 +283,21 @@ describe("AgentSession eager todo enforcement", () => {
 
 		expect(titleModel).not.toHaveBeenCalled();
 		expect(session.sessionManager.getSessionName()).toBe("Old title");
+	});
+
+	it("keeps a new chat's first name without asking a model to title the conversation", async () => {
+		await createSession({ "title.refreshOnReplan": true, "title.refreshAfterPrompts": 1 }, { autoTitle: true });
+		await nameNewChat(session.sessionManager);
+		const name = session.sessionName;
+		expect(name).toMatch(/^[A-Z][a-z]+$/);
+		const titleModel = mockTitles("Parser diagnostics");
+		const drift = vi.spyOn(titleDriftClassifier, "classifyTitleDrift").mockResolvedValue(true);
+
+		await replan();
+
+		expect(titleModel).not.toHaveBeenCalled();
+		expect(drift).not.toHaveBeenCalled();
+		expect(session.sessionName).toBe(name);
 	});
 
 	it("names an untitled session on todo init when the host shows its title", async () => {

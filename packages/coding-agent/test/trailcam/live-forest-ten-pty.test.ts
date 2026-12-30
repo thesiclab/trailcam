@@ -5,6 +5,21 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
+// The active chat's title must also be on the tree beside the previous chat.
+// Two new chats can legitimately draw the same first name.
+function besideNewChat(screen: string, previous: string): boolean {
+	const [header, ...rows] = screen.split("\n");
+	const name = /\bTRAILCAM  ([A-Z][a-z]+)(?:  |$)/.exec(header!)?.[1];
+	return (
+		!!name &&
+		screen.includes("switch chats") &&
+		rows.some(row => {
+			const trees = row.trim().split(/ {2,}/);
+			return trees.some((tree, i) => tree === previous && trees[i + 1] === name);
+		})
+	);
+}
+
 type Screen = {
 	openChat(): Promise<string>;
 	resize(cols: number, rows: number): void;
@@ -237,7 +252,7 @@ test.skipIf(process.platform === "win32")(
 			key("/rename Cedar\r");
 			await see(s => chat("Cedar", s) && !s.includes("/rename Cedar"), "first chat");
 			key("\x1b[15;2~"); // Shift+F5
-			await see(s => s.includes("Cedar") && /Chat [0-9a-f]{5}/.test(s) && !chat("Cedar", s), "new chat");
+			await see(s => besideNewChat(s, "Cedar"), "new chat beside Cedar");
 			key("/rename Birch\r");
 			await see(s => chat("Birch", s) && !s.includes("/rename Birch") && photoRows(s) > 0, "second chat");
 			const expanded = photoRows(text());
@@ -293,9 +308,8 @@ test.skipIf(process.platform === "win32" || process.env.TRAILCAM_TEST_TEN_CHATS 
 				await see(text => text.includes(`draft-${i}-unsent`), `${title} draft`);
 				if (i === 10) break;
 				key("\x1b[15;2~");
-				// The old tree and the new untitled tree together prove the new CLI joined the workspace.
 				await see(
-					text => text.includes(title) && /Chat [0-9a-f]{5}/.test(text) && !text.includes(`draft-${i}-unsent`),
+					text => besideNewChat(text, title) && !text.includes(`draft-${i}-unsent`),
 					`new chat after ${title}`,
 				);
 			}
@@ -395,6 +409,8 @@ test.skipIf(process.platform === "win32")(
 		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
 			await see(s => s.includes("Open Chats"), "directory");
 			key("\r");
+			key("/rename Draft-owner\r");
+			await see(s => s.split("\n")[0]!.includes("TRAILCAM  Draft-owner"), "original Chat");
 			key("kept draft");
 			await see(s => s.includes("kept draft"), "Chat draft");
 			key("\x1bOS");
@@ -410,11 +426,7 @@ test.skipIf(process.platform === "win32")(
 			await see(s => s.includes("kept draft"), "draft back in Chat");
 			expect(text()).not.toMatch(/garbage|pasted/);
 			key("\x1bOS\x1b[15;2~");
-			await see(
-				s =>
-					/Chat [0-9a-f]{5} +Chat [0-9a-f]{5}/.test(s) && s.includes("switch chats") && !s.includes("kept draft"),
-				"new Chat from Home",
-			);
+			await see(s => besideNewChat(s, "Draft-owner") && !s.includes("kept draft"), "new Chat from Home");
 			key("\x1b[18;2~");
 			await see(s => s.includes("kept draft"), "original Chat after shortcut");
 		});

@@ -43,6 +43,7 @@ import { AgentStorage } from "@thesiclab/trailcam-coding-agent/session/agent-sto
 import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import { HistoryStorage } from "@thesiclab/trailcam-coding-agent/session/history-storage";
 import { closeSessionIndex } from "@thesiclab/trailcam-coding-agent/session/session-index";
+import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/session-storage";
 import { executeBuiltinSlashCommand } from "@thesiclab/trailcam-coding-agent/slash-commands/builtin-registry";
 import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
 import * as utils from "@thesiclab/trailcam-utils";
@@ -327,7 +328,7 @@ describe("interactive collaboration startup", () => {
 		(await hosts()).filter(h => h.instanceId === local.collabController.instanceId);
 
 	/** Run the real CLI entry over the test session; resolves with its rejection (undefined if it resolved). */
-	async function runStartup(join?: string): Promise<unknown> {
+	async function runStartup(join?: string, resume?: string): Promise<unknown> {
 		beginStartupComposer({
 			driver: memoryTerminal({ columns: 80, rows: 24 }).options,
 			version: "test",
@@ -339,7 +340,14 @@ describe("interactive collaboration startup", () => {
 		Object.defineProperty(process.stdin, "isTTY", { value: true, configurable: true });
 		const authStorage = await AuthStorage.create(path.join(tmp, "startup-auth.db"));
 		try {
-			const rawArgs = ["--no-session", "--no-extensions", "--no-skills", "--no-rules", "--no-tools", "--no-lsp"];
+			const rawArgs = [
+				...(resume ? ["--resume", resume] : ["--no-session"]),
+				"--no-extensions",
+				"--no-skills",
+				"--no-rules",
+				"--no-tools",
+				"--no-lsp",
+			];
 			const parsed = parseArgs(rawArgs);
 			if (join) parsed.join = join;
 			return await runRootCommand(parsed, rawArgs, {
@@ -448,6 +456,52 @@ describe("interactive collaboration startup", () => {
 		guest.send({ t: "ui-response", reqId: request.reqId, value: "Allow once" });
 		expect((await write).details?.cfg?.outcome).toBe("applied");
 		expect(cfgAdvisorEnabled.get(settings)).toBe(true);
+	});
+
+	it.each(["invalid", "resumed", "remote"])("names only a fresh local chat on a %s CLI join", async kind => {
+		const remote = kind === "remote" ? await startRemote() : undefined;
+		const resume = kind === "resumed" ? testSession.session.sessionFile : undefined;
+		if (resume) await testSession.sessionManager.ensureOnDisk();
+		const finished = new Error("observed join");
+		spyOn(InteractiveMode.prototype, "getUserInput").mockImplementation(async function (this: InteractiveMode) {
+			mode = this;
+			if (remote) {
+				expect(this.collabGuest).toBeDefined();
+				expect(this.sessionManager.getHeader()?.parentSession).toBe(remote.sessionId);
+				expect(this.session.sessionName).toBeUndefined();
+			} else if (resume) {
+				expect(this.collabGuest).toBeUndefined();
+				expect(this.session.sessionFile).toBe(resume);
+				expect(this.session.sessionName).toBeUndefined();
+			} else {
+				expect(this.collabGuest).toBeUndefined();
+				expect(this.session.sessionName).toMatch(/^[A-Z][a-z]+$/);
+				expect(this.sessionManager.isSessionOnDisk()).toBe(false);
+			}
+			throw finished;
+		});
+		expect(await runStartup(remote?.link ?? "invalid-link", resume)).toBe(finished);
+	});
+
+	it("opens with an in-memory name and warns when its initial transcript write fails", async () => {
+		const manager = testSession.sessionManager;
+		await manager.ensureOnDisk();
+		const failure = new Error("ENOSPC: no room for initial title");
+		spyOn(FileSessionStorage.prototype, "updateSessionTitle").mockRejectedValueOnce(failure);
+		spyOn(FileSessionStorage.prototype, "writeLinesAtomic").mockRejectedValueOnce(failure);
+		const warnings = spyOn(InteractiveMode.prototype, "showWarning");
+		const finished = new Error("observed usable chat");
+		spyOn(InteractiveMode.prototype, "getUserInput").mockImplementation(async function (this: InteractiveMode) {
+			mode = this;
+			const name = manager.getSessionName();
+			expect(name).toMatch(/^[A-Z][a-z]+$/);
+			expect(warnings.mock.calls.some(([text]) => text.includes("Session persistence failed: ENOSPC"))).toBe(true);
+			manager.appendMessage({ role: "user", content: "Still here", timestamp: Date.now() });
+			await manager.flush();
+			expect(JSON.parse((await Bun.file(manager.getSessionFile()!).text()).split("\n")[0]!).title).toBe(name);
+			throw finished;
+		});
+		expect(await runStartup()).toBe(finished);
 	});
 
 	it("restores the local session and saved hosting policy after dedicated CLI join activation fails", async () => {

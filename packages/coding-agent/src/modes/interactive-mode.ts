@@ -8741,13 +8741,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		await this.#commandController.handleClearCommand();
 	}
 
-	/** User-initiated `/new`: {@link handleClearCommand}, then `plan.defaultOnStartup` as at launch. */
+	/** User-initiated `/new` applies `plan.defaultOnStartup` as at launch. */
 	async handleNewCommand(): Promise<void> {
 		if (this.#activeWorkspace()) return this.#newLiveChat();
-		const previousSessionId = this.sessionManager.getSessionId();
-		await this.handleClearCommand();
-		if (this.sessionManager.getSessionId() === previousSessionId) return;
-		await this.#applyPlanModeDefault();
+		if (this.#vibeSessionTransitionBlocked()) return;
+		await this.prepareSessionSwitch();
+		if (await this.#commandController.handleNewCommand()) await this.#applyPlanModeDefault();
 	}
 
 	handleFreshCommand(): Promise<void> {
