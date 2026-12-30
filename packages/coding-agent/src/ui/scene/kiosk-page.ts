@@ -2,10 +2,11 @@ import { computed, signal, type Accessor, type UiNode } from "@thesiclab/trailca
 import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { cleanLabel, type KioskChat, type Question, type WorkFact } from "../../trailcam/work-kiosk";
 import { type BoardConfig, workLinks } from "../../trailcam/work-kiosk-board";
+import type { OpenJob } from "./home-page";
 import type { PageBody, ScenePage, Stand, StandView } from "./page";
 
 interface Source {
-	live: Accessor<readonly KioskChat[]>;
+	live: Accessor<readonly (KioskChat & Partial<Pick<OpenJob, "state">>)[]>;
 	request?: Accessor<UiNode | undefined>;
 	saved(signal: AbortSignal, publish: (chats: readonly KioskChat[]) => void): Promise<readonly KioskChat[]>;
 	board(signal: AbortSignal): Promise<{ config: BoardConfig; facts: WorkFact[]; warning?: string }>;
@@ -24,8 +25,8 @@ interface Row {
 	section: (typeof sections)[number];
 	actions: Action[];
 }
-const sections = ["Waiting on you", "In flight", "Finished"] as const;
-const empty = ["No unanswered questions.", "No work in flight.", "No outcomes yet."];
+const sections = ["In flight", "Waiting on you", "What’s running", "Finished"] as const;
+const empty = ["No work in flight.", "No unanswered questions.", "No jobs or helpers running.", "No outcomes yet."];
 
 export class KioskPage implements ScenePage {
 	readonly #saved = signal<readonly KioskChat[]>([]);
@@ -56,6 +57,16 @@ export class KioskPage implements ScenePage {
 			name: q ? `Reply in ${chat.name}` : helper ? `Helper ${helper}` : chat.name,
 			run: () => this.source.chat(chat, q, helper),
 		});
+		for (const chat of live) {
+			if (chat.state === "running")
+				rows.push({
+					id: `run:${chat.id}`,
+					title: chat.name,
+					detail: "Running chat",
+					section: "What’s running",
+					actions: [action(chat)],
+				});
+		}
 		const chats = [...live, ...this.#saved().filter(c => !ids.has(c.id))];
 		for (const chat of chats)
 			for (const q of chat.questions ?? []) {
@@ -84,6 +95,8 @@ export class KioskPage implements ScenePage {
 			return i;
 		};
 		links.forEach((list, i) => {
+			// A shared ticket links work, but does not make two executing jobs one job.
+			if (facts[i]!.f.executing) return;
 			for (const l of list) {
 				const prior = byRef.get(l.key);
 				if (prior !== undefined) roots[root(i)] = root(prior);
@@ -119,7 +132,11 @@ export class KioskPage implements ScenePage {
 			rows.push({
 				id: `work:${first.id}`,
 				title: first.f.title,
-				section: indexes.every(i => facts[i]!.f.finished) ? "Finished" : "In flight",
+				section: first.f.executing
+					? "What’s running"
+					: indexes.every(i => facts[i]!.f.finished)
+						? "Finished"
+						: "In flight",
 				detail: [...refs, ...details].join(" · "),
 				actions: [...actions.values()],
 			});
@@ -215,8 +232,9 @@ export class KioskPage implements ScenePage {
 		const at = this.#at(),
 			row = this.#rows()[at];
 		if (!row) return false;
-		if (key.id === "up" || key.id === "down") {
-			this.#select(Math.max(0, Math.min(this.#rows().length - 1, at + (key.id === "up" ? -1 : 1))));
+		if (["up", "down", "pageUp", "pageDown"].includes(key.id)) {
+			const step = key.id === "up" ? -1 : key.id === "down" ? 1 : key.id === "pageUp" ? -8 : 8;
+			this.#select(Math.max(0, Math.min(this.#rows().length - 1, at + step)));
 			return true;
 		}
 		if (key.id === "left" || key.id === "right") {
@@ -241,65 +259,85 @@ export class KioskPage implements ScenePage {
 		}
 		const rows: string[] = [],
 			actions: NonNullable<PageBody["actions"]>[number][] = [];
-		let reveal: PageBody["reveal"];
 		const list = this.#rows();
 		const at = this.#at();
-		let index = 0;
-		sections.forEach((section, si) => {
-			if (rows.length) rows.push("");
-			const items = list.filter(r => r.section === section);
-			rows.push(
-				`${theme.style("strong", theme.fg(si === 0 && items.length ? "warning" : "accent", section))}  ${quiet(String(items.length))}`,
-			);
-			if (!items.length) rows.push(quiet(`  ${empty[si]}`));
-			for (const row of items) {
-				const i = index++,
-					sel = i === at,
-					start = rows.length;
-				const title = cleanLabel(row.title);
-				const mark = sel ? theme.fg("accent", "› ") : "  ";
-				rows.push(mark + (sel ? theme.style("strong", truncate(title, width - 2)) : truncate(title, width - 2)));
-				const run = () => {
-					this.#select(i);
-					row.actions[0]?.run();
-				};
-				let actionStart: number | undefined;
-				if (sel) {
-					if (row.section === "Waiting on you" && truncate(title, width - 2) !== title) {
-						rows.splice(start, 1, ...wrap(title, width - 2).map((s, k) => (k === 0 ? mark : "  ") + s));
-					}
-					for (const s of wrap(cleanLabel(row.detail), Math.max(1, width - 4))) rows.push("    " + quiet(s));
-					actionStart = rows.length;
-					row.actions.forEach((a, j) => {
-						actions.push({
-							row: rows.length,
-							col: 0,
-							width,
-							run: () => {
-								this.#select(i);
-								this.#action.set(j);
-								a.run();
-							},
-						});
-						rows.push(
-							`    ${j === this.#action() ? theme.fg("accent", "→") : "·"} ${truncate(cleanLabel(a.name), Math.max(1, width - 6))}`,
-						);
-					});
-					const chosen = actionStart + Math.min(row.actions.length - 1, this.#action());
-					reveal =
-						chosen - start >= view.height - 1
-							? [chosen, chosen + 2]
-							: [i === 0 ? 0 : start, Math.min(rows.length + 1, chosen + 2)];
-				} else rows.push(`    ${quiet(truncate(cleanLabel(row.detail), Math.max(1, width - 4)))}`);
-				for (let y = start; y < (actionStart ?? rows.length); y++) actions.push({ row: y, col: 0, width, run });
+		const picked = list[at];
+		const notes = [this.#error(), this.#board().warning, this.#loading() && "Reading work sources…"].filter(
+			(s): s is string => !!s,
+		);
+		const groups = sections
+			.slice(0, Math.max(3, view.height))
+			.map(section => list.filter(r => r.section === section));
+		const detail = picked ? wrap(cleanLabel(picked.detail), Math.max(1, width - 4)) : [];
+		const title = picked ? wrap(cleanLabel(picked.title), Math.max(1, width - 2)) : [];
+		const selected = groups.findIndex(items => picked && items.includes(picked));
+		// Reserve the headings first. Share the rest among sections that have more to show.
+		const limits = groups.map((items, i) =>
+			Math.max(1, items.length + (i === selected ? title.length - 1 + detail.length + picked!.actions.length : 0)),
+		);
+		const slots = groups.map(() => 0);
+		let spare = Math.max(0, view.height - groups.length - notes.length);
+		const order = [selected, ...groups.map((_, i) => i).filter(i => i !== selected)].filter(i => i >= 0);
+		while (spare > 0 && order.some(i => slots[i]! < limits[i]!)) {
+			for (const i of order) {
+				if (!spare || slots[i]! >= limits[i]!) continue;
+				slots[i]!++;
+				spare--;
 			}
+		}
+		let offset = 0;
+		groups.forEach((items, si) => {
+			const section = sections[si]!;
+			const heading = theme.style(
+				"strong",
+				theme.fg(section === "Waiting on you" && items.length ? "warning" : "accent", section),
+			);
+			const budget = slots[si]!;
+			const cursor = at - offset;
+			const active = si === selected && picked;
+			const count = active && items.length > budget ? `${cursor + 1}/${items.length}` : String(items.length);
+			rows.push(`${heading}  ${quiet(count)}`);
+			if (!items.length && budget) rows.push(quiet(`  ${empty[si]}`));
+			const actionLines = active ? Math.min(active.actions.length, Math.max(0, budget - 1)) : 0;
+			const titleLines = active ? Math.min(title.length, budget - actionLines) : 0;
+			const detailLines = active ? Math.min(detail.length, budget - actionLines - titleLines) : 0;
+			const visible = Math.min(items.length, budget - actionLines - detailLines - Math.max(0, titleLines - 1));
+			const first = active ? Math.max(0, Math.min(cursor - Math.floor(visible / 2), items.length - visible)) : 0;
+			for (let k = first; k < first + visible; k++) {
+				const row = items[k]!;
+				const i = offset + k;
+				const line = (text: string, j = 0) => {
+					actions.push({
+						row: rows.length,
+						col: 0,
+						width,
+						run: () => {
+							this.#select(i);
+							this.#action.set(j);
+							row.actions[j]?.run();
+						},
+					});
+					rows.push(text);
+				};
+				if (i !== at) {
+					line("  " + truncate(cleanLabel(row.title), Math.max(1, width - 2)));
+					continue;
+				}
+				for (const [n, s] of title.slice(0, titleLines).entries())
+					line((n ? "  " : theme.fg("accent", "› ")) + theme.style("strong", s));
+				for (const s of detail.slice(0, detailLines)) line("    " + quiet(s));
+				const chosen = this.#action();
+				const start = Math.max(0, Math.min(chosen - actionLines + 1, row.actions.length - actionLines));
+				for (let j = start; j < start + actionLines; j++) {
+					line(
+						`    ${j === chosen ? theme.fg("accent", "→") : "·"} ${truncate(cleanLabel(row.actions[j]!.name), Math.max(1, width - 6))}`,
+						j,
+					);
+				}
+			}
+			offset += items.length;
 		});
-		if (this.#loading()) rows.push("", quiet("Reading work sources…"));
-		for (const note of [this.#error(), this.#board().warning]) if (note) rows.push(theme.fg("warning", note));
-		return {
-			rows,
-			actions,
-			reveal: this.#loading() && this.#pick() && list[at]?.id !== this.#pick() ? undefined : reveal,
-		};
+		rows.push(...notes.slice(0, Math.max(0, view.height - rows.length)).map(s => theme.fg("muted", s)));
+		return { rows, actions };
 	};
 }

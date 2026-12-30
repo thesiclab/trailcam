@@ -142,13 +142,22 @@ it("does not publish or contact a board by default, and reads only the named boa
 	const snapshot = await readBoard(tmp.path(), signal);
 	expect(requests.sort()).toEqual(["GET /api/inflight", "GET /api/tasks"]);
 	const opened: string[] = [],
-		work = localWork([{ name: "Build", tasks: [{ content: "Check DEMO-24", status: "in_progress" }] }], []);
+		work = localWork(
+			[{ name: "Build", tasks: [{ content: "Check DEMO-24", status: "in_progress" }] }],
+			[
+				{ id: "Scout", description: "Inspect DEMO-24", status: "running" },
+				{ id: "Painter", description: "Paint DEMO-24", status: "running" },
+			],
+		);
 	const page = new KioskPage(
 		{
-			live: () => [{ id: "chat", name: "Palette", work }],
+			live: () => [
+				{ id: "chat", name: "Palette", state: "resting", work },
+				{ id: "mix", name: "Mix colors", state: "running" },
+			],
 			saved: async () => [],
 			board: async () => snapshot,
-			chat: () => opened.push("chat"),
+			chat: (_, _q, helper) => opened.push(helper || "chat"),
 			link: url => opened.push(url),
 		},
 		new ChangesPage(
@@ -172,13 +181,18 @@ it("does not publish or contact a board by default, and reads only the named boa
 			const shown = rows.join("\n");
 			expect(shown).toContain("No unanswered questions.");
 			expect(shown).toMatch(/In flight\s+2/);
-			expect(shown).toMatch(/Finished\s+1/);
+			expect(shown).toMatch(
+				/Waiting on you[\s\S]*What’s running\s+3[\s\S]*Mix colors[\s\S]*Inspect DEMO-24[\s\S]*Paint DEMO-24[\s\S]*Finished\s+1/,
+			);
 			expect(shown).toContain("Paint sample accepted");
 			for (const label of ["DEMO-24", "demo#7"]) {
 				const i = rows.findIndex(r => r.trim() === `· ${label}`);
 				body.actions?.find(a => a.row === i)?.run();
 			}
 		}
+		page.stand.pick(3);
+		page.key?.({ kind: "press", id: "enter", raw: "" });
+		expect(opened).toContain("Scout");
 		expect(opened).toContain("https://linear.app/example/issue/DEMO-24");
 		expect(opened).toContain("https://github.com/example/demo/pull/7");
 	} finally {
@@ -211,14 +225,16 @@ it.skipIf(process.platform === "win32")(
 			rows: [
 				{ key: "a", kind: "worker", ids: ["DEMO-24"], state: "completed", seen: now },
 				{ key: "b", kind: "worker", ids: [], state: "running", seen: now },
+				{ key: "c", kind: "bash", ids: ["DEMO-24"], state: "running", seen: now },
 			],
+			jobs: [{ id: "c", label: "Check sign" }],
 			agents: [
 				{ id: "a", label: "Build sign" },
 				{ id: "b", label: "Not in scope" },
 			],
 		};
 		for (const [v, updated, count] of [
-			[2, now, 1],
+			[2, now, 2],
 			[1, now, 0],
 			[2, now - 90000, 0],
 		]) {
@@ -227,7 +243,8 @@ it.skipIf(process.platform === "win32")(
 			const activity = await readKioskActivity(tmp.path(), new AbortController().signal);
 			expect(activity.length).toBe(count!);
 			if (count) {
-				expect(activity[0]).toMatchObject({ title: "Build sign", finished: true, state: "completed" });
+				expect(activity[0]).toMatchObject({ title: "Build sign", finished: true, executing: false });
+				expect(activity[1]).toMatchObject({ title: "Check sign", finished: false, executing: true });
 				await Bun.write(tmp.join("work-kiosk.json"), "{invalid");
 				await chmod(tmp.join("work-kiosk.json"), 0o600);
 				const board = await readBoard(tmp.path(), new AbortController().signal);
@@ -239,7 +256,7 @@ it.skipIf(process.platform === "win32")(
 );
 
 it("keeps the selected question and scroll when returning, and opens the original file details from Finished", async () => {
-	const questions = Array.from({ length: 12 }, (_, i) => ({ id: `q${i}`, text: `Choose label ${i}.` }));
+	const questions = Array.from({ length: 39 }, (_, i) => ({ id: `q${i}`, text: `Choose label ${i}.` }));
 	const changes = {
 		stand: {
 			count: () => 1,
@@ -284,21 +301,22 @@ it("keeps the selected question and scroll when returning, and opens the origina
 	try {
 		places.go("kiosk");
 		await Bun.sleep(0);
-		page.stand.pick(9);
+		for (let n = 0; n < 4; n++) press("pageDown");
+		press("down");
 		screen();
 		await Promise.resolve();
 		const before = screen();
-		expect(before.join("\n")).toContain("Choose label 9.");
+		expect(before.join("\n")).toMatch(/In flight[\s\S]*Waiting on you[\s\S]*Choose label 33\.[\s\S]*What’s running/);
 		press("enter");
-		expect(chosen).toBe("q9");
+		expect(chosen).toBe("q33");
 		places.go("kiosk");
 		await Bun.sleep(0);
 		expect(screen()).toEqual(before);
-		page.stand.pick(12);
+		page.stand.pick(39);
 		press("enter");
 		expect(screen().join("\n")).toContain("+1| Green");
 		press("escape");
-		expect(page.stand.picked()).toBe(12);
+		expect(page.stand.picked()).toBe(39);
 		expect(screen().join("\n")).toContain("Changed files");
 	} finally {
 		places.dispose();

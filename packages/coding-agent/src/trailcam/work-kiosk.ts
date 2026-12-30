@@ -22,6 +22,8 @@ export interface WorkFact {
 	title: string;
 	state: string;
 	finished: boolean;
+	/** An observed execution, not a plan or ticket marked in progress. */
+	executing?: boolean;
 	refs?: string[];
 }
 export interface Question {
@@ -259,6 +261,7 @@ export function localWork(phases: readonly TodoPhase[], helpers: readonly Helper
 			id: `helper:${h.id}`,
 			title: cleanLabel(h.description || h.id),
 			state: h.status,
+			executing: h.status === "running",
 			finished: h.status !== "running",
 		})),
 	];

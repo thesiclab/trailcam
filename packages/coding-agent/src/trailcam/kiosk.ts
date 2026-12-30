@@ -182,6 +182,7 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 						title: singleLine(title).slice(0, 160),
 						refs,
 						state: exit.has(item.key) ? `${item.state} · exit ${exit.get(item.key)}` : item.state,
+						executing: item.state === "running",
 						finished: item.state !== "running",
 					});
 				}
