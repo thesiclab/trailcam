@@ -3,7 +3,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test
 import { signal, type UiNode } from "@thesiclab/trailcam-tui";
 import { createTestTerminal, type TestTerminal } from "@thesiclab/trailcam-tui/testing/terminal";
 import { renderMarkdownFrame } from "@thesiclab/trailcam-tui/text/markdown/index";
+import { bgSgr, fgSgr } from "@thesiclab/trailcam-tui/theme/color";
 import { loadThemeSync } from "@thesiclab/trailcam-tui/theme/loader";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { paintHorizon, paletteOf, type View } from "../../src/ui/scene/horizon";
 import { labTheme } from "../../src/ui/scene/lab";
 import { Places, type Stand } from "../../src/ui/scene/page";
 import { type Step, stepTitle, viewStep } from "../../src/ui/scene/steps";
@@ -173,6 +176,34 @@ describe("the tool pane's steps", () => {
 });
 
 describe("the chat forest", () => {
+	it("keeps Home buildings visible when step trees load beyond the first screen", () => {
+		const palette = paletteOf(currentTheme());
+		const photo = (shape: "cabin" | "tower" | "pines" | "birch", failed = false) => {
+			const view: View = {
+				width: 12,
+				rows: 6,
+				camera: 192,
+				at: [6],
+				things: [
+					{ shape, status: "done", lit: false, grown: 1, size: 1, trees: [{ grown: 1, size: 0.2, failed }] },
+				],
+				selected: 0,
+				walker: undefined,
+				slot: 12,
+				moon: 1,
+				flame: 0,
+			};
+			return paintHorizon(view, palette).join("");
+		};
+		const scenes = [photo("pines"), photo("birch"), photo("cabin"), photo("tower")];
+		expect(new Set(scenes).size).toBe(4);
+		// Half-block pixels use foreground on even lines and background on odd lines.
+		const hasPixel = (scene: string, color: string) =>
+			scene.includes(fgSgr(color, palette.depth)) || scene.includes(bgSgr(color, palette.depth));
+		for (const scene of scenes) expect(hasPixel(scene, palette.bright)).toBe(true);
+		expect(hasPixel(photo("cabin", true), palette.dead)).toBe(true);
+	});
+
 	it("switches among ten live chats by clicking and by key, including chats beyond the edge", () => {
 		const picked = signal(0);
 		const stand: Stand = {
@@ -214,6 +245,7 @@ describe("the chat forest", () => {
 			rows: 30,
 			screen: () => "fullscreen",
 			onKey: key => places.navigate(key),
+			reduceMotion: () => true,
 		});
 		try {
 			const words = () => term.screen().join("\n");
@@ -229,6 +261,11 @@ describe("the chat forest", () => {
 				expect(picked()).toBe(i);
 				expect(words()).toContain(`Chat ${i + 1}`);
 			}
+			// Names alone still render if the camera offset is subtracted twice.
+			const palette = paletteOf(currentTheme());
+			const photo = term.rows().slice(1, row).join("");
+			expect(photo).toContain(fgSgr(palette.bright, palette.depth));
+			expect(photo).toContain(fgSgr(palette.fur, palette.depth));
 			term.press("shift+f7");
 			expect(picked()).toBe(8);
 			term.press("f7");

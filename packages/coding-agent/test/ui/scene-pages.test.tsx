@@ -85,6 +85,24 @@ describe("home", () => {
 		close();
 	});
 
+	it("mixes trees, cabins and towers and keeps a session's landmark when reopened and renamed", async () => {
+		const saved = Array.from({ length: 40 }, (_, i) => session(`history-${i}`));
+		const { page, current, close } = await setup({ open: new Set(), hosts: [] }, saved);
+		try {
+			const history = saved.map((_, i) => page.stand.view(i + 1));
+			const shapes = history.map(view => view.shape);
+			expect(shapes).toContain("cabin");
+			expect(shapes).toContain("tower");
+			expect(shapes.some(shape => ["pine", "pines", "birch"].includes(shape))).toBe(true);
+			for (const [i, entry] of saved.entries()) {
+				current.set({ ...current(), id: entry.id, name: "Renamed", state: "running" });
+				expect(page.stand.view(0).shape).toBe(shapes[i]!);
+			}
+		} finally {
+			close();
+		}
+	});
+
 	it("says when the other windows are not known", async () => {
 		const { page, close } = await setup({ open: undefined, hosts: [] }, [session("old")]);
 		expect(text(page)).toContain("not known right now");

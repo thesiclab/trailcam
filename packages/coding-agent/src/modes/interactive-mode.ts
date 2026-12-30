@@ -360,6 +360,7 @@ import { KioskPage } from "../ui/scene/kiosk-page";
 import { ChangesPage } from "../ui/scene/changes-page";
 import { helperFacts, HelpersPage } from "../ui/scene/helpers-page";
 import { HomePage, type OpenJob } from "../ui/scene/home-page";
+import { chatShape } from "../ui/scene/horizon";
 import { ITEM17_ASK, ITEM17_STATE, type Item17State } from "../trailcam/item17-home";
 import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { MemoryPage } from "../ui/scene/memory-page";
@@ -939,7 +940,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			const chat = this.#chatRows()[index]!;
 			return {
 				name: chat.name,
-				shape: "pine",
+				shape: chatShape(chat.id),
 				status: chat.state === "resting" ? "done" : chat.state,
 				fact: chat.state === "resting" ? "idle" : chat.state,
 				size: 1,
