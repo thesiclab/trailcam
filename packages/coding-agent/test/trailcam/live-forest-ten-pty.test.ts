@@ -178,6 +178,56 @@ test.skipIf(process.platform === "win32")(
 	50000,
 );
 
+test.skipIf(process.platform === "win32")(
+	"keyboard navigation between places and chats preserves the Forest size",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-forest-keys-");
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
+			const chat = (name: string, s: string) =>
+				s.split("\n")[0]!.includes(`TRAILCAM  ${name}`) && s.includes("switch chats");
+			const photoRows = (s: string) => s.split("\n").filter(line => line.startsWith("▀▀▀")).length;
+			await see(s => s.includes("Start a new job"), "composer");
+			key("/rename Cedar\r");
+			await see(s => chat("Cedar", s) && !s.includes("/rename Cedar"), "first chat");
+			key("\x1b[15;2~"); // Shift+F5
+			await see(s => s.includes("Cedar") && /Chat [0-9a-f]{5}/.test(s) && !chat("Cedar", s), "new chat");
+			key("/rename Birch\r");
+			await see(s => chat("Birch", s) && !s.includes("/rename Birch") && photoRows(s) > 0, "second chat");
+			const expanded = photoRows(text());
+			for (const expected of [expanded, 0]) {
+				if (expected === 0) key("\x1bOR"); // Only F3 should change the height.
+				await see(s => chat("Birch", s) && photoRows(s) === expected, "starting Forest size");
+				const step = async (bytes: string, isAt: (s: string) => boolean, label: string) => {
+					key(bytes);
+					await see(isAt, label);
+					expect(photoRows(text())).toBe(expected);
+				};
+				await step("\x1b[18;2~", s => chat("Cedar", s), "Shift+F7 previous chat");
+				await step("\x1b[19;2~", s => chat("Birch", s), "Shift+F8 next chat");
+				await step("\x1bOQ", s => s.includes("No files changed yet"), "F2 next place");
+				await step("\x1b[1;2Q", s => chat("Birch", s), "Shift+F2 previous place");
+				await step("\x1bOS", s => s.includes("Open Chats"), "F4 Home");
+				await step("\x1bOS", s => chat("Birch", s), "F4 back to Chat");
+
+				// A literal Tab acts in the composer, not on the trees or the tab strip.
+				key("/rena");
+				await see(s => s.includes("/rena"), "partial command");
+				await step("\tpreview", s => chat("Birch", s) && s.includes("/rename preview"), "Tab completes in place");
+				key("\x03");
+				await see(s => !s.includes("/rena"), "empty composer");
+				await step("\x1bOS", s => s.includes("Open Chats"), "Home list");
+				await step("\x1b[B", s => s.includes("› ✓ Birch"), "Down picks Birch");
+				await step("\x1b[A", s => s.includes("› ✓ Cedar"), "Up picks Cedar");
+				await step("\x1b[19~", s => s.includes("› ✓ Birch"), "F8 next Home tree");
+				await step("\x1b[18~", s => s.includes("› ✓ Cedar"), "F7 previous Home tree");
+				await step("\r", s => chat("Cedar", s), "Enter opens the picked chat");
+				await step("\x1b[19;2~", s => chat("Birch", s), "back to the second chat");
+			}
+		});
+	},
+	50000,
+);
+
 test.skipIf(process.platform === "win32" || process.env.TRAILCAM_TEST_TEN_CHATS !== "1")(
 	"ten real conversations remain selectable at 80 columns without sending their drafts",
 	async () => {
