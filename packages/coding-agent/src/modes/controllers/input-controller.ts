@@ -1717,6 +1717,24 @@ export class InputController {
 		return routeRoomDraft(this.ctx.sessionManager, text, richText, hasMedia, message => this.ctx.showError(message));
 	}
 
+	/** Only the captured composer input reaches this path, before any input hook can rewrite it. */
+	#localOperatorCommand(text: string): Promise<void> | undefined {
+		const parsed = parseSlashCommand(text);
+		if (!parsed || !this.ctx.session.extensionRunner?.getCommand(parsed.name)?.localOperatorOnly) return;
+		if (
+			this.ctx.approvalOwnsComposer ||
+			this.ctx.focusedAgentId ||
+			this.ctx.collabGuest ||
+			this.ctx.isBtwFocused ||
+			this.ctx.tangentFocus !== undefined ||
+			this.ctx.composer.replyTarget.peek()
+		) {
+			this.ctx.showStatus(`/${parsed.name} requires the local main operator terminal`);
+			return Promise.resolve();
+		}
+		return this.#runRegisteredCommand(parsed.name, parsed.args);
+	}
+
 	async #runPrivateRoomCommand(args: string): Promise<void> {
 		if (this.ctx.approvalOwnsComposer) {
 			this.ctx.showStatus("/room is unavailable during an approval");
@@ -1730,13 +1748,17 @@ export class InputController {
 			this.ctx.showStatus("/room is host-only during a collab session");
 			return;
 		}
-		const { session } = this.ctx;
+		await this.#runRegisteredCommand("room", args);
+	}
+
+	async #runRegisteredCommand(name: string, args: string): Promise<void> {
 		try {
+			const { session } = this.ctx;
 			if (session.hasPendingDeferredExtensions) await session.loadDeferredExtensions();
 			const runner = session.extensionRunner;
-			const command = runner?.getCommand("room");
+			const command = runner?.getCommand(name);
 			if (!runner || !command) {
-				this.ctx.showStatus("/room is unavailable");
+				this.ctx.showStatus(`/${name} is unavailable`);
 				return;
 			}
 			// Dispatch the registered handler directly: prompt() would send the text to the model if
@@ -1744,7 +1766,7 @@ export class InputController {
 			const ctx = runner.createCommandContext(command.extensionPath);
 			await runner.runScoped(() => command.handler(args, ctx));
 		} catch {
-			this.ctx.showError("Could not run /room");
+			this.ctx.showError(`Could not run /${name}`);
 		}
 	}
 
@@ -1928,6 +1950,12 @@ export class InputController {
 				await earlier;
 				// A startup-deferred extension's input hook must see the first submission.
 				if (this.ctx.session.hasPendingDeferredExtensions) await this.ctx.session.loadDeferredExtensions();
+				const local = this.#localOperatorCommand(text);
+				if (local) {
+					hooksDone.resolve();
+					await local;
+					return true;
+				}
 				if (runner?.hasHandlers("input")) {
 					const input = await this.#runInputHandlers(
 						text,
@@ -3264,6 +3292,12 @@ export class InputController {
 			try {
 				await earlier;
 				if (this.ctx.session.hasPendingDeferredExtensions) await this.ctx.session.loadDeferredExtensions();
+				const local = this.#localOperatorCommand(text);
+				if (local) {
+					hooksDone.resolve();
+					await local;
+					return;
+				}
 				if (this.ctx.session.extensionRunner?.hasHandlers("input")) {
 					try {
 						const input = await this.#runInputHandlers(text, images, imageLinks, richText);

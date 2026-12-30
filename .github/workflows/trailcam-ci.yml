@@ -83,6 +83,8 @@ jobs:
          - name: Test Item 17 setup
            run: |
               bun test packages/coding-agent/test/trailcam/item17-install.test.ts packages/coding-agent/test/trailcam/item17-operator.test.ts
+              bun test packages/coding-agent/test/trailcam/item17-hermes.test.ts
+              bun test packages/coding-agent/test/agent-session-extension-command-admission.test.ts packages/coding-agent/test/input-controller-input-events.test.ts -t 'local operator command'
               bun test packages/coding-agent/test/trailcam/item17-home-pty.test.ts
               TRAILCAM_TEST_NATIVE_CLI="$PWD/packages/coding-agent/dist/trailcam/cli.js" bun test packages/coding-agent/test/trailcam/item17-home-pty.test.ts
               python3 -B packages/coding-agent/test/trailcam/item17_native_test.py

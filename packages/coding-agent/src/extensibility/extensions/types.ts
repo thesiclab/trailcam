@@ -2096,6 +2096,8 @@ export type {
 
 export interface RegisteredCommand {
 	name: string;
+	/** Run only from the main operator's local composer, never via session.prompt (including collab/RPC). */
+	localOperatorOnly?: boolean;
 	/** Path of the extension that registered the command. */
 	extensionPath: string;
 	description?: string;
@@ -2370,6 +2372,7 @@ export interface ExtensionAPI {
 		name: string,
 		options: {
 			description?: string;
+			localOperatorOnly?: boolean;
 			getArgumentCompletions?: RegisteredCommand["getArgumentCompletions"];
 			icon?: RegisteredCommand["icon"];
 			handler: RegisteredCommand["handler"];
