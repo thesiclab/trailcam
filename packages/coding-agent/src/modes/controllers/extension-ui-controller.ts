@@ -1937,7 +1937,7 @@ export class ExtensionUiController {
 	addExtensionTerminalInputListener(handler: TerminalInputHandler): () => void {
 		const entry = { active: true, unsubscribe: () => {} };
 		const unsubscribe = this.ctx.interceptInput(event => {
-			if (!entry.active || this.#privateDialogActive || this.ctx.kioskCoversDialog) return false;
+			if (!entry.active || this.#privateDialogActive || this.ctx.pageCoversDialog) return false;
 			const data =
 				event.type === "key"
 					? event.key.raw
@@ -2205,7 +2205,7 @@ export class ExtensionUiController {
 		this.#keysHeld.set(true);
 		const paused = setTimeout(() => this.#keysHeld.set(false), APPROVE_ARM_MS);
 		const stop = this.ctx.interceptInput(event => {
-			if (this.ctx.chatInputHidden || this.ctx.kioskCoversDialog || (event.type !== "key" && event.type !== "paste"))
+			if (this.ctx.chatInputHidden || this.ctx.pageCoversDialog || (event.type !== "key" && event.type !== "paste"))
 				return false;
 			if (event.type === "key" && event.key.kind === "release") return false;
 			const now = Date.now();

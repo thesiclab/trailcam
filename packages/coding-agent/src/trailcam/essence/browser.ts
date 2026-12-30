@@ -1,6 +1,7 @@
 import { decodeKey } from "@thesiclab/trailcam-tui/driver/input/keys";
 import type { ExtensionUIContext } from "../../extensibility/extensions/types";
 import { type Content, display, kindOf, kinds, type ListedKind, type Match, searchText } from "./content";
+import type { PageEditor } from "./pages";
 
 const back = "Back";
 const next = "Next page";
@@ -31,6 +32,7 @@ function pager(
 	actions: string,
 	body: string,
 	accept: (key: string) => boolean,
+	signal?: AbortSignal,
 ) {
 	return ui.custom<string>(
 		(host, theme, _bindings, done) => {
@@ -74,7 +76,7 @@ function pager(
 				},
 			};
 		},
-		{ overlay: true, fullscreen: true },
+		{ overlay: true, fullscreen: true, signal },
 	);
 }
 
@@ -151,10 +153,38 @@ export async function searchMemory(ui: ExtensionUIContext, content: Content, ope
 	}
 }
 
+async function editDocument(ui: ExtensionUIContext, edits: PageEditor, id: string) {
+	const snapshot = await edits.open(id);
+	let title = `Edit ${id}`;
+	let draft = snapshot.text;
+	while (!edits.signal.aborted && edits.active()) {
+		const next = await ui.editor(title, draft, { hostOnly: true, signal: edits.signal }, { document: true });
+		if (next === undefined || next === snapshot.text) return "";
+		if (edits.signal.aborted || !edits.active()) return "Not saved: editing requires the original, unshared session.";
+		try {
+			await snapshot.save(next);
+			return "Saved.";
+		} catch (error) {
+			// Keep the draft for copying, but never rebase it onto another writer's revision.
+			draft = next;
+			title = `Save not confirmed: ${display(error instanceof Error ? error.message : "Unavailable.")} Copy your draft, cancel and reopen the page.`;
+		}
+	}
+	return "";
+}
+
 /** `start`: a byte cursor to begin at, such as a section's heading; `p` still pages back to there. */
-export async function openDocument(ui: ExtensionUIContext, content: Content, id: string, writable: boolean, start = 0) {
+export async function openDocument(
+	ui: ExtensionUIContext,
+	content: Content,
+	id: string,
+	writable: boolean,
+	start = 0,
+	edits?: PageEditor,
+) {
 	const parent: string[] = [];
 	let cursors = [start],
+		status = "",
 		query: string | undefined,
 		base: string | undefined;
 	for (;;) {
@@ -163,7 +193,9 @@ export async function openDocument(ui: ExtensionUIContext, content: Content, id:
 		if (base && base !== page.hash) throw new Error("This document changed while you were paging. Open it again.");
 		base = page.hash;
 		const links = page.links.filter(link => kindOf(link) === "stroke" || kindOf(link) === "brush");
-		const editable = writable && kind === "landscape" && !!page.triggers;
+		const triggers = writable && kind === "landscape" && !!page.triggers;
+		const editable = await edits?.editable(id);
+		const undo = editable && edits?.hasUndo(id);
 		const title = `${id}${kind === "stroke" || kind === "brush" ? " · description only" : ""} · page ${cursors.length}`;
 		const summary = query
 			? `Search: ${display(query)}`
@@ -176,14 +208,16 @@ export async function openDocument(ui: ExtensionUIContext, content: Content, id:
 			...(cursors.length > 1 ? ["p previous"] : []),
 			...(kind === "month" ? ["/ search"] : []),
 			...(links.length ? ["l links"] : []),
-			...(editable ? ["t edit triggers"] : []),
+			...(triggers ? ["t edit triggers"] : []),
+			...(editable ? ["e edit page"] : []),
+			...(undo ? ["u undo edit"] : []),
 			"Esc back",
 		].join(" · ");
 		const body = page.text || (query ? "No matching lines on this page." : "(empty)");
 		const key = await pager(
 			ui,
 			title,
-			summary,
+			[status, summary].filter(Boolean).join(" · "),
 			actions,
 			body,
 			key =>
@@ -191,8 +225,27 @@ export async function openDocument(ui: ExtensionUIContext, content: Content, id:
 				(key === "p" && cursors.length > 1) ||
 				(key === "/" && kind === "month") ||
 				(key === "l" && links.length > 0) ||
-				(key === "t" && editable),
+				(key === "t" && triggers) ||
+				(key === "e" && !!editable) ||
+				(key === "u" && !!undo),
+			edits?.signal,
 		);
+		status = "";
+		if ((key === "e" || key === "u") && edits) {
+			try {
+				if (key === "e") status = await editDocument(ui, edits, id);
+				else {
+					await edits.undo(id);
+					status = "Edit undone.";
+				}
+			} catch (error) {
+				status = display(error instanceof Error ? error.message : "Edit unavailable.");
+			}
+			// Contents, length, triggers and even the active month can all change while editing.
+			base = undefined;
+			cursors = [0];
+			continue;
+		}
 		if (key === "n") {
 			cursors.push(page.next!);
 			continue;
@@ -244,6 +297,7 @@ export async function browse(
 	sketches: boolean,
 	append: boolean,
 	stories: boolean,
+	edits?: PageEditor,
 ) {
 	const shown = (Object.keys(kinds) as ListedKind[]).filter(kind => kind !== "stories" || stories);
 	for (;;) {
@@ -263,6 +317,6 @@ export async function browse(
 			const kind = shown.find(k => kinds[k] === option);
 			if (kind) id = await pickDocument(ui, content, kind);
 		}
-		if (id) await openDocument(ui, content, id, writable);
+		if (id) await openDocument(ui, content, id, writable, 0, edits);
 	}
 }

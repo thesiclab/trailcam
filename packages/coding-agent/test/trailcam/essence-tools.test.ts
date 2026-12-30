@@ -8,6 +8,8 @@ import type {
 	ToolCallEvent,
 	ToolDefinition,
 } from "../../src/extensibility/extensions/types";
+import type { Context } from "@thesiclab/trailcam-ai";
+import { requestReceipt, type WorkingDetail } from "../../src/session/working-memory";
 import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../../src/session/collab-private-turn";
 import { EssenceClient, type WireRequest } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
@@ -304,6 +306,46 @@ test("memory turns carry the instruction block and the tools; nothing else does"
 	Object.assign(h.ctx, { model: { ...model, provider: "openrouter", api: "openai-completions" } });
 	expect(await h.prompt()).toBeUndefined();
 	expect(h.active()).toEqual(["read"]);
+});
+
+test("manual inspection requires the current chat's safe native read, not a replay or protected action rules", async () => {
+	const h = await setup("automatic", true);
+	const binding = h.profile.read()!;
+	if (binding.mode === "off") throw Error("fixture must have a store");
+	await h.profile.save(binding, { ...binding, context: { landscape: "landscape:policy" } });
+	await h.listeners.get("session_start")!({}, h.ctx);
+	beginCollabTurn(h.sessionManager);
+	const inspect = async (id: string, otherChat = false, serialized = false) => {
+		const response = await h.call("essence_read", { id });
+		const call = { type: "toolCall", name: "essence_read", id: "one", arguments: { id } };
+		const result = { role: "toolResult", toolName: "essence_read", toolCallId: "one", ...response };
+		const messages = [
+			{ role: "assistant", content: [call] },
+			serialized ? JSON.parse(JSON.stringify(result)) : result,
+		];
+		const detail: WorkingDetail[] = [];
+		const receipt = requestReceipt(
+			{ messages } as Context,
+			{ input: [{ type: "function_call_output", call_id: "one", output: response.content }] },
+			{
+				chat: otherChat ? "another-chat" : h.sessionManager.getSessionId(),
+				capture: (_row, portion) => detail.push(portion),
+			},
+		);
+		expect(JSON.stringify(receipt)).not.toContain("Prune in March.");
+		return detail;
+	};
+	expect(await inspect("landscape:orchard")).toEqual([{ name: "landscape:orchard", text: "Prune in March." }]);
+	expect(await inspect("landscape:orchard", true)).toEqual([]);
+	expect(await inspect("landscape:orchard", false, true)).toEqual([]);
+	for (const id of ["portrait", "landscape:policy", "cards:policy", "brush:orchard", "stories", "history:orchard"])
+		expect(await inspect(id)).toEqual([]);
+	h.ctx.redactJobLabel = line => line.replace("Prune in March.", "[hidden]");
+	expect(await inspect("stroke:orchard")).toEqual([]);
+	const closeRoom = observeCollabGuests(h.sessionManager, () => false);
+	h.ctx.redactJobLabel = undefined;
+	expect(await inspect("month:2026-12")).toEqual([]);
+	closeRoom();
 });
 
 test("tools read, note and propose only inside a private turn", async () => {

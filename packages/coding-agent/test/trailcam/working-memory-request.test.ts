@@ -1,8 +1,18 @@
 import { expect, test } from "bun:test";
+import { observeCollabGuests } from "../../src/session/collab-private-turn";
 import { SessionManager } from "../../src/session/session-manager";
 import { changeSource, closedSources } from "../../src/session/source-closure";
-import { essenceSource, fileSource, workingMemory } from "../../src/session/working-memory";
-import { id, mark, ok, readFile, readMemory, RequestFixture, summary } from "./fixtures/working-memory-request";
+import { essenceSource, fileSource, workingDetail, workingMemory } from "../../src/session/working-memory";
+import {
+	createPlan,
+	id,
+	mark,
+	ok,
+	readFile,
+	readMemory,
+	RequestFixture,
+	summary,
+} from "./fixtures/working-memory-request";
 
 function last(manager: SessionManager) {
 	const receipt = workingMemory(manager).last();
@@ -19,6 +29,17 @@ function wire(f: RequestFixture, index = -1) {
 	const body = f.bodies.at(index);
 	if (!body) throw new Error(`No Messages API request at index ${index}`);
 	return body;
+}
+
+type Block = { type: string; tool_use_id?: string; content?: string | { type: string; text?: string }[] };
+type RequestBody = { messages: { content: string | Block[] }[] };
+function toolResult(body: RequestBody, callId: string) {
+	return body.messages
+		.flatMap(m => (Array.isArray(m.content) ? m.content : []))
+		.find(b => b.type === "tool_result" && b.tool_use_id === callId);
+}
+function resultText(block: Block | undefined) {
+	return typeof block?.content === "string" ? block.content : block?.content?.find(b => b.type === "text")?.text;
 }
 
 test("browsing stays local; the receipt reflects the selected revision and excerpt, not the entire store", async () => {
@@ -47,6 +68,70 @@ test("browsing stays local; the receipt reflects the selected revision and excer
 	expect(rows(manager, id.match)).toMatchObject([{ group: "Automatic", form: "excerpt" }]);
 	// A view can name what was sent without storing the source bodies or revealing browsed private titles.
 	for (const text of [...Object.values(mark), id.browse]) expect(JSON.stringify(last(manager))).not.toContain(text);
+}, 30_000);
+
+test("owner inspection uses optional Essence from the actual dispatch, never names or bodies in receipt JSON", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const body = "Water the north orchard only after the frost clears.";
+	f.revision = body;
+	const { session, manager } = await f.chat();
+	await session.prompt("harvest");
+	const first = rows(manager, id.match)[0]!;
+	expect(wire(f)).toContain(body);
+	expect(workingDetail(first)).toEqual({ name: id.match, text: body });
+	expect(workingDetail({ ...first })).toBeUndefined();
+	expect(workingDetail(rows(manager, id.rules)[0]!)).toBeUndefined();
+	expect(workingDetail(last(manager).sources.find(s => s.id === "identity")!)).toBeUndefined();
+	for (const text of [body, id.match, mark.identity, mark.rules])
+		expect(JSON.stringify(last(manager))).not.toContain(text);
+	const unshare = observeCollabGuests(manager, () => false);
+	try {
+		expect(workingDetail(first)).toBeUndefined();
+	} finally {
+		unshare();
+	}
+	const other = await f.chat();
+	f.revision = "Stack the empty crates in the west shed.";
+	await other.session.prompt("harvest");
+	expect(workingDetail(rows(other.manager, id.match)[0]!)?.text).toBe(f.revision);
+	expect(workingDetail(first)?.text).toBe(body);
+	f.revision = "Use the sample value: password=secret-fixture-only";
+	await session.prompt("harvest");
+	expect(wire(f)).toContain(f.revision);
+	expect(workingDetail(rows(manager, id.match)[0]!)).toBeUndefined();
+	expect(workingDetail(first)).toBeUndefined();
+}, 30_000);
+
+test("manual Essence detail is the paired supplied slice and not a late replacement", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	f.revision = "Keep the covered crates in the cold store.";
+	let replace = "covered crates";
+	const { manager, session } = await f.chat({
+		extensions: [
+			api => {
+				api.on("before_provider_request", ({ payload }) => {
+					const request = structuredClone(payload) as RequestBody;
+					const row = toolResult(request, "toolu_cold");
+					if (!row) return;
+					row.content = replace;
+					return request;
+				});
+			},
+		],
+	});
+	f.replies.push(() => readMemory("toolu_cold", id.match));
+	await session.prompt("Inspect the page deliberately.");
+	const row = rows(manager, id.match).find(s => s.group === "Manual")!;
+	expect(resultText(toolResult(JSON.parse(wire(f)), "toolu_cold"))).toBe(replace);
+	expect(workingDetail(row)).toEqual({ name: id.match, text: replace });
+	for (const text of [replace, id.match]) expect(JSON.stringify(last(manager))).not.toContain(text);
+	replace = "A replacement that did not come from the source.";
+	await session.prompt("Continue.");
+	expect(resultText(toolResult(JSON.parse(wire(f)), "toolu_cold"))).toBe(replace);
+	expect(workingDetail(rows(manager, id.match)[0]!)).toBeUndefined();
+	expect(workingDetail(row)).toBeUndefined();
 }, 30_000);
 
 test("counts the rewritten tool result actually sent, then drops it when the final payload omits the tool exchange", async () => {
@@ -95,23 +180,14 @@ test("previews exactly the theme-notes excerpt received on loopback, but not a r
 	const url = "trailcam://theme-notes.md";
 	const privateMarker = "PRIVATE-HOOK-e74f";
 	let suffix = "";
-	type Block = { type: string; tool_use_id?: string; content?: string | { type: string; text?: string }[] };
-	type RequestBody = { messages: { content: string | Block[] }[] };
-	const toolResult = (body: RequestBody) =>
-		body.messages
-			.flatMap(m => (Array.isArray(m.content) ? m.content : []))
-			.find(b => b.type === "tool_result" && b.tool_use_id === "toolu_file");
 	const { manager, session } = await f.chat({
 		extensions: [
 			api => {
 				api.on("before_provider_request", ({ payload }) => {
 					const request = structuredClone(payload) as RequestBody;
-					const result = toolResult(request);
+					const result = toolResult(request, "toolu_file");
 					if (!result) return;
-					const text =
-						typeof result.content === "string"
-							? result.content
-							: result.content?.find(b => b.type === "text")?.text;
+					const text = resultText(result);
 					const start = text?.indexOf("## Sasquatch themes") ?? -1;
 					if (!text || start < 0) throw new Error("The read did not return the packaged theme notes");
 					result.content = text.slice(start, start + 64) + suffix;
@@ -122,7 +198,7 @@ test("previews exactly the theme-notes excerpt received on loopback, but not a r
 	});
 	f.replies.push(() => readFile(`${url}:raw`));
 	await session.prompt("Read the packaged theme notes.");
-	const sent = toolResult(JSON.parse(wire(f)))?.content;
+	const sent = resultText(toolResult(JSON.parse(wire(f)), "toolu_file"));
 	if (typeof sent !== "string" || !sent.startsWith("## Sasquatch themes"))
 		throw new Error("Missing clipped theme notes on loopback");
 	expect(sent).toHaveLength(64);
@@ -133,12 +209,93 @@ test("previews exactly the theme-notes excerpt received on loopback, but not a r
 	});
 	suffix = `\n${privateMarker}`;
 	await session.prompt("Continue with the same document.");
-	const mixed = toolResult(JSON.parse(wire(f)))?.content;
+	const mixed = resultText(toolResult(JSON.parse(wire(f)), "toolu_file"));
 	expect(mixed).toBe(sent + suffix);
 	const receipt = last(manager);
 	expect(receipt.sources.find(row => row.id === docId)).toMatchObject({ bytes: Buffer.byteLength(sent + suffix) });
 	expect(receipt.sources.every(row => row.publicExcerpt === undefined)).toBe(true);
 	expect(JSON.stringify(receipt)).not.toContain(privateMarker);
+}, 30_000);
+
+test("two chats keep separate public document and task summary receipts; closing never journals their text", async () => {
+	await using f = new RequestFixture();
+	await f.init();
+	const docs = await f.chat();
+	let planSlice: string | undefined;
+	const plan = await f.chat({
+		extensions: [
+			api => {
+				api.on("before_provider_request", ({ payload }) => {
+					if (planSlice === undefined) return;
+					const body = structuredClone(payload) as RequestBody;
+					const result = toolResult(body, "toolu_plan");
+					if (!result) return;
+					result.content = planSlice;
+					return body;
+				});
+			},
+		],
+	});
+	const url = "trailcam://doctor.md";
+	f.replies.push(() => readFile(url));
+	await docs.session.prompt("Read the packaged user guide.");
+	const docWire = resultText(toolResult(JSON.parse(wire(f)), "toolu_file"));
+	if (!docWire?.includes("Doctor is read-only.")) throw new Error("Missing public document at the recipient");
+	const docId = fileSource(url).id;
+	expect(last(docs.manager).sources.find(row => row.id === docId)?.publicExcerpt).toBe(docWire);
+	f.replies.push(() => readFile(`${url}:3`, "toolu_range"));
+	await docs.session.prompt("Keep the opening section.");
+	const ranged = resultText(toolResult(JSON.parse(wire(f)), "toolu_range"));
+	if (!ranged?.includes("more lines in resource.")) throw new Error("Missing paged document on loopback");
+	const publicPart = ranged.slice(0, ranged.lastIndexOf("\n\n["));
+	expect(
+		last(docs.manager)
+			.sources.filter(s => s.id === docId && s.form === "excerpt")
+			.map(s => s.publicExcerpt),
+	).toContain(publicPart);
+	const docReceipt = structuredClone(last(docs.manager));
+
+	const names = ["Sort the cedar samples", "Label the birch samples"];
+	f.replies.push(() => createPlan(names));
+	await plan.session.prompt("Make a sample plan.");
+	const progress = "Overall: 0/2 done, 2 open.";
+	const result = resultText(toolResult(JSON.parse(wire(f)), "toolu_plan"));
+	if (!result?.includes(progress)) throw new Error("Missing task progress at the recipient");
+	expect(wire(f)).not.toContain("Doctor is read-only.");
+	for (const name of names) expect(result).toContain(name);
+	const receipt = last(plan.manager);
+	const row = receipt.sources.find(s => s.publicExcerpt === progress);
+	expect(row?.form).toBe("summary");
+	if (!row) throw new Error("Missing receipt for verified task counts");
+	for (const text of [...names, "Private phase", "Doctor is read-only."])
+		expect(JSON.stringify(receipt)).not.toContain(text);
+	expect(last(docs.manager)).toEqual(docReceipt);
+
+	expect(changeSource(plan.manager, row.id, "close", "user").ok).toBe(true);
+	const journal = plan.manager
+		.getEntries()
+		.filter(e => e.type === "custom" && e.customType === "working-memory:source-control:v1");
+	expect(journal).toHaveLength(1);
+	for (const text of [progress, ...names, "Private phase", "publicExcerpt"])
+		expect(JSON.stringify(journal)).not.toContain(text);
+	expect(last(plan.manager)).toBe(receipt);
+	await plan.session.prompt("Continue without the plan.");
+	expect(toolResult(JSON.parse(wire(f)), "toolu_plan")).toBeUndefined();
+	expect(last(plan.manager).sources.some(s => s.id === row.id)).toBe(false);
+	expect(changeSource(plan.manager, row.id, "open", "user").ok).toBe(true);
+	planSlice = "0/2 done";
+	await plan.session.prompt("Retain the short progress line.");
+	const clipped = resultText(toolResult(JSON.parse(wire(f)), "toolu_plan"));
+	expect(clipped).toBe(planSlice);
+	expect(last(plan.manager).sources.find(s => s.id === row.id)?.publicExcerpt).toBe(clipped);
+	planSlice = names[0];
+	await plan.session.prompt(`The progress I remember is: ${progress}`);
+	expect(resultText(toolResult(JSON.parse(wire(f)), "toolu_plan"))).toBe(planSlice);
+	const replaced = last(plan.manager);
+	expect(replaced.sources.find(s => s.id === row.id)?.publicExcerpt).toBeUndefined();
+	expect(JSON.stringify(replaced)).not.toContain(names[0]!);
+
+	expect(last(docs.manager)).toEqual(docReceipt);
 }, 30_000);
 
 test("closing a file excerpt and attachment changes replay, not the original file or the user's caption", async () => {
@@ -222,24 +379,61 @@ test("a resumed text summary is a distinct source: close omits its words, reopen
 	const manager = SessionManager.create(f.cwd, f.kit.dir.join("sessions"));
 	manager.appendMessage({ role: "user", content: "Old sample.", timestamp: 1 });
 	const keep = manager.appendMessage({ role: "user", content: "Keep this sample.", timestamp: 2 });
-	manager.appendCompaction(mark.summary, undefined, keep, 25);
+	const summaryText = "The north field was planted before the rain.";
+	manager.appendCompaction(summaryText, undefined, keep, 25);
 	await manager.ensureOnDisk();
+	let clip = false;
+	const part = "planted before the rain";
 	const { session, manager: resumed } = await f.chat({
+		extensions: [
+			api => {
+				api.on("before_provider_request", ({ payload }) => {
+					if (!clip) return;
+					const request = structuredClone(payload) as {
+						messages: { role: string; content: string | { type: string; text?: string }[] }[];
+					};
+					for (const m of request.messages) {
+						if (m.role !== "user") continue;
+						if (typeof m.content === "string") m.content = m.content.replace(summaryText, part);
+						else
+							for (const b of m.content)
+								if (b.type === "text" && b.text) b.text = b.text.replace(summaryText, part);
+					}
+					return request;
+				});
+			},
+		],
 		manager: await SessionManager.open(manager.getSessionFile()!, f.kit.dir.join("sessions")),
 	});
 	await session.prompt("Continue the sample.");
-	expect(wire(f)).toContain(mark.summary);
+	expect(wire(f)).toContain(summaryText);
 	const saved = last(resumed).sources.find(row => row.form === "summary");
 	if (!saved) throw new Error("The provider received a text summary with no matching source");
+	expect(workingDetail(saved)).toEqual({ name: "Conversation summary", text: summaryText });
+	expect(JSON.stringify(last(resumed))).not.toContain(summaryText);
 	expect(changeSource(resumed, saved.id, "close", "user").ok).toBe(true);
 	await session.prompt("Continue without the summary.");
-	expect(wire(f)).not.toContain(mark.summary);
+	expect(wire(f)).not.toContain(summaryText);
 	expect(wire(f)).toContain("Keep this sample.");
 	expect(last(resumed).sources.some(row => row.id === saved.id)).toBe(false);
 	expect(changeSource(resumed, saved.id, "open", "user").ok).toBe(true);
 	await session.prompt("Restore the summary.");
-	expect(wire(f)).toContain(mark.summary);
+	expect(wire(f)).toContain(summaryText);
 	expect(last(resumed).sources.some(row => row.id === saved.id)).toBe(true);
+	clip = true;
+	await session.prompt("Continue with the shorter summary.");
+	expect(wire(f)).not.toContain(summaryText);
+	expect(wire(f)).toContain(part);
+	const clipped = last(resumed).sources.find(row => row.id === saved.id)!;
+	expect(workingDetail(clipped)?.text).toBe(part);
+	expect(workingDetail(saved)).toBeUndefined();
+	await session.registerNamedSecret("late-summary", summaryText, { ephemeral: true });
+	expect(workingDetail(clipped)).toBeUndefined();
+	await session.prompt("Continue again.");
+	expect(last(resumed).sources.flatMap(s => workingDetail(s) ?? [])).not.toContainEqual({
+		name: "Conversation summary",
+		text: part,
+	});
 }, 30_000);
 
 test("a close made in flight changes the queued follow-up, not the sent receipt, other chat, or protected identity", async () => {

@@ -378,7 +378,6 @@ import {
 	type WorkspaceRestart,
 } from "./interactive/live-workspace";
 import { stepTitle, treeOf, viewStep } from "../ui/scene/steps";
-import { memoryPages } from "../trailcam/essence/pages";
 import { readOtherWindows } from "./interactive/other-windows";
 import { ToolDetails } from "../ui/transcript/tool-details";
 import { stepCaption } from "./controllers/event-blocks";
@@ -567,6 +566,7 @@ import { setActiveTodoDescriptions } from "../ui/tools/todo";
 import { PlanReviewModel } from "../ui/overlays/panels/plan-review-model";
 import { PLAN_SAVE_SHEET, PlanSave } from "../ui/overlays/panels/plan-save";
 import { SESSION_INFO_SHEET, SessionInfo } from "../ui/overlays/panels/session-info";
+import { HookSelector } from "../ui/overlays/pickers/hook-selector";
 import { JOBS_SHEET, JobsPanel } from "../ui/overlays/pickers/jobs-panel";
 import { hasExtensionLinks, LinkBrowser, type LinkReply } from "../ui/overlays/pickers/link-browser";
 import { showSheet } from "../ui/overlays/sheet";
@@ -966,7 +966,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		},
 		pick: index => {
 			const chat = this.#chatRows()[index];
-			if (chat) this.#selectChat(chat.id);
+			if (chat) this.#selectChat(chat.id, this.#places.place() === "memory" ? "memory" : "chat");
 		},
 	};
 	/** No message has come since the screen started. */
@@ -1553,6 +1553,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	#isShuttingDown = false;
 	/** Cancellation scope of the current close attempt's pre-teardown prompts. */
 	#closeAttempt: AbortController | undefined;
+	#workspaceClosePrompt?: OverlayHandle;
 	/** A graceful teardown threw; the memoized teardown would repeat it, so the next shutdown exits without writing (#12238). */
 	#teardownFailed = false;
 	get teardownFailed(): boolean {
@@ -2120,18 +2121,26 @@ export class InteractiveMode implements InteractiveModeContext {
 						this.#foldWoods(key)),
 			),
 		);
-		// While the board covers a waiting control, a navigation key must never become its answer.
+		// A key or paste meant for Kiosk or Memory must not answer a covered control.
 		this.#eventBusUnsubscribers.push(
 			this.shell.interceptInput(event => {
-				if (this.#tutorial.peek() || !this.splitToolDetails || !this.#dialogQuestion() || this.collabGuest)
+				if (this.#tutorial.peek() || !this.splitToolDetails || this.collabGuest || this.#workspaceClosePrompt)
 					return false;
+				const memory = this.#places.place() === "memory";
+				if (!this.#dialogQuestion() && !(memory && this.#places.pages.memory.holds?.())) return false;
 				if (event.type === "key" && event.key.id === "shift+f4") return this.#workspaceKey(event.key);
-				if (this.#places.place() !== "kiosk") return false;
+				if (!memory && this.#places.place() !== "kiosk") return false;
 				if (event.type === "paste") return true;
 				if (event.type !== "key") return false;
 				const key = event.key;
 				if (key.kind !== "release") {
-					if (key.id === "escape") {
+					if (memory) {
+						if (this.keybindings.matches(key, "app.clear") || this.keybindings.matches(key, "app.exit")) {
+							this.#frame.onPageKey?.(key);
+							return true;
+						}
+						if (!this.#places.navigate(key) && !this.#foldWoods(key)) this.#places.key(key, true);
+					} else if (key.id === "escape") {
 						if (!this.#kiosk.back()) this.#places.go("chat");
 					} else if (!this.#foldWoods(key) && !this.#places.navigate(key) && !this.#kiosk.key?.(key))
 						this.#places.key(key);
@@ -2542,11 +2551,11 @@ export class InteractiveMode implements InteractiveModeContext {
 	#makePlaces(): Places {
 		const { shell } = this;
 		const archive = new KioskHistory();
+		const request = () => (shell.dock.slot("approval").view() ?? shell.dock.slot("ask").view()) as UiNode | undefined;
 		this.#kiosk = new KioskPage(
 			{
 				live: () => (this.collabGuest ? [] : this.#chatRows()),
-				request: () =>
-					(this.shell.dock.slot("approval").view() ?? this.shell.dock.slot("ask").view()) as UiNode | undefined,
+				request,
 				board: signal =>
 					this.collabGuest
 						? Promise.resolve({ config: {}, facts: [] })
@@ -2588,22 +2597,14 @@ export class InteractiveMode implements InteractiveModeContext {
 				kiosk: this.#kiosk,
 				item17: item17ScenePage(this),
 				memory: new MemoryPage(
-					() => {
-						const session = this.sessionManager.getSessionId();
-						return memoryPages(
-							this.sessionManager.getCwd(),
-							undefined,
-							undefined,
-							() =>
-								this.sessionManager.getSessionId() === session &&
-								!this.collabGuest &&
-								!collabGuestConnected(this.sessionManager),
-						);
-					},
+					this.#conversationStand,
 					() => {
 						const manager = this.sessionManager;
+						// The collab status is reactive even while this chat and the request are idle.
+						if (this.collabGuest || this.statusLine.facts().collab || collabGuestConnected(manager)) return;
 						const id = manager.getSessionId();
 						return {
+							chat: id,
 							last: workingMemory(manager).last(),
 							closed: closedSources(manager),
 							change: (source, action) => {
@@ -2615,13 +2616,7 @@ export class InteractiveMode implements InteractiveModeContext {
 							},
 						};
 					},
-					(title, text, signal) =>
-						this.#extensionUiController.showHookEditor(
-							title,
-							text,
-							{ hostOnly: true, signal },
-							{ document: true },
-						),
+					() => (this.collabGuest ? undefined : request()),
 				),
 				helpers: new HelpersPage(
 					this.#frame.workShelf.helpers,
@@ -2704,11 +2699,11 @@ export class InteractiveMode implements InteractiveModeContext {
 			{
 				woodsFolded: this.#frame.woodsFolded,
 				suspend: async (run, retainedScreen) => {
-					if (this.#places.place() === "kiosk") this.#places.dispose();
+					if (["kiosk", "memory"].includes(this.#places.place())) this.#places.dispose();
 					try {
 						await this.suspend(run, retainedScreen);
 					} finally {
-						if (this.#places.place() === "kiosk") this.#places.begin();
+						if (["kiosk", "memory"].includes(this.#places.place())) this.#places.begin();
 					}
 				},
 				showChat: jump => void this.#showChat(jump),
@@ -2762,6 +2757,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				if (
 					event.type !== "key" ||
 					!waitingOnUser() ||
+					this.#workspaceClosePrompt ||
 					this.#tutorial.peek() ||
 					!this.splitToolDetails ||
 					this.collabGuest
@@ -2812,9 +2808,9 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.splitToolDetails && !this.collabGuest ? this.#workspace.peek() : undefined;
 	}
 
-	#selectChat(id: string): void {
-		if (id === this.sessionManager.getSessionId()) this.#places.go("chat");
-		else this.#activeWorkspace()?.go({ id });
+	#selectChat(id: string, page: "memory" | "chat" = "chat"): void {
+		if (id === this.sessionManager.getSessionId()) this.#places.go(page);
+		else this.#activeWorkspace()?.go({ id, jump: page === "memory" ? { page } : undefined });
 	}
 
 	// Until startup decides whether this launch supports live chats, remember an explicit new-chat key.
@@ -2874,6 +2870,10 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	async #showChat(jump?: KioskJump): Promise<void> {
+		if (jump?.page === "memory") {
+			this.#places.go("memory");
+			return;
+		}
 		if (jump?.page === "kiosk") {
 			this.#kioskReturn = undefined;
 			this.#kiosk.back();
@@ -7657,15 +7657,45 @@ export class InteractiveMode implements InteractiveModeContext {
 		signal: AbortSignal,
 		other = this.#workspace.peek()?.otherCount ?? 0,
 	): Promise<boolean> {
-		return (
-			!other ||
-			(await this.showHookConfirm(
-				"Close the workspace?",
-				`This also closes ${other} other open chat${other === 1 ? "" : "s"} and stops their work.`,
-				{ signal },
-				{ kind: "user" },
-			))
+		if (signal.aborted) return false;
+		if (!other) return true;
+		const title = "Close the workspace?";
+		const message = `This also closes ${other} other open chat${other === 1 ? "" : "s"} and stops their work.`;
+		if (this.#places.place() !== "memory") return this.showHookConfirm(title, message, { signal }, { kind: "user" });
+
+		// Memory can cover a pending Chat form. Leave it mounted (and unanswered) underneath
+		// the operator's confirmation rather than putting this decision in the form's FIFO queue.
+		const { promise, resolve } = Promise.withResolvers<boolean>();
+		let confirmed = false;
+		const modal = this.shell.overlays.show(
+			() =>
+				jsx("overlay", {
+					anchor: "center",
+					size: "md",
+					modal: true,
+					children: jsx(HookSelector, {
+						title: `${title}\n${message}`,
+						options: ["Yes", "No"],
+						initialIndex: 1,
+						confirm: true,
+						inline: true,
+						onSelect: (choice: string) => {
+							confirmed = choice === "Yes";
+							modal.close();
+						},
+						onCancel: () => modal.close(),
+					}),
+				}),
+			{ focus: root => root.children()[0] ?? root, onClose: () => resolve(confirmed) },
 		);
+		this.#workspaceClosePrompt = modal;
+		signal.addEventListener("abort", modal.close, { once: true });
+		try {
+			return await promise;
+		} finally {
+			this.#workspaceClosePrompt = undefined;
+			signal.removeEventListener("abort", modal.close);
+		}
 	}
 
 	/** Close the session and quit; operator quits are cancellable (extensions are asked first). */
@@ -8079,13 +8109,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.#frame.defaultField() === this.#frame.pageField;
 	}
 
-	get kioskCoversDialog(): boolean {
+	get pageCoversDialog(): boolean {
 		return (
 			this.splitToolDetails &&
 			!this.collabGuest &&
 			!this.#tutorial.peek() &&
-			this.#places.place() === "kiosk" &&
-			!!this.#dialogQuestion()
+			((this.#places.place() === "kiosk" && !!this.#dialogQuestion()) ||
+				(this.#places.place() === "memory" && (!!this.#dialogQuestion() || !!this.#places.pages.memory.holds?.())))
 		);
 	}
 

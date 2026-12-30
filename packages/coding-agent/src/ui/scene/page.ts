@@ -96,7 +96,7 @@ export interface ScenePage {
 	scroll?(by: number): boolean;
 	/** The page came on screen; the returned function runs when it leaves. */
 	open?(): (() => void) | undefined;
-	/** The dock's dialog that this page draws itself; the dock keeps it, with its keys, and draws no rows for it. */
+	/** The dock’s dialog covered by this page. The dock keeps the control and draws no rows for it. */
 	readonly holds?: Accessor<UiNode | undefined>;
 	/** After the name on its tab: a count, or `!` when it needs the user. */
 	flag?(): string;
@@ -157,7 +157,7 @@ export class Places {
 	/** The keys that move between places, from anywhere. */
 	navigate(key: KeyEvent): boolean {
 		if (key.kind === "release") return false;
-		if (this.#place.peek() === "chat" && (key.id === "shift+f7" || key.id === "shift+f8")) {
+		if (["chat", "memory"].includes(this.#place.peek()) && (key.id === "shift+f7" || key.id === "shift+f8")) {
 			const stand = this.conversations;
 			if (!stand) return false;
 			const next = stand.picked() + (key.id === "shift+f7" ? -1 : 1);
@@ -173,26 +173,24 @@ export class Places {
 	}
 
 	/** Keys of the open page. */
-	key(key: KeyEvent): boolean {
+	key(key: KeyEvent, focused = this.focused()): boolean {
 		const page = untrack(this.page);
 		if (!page || key.kind === "release") return false;
-		const focused = this.focused();
 		if (focused && page.key?.(key)) {
 			this.#follow = true;
 			return true;
 		}
 		const { stand } = page;
-		const browse = focused && page === this.pages.memory;
-		const id = browse && key.id === "left" ? "f7" : browse && key.id === "right" ? "f8" : key.id;
+		const id = key.id;
 		switch (id) {
 			case "f7":
 			case "f8":
 			case "shift+f7":
 			case "shift+f8": {
+				if (page === this.pages.memory) return false;
 				const by = id.endsWith("f7") ? -1 : 1;
 				const count = stand.count();
 				const next = stand.picked() + by;
-				if (id !== key.id && (next < 0 || next >= count)) return true;
 				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, next)));
 				this.#top();
 				return true;
@@ -261,7 +259,21 @@ export class Places {
 			rows: [...Array.from({ length: lead }, () => ""), ...shown],
 			actions: body.actions?.flatMap(action =>
 				action.row >= top && action.row < top + height - (under > 0 ? 1 : 0)
-					? [{ ...action, row: action.row - top + lead, col: action.col + inset }]
+					? [
+							{
+								...action,
+								row: action.row - top + lead,
+								col: action.col + inset,
+								// A name clicked after scrolling opens at the start of its text, just like V.
+								run:
+									page === this.pages.memory
+										? () => {
+												this.#follow = true;
+												action.run();
+											}
+										: action.run,
+							},
+						]
 					: [],
 			),
 		};

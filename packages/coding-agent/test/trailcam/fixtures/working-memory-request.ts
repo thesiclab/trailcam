@@ -47,10 +47,17 @@ export const readMemory = (callId: string, documentId: string) =>
 		...toolUseBlock(0, callId, "essence_read", JSON.stringify({ id: documentId })),
 		...messageEnd("tool_use"),
 	]);
-export const readFile = (path: string) =>
+export const readFile = (path: string, callId = "toolu_file") =>
+	stream([messageStart(), ...toolUseBlock(0, callId, "read", JSON.stringify({ path })), ...messageEnd("tool_use")]);
+export const createPlan = (items: string[]) =>
 	stream([
 		messageStart(),
-		...toolUseBlock(0, "toolu_file", "read", JSON.stringify({ path })),
+		...toolUseBlock(
+			0,
+			"toolu_plan",
+			"todo",
+			JSON.stringify({ op: "init", list: [{ phase: "Private phase", items }] }),
+		),
 		...messageEnd("tool_use"),
 	]);
 export const summary = () =>
@@ -159,6 +166,7 @@ export class RequestFixture {
 		const runtime = new MemoryRuntime(() => this.profile, this.client, new LearningOwners(null));
 		const session = await this.kit.start({
 			cwd: this.cwd,
+			tuiTranscript: true,
 			sessionManager: manager,
 			rules: [],
 			cacheWarming: "off",

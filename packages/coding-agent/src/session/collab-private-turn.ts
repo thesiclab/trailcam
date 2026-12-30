@@ -2,10 +2,14 @@ import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import type { Model, StreamOptions } from "@thesiclab/trailcam-ai";
 import { CONTEXT_NOTES_ENTRY_TYPE } from "./context-notes";
 import { isUserWrittenPrompt } from "./messages";
-import { bindPrivateChatReference, getPrivateChatReference, privateChatBaseUrl } from "./private-chat-reference";
+import {
+	bindPrivateChatReference,
+	getPrivateChatReference,
+	type IncludePrivateSource,
+	privateChatBaseUrl,
+} from "./private-chat-reference";
 import type { SessionEntry } from "./session-entries";
 import type { SessionManager } from "./session-manager";
-import type { WorkingSource } from "./working-memory";
 
 type Session = Pick<SessionManager, "getSessionId">;
 const rooms = new WeakMap<Session, () => boolean>();
@@ -43,6 +47,11 @@ export function privateTurnId(session: Session): string | undefined {
 	return turn && turn.sessionId === session.getSessionId() ? turn.privateId : undefined;
 }
 
+/** Even a room with no guests is not the owner's standalone session. */
+export function collabRoomOpen(session: Session): boolean {
+	return rooms.has(session);
+}
+
 /** Whether a collab guest is connected now. Private turns stay out of anything a guest can see. */
 export function collabGuestConnected(session: Session): boolean {
 	return !!rooms.get(session)?.();
@@ -58,7 +67,7 @@ export function bindCollabSafeReference(
 	session: Session,
 	model: Model,
 	notify: (message: string) => void,
-	include?: (source: WorkingSource) => boolean,
+	include?: IncludePrivateSource,
 ): StreamOptions["privateChat"] {
 	const turn = turns.get(session);
 	if (!turn || turn.sessionId !== session.getSessionId()) return undefined;

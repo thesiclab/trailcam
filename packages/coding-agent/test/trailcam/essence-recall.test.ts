@@ -107,7 +107,7 @@ async function fixture() {
 			return undefined;
 		},
 	).register(pi);
-	observeCollabGuests(ctx.sessionManager, () => flags.guest);
+	const closeRoom = observeCollabGuests(ctx.sessionManager, () => flags.guest);
 	const fire = (event: string, fields: object = {}) => listeners.get(event)!({ type: event, ...fields }, ctx);
 	await fire("session_start");
 	beginCollabTurn(ctx.sessionManager);
@@ -126,6 +126,7 @@ async function fixture() {
 		result,
 		projection,
 		queries,
+		closeRoom,
 		delayedSignal: () => delayedSignal,
 		hold: (p: Promise<void>) => {
 			hold = p;
@@ -156,6 +157,28 @@ test("tool evidence privately recalls a new area, then only its newly relevant c
 	beginCollabTurn(h.ctx.sessionManager);
 	const next = bindCollabSafeReference(h.ctx.sessionManager, h.ctx.model!, () => {});
 	expect(next?.read(model.provider, model.id, model.baseUrl, model.id)).not.toContain(rotate);
+});
+
+test("owner evidence for a live page contains only its actual outgoing excerpt", async () => {
+	const h = await fixture();
+	h.closeRoom();
+	await h.result("oversized fixture");
+	const evidence = new Map<string, { name: string; text: string; frame: string }>();
+	const grant = bindCollabSafeReference(
+		h.ctx.sessionManager,
+		h.ctx.model!,
+		() => {},
+		(_source, detail) => {
+			if (detail) evidence.set(detail.name, detail);
+			return true;
+		},
+	);
+	const sent = grant!.read(model.provider, model.id, model.baseUrl, model.id)!;
+	const portion = evidence.get("landscape:long")!;
+	expect(sent).toContain(portion.frame);
+	expect(portion.text).toBe("Long private page. ".repeat(520).slice(0, 3072));
+	expect(portion.text).not.toContain("[Partial;");
+	expect(evidence.get("cards:long")?.text).toBe(rotate);
 });
 
 test("a matching procedure stops a mutation before it runs; previews, lookups, broad matches and its retry go through", async () => {
