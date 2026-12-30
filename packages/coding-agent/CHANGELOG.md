@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [6.4.0] - 2026-12-30
+
+### Added
+
+- You can choose a ChatGPT model for Essence learning using your existing ChatGPT login. Preview what will be sent before you opt in. [#892](https://github.com/thesiclab/trailcam/pull/892)
+- New chats get a random first name that stays with the chat until you rename it. [#898](https://github.com/thesiclab/trailcam/pull/898)
+
+### Changed
+
+- Kiosk and Item 17 show just the F2 next-tab shortcut below the page, leaving more room for content. [#888](https://github.com/thesiclab/trailcam/pull/888)
+
+### Fixed
+
+- Opening a new chat with Shift+F5 after resizing the terminal no longer draws the first screen at the old size. [#889](https://github.com/thesiclab/trailcam/pull/889)
+- Kiosk keeps In flight, Waiting on you and What’s running visible even when the queue is long. [#890](https://github.com/thesiclab/trailcam/pull/890)
+- The memory setup questions no longer time out while you decide. [#891](https://github.com/thesiclab/trailcam/pull/891)
+
 ## [6.3.0] - 2026-12-30
 
 ### Added
