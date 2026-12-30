@@ -1,8 +1,17 @@
 import { logger, untilAborted } from "@thesiclab/trailcam-utils";
 import * as prompt from "@thesiclab/trailcam-utils/prompt";
-import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
-import { essenceSource, type WorkingSource } from "../../session/working-memory";
-import { collabGuestConnected, privateTurnId, shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
+import {
+	type IncludePrivateSource,
+	privateChatBaseUrl,
+	setPrivateChatReference,
+} from "../../session/private-chat-reference";
+import { essenceSource } from "../../session/working-memory";
+import {
+	collabGuestConnected,
+	collabRoomOpen,
+	privateTurnId,
+	shouldHidePrivateTurnHistory,
+} from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import type {
 	BeforeAgentStartEvent,
@@ -13,9 +22,10 @@ import type {
 } from "../../extensibility/extensions/types";
 import { AgentRegistry, type AgentRegistryApi } from "../../registry/agent-registry";
 import { browse, openDocument, pickDocument, searchMemory } from "./browser";
+import { PageEditor } from "./pages";
 import { type Description, EssenceClient, EssenceError } from "./client";
 import { type Consent, type EssenceProfile, storeIdentity } from "./consent";
-import { budget, Content, display, kindOf, type LoadEvent, type Moment, nameLine } from "./content";
+import { budget, Content, display, inspectablePortion, kindOf, type LoadEvent, type Moment, nameLine } from "./content";
 import { OpenChat } from "./scrapbook";
 import type { Settings } from "../../config/settings";
 import { resolveApproval, resolveApprovalFromContext } from "../../tools/approval";
@@ -49,7 +59,7 @@ export function boundContent(
 	const expected = receipt(bound);
 	return new Content(client, bound.path, profile.file, writing => {
 		if (!active())
-			throw new Error("The editor is no longer active. Reopen Memory in the original, unshared session.");
+			throw new Error("The editor is no longer active. Reopen /essence browse in the original, unshared session.");
 		if (receipt(profile.read()) !== expected) throw new Error("Binding changed. Reopen /essence.");
 		if (expectedIdentity !== undefined && storeIdentity(bound.path) !== expectedIdentity)
 			throw new EssenceError("conflict");
@@ -142,6 +152,7 @@ function moment(event: ToolCallEvent, agents: Pick<AgentRegistryApi, "list">) {
 }
 interface Loaded {
 	session: string;
+	actionRules?: string;
 	receipt: string;
 	destination: string;
 	core: Selection;
@@ -275,7 +286,15 @@ export class MemoryRuntime {
 					inventory.writable &&
 					!inventory.migrationRequired &&
 					engine.storeFormats.write.includes(inventory.format);
-				this.#loaded = { session, receipt: receipt(bound)!, destination: target.key, core, engine, writable };
+				this.#loaded = {
+					session,
+					receipt: receipt(bound)!,
+					destination: target.key,
+					core,
+					engine,
+					writable,
+					actionRules: bound.context?.landscape,
+				};
 				await this.#tools?.(true);
 				// Only the portrait's Identity goes to chat; the model reads the rest with essence_read (#249).
 				const omitted = [...core.omitted].filter(id => id !== "portrait" || !core.documents.has("portrait"));
@@ -710,6 +729,7 @@ export class MemoryRuntime {
 			automatic: bound.mode === "fresh" && !!bound.learning && bound.learning.policy === "automatic",
 			profileId: this.profile().name,
 			sessionId,
+			actionRules: state.actionRules,
 			model: { provider: model.provider, id: model.id },
 			nameEdit: () => this.nameEdit(bound),
 			scrapbookNote: text => {
@@ -731,9 +751,27 @@ export class MemoryRuntime {
 			state.destination === destination(ctx.model)?.key
 		);
 	}
-	private projection(ctx: ExtensionContext, include?: (source: WorkingSource) => boolean): string | undefined {
+	private projection(ctx: ExtensionContext, include?: IncludePrivateSource): string | undefined {
 		if (this.#pending || !this.attached(ctx)) return;
 		const state = this.#loaded!;
+		const owner = include && privateTurnId(ctx.sessionManager) && !collabRoomOpen(ctx.sessionManager);
+		const includePage = (id: string, text: string, partial: boolean, reason: string, markFull: boolean) => {
+			if (!include) return true;
+			const source = essenceSource(id, "Automatic", partial);
+			const rules = id.replace(/^cards:/, "landscape:") === state.actionRules;
+			if (rules) {
+				source.closable = false;
+				source.group = "Fixed";
+				source.form = "protected";
+				source.label = "Configured action rules";
+			} else if (markFull && source.closable && !partial) source.form = "full";
+			const portion =
+				owner && source.closable ? inspectablePortion(id, text, state.actionRules, masker(ctx)) : undefined;
+			return include(
+				{ ...source, bytes: Buffer.byteLength(text), reason: rules ? "Configured action rules" : reason },
+				portion && { ...portion, frame: `[${id}]\n${text}` },
+			);
+		};
 		// Ephemeral, user-level text: not a transcript entry. What the agent may do with its Identity stands here, next
 		// to the Identity itself.
 		let content = "Essence memory (your own notes):";
@@ -771,30 +809,15 @@ export class MemoryRuntime {
 					continue;
 				}
 				const partial = selection.omitted.has(id) || id.startsWith("month:");
-				const source = essenceSource(id, "Automatic", partial);
-				if (!matched && id.startsWith("landscape:")) {
-					source.closable = false;
-					source.group = "Fixed";
-					source.form = "protected";
-					source.label = "Configured action rules";
-				}
-				if (
-					include &&
-					!include({
-						...source,
-						form: source.closable && !partial ? "full" : source.form,
-						bytes: Buffer.byteLength(text),
-						reason:
-							id === "portrait"
-								? "Identity section"
-								: matched
-									? "Prompt match"
-									: id.startsWith("month:")
-										? "Recent sketches"
-										: "Configured action rules",
-					})
-				)
-					continue;
+				const reason =
+					id === "portrait"
+						? "Identity section"
+						: matched
+							? "Prompt match"
+							: id.startsWith("month:")
+								? "Recent sketches"
+								: "Configured action rules";
+				if (!includePage(id, text, partial, reason, true)) continue;
 				content += block;
 				bytes += blockBytes;
 			}
@@ -806,10 +829,8 @@ export class MemoryRuntime {
 				live.turn === privateTurnId(ctx.sessionManager) &&
 				!shouldHidePrivateTurnHistory(ctx.sessionManager)
 			) {
-				const blocks = live.project(
-					(id, partial, bytes) =>
-						!include ||
-						include({ ...essenceSource(id, "Automatic", partial), bytes, reason: "Matched during tool use" }),
+				const blocks = live.project((id, partial, excerpt) =>
+					includePage(id, excerpt, partial, "Matched during tool use", false),
 				);
 				content += blocks;
 				bytes += Buffer.byteLength(blocks);
@@ -822,7 +843,14 @@ export class MemoryRuntime {
 			name => name !== menuNames.search || engine.capabilities.localSearch === 1,
 		);
 	}
-	async menu(action: string, ctx: ExtensionContext, bound: Bound, engine: Description, writable: boolean) {
+	async menu(
+		action: string,
+		ctx: ExtensionContext,
+		bound: Bound,
+		engine: Description,
+		writable: boolean,
+		browser?: { signal: AbortSignal; active(): boolean },
+	) {
 		const cmd = (Object.keys(menuNames) as MemoryCommand[]).find(k => menuNames[k] === action || k === action);
 		if (!cmd) return false;
 		const store = this.store(bound, writable);
@@ -840,7 +868,17 @@ export class MemoryRuntime {
 					writable ? "Append unavailable: companion lacks sketch v1." : "Read-only sketchbook.",
 					"info",
 				);
-			await browse(ctx.ui, store, writable, cmd === "sketch", append, engine.capabilities.stories === 1);
+			let edits: PageEditor | undefined;
+			if (cmd === "browse" && writable && engine.capabilities.humanEdit === 1 && browser) {
+				const active = () => !browser.signal.aborted && browser.active();
+				if (active())
+					edits = new PageEditor(
+						boundContent(this.profile(), bound, this.client, true, storeIdentity(bound.path), active),
+						browser.signal,
+						active,
+					);
+			}
+			await browse(ctx.ui, store, writable, cmd === "sketch", append, engine.capabilities.stories === 1, edits);
 			return true;
 		}
 		// A load in flight (a resume, a model switch) decides what is loaded.

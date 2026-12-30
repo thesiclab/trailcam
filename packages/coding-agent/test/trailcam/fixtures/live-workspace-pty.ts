@@ -4,6 +4,7 @@ import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
 type Screen = {
+	readonly exited: Promise<number>;
 	openChat(): Promise<string>;
 	resize(cols: number, rows: number): void;
 	key(bytes: string): void;
@@ -108,6 +109,7 @@ export async function inWorkspace(
 	};
 	try {
 		await run({
+			exited: proc.exited,
 			async openChat() {
 				capture = { stream: "" };
 				terminal.write("\x1b[15;2~"); // Shift+F5

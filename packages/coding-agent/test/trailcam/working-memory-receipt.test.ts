@@ -7,6 +7,7 @@ import {
 	fileSource,
 	requestReceipt,
 	summarySource,
+	withWorkingProof,
 	workingMemory,
 } from "../../src/session/working-memory";
 
@@ -60,10 +61,26 @@ it("receipts testify to the retained file, summary and media blocks, not other c
 	);
 });
 
+it("a source descriptor cannot grant a preview of free-form chat summary text", () => {
+	const text = "PRIVATE-SUMMARY-ac2e";
+	const receipt = requestReceipt(
+		{
+			messages: [
+				withWorkingProof({ role: "user", content: text, timestamp: 1 }, [
+					{ source: { ...summarySource(1), publicExcerpt: text }, text },
+				]),
+			],
+		},
+		{ messages: [{ role: "user", content: text }] },
+	);
+	expect(receipt.sources.some(row => row.id === summarySource(1).id)).toBe(true);
+	expect(JSON.stringify(receipt)).not.toContain(text);
+});
+
 it("only a genuine read of the approved public revision can reveal its exact outgoing portion", () => {
 	const doc = "PUBLIC-A\nPUBLIC-SECTION-b51\nPUBLIC-C";
 	const url = "trailcam://fixture.md";
-	const publicDoc = new PublicDocExcerpt(url, new Bun.CryptoHasher("sha256").update(doc).digest("hex"));
+	const publicDoc = new PublicDocExcerpt({ [url]: new Bun.CryptoHasher("sha256").update(doc).digest("hex") });
 	const read = {},
 		edited = {},
 		local = {};
