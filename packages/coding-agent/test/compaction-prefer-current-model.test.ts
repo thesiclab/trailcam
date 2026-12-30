@@ -10,6 +10,7 @@ import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { type GeneratedProvider, getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resolveExactModelIdentity } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
 import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
@@ -228,6 +229,68 @@ describe("compaction prefers the current session model over modelRoles.default",
 		await session!.compact(undefined, { mode: "remote" });
 
 		expect(attempts[0]).toBe(key(current));
+	});
+});
+
+describe("smolscan model selection", () => {
+	async function setup(
+		pinned: boolean,
+		options: { offline?: boolean; disabled?: boolean; missingKey?: boolean; changedTransport?: boolean } = {},
+	) {
+		const base = buildModel({
+			...bundled("openai", "gpt-5"),
+			provider: "openrouter",
+			api: "openai-completions",
+			id: "test-chat",
+			baseUrl: "https://router.invalid/v1",
+			compat: undefined,
+		});
+		const active = resolveExactModelIdentity(`${key(base)}@test-upstream`, { getAvailable: () => [base] });
+		if (!active) throw new Error("Missing routed test model");
+		const smol = bundled("openai", "gpt-5");
+		const other = bundled("anthropic", "claude-sonnet-4-5");
+		const settings = makeSettings(
+			{ "models.offline": options.offline ?? false, disabledProviders: options.disabled ? [base.provider] : [] },
+			{ smol, default: other },
+		);
+		const worker = await createSession(active, settings, {}, undefined, pinned);
+		vi.spyOn(modelRegistry, "getAvailable").mockReturnValue([
+			options.changedTransport ? { ...base, baseUrl: "https://other.invalid" } : base,
+			smol,
+			other,
+		]);
+		const credential = vi
+			.spyOn(modelRegistry, "getApiKey")
+			.mockImplementation(async model =>
+				options.missingKey && model.provider === base.provider ? undefined : "test-key",
+			);
+		const complete = vi.spyOn(ai, "completeSimple").mockResolvedValue(assistantMsg("No marks"));
+		return { run: () => worker.compact(undefined, { mode: "smolscan" }), active, smol, complete, credential };
+	}
+
+	it.each([true, false])("dispatches only to the selected model (pinned=%s)", async pinned => {
+		const { run, active, smol, complete } = await setup(pinned, { offline: pinned });
+		await run();
+		expect(complete.mock.calls.map(([model]) => model)).toEqual([pinned ? active : smol]);
+		if (pinned) expect(complete.mock.calls[0]?.[2]?.disableServerSideFallback).toBe(true);
+	});
+
+	it("refuses a missing pin credential without checking another provider", async () => {
+		const { run, active, complete, credential } = await setup(true, { missingKey: true });
+		await expect(run()).rejects.toThrow("smolscan: no API key");
+		expect(credential.mock.calls.map(([model]) => model)).toEqual([active]);
+		expect(complete).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["disabled pin", true, { disabled: true }],
+		["changed pin endpoint", true, { changedTransport: true }],
+		["offline provider boundary", false, { offline: true }],
+	] as const)("refuses %s without a provider request", async (_reason, pinned, options) => {
+		const { run, complete, credential } = await setup(pinned, options);
+		await expect(run()).rejects.toThrow("smolscan");
+		expect(credential).not.toHaveBeenCalled();
+		expect(complete).not.toHaveBeenCalled();
 	});
 });
 

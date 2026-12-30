@@ -460,15 +460,53 @@ describe("title generator", () => {
 	it("tries an approved title fallback for a missing online model, never for a missing local worker", async () => {
 		const fallback = sonnet();
 		const complete = mockComplete("<title>Approved Fallback</title>");
-		for (const tiny of ["missing/online", "local/missing"]) {
+		for (const tiny of ["missing/online", "local/missing", "LOCAL/missing"]) {
 			const settings = Settings.isolated({
 				modelRoles: { tiny },
 				"retry.modelFallback": true,
-				"retry.fallbackChains": { tiny: [ref(fallback)] },
+				"retry.fallbackChains": { tiny: [ref(fallback)], "LOCAL/missing": [ref(fallback)] },
 			});
 			await generateSessionTitle("Investigate routing", registry([fallback]), settings);
 		}
 		expect(complete.mock.calls.map(([model]) => model)).toEqual([fallback]);
+	});
+
+	it("does not insert the global title primary ahead of an overridden role's approved fallback", async () => {
+		const global = sonnet();
+		const fallback = anthropic("claude-haiku-4-5");
+		const complete = mockComplete("<title>Approved Fallback</title>");
+		const host = Settings.isolated({
+			modelRoles: { tiny: ref(global) },
+			"retry.modelFallback": true,
+			"retry.fallbackChains": { tiny: [ref(fallback)] },
+		});
+		const settings = host.overlay({ modelRoles: { tiny: "missing/online" } }, { derived: true });
+		await generateSessionTitle("Investigate routing", registry([global, fallback]), settings);
+		expect(complete.mock.calls.map(([model]) => model)).toEqual([fallback]);
+	});
+
+	it("honors exact and wildcard chains before role fallbacks for missing title models", async () => {
+		const exact = sonnet();
+		const wildcard = anthropic("claude-haiku-4-5");
+		const role = bundled("openai", "gpt-4o-mini");
+		const complete = mockComplete("<title>Approved Fallback</title>");
+		const cases: [Record<string, string[]>, boolean, Model<Api>[]][] = [
+			[{ "missing/online": [], "missing/*": [ref(wildcard)] }, true, []],
+			[{ "missing/*": [] }, true, []],
+			[{ "missing/online": [ref(exact)], "missing/*": [ref(wildcard)] }, true, [exact]],
+			[{ "missing/*": [ref(wildcard)] }, true, [wildcard]],
+			[{ "missing/online": [ref(exact)] }, false, []],
+		];
+		for (const [chains, enabled, expected] of cases) {
+			complete.mockClear();
+			const settings = Settings.isolated({
+				modelRoles: { tiny: "missing/online" },
+				"retry.modelFallback": enabled,
+				"retry.fallbackChains": { tiny: [ref(role)], ...chains },
+			});
+			await generateSessionTitle("Investigate routing", registry([exact, wildcard, role]), settings);
+			expect(complete.mock.calls.map(([model]) => model)).toEqual(expected);
+		}
 	});
 
 	it("does not attempt the current model when no registry models are available", async () => {

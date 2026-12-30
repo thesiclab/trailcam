@@ -19,7 +19,7 @@ import { $env, APP_NAME, isTerminalHeadless, isWsl, logger, prompt } from "@thes
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { roleCandidatePool } from "../config/model-roles";
-import { disabledProviderIds, resolveConfiguredModelPatterns, resolveRoleChain } from "../config/model-resolver";
+import { disabledProviderIds } from "../config/model-resolver";
 import { collectOnlineTinyCandidates, expandOnlineTinyModelFallbacks } from "../tiny/online-candidates";
 import type { Settings } from "../config/settings";
 import titleMarkerInstruction from "../prompts/system/title-marker-instruction.md" with { type: "text" };
@@ -183,12 +183,7 @@ function getTitleModels(registry: ModelRegistry, settings: Settings, currentMode
 		settings.getModelRole("smol") ||
 		settings.grantAuthority().getModelRole("default")
 	) {
-		const candidates = collectOnlineTinyCandidates(["tiny"], settings, pool);
-		if (candidates.length) return candidates.map(candidate => candidate.model);
-		// A missing local worker is not consent to send the message online.
-		const [primary] = resolveConfiguredModelPatterns("@tiny", settings);
-		if (!primary || primary.startsWith("local/")) return [];
-		return resolveRoleChain("tiny", settings, pool).map(candidate => candidate.model);
+		return collectOnlineTinyCandidates(["tiny"], settings, pool).map(candidate => candidate.model);
 	}
 	return currentModel && pool.some(model => model.provider === currentModel.provider && model.id === currentModel.id)
 		? expandOnlineTinyModelFallbacks(currentModel, settings, pool, "tiny")

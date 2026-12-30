@@ -203,7 +203,8 @@ export function createSettingsAwareStreamFn(
 			...(storeResponses !== undefined ? { storeResponses } : {}),
 			// A per-call worker never switches models: no fallback chain, including a
 			// caller-supplied one, and Factory drops its own refusal chain.
-			...(slowModeContext?.disableServerSideFallback ||
+			...(streamOptions?.disableServerSideFallback ||
+			slowModeContext?.disableServerSideFallback ||
 			cfgOffline.get(settings) ||
 			model.api === "factory-droid-agent"
 				? { fallbacks: undefined, disableServerSideFallback: true }

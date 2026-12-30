@@ -80,7 +80,7 @@ import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import * as fs from "node:fs/promises";
 import { writeArtifact } from "./artifacts";
 import { cfgOffline } from "../config/auxiliary-model-policy";
-import { disabledProviderIds, formatModelStringWithRouting } from "../config/model-resolver";
+import { disabledProviderIds, formatModelStringWithRouting, resolveExactModelIdentity } from "../config/model-resolver";
 import type { PromptCacheStatus } from "../modes/view-model/status-line/host";
 import type { ModelRegistry } from "../config/model-registry";
 import { expandOnlineTinyModelFallbacks } from "../tiny/online-candidates";
@@ -1636,17 +1636,7 @@ export class SessionMaintenance {
 					case "shake":
 						return compactMode?.name === "shake";
 					case "smolscan":
-						// The `smol` role has no default: without one, `/compact` falls through to a soft
-						// summary, while `/compact smolscan` still reports the missing role.
-						return (
-							compactMode?.name === "smolscan" ||
-							resolveRoleModelFull(
-								this.#host.settings,
-								"smol",
-								this.#host.modelRegistry.getAvailable(),
-								activeModel,
-							).model !== undefined
-						);
+						return compactMode?.name === "smolscan" || !!this.#smolscanSelection(activeModel).model;
 				}
 			};
 			// Every chain starts runnable (soft, or a mode's pinned method) and nested passes start at a
@@ -7772,20 +7762,45 @@ export class SessionMaintenance {
 	 * Returns `"fallback"` when the caller should advance to the next configured
 	 * method; returns a check result when shake handled the maintenance itself.
 	 */
-	/** Run `@smol` extract-and-mark compaction using the configured `smol` role model. */
+	/** Resolve the smolscan model without redirecting a pinned worker to a role or another route. */
+	#smolscanSelection(activeModel: Model | undefined) {
+		const { settings, modelRegistry } = this.#host;
+		const disabled = disabledProviderIds(settings);
+		if (this.#host.modelFallbackDisabled?.()) {
+			const eligible =
+				activeModel && !disabled.has(activeModel.provider)
+					? resolveExactModelIdentity(formatModelStringWithRouting(activeModel), modelRegistry)
+					: undefined;
+			return {
+				model:
+					activeModel && eligible?.api === activeModel.api && eligible.baseUrl === activeModel.baseUrl
+						? activeModel
+						: undefined,
+				thinkingLevel: this.#host.thinkingLevel(),
+			};
+		}
+		const offline = cfgOffline.get(settings);
+		const available = modelRegistry
+			.getAvailable()
+			.filter(model => !disabled.has(model.provider) && (!offline || model.provider === activeModel?.provider));
+		return resolveRoleModelFull(settings, "smol", available, activeModel);
+	}
+
+	/** Run extract-and-mark compaction using the pinned model or the configured `smol` role. */
 	async #executeSmolscan(
 		branchEntries: SessionEntry[],
 		activeModel: Model | undefined,
 		query: string | undefined,
 		signal: AbortSignal,
 	): Promise<CompactionResult | undefined> {
-		const available = this.#host.modelRegistry
-			.getAvailable()
-			.filter(model => !cfgOffline.get(this.#host.settings) || model.provider === activeModel?.provider);
-		const resolved = resolveRoleModelFull(this.#host.settings, "smol", available, activeModel);
+		const resolved = this.#smolscanSelection(activeModel);
 		const smolModel = resolved.model;
 		if (!smolModel) {
-			throw new Error("smolscan requires a configured @smol model");
+			throw new Error(
+				this.#host.modelFallbackDisabled?.()
+					? "smolscan: the pinned model route is unavailable"
+					: "smolscan requires an available @smol model",
+			);
 		}
 		const sessionId = this.#host.sessionId();
 		const apiKey = await this.#host.modelRegistry.getApiKey(smolModel, sessionId);
@@ -7807,6 +7822,14 @@ export class SessionMaintenance {
 			targetTokens: this.#compactionSettings.targetTokens,
 			saveArtifact: text => this.#host.sessionManager.saveArtifact(text),
 			signal,
+			completeImpl: async (model, context, options) => {
+				const stream = await this.#host.sideStreamFn(
+					model,
+					context,
+					this.#host.modelFallbackDisabled?.() ? { ...options, disableServerSideFallback: true } : options,
+				);
+				return stream.result();
+			},
 			onAttempt: message => journal?.(message),
 		});
 	}

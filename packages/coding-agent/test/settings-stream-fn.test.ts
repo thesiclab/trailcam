@@ -289,6 +289,16 @@ describe("createSettingsAwareStreamFn", () => {
 		expect(calls[2]?.options?.maxTokens).toBeLessThan(9_000);
 	});
 
+	it("honors a single pinned request even when the session allows server fallbacks", () => {
+		const model = { id: "claude-fable-5", api: "anthropic-messages", provider: "anthropic" } as Model;
+		const send = captureOptions({ "providers.anthropic.serverSideFallback": true });
+		expect(send({ disableServerSideFallback: true }, model)?.fallbacks).toBeUndefined();
+		expect(
+			send({ disableServerSideFallback: true, fallbacks: [{ model: "other" }] }, model)?.fallbacks,
+		).toBeUndefined();
+		expect(send({}, model)?.fallbacks).toEqual([{ model: "claude-opus-5" }]);
+	});
+
 	// #13059: fallback targets must be among the model's allowed_fallback_models.
 	it.each([
 		["claude-fable-5", true, false, undefined, "claude-opus-5"],
