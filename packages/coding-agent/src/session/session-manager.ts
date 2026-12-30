@@ -4015,6 +4015,11 @@ export class SessionManager {
 		}
 	}
 
+	/** A terminal close has fenced writes and released every claim, even if its last disk drain rejected. */
+	get isSealedAndUnowned(): boolean {
+		return this.#released && !this.#sessionClaim && !this.#switchClaims.size;
+	}
+
 	/** Flush, then close the append writer. */
 	async close(): Promise<void> {
 		using _writer = this.#moveWriter.enter();
