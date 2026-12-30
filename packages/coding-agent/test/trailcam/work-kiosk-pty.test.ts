@@ -16,14 +16,18 @@ test.skipIf(process.platform === "win32")(
 		const questions = Array.from({ length: 39 }, (_, i) => `Which label for sample ${i + 1}?`);
 		const answer = "Still waiting on you\n" + questions.map(q => `- ${q}`).join("\n");
 		let busy = false;
+		const requested = Promise.withResolvers<void>();
+		const finish = Promise.withResolvers<void>();
 		using server = Bun.serve({
 			hostname: "127.0.0.1",
 			port: 0,
-			fetch(req) {
+			async fetch(req) {
 				const path = new URL(req.url).pathname;
 				if (path === "/api/inflight") return Response.json({ show: busy, running: [{ text: "Check samples" }] });
 				if (path === "/api/tasks") return Response.json({ show: false });
 				if (req.method === "GET") return Response.json({ data: [{ id: model }] });
+				requested.resolve();
+				await finish.promise;
 				const chunk = {
 					id: "fixture",
 					object: "chat.completion.chunk",
@@ -88,6 +92,10 @@ test.skipIf(process.platform === "win32")(
 				HTTPS_PROXY: "http://127.0.0.1:9",
 			},
 		});
+		const capture = async (name: string) => {
+			if (process.env.TRAILCAM_TEST_SCREEN_DIR)
+				await Bun.write(join(process.env.TRAILCAM_TEST_SCREEN_DIR, name), vt.text());
+		};
 		const see = async (pattern: RegExp) => {
 			const expired = AbortSignal.timeout(7000);
 			const timer = new Promise<void>(ok => expired.addEventListener("abort", () => ok()));
@@ -104,8 +112,15 @@ test.skipIf(process.platform === "win32")(
 			await see(/In flight\s+0[\s\S]*Waiting on you\s+0[\s\S]*What’s running\s+0/);
 			terminal.write("\x1b[1;2Q"); // Shift+F2: back to chat.
 			await see(/switch chats/);
-			busy = true;
 			terminal.write("Review the samples\r");
+			await Promise.race([requested.promise, proc.exited]);
+			terminal.write(kiosk);
+			await see(/● RUNNING\s+1 job[\s\S]*In flight\s+0[\s\S]*What’s running\s+1/);
+			await capture("kiosk-running.txt");
+			terminal.write("\x1b[1;2Q");
+			await see(/switch chats/);
+			busy = true;
+			finish.resolve();
 			await see(/Which label for sample 39\?/);
 			terminal.write(kiosk);
 			await see(/In flight\s+1[\s\S]*Check samples[\s\S]*Waiting on you\s+39[\s\S]*What’s running\s+0/);
@@ -113,12 +128,21 @@ test.skipIf(process.platform === "win32")(
 			await see(
 				/In flight\s+1[\s\S]*Waiting on you\s+32\/39[\s\S]*› Which label for sample 32\?[\s\S]*What’s running\s+0/,
 			);
-			if (process.env.TRAILCAM_TEST_SCREEN_DIR)
-				await Bun.write(join(process.env.TRAILCAM_TEST_SCREEN_DIR, "kiosk-39.txt"), vt.text());
-			terminal.write("\r");
-			await see(/Replying to: Which label for sample 32\?/);
-			expect(vt.text()).not.toContain("Waiting on you  32/39");
+
+			const lines = () => Array.from({ length: vt.rows }, (_, i) => vt.line(i));
+			const y = lines().findIndex(line => line.includes("› Which label for sample 32?")) + 1;
+			for (let n = 0; n < 12; n++) terminal.write(`\x1b[<65;10;${y}M`);
+			await see(
+				/In flight\s+1[\s\S]*Waiting on you\s+39\/39[\s\S]*› Which label for sample 39\?[\s\S]*What’s running\s+0/,
+			);
+			await capture("kiosk-39.txt");
+			const last = lines().findIndex(line => line.includes("› Which label for sample 39?"));
+			const x = lines()[last]!.indexOf("Which label") + 1;
+			terminal.write(`\x1b[<0;${x};${last + 1}M\x1b[<0;${x};${last + 1}m`);
+			await see(/Replying to: Which label for sample 39\?/);
+			expect(vt.text()).not.toContain("Waiting on you  39/39");
 		} finally {
+			finish.resolve();
 			proc.kill();
 			await proc.exited;
 		}

@@ -36,6 +36,8 @@ export class KioskPage implements ScenePage {
 	readonly #pick = signal("");
 	readonly #action = signal(0);
 	readonly #diff = signal(false);
+	readonly #titleTop = signal(0);
+	#titleWindow = { id: "", top: 0, lines: 0, max: 0 };
 	#last = 0;
 	constructor(
 		private readonly source: Source,
@@ -79,9 +81,10 @@ export class KioskPage implements ScenePage {
 				});
 			}
 		const board = this.#board();
+		const published = new Set(live.flatMap(c => (c.work ?? []).flatMap(f => (f.feedId ? [f.feedId] : []))));
 		const facts = [
 			...chats.flatMap(chat => (chat.work ?? []).map(f => ({ f, id: `${chat.id}:${f.id}`, chat }))),
-			...board.facts.map(f => ({ f, id: f.id, chat: undefined })),
+			...board.facts.filter(f => !published.has(f.id)).map(f => ({ f, id: f.id, chat: undefined })),
 		];
 		const links = facts.map(({ f }) => workLinks(f, board.config));
 		// Connected components of explicit references: a task can name an issue AND a PR.
@@ -161,6 +164,7 @@ export class KioskPage implements ScenePage {
 		const row = this.#rows()[i];
 		if (row) {
 			this.#last = i;
+			this.#titleTop.set(0);
 			this.#pick.set(row.id);
 			this.#action.set(0);
 		}
@@ -174,6 +178,7 @@ export class KioskPage implements ScenePage {
 			return {
 				name: r.title,
 				fact: r.section,
+				tracked: r.section === "In flight",
 				shape: r.section === "Waiting on you" ? "sign" : "pine",
 				status: r.section === "Waiting on you" ? "waiting" : r.section === "Finished" ? "done" : "running",
 				lit: r.section === "Waiting on you",
@@ -227,13 +232,34 @@ export class KioskPage implements ScenePage {
 			clearTimeout(timer);
 		};
 	}
+	scroll = (by: number) => {
+		if (this.#diff() || !by) return false;
+		const rows = this.#rows();
+		const at = this.#at();
+		const current = this.#titleWindow;
+		if (current.id === rows[at]?.id) {
+			// Read a clipped title a screenful at a time; never skip text on a fast wheel.
+			const next = Math.max(
+				0,
+				Math.min(current.max, current.top + Math.sign(by) * Math.min(Math.abs(by), current.lines)),
+			);
+			if (next !== current.top) {
+				this.#titleTop.set(next);
+				return true;
+			}
+		}
+		const next = Math.max(0, Math.min(rows.length - 1, at + by));
+		if (next !== at) this.#select(next);
+		return true;
+	};
 	key: ScenePage["key"] = key => {
 		if (this.#diff()) return (key.id === "escape" || key.id === "backspace") && this.back();
 		const at = this.#at(),
 			row = this.#rows()[at];
 		if (!row) return false;
-		if (["up", "down", "pageUp", "pageDown"].includes(key.id)) {
-			const step = key.id === "up" ? -1 : key.id === "down" ? 1 : key.id === "pageUp" ? -8 : 8;
+		if (key.id === "pageUp" || key.id === "pageDown") return this.scroll(key.id === "pageUp" ? -8 : 8);
+		if (key.id === "up" || key.id === "down") {
+			const step = key.id === "up" ? -1 : 1;
 			this.#select(Math.max(0, Math.min(this.#rows().length - 1, at + step)));
 			return true;
 		}
@@ -262,6 +288,7 @@ export class KioskPage implements ScenePage {
 		const list = this.#rows();
 		const at = this.#at();
 		const picked = list[at];
+		this.#titleWindow = { id: "", top: 0, lines: 0, max: 0 };
 		const notes = [this.#error(), this.#board().warning, this.#loading() && "Reading work sources…"].filter(
 			(s): s is string => !!s,
 		);
@@ -277,6 +304,11 @@ export class KioskPage implements ScenePage {
 		);
 		const slots = groups.map(() => 0);
 		let spare = Math.max(0, view.height - groups.length - notes.length);
+		if (selected >= 0 && spare > 0) {
+			// Keep the selection and its action together before lending space to previews.
+			slots[selected] = Math.min(spare, picked?.actions.length ? 2 : 1, limits[selected]!);
+			spare -= slots[selected]!;
+		}
 		const order = [selected, ...groups.map((_, i) => i).filter(i => i !== selected)].filter(i => i >= 0);
 		while (spare > 0 && order.some(i => slots[i]! < limits[i]!)) {
 			for (const i of order) {
@@ -296,10 +328,18 @@ export class KioskPage implements ScenePage {
 			const cursor = at - offset;
 			const active = si === selected && picked;
 			const count = active && items.length > budget ? `${cursor + 1}/${items.length}` : String(items.length);
-			rows.push(`${heading}  ${quiet(count)}`);
-			if (!items.length && budget) rows.push(quiet(`  ${empty[si]}`));
+
+			const chosen = this.#action();
+			const chosenAction = active && active.actions[chosen];
 			const actionLines = active ? Math.min(active.actions.length, Math.max(0, budget - 1)) : 0;
 			const titleLines = active ? Math.min(title.length, budget - actionLines) : 0;
+			const top = active ? Math.min(this.#titleTop(), Math.max(0, title.length - titleLines)) : 0;
+			const max = titleLines ? title.length - titleLines : 0;
+			if (active) this.#titleWindow = { id: active.id, top, max, lines: titleLines };
+			const hint = active && max > 0 ? (top < max ? " · PgDn ↓" : " · PgUp ↑") : "";
+			const compactAction = !actionLines && chosenAction ? `  → ${cleanLabel(chosenAction.name)}` : "";
+			rows.push(truncate(`${heading}  ${quiet(count + hint)}${compactAction}`, width));
+			if (!items.length && budget) rows.push(quiet(`  ${empty[si]}`));
 			const detailLines = active ? Math.min(detail.length, budget - actionLines - titleLines) : 0;
 			const visible = Math.min(items.length, budget - actionLines - detailLines - Math.max(0, titleLines - 1));
 			const first = active ? Math.max(0, Math.min(cursor - Math.floor(visible / 2), items.length - visible)) : 0;
@@ -323,10 +363,9 @@ export class KioskPage implements ScenePage {
 					line("  " + truncate(cleanLabel(row.title), Math.max(1, width - 2)));
 					continue;
 				}
-				for (const [n, s] of title.slice(0, titleLines).entries())
+				for (const [n, s] of title.slice(top, top + titleLines).entries())
 					line((n ? "  " : theme.fg("accent", "› ")) + theme.style("strong", s));
 				for (const s of detail.slice(0, detailLines)) line("    " + quiet(s));
-				const chosen = this.#action();
 				const start = Math.max(0, Math.min(chosen - actionLines + 1, row.actions.length - actionLines));
 				for (let j = start; j < start + actionLines; j++) {
 					line(

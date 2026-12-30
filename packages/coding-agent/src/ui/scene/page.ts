@@ -45,6 +45,8 @@ export function textColumns(columns: number, split: boolean): TextColumns {
 export interface StandView extends Thing {
 	readonly name: string;
 	readonly fact: string;
+	/** Tracked Kiosk work is not an executing job. */
+	readonly tracked?: boolean;
 }
 
 /** What stands on the photo, left to right. */
@@ -86,6 +88,8 @@ export interface ScenePage {
 	body(view: PageView): PageBody;
 	/** A key while the page is focused, before the panel's own; true when used. */
 	key?(key: KeyEvent): boolean;
+	/** A windowed list may scroll its own rows instead of the whole page. */
+	scroll?(by: number): boolean;
 	/** The page came on screen; the returned function runs when it leaves. */
 	open?(): (() => void) | undefined;
 	/** The dock's dialog that this page draws itself; the dock keeps it, with its keys, and draws no rows for it. */
@@ -212,6 +216,7 @@ export class Places {
 	}
 
 	readonly scroll = (by: number): void => {
+		if (this.page()?.scroll?.(by)) return;
 		this.#follow = false;
 		this.#scroll.update(row => Math.max(0, Math.min(this.#max, Math.min(row, this.#max) + by)));
 	};

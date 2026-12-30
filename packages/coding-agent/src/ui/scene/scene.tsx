@@ -173,12 +173,15 @@ function stampRow(
 	const left: string[] = [];
 	let jobsWaiting = 0;
 	let jobsRunning = 0;
+	let tracked = 0;
 	const home = model.place() === "home";
 	const kiosk = model.place() === "kiosk";
 	if (stand && (home || kiosk || model.place() === "chat"))
 		for (let i = stand.count() - 1; i >= 0; i--) {
-			const { status } = stand.view(i);
+			const row = stand.view(i);
+			const { status } = row;
 			if (status === "waiting") jobsWaiting++;
+			else if (kiosk && row.tracked) tracked++;
 			else if (status === "running") jobsRunning++;
 		}
 	const amber = waiting !== undefined || requests > 0 || jobsWaiting > 0;
@@ -199,7 +202,12 @@ function stampRow(
 		const what = `${requests} Item 17 request${requests > 1 ? "s" : ""}`;
 		left.push(`! NEEDS YOU  ${what} waiting for you`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
 	} else if (kiosk && jobsRunning > 0) {
-		left.push(`● IN FLIGHT  ${jobsRunning} work item${jobsRunning === 1 ? "" : "s"}`, "● IN FLIGHT");
+		left.push(
+			`● RUNNING  ${jobsRunning} job${jobsRunning === 1 ? "" : "s"}${tracked ? ` · ${tracked} in flight` : ""}`,
+			"● RUNNING",
+		);
+	} else if (kiosk && tracked > 0) {
+		left.push(`● IN FLIGHT  ${tracked} work item${tracked === 1 ? "" : "s"}`, "● IN FLIGHT");
 	} else if (jobsRunning > 0 && (home || !model.working())) {
 		const jobs = `${jobsRunning} chat${jobsRunning > 1 ? "s" : ""} running`;
 		left.push(`● WORKING  ${jobs}, nothing waits for you`, `● WORKING  ${jobs}`, "● WORKING");

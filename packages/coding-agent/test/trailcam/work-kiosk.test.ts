@@ -12,7 +12,7 @@ import { readBoard } from "../../src/trailcam/work-kiosk-board";
 import { KioskPage } from "../../src/ui/scene/kiosk-page";
 import { Places } from "../../src/ui/scene/page";
 import { ChangesPage } from "../../src/ui/scene/changes-page";
-import { readKioskActivity, saveKioskConfig } from "../../src/trailcam/kiosk";
+import { KioskFeed, readKioskActivity, saveKioskConfig } from "../../src/trailcam/kiosk";
 
 beforeAll(() => initTheme());
 const date = new Date().toISOString();
@@ -254,6 +254,99 @@ it.skipIf(process.platform === "win32")(
 		}
 	},
 );
+
+it("deduplicates only the published run of a workspace helper and keeps its local action", async () => {
+	using tmp = TempDir.createSync("kiosk-run-id-");
+	await saveKioskConfig({ enabled: true, directory: tmp.path(), tickets: [] }, tmp.join("kiosk.json"));
+	const ours = new KioskFeed(tmp.path(), [], undefined, undefined, "chat");
+	const theirs = new KioskFeed(tmp.path(), []);
+	const start = { id: "Scout", status: "started", description: "Inspect DEMO-24" };
+	let opened: string | undefined;
+	try {
+		ours.event(start, false);
+		theirs.event(start, false);
+		const board = await readBoard(tmp.path(), new AbortController().signal);
+		const page = new KioskPage(
+			{
+				live: () => [
+					{ id: "chat", name: "Samples", work: localWork([], [{ ...start, status: "running" }], "chat") },
+				],
+				board: async () => board,
+				saved: async () => [],
+				chat: (_, __, helper) => {
+					opened = helper;
+				},
+				link() {},
+			},
+			new ChangesPage(
+				() => [],
+				() => "/fixture",
+			),
+		);
+		const close = page.open();
+		try {
+			await Bun.sleep(0);
+			expect(page.stand.count()).toBe(2);
+			expect([0, 1].map(i => page.stand.view(i).fact)).toEqual(["What’s running", "What’s running"]);
+			page.key?.({ kind: "press", id: "enter", raw: "" });
+			expect(opened).toBe("Scout");
+		} finally {
+			close();
+		}
+	} finally {
+		ours.close();
+		theirs.close();
+	}
+});
+
+it("shows the chosen action and pages to the end of a wrapped question without losing the headings", () => {
+	const q = { id: "q", text: "Which " + "very long sample label ".repeat(15) + "should be kept?" };
+	let opened = "";
+	const page = new KioskPage(
+		{
+			live: () => [
+				{
+					id: "chat",
+					name: "Samples",
+					questions: [q],
+					work: localWork([{ name: "Test", tasks: [{ content: "Check example/demo#7", status: "pending" }] }], []),
+				},
+			],
+			board: async () => ({ config: {}, facts: [] }),
+			saved: async () => [],
+			chat: (_, question) => {
+				opened = question?.id || "chat";
+			},
+			link: url => {
+				opened = url;
+			},
+		},
+		new ChangesPage(
+			() => [],
+			() => "/fixture",
+		),
+	);
+	const press = (id: string) => page.key?.({ kind: "press", raw: "", id });
+	const screen = () =>
+		page
+			.body({ width: 34, height: 7, focused: true, theme: currentTheme(), paint: () => ({ rows: [] }) })
+			.rows.map(r => Bun.stripANSI(r))
+			.join("\n");
+	press("right");
+	expect(screen()).toMatch(/In flight[\s\S]*→ example\/demo#7[\s\S]*Waiting on you[\s\S]*What’s running/);
+	press("enter");
+	expect(opened).toBe("https://github.com/example/demo/issues/7");
+	press("down");
+	let text = screen();
+	for (let i = 0; i < 30 && !text.includes("should be kept?"); i++) {
+		expect(text).toMatch(/In flight[\s\S]*Waiting on you[\s\S]*What’s running/);
+		press("pageDown");
+		text = screen();
+	}
+	expect(text).toContain("should be kept?");
+	press("enter");
+	expect(opened).toBe("q");
+});
 
 it("keeps the selected question and scroll when returning, and opens the original file details from Finished", async () => {
 	const questions = Array.from({ length: 39 }, (_, i) => ({ id: `q${i}`, text: `Choose label ${i}.` }));
