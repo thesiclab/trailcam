@@ -11,6 +11,7 @@ import {
 	sanitizeText,
 	truncate,
 } from "@thesiclab/trailcam-utils";
+import { signal } from "@thesiclab/trailcam-tui";
 import type { WorkFact } from "./work-kiosk";
 import type { AsyncJob } from "../async/job-manager";
 import { redactCredentialPatterns } from "../secrets/patterns";
@@ -182,6 +183,7 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 						title: singleLine(title).slice(0, 160),
 						refs,
 						state: exit.has(item.key) ? `${item.state} · exit ${exit.get(item.key)}` : item.state,
+						executing: item.state === "running",
 						finished: item.state !== "running",
 					});
 				}
@@ -195,6 +197,13 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 		fs.closeSync(dir);
 	}
 	return rows;
+}
+
+// Private correlation only: the wall feed never receives a chat ID or raw helper ID.
+const publishedRuns = signal<ReadonlyMap<string, string>>(new Map());
+const helperKey = (chat: string, helper: string) => JSON.stringify([chat, helper]);
+export function publishedHelperRun(chat: string, helper: string): string | undefined {
+	return publishedRuns().get(helperKey(chat, helper));
 }
 
 /** Writes one atomic, versioned activity snapshot per publishing session. */
@@ -220,6 +229,7 @@ export class KioskFeed {
 		tickets: string[],
 		clock = () => Math.floor(Date.now() / 1000),
 		redact?: (label: string) => string,
+		private readonly chat?: string,
 	) {
 		this.#fd = openKioskDirectory(directory);
 		this.#uid = process.getuid!();
@@ -278,6 +288,19 @@ export class KioskFeed {
 		this.#dirty = true;
 	}
 
+	#published(helper: string, key: string, running: boolean): void {
+		if (!this.chat) return;
+		const local = helperKey(this.chat, helper);
+		const id = `feed:${this.#instance}:${key}`;
+		publishedRuns.update(old => {
+			if (!running && old.get(local) !== id) return old;
+			const next = new Map(old);
+			if (running) next.set(local, id);
+			else next.delete(local);
+			return next;
+		});
+	}
+
 	/** Task lifecycle starts and ends; progress can supply a ticket or title missing from the start. */
 	event(frame: unknown, progress: boolean): void {
 		if (!isRecord(frame)) return;
@@ -297,6 +320,7 @@ export class KioskFeed {
 			this.#workers.delete(p.id);
 			if (!row) return;
 			this.#finish(row, terminal, this.#clock());
+			this.#published(p.id, run.key, false);
 		} else if ((!progress && p.status === "started") || (progress && (p.status === "running" || row))) {
 			// A title can land as late as the final progress frame, whose status is no longer `running`.
 			const description = typeof p.description === "string" ? p.description : undefined;
@@ -305,6 +329,7 @@ export class KioskFeed {
 			if (!ids) return;
 			const title = description === assignment || description === frame.task ? undefined : description;
 			if (!row) {
+				this.#published(p.id, run.key, true);
 				this.#rows.set(run.key, {
 					key: run.key,
 					kind: "worker",
@@ -467,6 +492,7 @@ export class KioskFeed {
 			}
 			this.#flush();
 		} finally {
+			for (const [helper, run] of this.#workers) this.#published(helper, run.key, false);
 			clearTimeout(this.#expiry);
 			fs.closeSync(this.#fd);
 		}
@@ -505,7 +531,13 @@ export function kiosk(pi: ExtensionAPI): void {
 		notify = (message, type) => ctx.ui.notify(message, type);
 		warned = false;
 		try {
-			feed = new KioskFeed(config.directory, config.tickets, undefined, ctx.redactJobLabel);
+			feed = new KioskFeed(
+				config.directory,
+				config.tickets,
+				undefined,
+				ctx.redactJobLabel,
+				ctx.sessionManager.getSessionId(),
+			);
 		} catch (error) {
 			ctx.ui.notify(`Kiosk: cannot use ${config.directory}: ${(error as Error).message}`, "error");
 			return false;

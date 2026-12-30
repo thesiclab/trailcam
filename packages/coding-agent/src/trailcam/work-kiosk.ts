@@ -15,6 +15,7 @@ import { parseHtmlForm } from "../tools/html-form/parse";
 import { cardQuestion, fieldQuestions } from "../tools/html-form/data";
 import { isReachableField } from "../ui/forms/html-form/layout";
 import { PROCESS_EXIT_TOOL_RESULT } from "../session/exit-diagnostics";
+import { publishedHelperRun } from "./kiosk";
 import { cleanLabel, proseDecisions } from "./work-kiosk-decisions";
 export { cleanLabel } from "./work-kiosk-decisions";
 export interface WorkFact {
@@ -22,6 +23,10 @@ export interface WorkFact {
 	title: string;
 	state: string;
 	finished: boolean;
+	/** An observed execution, not a plan or ticket marked in progress. */
+	executing?: boolean;
+	/** Same observation in the optional activity feed; never matched by title or ticket. */
+	feedId?: string;
 	refs?: string[];
 }
 export interface Question {
@@ -245,7 +250,7 @@ export async function savedKioskChat(path: string): Promise<Saved | undefined> {
 	return chat && { ...chat, questions: unanswered(events.reverse()), work: [...(plan ?? []), ...results] };
 }
 
-export function localWork(phases: readonly TodoPhase[], helpers: readonly HelperView[]): WorkFact[] {
+export function localWork(phases: readonly TodoPhase[], helpers: readonly HelperView[], chat?: string): WorkFact[] {
 	return [
 		...phases.flatMap((phase, i) =>
 			phase.tasks.map((task, j) => ({
@@ -259,6 +264,8 @@ export function localWork(phases: readonly TodoPhase[], helpers: readonly Helper
 			id: `helper:${h.id}`,
 			title: cleanLabel(h.description || h.id),
 			state: h.status,
+			executing: h.status === "running",
+			feedId: h.status === "running" && chat ? publishedHelperRun(chat, h.id) : undefined,
 			finished: h.status !== "running",
 		})),
 	];

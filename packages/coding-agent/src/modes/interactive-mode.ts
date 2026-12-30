@@ -925,7 +925,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		return d ? [d, ...questions] : questions;
 	});
 	readonly #kioskWork = computed(() =>
-		localWork(this.#frame.workShelf.todo.phases(), this.#frame.workShelf.helpers()),
+		localWork(
+			this.#frame.workShelf.todo.phases(),
+			this.#frame.workShelf.helpers(),
+			this.sessionManager.getSessionId(),
+		),
 	);
 	readonly #liveIdentityRevision = signal(0);
 	readonly #chatRows = computed<readonly ChatSummary[]>(() => {
