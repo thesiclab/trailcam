@@ -286,11 +286,11 @@ describe("ProcessTerminalInput keyboard negotiation", () => {
 		expect(h.out().includes(MOK_OFF)).toBe(known);
 	});
 
-	it("gives the writer per-screen kitty bytes and pops the single push on stop", async () => {
+	it("moves the owned kitty push between screens and pops the active one on stop", async () => {
 		const h = begin();
 		h.feed("\x1b[?1u", DA1, DA1, DA1);
-		expect(h.input.switchScreen(true)).toEqual({ before: "", after: "\x1b[>5u" });
-		expect(h.input.switchScreen(false)).toEqual({ before: "\x1b[<u", after: "\x1b[=5;1u" });
+		expect(h.input.switchScreen(true)).toEqual({ before: "\x1b[<u", after: "\x1b[>5u" });
+		expect(h.input.switchScreen(false)).toEqual({ before: "\x1b[<u", after: "\x1b[>5u" });
 		await h.input.stop();
 		expect(h.writes.filter(write => write.includes("\x1b[>5u"))).toHaveLength(1);
 		expect(h.out().match(/\x1b\[<u/g)).toHaveLength(1);
@@ -1025,6 +1025,25 @@ describe("ProcessTerminalInput emoji presentation", () => {
 		// The base profile already says narrow: only a wide answer notifies.
 		expect(h.capabilities.map(caps => caps.emoji.vs16Wide)).toEqual(wide ? [true] : []);
 		expect(h.received).toEqual([]);
+	});
+
+	it("carries a measured wide VS16 through a sibling and back without printing on the retained frame", async () => {
+		const root = await started();
+		root.feed("\x1b[5;1R\x1b[5;3R", DA1);
+		let wide = root.input.capabilities.emoji.vs16Wide;
+		expect(wide).toBe(true);
+		root.input.stop();
+		for (const owner of [setup(), root]) {
+			owner.writes.length = 0;
+			const ready = owner.input.start(wide);
+			owner.feed("\x1b[?2027;0$y");
+			owner.settle();
+			await ready;
+			wide = owner.input.capabilities.emoji.vs16Wide;
+			expect(wide).toBe(true);
+			expect(owner.out()).not.toContain(PROBE);
+			owner.input.stop();
+		}
 	});
 
 	it("ignores a width measured against the right edge", async () => {

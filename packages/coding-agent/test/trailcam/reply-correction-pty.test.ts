@@ -107,7 +107,8 @@ test.skipIf(process.platform !== "linux")(
 			}
 			try {
 				if (prompt) {
-					await until(() => screen().some(line => line.includes("Tool details")), "the composer");
+					await until(() => screen().some(line => line.includes("Open Chats")), "Home");
+					terminal.write("\x1bOS");
 					terminal.write(`${prompt}\r`);
 				}
 				const side = (from: number, to?: number) =>

@@ -75,6 +75,8 @@ export const oauthCredentialSchema: FluentType<OAuthCredential> = type({
 	"accountId?": "string",
 	"orgId?": "string",
 	"orgName?": "string",
+	// This optional metadata is discarded at upload, never trusted from a client.
+	"anthropicIdentityProof?": "string",
 	"region?": "string",
 	"inferenceRegion?": "'global' | 'eu' | 'us'",
 	"activeOrganizationId?": "string",
@@ -110,6 +112,7 @@ export const remoteOauthCredentialSchema: FluentType<RemoteOAuthCredential> = ty
 	"refreshExpires?": "number",
 	"scope?": "string",
 	"kiroClientId?": "string",
+	"anthropicIdentityProof?": "undefined",
 	// Redacted by `redactCredentialForWire`; a snapshot carrying it is rejected.
 	"kiroClientSecret?": "undefined",
 	"kiroOidcRegion?": "string",

@@ -23,6 +23,8 @@ export type OAuthCredentials = {
 	 * credentials for multiple subscriptions.
 	 */
 	orgId?: string;
+	/** Digest of the access token and both IDs confirmed by Anthropic for that token. Never infer it from a stored row. */
+	anthropicIdentityProof?: string;
 	/** Human-readable organization name for display (may embed the email). */
 	orgName?: string;
 	/**

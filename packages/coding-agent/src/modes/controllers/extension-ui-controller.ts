@@ -166,6 +166,7 @@ interface MountedAsk {
 	setFocused?(focused: boolean): void;
 	/** Its keys on one line, for the composer under it to show while the ask holds them. */
 	keyHints?(): string;
+	revealControl?(index: number): void;
 }
 
 /** A collab guest's answer, an explicit guest cancel, or no guest to ask (collab teardown, relay drop, abort). */
@@ -245,6 +246,8 @@ export class ExtensionUiController {
 	/** The answer keys still belong to the draft ({@link #guardDraft}): prompts draw them grey. */
 	readonly #keysHeld = signal(false);
 	#reviewNode?: UiNode;
+	/** A non-blocking review still belongs to its operator, not the CI queue. */
+	readonly kioskReview = signal<string | undefined>(undefined);
 	/** Corner cards by extension key (insertion order: the newest key last), and what takes them off the screen. */
 	readonly #cornerCards = new Map<string, readonly ExtensionCornerCard[]>();
 	#hideCornerCards?: () => void;
@@ -767,6 +770,7 @@ export class ExtensionUiController {
 										ready: () => !this.#keysHeld(),
 										reviewInput: {
 											key: key => {
+												if (this.ctx.chatInputHidden) return false;
 												this.#focusComposer();
 												if (key.id === "tab") return true;
 												const path = fieldPath();
@@ -775,6 +779,7 @@ export class ExtensionUiController {
 												return true;
 											},
 											paste: paste => {
+												if (this.ctx.chatInputHidden) return true;
 												this.#focusComposer();
 												const path = fieldPath();
 												if (!bubblePaste(path, paste))
@@ -789,12 +794,14 @@ export class ExtensionUiController {
 							)),
 					);
 					this.#reviewNode = node;
+					this.kioskReview.set(message);
 					if (takeFocus && node) shell.focus(node);
 					this.#pauseReview = () => settle("resume");
 					return () => {
 						const heldKeys = node !== undefined && shell.focused() === node;
 						this.#pauseReview = undefined;
 						this.#reviewNode = undefined;
+						this.kioskReview.set(undefined);
 						slot.clear();
 						if (heldKeys) this.#focusComposer();
 					};
@@ -851,6 +858,12 @@ export class ExtensionUiController {
 			const choice = await this.#raceCollabDialog(request, linkedSignal(dialogOptions?.signal, steered), signal =>
 				this.#presentDialog({ kind: "permission", msg: prompt.compact, callIds }, signal, settle => {
 					const composer = this.ctx.composer;
+					const canDraft = () => !this.ctx.chatInputHidden;
+					const draft: NonNullable<ApprovalDialogOptions["draft"]> = {
+						hasDraft: () => composer.text().length > 0 || composer.pendingImages.length > 0,
+						handleInput: key => this.#keyToDraft(key),
+						handlePaste: paste => this.#pasteToDraft(paste),
+					};
 					const grants = prompt.grants ?? [];
 					const answer = (choice: ApprovalChoice): void => {
 						if (choice.kind === "once") settle(onceLabel);
@@ -884,11 +897,8 @@ export class ExtensionUiController {
 										onTimeoutReset: dialogOptions?.onTimeoutReset,
 										...(sessionLabel ? { session: { label: sessionLabel } } : {}),
 										...(grants.length > 0 ? { grants } : {}),
-										draft: {
-											hasDraft: () => composer.text().length > 0 || composer.pendingImages.length > 0,
-											// Focus stays on the dialog; edits, pastes and undo go to the real composer field.
-											handleInput: key => this.#keyToDraft(key),
-											handlePaste: paste => this.#pasteToDraft(paste),
+										get draft() {
+											return canDraft() ? draft : undefined;
 										},
 									},
 								}),
@@ -899,7 +909,7 @@ export class ExtensionUiController {
 					if (node) this.ctx.shell.focus(node);
 					// Its submissions steer this (main) session, even from a focused agent's view.
 					this.ctx.approvalOwnsComposer = true;
-					const releaseComposerOwner = node ? this.#claimComposerOwner(node, () => true) : () => {};
+					const releaseComposerOwner = node ? this.#claimComposerOwner(node, canDraft) : () => {};
 					return () => {
 						this.ctx.approvalOwnsComposer = false;
 						releaseCaretFocus();
@@ -1034,8 +1044,11 @@ export class ExtensionUiController {
 	}
 
 	/** Gives the keys to the ask waiting above the composer; false when none waits. */
-	focusAsk(): boolean {
+	focusAsk(control?: number): boolean {
+		const ask = this.#ask.peek();
+		if (control !== undefined && !ask?.revealControl) return false;
 		this.#releaseDraft?.();
+		if (control !== undefined) ask?.revealControl?.(control);
 		return this.#focusAsk();
 	}
 
@@ -1112,12 +1125,13 @@ export class ExtensionUiController {
 		cancel: () => void,
 		setFocused?: (focused: boolean) => void,
 		keyHints?: () => string,
+		revealControl?: (index: number) => void,
 	): () => void {
 		this.ctx.closeLinkBrowser();
 		const slot = this.ctx.shell.dock.slot("ask");
 		let node: UiNode | undefined;
 		slot.set(() => (node = singleNode(view())));
-		const ask: MountedAsk = { node: node!, cancel, setFocused, keyHints };
+		const ask: MountedAsk = { node: node!, cancel, setFocused, keyHints, revealControl };
 		this.#ask.set(ask);
 		this.ctx.statusLine.setAwaitingAnswer(true);
 		if (this.ctx.composer.text().trim()) setFocused?.(false);
@@ -1154,6 +1168,7 @@ export class ExtensionUiController {
 		const prompt = {
 			kind: "question",
 			msg: first && fieldQuestions(form).get(first),
+			callIds: dialogOptions.askCallId ? [dialogOptions.askCallId] : undefined,
 		} as const;
 		return this.#presentDialog<ExtensionFormDialogResult | ExtensionFormDismissal>(prompt, signal, settle => {
 			const model = new HtmlFormModel(
@@ -1202,6 +1217,12 @@ export class ExtensionUiController {
 				() => settle(undefined),
 				focused => model.focused.set(focused),
 				() => htmlFormKeyHints(model),
+				index => {
+					model.saveNote();
+					model.hidden.set(false);
+					model.scroll.set(0);
+					model.open(index);
+				},
 			);
 			// Option notes and free-text answers (a text field, a choice's Other) take pasted images while open.
 			const askNode = this.#ask.peek()?.node;
@@ -1246,6 +1267,7 @@ export class ExtensionUiController {
 		const prompt = {
 			kind: "question",
 			msg: cardQuestion(form.cards[0]!),
+			callIds: dialogOptions.askCallId ? [dialogOptions.askCallId] : undefined,
 		} as const;
 		return this.#presentDialog<ExtensionFormDialogResult>(prompt, signal, settle => {
 			const model = new SwipeDeckModel(
@@ -1277,6 +1299,10 @@ export class ExtensionUiController {
 				() => settle(undefined),
 				focused => model.focused.set(focused),
 				() => swipeDeckKeyHints(model),
+				index => {
+					model.hidden.set(false);
+					model.go(index);
+				},
 			);
 			return () => {
 				// Closed by its signal (a message sent instead, the turn aborted): the cards swiped so far go along.
@@ -1890,7 +1916,7 @@ export class ExtensionUiController {
 		title: string,
 		prefill?: string,
 		dialogOptions?: ExtensionUIDialogOptions,
-		extra?: { promptStyle?: boolean; kind?: DialogKind },
+		extra?: { promptStyle?: boolean; kind?: DialogKind; document?: boolean },
 	): Promise<string | undefined> {
 		const privateEditor = dialogOptions?.hostOnly || isPrivateDialog();
 		return this.#presentDialog(
@@ -1908,6 +1934,7 @@ export class ExtensionUiController {
 							prefill,
 							options: {
 								promptStyle: extra?.promptStyle,
+								document: extra?.document,
 								externalEditor: privateEditor ? undefined : this.#editDialogExternally,
 								maxHeight: this.#dialogEditorRows(),
 								autocomplete: privateEditor ? undefined : this.ctx.composer.autocomplete(),
@@ -2023,7 +2050,7 @@ export class ExtensionUiController {
 	addExtensionTerminalInputListener(handler: TerminalInputHandler): () => void {
 		const entry = { active: true, unsubscribe: () => {} };
 		const unsubscribe = this.ctx.interceptInput(event => {
-			if (!entry.active || this.#privateDialogActive) return false;
+			if (!entry.active || this.#privateDialogActive || this.ctx.kioskCoversDialog) return false;
 			const data =
 				event.type === "key"
 					? event.key.raw
@@ -2286,11 +2313,13 @@ export class ExtensionUiController {
 		this.#releaseDraft?.();
 		const { composer, keybindings } = this.ctx;
 		let last = Date.now();
+		if (this.ctx.chatInputHidden) return;
 		if (!composer.text().trim() && !composer.pendingImages.length && last - this.#editedAt >= APPROVE_ARM_MS) return;
 		this.#keysHeld.set(true);
 		const paused = setTimeout(() => this.#keysHeld.set(false), APPROVE_ARM_MS);
 		const stop = this.ctx.interceptInput(event => {
-			if (event.type !== "key" && event.type !== "paste") return false;
+			if (this.ctx.chatInputHidden || this.ctx.kioskCoversDialog || (event.type !== "key" && event.type !== "paste"))
+				return false;
 			if (event.type === "key" && event.key.kind === "release") return false;
 			const now = Date.now();
 			if (now - last >= APPROVE_ARM_MS) {
@@ -2326,6 +2355,7 @@ export class ExtensionUiController {
 
 	/** Give `key` to the composer's draft while a dialog holds the focus; false when it means nothing there. */
 	#keyToDraft(key: KeyEvent): boolean {
+		if (this.ctx.chatInputHidden) return false;
 		const { composer, keybindings } = this.ctx;
 		if (keybindings.matches(key, "app.clear")) composer.clearDraft();
 		else if (keybindings.matches(key, "app.clipboard.pasteImage")) void this.ctx.handleImagePaste();
@@ -2335,6 +2365,7 @@ export class ExtensionUiController {
 	}
 
 	#pasteToDraft(paste: PasteEvent): void {
+		if (this.ctx.chatInputHidden) return;
 		const { composer } = this.ctx;
 		if (!bubblePaste(pathTo([composer.node], composer.field), paste))
 			widgetFor(composer.field)?.paste?.(composer.field, paste, this.#draftContext());

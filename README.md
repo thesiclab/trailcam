@@ -1,6 +1,6 @@
 # Trailcam CLI
 
-**The harness for AI, powered by AI.** A terminal coding agent with your choice of model.
+**The harness for AI, powered by AI.** Trailcam lets you run multiple coding sessions in one terminal with your choice of model. While tests run in one chat, you can ask about a function in another.
 
 Trailcam gives your model its tools, guards and memory. It can also let a small model make small decisions along the way, such as which page of its memory fits your message.
 
@@ -27,9 +27,10 @@ Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows 
 ## Highlights
 
 - [**Interactive tour**](docs/trailcam/home.md#interactive-tour): Try local tool details and a practice approval without sending a prompt. Replay with `/tutorial`.
-- [**Live workspace**](docs/trailcam/home.md#live-chats): Switch between open conversations without stopping their work. Each tree has its own chat, draft, tool details and approvals.
-- [**In-app approvals**](extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window. The [standard operator integration follows CLI upgrades](extensions/item17/README.md#upgrade-an-existing-operator) without replacing your approved site settings.
+- [**Live chats**](docs/trailcam/home.md#live-chats): In the default fullscreen view, press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another session. Home lists conversations; press **Enter** to open one. Only Chat has a conversation input. Click a tree or use **Shift+F7** and **Shift+F8** to switch. Each chat keeps its own draft, history, tool activity and pending questions.
+- [**In-app approvals**](extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window.
 - [**Item 17**](docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.
+- [**Work Kiosk**](docs/trailcam/kiosk.md): See unanswered chat questions, active work and outcomes. Open a question to answer it in its own chat.
 - [**Built-in guards**](docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](docs/trailcam/item17.md#github-tokens), and the [access map](extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now.
 - [**Hooks**](docs/trailcam/hooks.md): Switch the shipped guards on or off and run your own commands and modules at seven moments of a session. `/hooks` lists them all.
 - [**Essence**](docs/trailcam/essence.md): Memory carries across sessions. Trailcam looks up relevant notes as it works, before actions and when tools fail. On by default when the Essence companion is installed.

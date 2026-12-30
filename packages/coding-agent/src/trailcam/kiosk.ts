@@ -11,6 +11,7 @@ import {
 	sanitizeText,
 	truncate,
 } from "@thesiclab/trailcam-utils";
+import type { WorkFact } from "./work-kiosk";
 import type { AsyncJob } from "../async/job-manager";
 import { redactCredentialPatterns } from "../secrets/patterns";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL, TASK_SUBAGENT_PROGRESS_CHANNEL } from "../task/session-observer-registry";
@@ -106,6 +107,94 @@ export function openKioskDirectory(directory: string): number {
 		fs.closeSync(fd);
 		throw error;
 	}
+}
+
+/** Read published labels and outcomes only, using the publisher's directory and file rules. */
+export async function readKioskActivity(agentDir: string, signal: AbortSignal): Promise<WorkFact[]> {
+	const config = await loadKioskConfig(kioskConfigPath(agentDir));
+	if (!config.enabled || !config.directory) return [];
+	const dir = openKioskDirectory(config.directory);
+	const now = Math.floor(Date.now() / 1000);
+	const rows: WorkFact[] = [];
+	try {
+		const root = process.platform === "linux" ? `/proc/self/fd/${dir}` : config.directory;
+		for (const name of await fs.promises.readdir(root)) {
+			if (signal.aborted) break;
+			if (!FILE.test(name)) continue;
+			let f;
+			try {
+				f = await fs.promises.open(
+					path.join(root, name),
+					fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK,
+				);
+				const stat = await f.stat();
+				if (
+					!stat.isFile() ||
+					!safe(stat, process.getuid!()) ||
+					stat.nlink !== 1 ||
+					stat.size > 1024 * 1024 ||
+					now - stat.mtimeMs / 1000 > DAY
+				)
+					continue;
+				const doc: unknown = JSON.parse(await f.readFile("utf8"));
+				if (
+					!isRecord(doc) ||
+					doc.v !== 2 ||
+					name !== `trailcam-kiosk-${doc.session}.json` ||
+					typeof doc.updated !== "number" ||
+					now - doc.updated > DAY ||
+					!Array.isArray(doc.rows)
+				)
+					continue;
+				const labels = new Map<string, string>();
+				const exit = new Map<string, number>();
+				if (Array.isArray(doc.jobs))
+					for (const j of doc.jobs)
+						if (isRecord(j) && typeof j.id === "string" && typeof j.rc === "number" && Number.isSafeInteger(j.rc))
+							exit.set(j.id, j.rc);
+				for (const items of [doc.agents, doc.jobs])
+					if (Array.isArray(items))
+						for (const item of items)
+							if (isRecord(item) && typeof item.id === "string" && typeof item.label === "string")
+								labels.set(item.id, item.label);
+				for (const item of doc.rows) {
+					if (
+						!isRecord(item) ||
+						typeof item.key !== "string" ||
+						typeof item.state !== "string" ||
+						!["running", "completed", "failed", "aborted", "unknown"].includes(item.state)
+					)
+						continue;
+					if (item.state !== "running" && (typeof item.seen !== "number" || now - item.seen > DAY)) continue;
+					const refs = Array.isArray(item.ids)
+						? item.ids.filter((id): id is string => typeof id === "string" && /^[A-Z][A-Z0-9]{0,9}-\d+$/.test(id))
+						: [];
+					const title = labels.get(item.key) ?? (item.kind === "eval" ? "Evaluation" : "Background job");
+					// A directory can still contain files written with an older, broader filter.
+					if (
+						config.tickets.length &&
+						!WORK_TAG.test(title) &&
+						!refs.some(id => config.tickets.includes(id.split("-")[0]!))
+					)
+						continue;
+					rows.push({
+						id: `feed:${doc.session}:${item.key}`,
+						title: singleLine(title).slice(0, 160),
+						refs,
+						state: exit.has(item.key) ? `${item.state} · exit ${exit.get(item.key)}` : item.state,
+						finished: item.state !== "running",
+					});
+				}
+			} catch (e) {
+				if (!isEnoent(e) && !(e instanceof SyntaxError) && (e as NodeJS.ErrnoException).code !== "ELOOP") throw e;
+			} finally {
+				await f?.close();
+			}
+		}
+	} finally {
+		fs.closeSync(dir);
+	}
+	return rows;
 }
 
 /** Writes one atomic, versioned activity snapshot per publishing session. */

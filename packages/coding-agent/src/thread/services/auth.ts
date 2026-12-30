@@ -226,6 +226,7 @@ function serveAuthStorage(state: PeerAuthState): RpcServe<AuthStorage, AuthStora
 			storage.keys.prefetchUsage(provider, sessionId, options),
 		"keys.getWithCredential": (storage, provider, sessionId, options) =>
 			storage.keys.getWithCredential(provider, sessionId, options),
+		"keys.peekWithBinding": (storage, provider, options) => storage.keys.peekWithBinding(provider, options),
 		"keys.peek": (storage, provider, options) => storage.keys.peek(provider, options),
 		"keys.source": (storage, provider, options) => storage.keys.source(provider, options),
 		"keys.availability": (storage, providers) => authAvailability(storage, providers),

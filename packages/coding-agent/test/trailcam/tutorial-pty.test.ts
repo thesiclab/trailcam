@@ -61,8 +61,11 @@ test.skipIf(process.platform !== "linux")(
 					await see("Mabus here");
 					terminal.write(esc);
 					await see("Skip Tour", false);
+					await see("Open Chats");
+					terminal.write("\x1bOS");
 				} else {
-					await see("No default model selected");
+					await see("Open Chats");
+					terminal.write("\x1bOS");
 					terminal.write("/tuto");
 					await see("Replay the Trailcam tour");
 					terminal.write(enter);

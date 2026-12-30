@@ -284,8 +284,8 @@ export function nativeEssenceExtension(
 		);
 		// Essence turns itself on with the first chat model; startup without one waits for the first prompt.
 		let awaitingModel = false;
-		// The person switched the chat model; the next message they type asks about the page model.
-		let switched = false;
+		// The explicit selection; an automatic fallback before the next typed message is not a learning choice.
+		let switched: string | undefined;
 		/** The chat model of the last typed message, else of the session's start. */
 		let chatted: string | undefined;
 		let pageModelAsked = false;
@@ -296,16 +296,16 @@ export function nativeEssenceExtension(
 			// A startup check still running decides whether this prompt is the first with a model.
 			if (dialog) await dialog;
 			const attended = typed && event.reason === "prompt" && ctx.agent.kind === "main";
-			const ask = attended && switched && chatted !== chatName(ctx);
+			const ask = attended && chatted !== chatName(ctx) ? switched : undefined;
 			if (attended) {
-				switched = false;
+				switched = undefined;
 				chatted = chatName(ctx);
 			}
 			if (awaitingModel && ctx.model) return open(ctx, true);
-			if (ask) return enqueue(() => modelSwitched(ctx));
+			if (ask) return enqueue(() => modelSwitched(ctx, ask));
 		});
-		pi.on("model_selected", () => {
-			switched = true;
+		pi.on("model_selected", (_event, ctx) => {
+			switched = chatName(ctx);
 		});
 		const settings = () => findScopedSettings() ?? pi.pi.settings;
 		const builtins = interactive && persistent ? new EssenceBuiltins(pi, settings, home, now) : undefined;
@@ -447,13 +447,19 @@ export function nativeEssenceExtension(
 		}
 		const attends = (ctx: ExtensionContext) =>
 			!shuttingDown && interactive && ctx.agent.kind === "main" && ctx.hasUI && ctx.mode === "tui";
-		async function modelSwitched(ctx: ExtensionContext) {
+		async function modelSwitched(ctx: ExtensionContext, selection: string) {
 			if (!attends(ctx) || !persistent || !ctx.sessionManager.getSessionFile()) return;
 			if (!learningSession(ctx.sessionManager.getHeader())) return;
 			try {
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
-				if ((profile.read()?.mode ?? "off") === "off") return;
-				await askPageModel(hostEssenceContext(ctx), profile, await client.describe());
+				const saved = profile.read();
+				if (!saved || saved.mode === "off") return;
+				const activation = lifecycle;
+				ctx = hostEssenceContext(ctx);
+				const engine = await client.describe();
+				await askPageModel(ctx, profile, engine);
+				if (activation === lifecycle && selection === chatName(ctx))
+					await runtime?.chooseOnSwitch(ctx, saved, engine);
 			} catch (error) {
 				ctx.ui.notify(`Essence: ${clean(error instanceof Error ? error.message : "Unavailable.")}`, "warning");
 			}
@@ -806,7 +812,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_switch", async (event, ctx) => {
 			lifecycle++;
-			switched = false;
+			switched = undefined;
 			chatted = chatName(ctx);
 			builtins?.reset();
 			dialog = undefined;

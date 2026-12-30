@@ -74,7 +74,9 @@ function lentId(provider: string, key: string): number {
 /** The row a source's credential becomes, or `undefined` when it carries no usable token. */
 function lend(credential: SourcedOAuthCredential): OAuthCredential | undefined {
 	if (!credential.access || !Number.isFinite(credential.expires)) return undefined;
-	return { ...credential, type: "oauth", refresh: REMOTE_REFRESH_SENTINEL };
+	// A lender supplies its own identity metadata, not an exchange observed by this auth store.
+	const { anthropicIdentityProof: _ignore, ...lent } = credential;
+	return { ...lent, type: "oauth", refresh: REMOTE_REFRESH_SENTINEL };
 }
 
 /** Whether `store` implements the optional hook `key`. */

@@ -83,6 +83,47 @@ test("catch-up queues only missed, unseen ranges after the cutoff and never rese
 	expect(entries[10].id).toBe("e10");
 });
 
+test("catch-up fills earlier and later gaps without duplicating retained sent, held, or ready ordinals", async () => {
+	const queue = new LearningQueue(root, key);
+	queue.bind(grant.revision);
+	const p = await plan([]);
+	const [{ ref, idAt }] = p.ranges;
+	const retain = (start: number, end: number) =>
+		queue.enqueue(
+			{
+				...ref,
+				start,
+				end,
+				firstId: idAt(start),
+				lastId: idAt(end),
+				proof: ref.proof.slice((start - ref.start) * 64, (end - ref.start + 1) * 64),
+			},
+			idAt,
+		);
+	retain(14, 17);
+	queue.attempt(queue.next(grant.revision)!);
+	retain(20, 22);
+	queue.holdForChoice(grant.revision);
+	retain(25, 28);
+
+	expect(applyCatchUp(queue, p)).toBe(4);
+	expect(applyCatchUp(queue, p)).toBe(0);
+	expect(queue.list(grant.revision, "attempted").map(w => [w.start, w.end, w.sent])).toEqual([[14, 17, 1]]);
+	expect(queue.list(grant.revision, "failed").map(w => [w.start, w.end])).toEqual([[20, 22]]);
+	const ready = queue.list(grant.revision);
+	expect(ready.map(w => [w.start, w.end])).toEqual([
+		[25, 28],
+		[10, 13],
+		[18, 19],
+		[23, 24],
+		[29, 29],
+	]);
+	for (const w of ready) {
+		const branch = await readLearningRange(w, key, new AbortController().signal);
+		expect([branch[w.start].id, branch[w.end].id]).toEqual([w.firstId, w.lastId]);
+	}
+});
+
 test("possibly sent ranges are read from an old queue before re-consent clears it", () => {
 	const queue = new LearningQueue(root, key);
 	queue.bind("old");
@@ -108,7 +149,7 @@ test("possibly sent ranges are read from an old queue before re-consent clears i
 	]);
 });
 
-test("the catch-up script stops before it plans while learning is paused, and queues as before otherwise", async () => {
+async function scriptFixture() {
 	// The script finds its profile through HOME, so it only ever sees this folder.
 	const home = path.join(root, "home");
 	const project = path.join(root, "project");
@@ -143,7 +184,7 @@ test("the catch-up script stops before it plans while learning is paused, and qu
 	});
 	const queue = new LearningQueue(path.dirname(profile.file), profile.learningKey());
 	queue.bind("catch-up");
-	const run = async () => {
+	const run = async (beforeConfirm?: () => Promise<void>) => {
 		const child = Bun.spawn(
 			[
 				process.execPath,
@@ -156,11 +197,30 @@ test("the catch-up script stops before it plans while learning is paused, and qu
 				new Date(5_000).toISOString(),
 				locator,
 			],
-			{ cwd: project, env: { HOME: home }, stdin: new Blob(["y\n"]), stdout: "pipe", stderr: "pipe" },
+			{ cwd: project, env: { HOME: home }, stdin: "pipe", stdout: "pipe", stderr: "pipe" },
 		);
-		const [code, out, err] = await Promise.all([child.exited, child.stdout.text(), child.stderr.text()]);
-		return { code, out, err };
+		let out = "";
+		let confirmed = false;
+		try {
+			for await (const chunk of child.stdout) {
+				out += new TextDecoder().decode(chunk);
+				if (!confirmed && out.includes("Undo:")) {
+					await beforeConfirm?.();
+					child.stdin.write("y\n");
+					await child.stdin.end();
+					confirmed = true;
+				}
+			}
+			return { code: await child.exited, out, err: await child.stderr.text() };
+		} finally {
+			if (child.exitCode === null) child.kill();
+		}
 	};
+	return { profile, consent, queue, run };
+}
+
+test("the catch-up script stops before it plans while learning is paused, and queues as before otherwise", async () => {
+	const { queue, run } = await scriptFixture();
 	queue.pause("catch-up", true);
 	expect(await run()).toEqual({
 		code: 1,
@@ -174,4 +234,14 @@ test("the catch-up script stops before it plans while learning is paused, and qu
 	expect(resumed.code).toBe(0);
 	expect(resumed.out).toContain("Queued 1 ranges. Start Trailcam to learn them.");
 	expect(queue.list("catch-up").map(w => [w.start, w.end])).toEqual([[10, 29]]);
+});
+
+test("a new learning choice invalidates a confirmed plan even when the destination and revision match", async () => {
+	const { profile, consent, queue, run } = await scriptFixture();
+	if (!consent.learning) throw new Error("missing test grant");
+	const next = { ...consent, learning: { ...consent.learning, choiceId: crypto.randomUUID() } };
+	const result = await run(() => profile.save(consent, next));
+	expect(result.code).toBe(1);
+	expect(result.err).toContain("Profile consent changed, so nothing was queued.");
+	expect(queue.list("catch-up")).toEqual([]);
 });

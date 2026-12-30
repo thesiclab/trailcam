@@ -4,7 +4,33 @@
 
 ### Added
 
+- When you switch chat models, Essence asks which model should learn. Earlier ranges wait for your confirmation. [#864](https://github.com/thesiclab/trailcam/issues/864)
+
+### Fixed
+
+- Essence learning can keep using a refreshed local Claude login when Anthropic confirms the same account and organization. [#128](https://github.com/thesiclab/trailcam/issues/128)
+
+## [6.2.0] - 2026-12-30
+
+### Added
+
+- In Memory, press Enter to edit a writable page. Alt+U undoes the last save while the tab stays open, when the companion supports undo ([#859](https://github.com/thesiclab/trailcam/pull/859)).
 - Essence can recall notes when tools reveal a new topic, before an action and after a failure. Learning shows possible missed recalls over time. [#836](https://github.com/thesiclab/trailcam/issues/836)
+
+### Changed
+
+- The manual and CLI help explain how to run multiple coding sessions in one terminal ([#849](https://github.com/thesiclab/trailcam/pull/849)).
+
+### Fixed
+
+- Switching chats keeps the Forest at the size you chose ([#855](https://github.com/thesiclab/trailcam/pull/855)).
+- Multiple-choice questions have a solid background, even in a transparent terminal ([#854](https://github.com/thesiclab/trailcam/pull/854)).
+
+## [6.1.1] - 2026-12-29
+
+### Fixed
+
+- Opening a chat or switching between chats keeps Trailcam visible until the next chat is ready, instead of briefly showing the shell ([#846](https://github.com/thesiclab/trailcam/issues/846)).
 
 ## [6.1.0] - 2026-12-29
 

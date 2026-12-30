@@ -227,6 +227,8 @@ export interface SessionEntryBase {
 }
 
 export interface SessionMessageEntry extends SessionEntryBase {
+	/** Operator decisions recorded at admission. The index on this source entry is their stable identity. */
+	kioskDecisions?: readonly string[];
 	type: "message";
 	/** The original message, including reply metadata on user turns. */
 	message: AgentMessage;

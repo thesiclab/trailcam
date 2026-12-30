@@ -134,12 +134,12 @@ function startFrame(options: PrepaintComposerOptions) {
 	// forward-deletes in a draft and exits (0) on an empty one, so a raw-mode user can always abort.
 	// Ahead of the focused composer, which takes both keys for its own editing.
 	const deferred: InputEvent[] = [];
-	// The woods screen's keys: its tabs are on screen before the pages that answer them.
-	const screenKeys: InputEvent[] = [];
+
 	const removeStartupKeys = frame.shell.interceptInput(event => {
+		const page = frame.shell.focused() === frame.pageField;
 		// Never let an uninspected paste (or keys after it) into the prepaint document.
 		if (event.type === "paste") {
-			deferred.push(event);
+			if (!page || deferred.length) deferred.push(event);
 			return true;
 		}
 		if (event.type !== "key") return false;
@@ -157,22 +157,19 @@ function startFrame(options: PrepaintComposerOptions) {
 				return true;
 			}
 		}
-		if (
-			event.key.kind !== "release" &&
-			frame.splitDetails.peek() &&
-			/^(?:(?:shift\+)?f2|f[346])$/.test(event.key.id)
-		) {
-			screenKeys.push(event);
-			return true;
+		// Replay a fullscreen launch in order. Home discards typing; after a tab key Chat accepts it.
+		if (deferred.length === 0) {
+			if (!page) return false;
+			// The directory has no draft. Only queue keys that operate on the page or leave it.
+			if (!/^(?:(?:shift\+)?f[24578]|f3|enter|up|down|pageUp|pageDown)$/.test(event.key.id)) return true;
 		}
-		if (deferred.length === 0) return false;
 		deferred.push(event);
 		return true;
 	});
 	const releaseKeys = (replay?: boolean) => {
 		removeStartupKeys();
-		if (replay) for (const event of [...deferred, ...screenKeys]) frame.shell.input(event);
-		deferred.length = screenKeys.length = 0;
+		if (replay) for (const event of deferred) frame.shell.input(event);
+		deferred.length = 0;
 	};
 	const started = frame.start({
 		clearHistory: true,

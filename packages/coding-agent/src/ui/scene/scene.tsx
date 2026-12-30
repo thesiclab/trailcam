@@ -102,7 +102,7 @@ function photoRows(screen: number, room: number, folded: boolean): number {
 const TITLES: Readonly<Record<Place, string>> = {
 	home: "Home",
 	chat: "Chat",
-	changes: "Changes",
+	kiosk: "Kiosk",
 	item17: "Item 17",
 	memory: "Memory",
 	helpers: "Helpers",
@@ -110,7 +110,7 @@ const TITLES: Readonly<Record<Place, string>> = {
 /** What the ground says where nothing stands yet. */
 const EMPTY: Readonly<Partial<Record<Place, string>>> = {
 	chat: "Each open chat will stand here.",
-	changes: "Each changed file will stand here.",
+	kiosk: "Your work, across chats.",
 	helpers: "Each helper will pitch a tent here.",
 };
 
@@ -174,14 +174,18 @@ function stampRow(
 	let jobsWaiting = 0;
 	let jobsRunning = 0;
 	const home = model.place() === "home";
-	if (stand && (home || model.place() === "chat"))
+	const kiosk = model.place() === "kiosk";
+	if (stand && (home || kiosk || model.place() === "chat"))
 		for (let i = stand.count() - 1; i >= 0; i--) {
 			const { status } = stand.view(i);
 			if (status === "waiting") jobsWaiting++;
 			else if (status === "running") jobsRunning++;
 		}
 	const amber = waiting !== undefined || requests > 0 || jobsWaiting > 0;
-	if (jobsWaiting > 0 && (home || !waiting)) {
+	if (kiosk && jobsWaiting > 0) {
+		const questions = `${jobsWaiting} question${jobsWaiting === 1 ? "" : "s"}`;
+		left.push(`! NEEDS YOU  ${questions} waiting below`, `! NEEDS YOU  ${questions}`, "! NEEDS YOU");
+	} else if (jobsWaiting > 0 && (home || !waiting)) {
 		const chats = `${jobsWaiting} chat${jobsWaiting > 1 ? "s" : ""}`;
 		left.push(
 			`! NEEDS YOU  ${chats} waiting ${home ? "below" : "in the forest"}`,
@@ -194,6 +198,8 @@ function stampRow(
 	} else if (requests > 0) {
 		const what = `${requests} Item 17 request${requests > 1 ? "s" : ""}`;
 		left.push(`! NEEDS YOU  ${what} waiting for you`, `! NEEDS YOU  ${what}`, "! NEEDS YOU");
+	} else if (kiosk && jobsRunning > 0) {
+		left.push(`● IN FLIGHT  ${jobsRunning} work item${jobsRunning === 1 ? "" : "s"}`, "● IN FLIGHT");
 	} else if (jobsRunning > 0 && (home || !model.working())) {
 		const jobs = `${jobsRunning} chat${jobsRunning > 1 ? "s" : ""} running`;
 		left.push(`● WORKING  ${jobs}, nothing waits for you`, `● WORKING  ${jobs}`, "● WORKING");
@@ -411,7 +417,7 @@ export interface KeysModel {
 	readonly place: Accessor<Place>;
 	readonly trail: Accessor<Trail | undefined>;
 	/** The input has the keys; a dialog in its place says its own. */
-	readonly typing: Accessor<"empty" | "draft" | undefined>;
+	readonly typing: Accessor<"empty" | "draft" | "page" | undefined>;
 	readonly working: Accessor<boolean>;
 	/** The tool calls: beside the chat, in its place, or hidden. */
 	readonly pane: Accessor<"beside" | "over" | undefined>;
@@ -427,7 +433,7 @@ type KeyWord = readonly [shown: string, does: string, press?: string];
 
 function keyWords(
 	model: KeysModel,
-	typing: "empty" | "draft" | undefined,
+	typing: "empty" | "draft" | "page" | undefined,
 	working: boolean,
 	reserveTrail = false,
 ): KeyWord[] {
@@ -435,18 +441,17 @@ function keyWords(
 	const pane = model.pane();
 	const chat = place === "chat";
 	const keys: KeyWord[] = [];
-	if (place === "home") {
-		if (typing === "draft") keys.push(["Enter", "start this job", "enter"]);
-		else if (typing)
-			keys.push(["↑↓", "choose"], ["Enter", "open", "enter"], ["Type", "to start a job"], ["/resume", "older jobs"]);
-	} else if (typing === "draft") keys.push(["Enter", "send", "enter"]);
+	if (typing && place === "home") keys.push(["↑↓", "choose"], ["Enter", "open", "enter"]);
+	else if (chat && typing === "draft") keys.push(["Enter", "send", "enter"]);
+	else if (typing && place === "kiosk")
+		keys.push(["↑↓", "choose work"], ["← →", "action"], ["Enter", "open", "enter"]);
 	else if (typing && place === "helpers") keys.push(["Enter", "show its chat", "enter"]);
 	if (typing && (chat || place === "home")) keys.push(["Shift+F5", "new chat", "shift+f5"]);
 	if (chat) {
 		const trail = model.trail();
 		const pinned = trail?.pinned() === true;
 		if (typing) keys.push(["PgUp/PgDn", "scroll chat"]);
-		keys.push(["Shift+F7/F8", "switch chats"]);
+		keys.push(["Shift+F4", "Kiosk", "shift+f4"], ["Shift+F7/F8", "switch chats"]);
 		if (trail && (reserveTrail || trail.steps().length)) keys.push(["F7/F8", "one call"]);
 		if (pinned) keys.push(["F9", "live", "f9"]);
 		if (pinned && pane) {
@@ -454,9 +459,9 @@ function keyWords(
 			if (trail?.reference()) keys.push(["F10", "reference", "f10"]);
 		}
 	} else {
-		if (place === "memory" && typing === "empty") keys.push(["← →", "previous or next file"]);
+		if (place === "memory" && typing) keys.push(["← →", "previous or next file"]);
 		else if (place !== "home") keys.push(["F7/F8", "previous or next"]);
-		if (typing) keys.push([typing === "empty" && place !== "home" ? "↑↓ PgUp/PgDn" : "PgUp/PgDn", "scroll"]);
+		if (typing) keys.push([place !== "home" && place !== "kiosk" ? "↑↓ PgUp/PgDn" : "PgUp/PgDn", "scroll"]);
 	}
 	const interrupt = model.interrupt();
 	if (working && interrupt) keys.push([formatKeyHint(interrupt), "stop", interrupt]);
@@ -498,7 +503,7 @@ defineRolePainter("col", "trailcam.keys", (node, cx) => {
 	const typing = model.typing();
 	const working = model.working();
 	// Reserve room for typing, a run and its first trail step so the input stays where it is.
-	const states = typing ? (["empty", "draft"] as const) : [undefined];
+	const states = typing && model.place() === "chat" ? (["empty", "draft"] as const) : [typing];
 	const most = Math.max(
 		...states.flatMap(state => [true, false].map(busy => layKeys(keyWords(model, state, busy, true), width).length)),
 	);

@@ -6,7 +6,7 @@ import { SERVICE_TIER_OPENAI_VALUES } from "../config/service-tier";
 import { PREPAINT_MODES } from "../cli/prepaint";
 
 export const launchHelp = {
-	description: "AI coding assistant",
+	description: "AI coding assistant with multiple live sessions in one terminal",
 	hidden: true,
 	args: {
 		messages: Args.string({

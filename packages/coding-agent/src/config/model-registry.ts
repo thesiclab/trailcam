@@ -7,7 +7,12 @@ import type {
 	ResolvedApiKey,
 	UsageProvider,
 } from "@thesiclab/trailcam-ai";
-import { type AuthApiKeyOptions, type AuthPeekOptions, oauthAccountKey } from "@thesiclab/trailcam-ai/auth-storage";
+import {
+	type AuthApiKeyOptions,
+	type AuthPeekOptions,
+	type PeekedApiKey,
+	oauthAccountKey,
+} from "@thesiclab/trailcam-ai/auth-storage";
 import { registerCustomApi, unregisterCustomApis } from "@thesiclab/trailcam-ai/api-registry";
 import { getProviderHooks, type ProviderHooks, setProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
 import { registerOAuthProvider, unregisterOAuthProvider, unregisterOAuthProviders } from "@thesiclab/trailcam-ai/oauth";
@@ -5677,6 +5682,12 @@ export class ModelRegistry {
 		if (this.#isProviderDisabled(model.provider)) return undefined;
 		if (this.#isKeylessProvider(model.provider)) return kNoAuth;
 		return this.authStorage.keys.peek(model.provider);
+	}
+
+	async peekApiKeyWithBinding(model: Model<Api>): Promise<PeekedApiKey | undefined> {
+		if (this.#isProviderDisabled(model.provider)) return undefined;
+		if (this.#isKeylessProvider(model.provider)) return { apiKey: kNoAuth };
+		return this.authStorage.keys.peekWithBinding(model.provider);
 	}
 
 	/** Resolve request authentication through the historical Pi extension facade. */

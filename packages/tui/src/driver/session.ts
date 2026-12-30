@@ -17,6 +17,7 @@ import type { TerminalIdentity, TerminalStdinListenerMap } from "./io";
 import { sendNotification, type TerminalNotification } from "./notify";
 
 let active: ProcessTerminalDriver | null = null;
+let restoreDriver: ProcessTerminalDriver | null = null;
 let restore: (() => Promise<void>) | undefined;
 let restoreRegistered = false;
 let detected: DetectedTerminal | undefined;
@@ -30,6 +31,7 @@ export function claimTerminal(
 	stdinListeners?: TerminalStdinListenerMap,
 ): void {
 	active = driver;
+	restoreDriver = driver;
 	restore = restoreOwner;
 	activeStdinListeners = stdinListeners ?? null;
 	if (restoreRegistered) return;
@@ -42,11 +44,14 @@ export function claimTerminal(
 }
 
 /** Release ownership if `driver` holds it (its `stop`). */
-export function releaseTerminal(driver: ProcessTerminalDriver): void {
+export function releaseTerminal(driver: ProcessTerminalDriver, keepRestore = false): void {
 	if (active === driver) {
 		active = null;
-		restore = undefined;
 		activeStdinListeners = null;
+	}
+	if (!keepRestore && restoreDriver === driver) {
+		restoreDriver = null;
+		restore = undefined;
 	}
 }
 
@@ -117,7 +122,7 @@ export function notifyTerminal(message: string | TerminalNotification): void {
  */
 export function emergencyTerminalRestore(): void {
 	try {
-		active?.restoreNow();
+		restoreDriver?.restoreNow();
 	} catch {
 		// The terminal may already be gone.
 	} finally {

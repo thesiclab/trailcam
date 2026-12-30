@@ -1114,6 +1114,9 @@ export function startAuthBroker(opts: AuthBrokerServerOptions): AuthBrokerServer
 					const parsed = await parseBody(req, credentialUploadRequestSchema);
 					if (!parsed.ok) return parsed.response;
 					const { provider, credential } = parsed.data;
+					// Uploaders supply their own metadata. Only an exchange the broker observes may
+					// bind a bearer to its issuer-confirmed account and tenant.
+					if (credential.type === "oauth") delete credential.anthropicIdentityProof;
 					try {
 						const entries = await opts.storage.credentials.upsert(provider, credential);
 						const identity =

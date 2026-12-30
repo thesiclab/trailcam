@@ -195,7 +195,8 @@ test.skipIf(process.platform === "win32")(
 		};
 		const configPath = path.join(dir, "room.json");
 		try {
-			await seen("room-model");
+			await seen("Open Chats");
+			terminal.write("\x1bOS");
 			await command("/room on", "No room pairing.");
 			await command("@hermes RoomOffCase", "Room off kept this local.");
 			await command("/room setup", "Created");
@@ -297,13 +298,13 @@ test.skipIf(process.platform === "win32")(
 			expect(await reverse.text()).toContain("Real local A2A answer.");
 			await seen("@hermes → @desk · inbound A2A");
 			await seen("@desk → @hermes · A2A answer (room only)");
-			expect(
-				await (await sendReverse(inbound, "ReverseAgain: what about after that?")).text(),
-			).toContain("Reverse context continued.");
+			expect(await (await sendReverse(inbound, "ReverseAgain: what about after that?")).text()).toContain(
+				"Reverse context continued.",
+			);
 			await command("/room reset", "Room dialogue reset.");
-			expect(
-				await (await sendReverse(inbound, "ReverseReset: what about after that?")).text(),
-			).toContain("Reverse context reset.");
+			expect(await (await sendReverse(inbound, "ReverseReset: what about after that?")).text()).toContain(
+				"Reverse context reset.",
+			);
 			expect(deliveries).toHaveLength(6);
 
 			const isolated = calls.slice(normalCalls).filter(call => !call.tools?.length);
@@ -370,8 +371,18 @@ test.skipIf(process.platform === "win32")(
 					throw new Error("Terminal exited before the switch call.");
 				}),
 			]);
+			// /new redraws the Forest with the new chat id, not a success banner.
+			const chat = () =>
+				text()
+					.match(/Chat [0-9a-f]{5}\b/g)
+					?.at(-1);
+			const before = chat();
+			expect(before).toBeDefined();
 			terminal.write("/new\r");
-			await seen("New session");
+			while (chat() === before) {
+				if (!(await Promise.race([changed.promise.then(() => true), proc.exited.then(() => false)])))
+					throw new Error("Terminal exited before the new chat appeared.");
+			}
 			releaseSwitch.resolve();
 			await command("/room status", "Room off.");
 			await expect(fetch(url)).rejects.toThrow();

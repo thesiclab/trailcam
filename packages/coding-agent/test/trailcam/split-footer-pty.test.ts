@@ -150,6 +150,14 @@ test.skipIf(process.platform !== "linux")(
 			expect(open.slice(1)).toEqual(before.slice(1));
 			expect(left()).toEqual(anchored.slice(0, left().length));
 			expect(vt.line(footer)).not.toContain("TODO");
+			terminal.write("\x1bOS");
+			await until(() => rowOf("Open Chats") >= 0 || rowOf("Nothing needs you.") >= 0);
+			expect(rowOf("Work ·")).toBe(-1);
+			expect(rowOf("Todo · Checklist entry 0")).toBe(-1);
+			expect(rowOf("saved draft")).toBe(-1);
+			capture("Home with work in Chat");
+			terminal.write("\x1bOS");
+			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
 			expect(vt.line(rowOf("Todo · Checklist entry 0"))).toContain("…  │"); // The shelf stands under the chat.
 			capture("Tasks");
 			state = { mode: "active", seconds_left: 65 };
