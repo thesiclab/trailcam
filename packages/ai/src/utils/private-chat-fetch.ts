@@ -1,5 +1,6 @@
 import type { FetchImpl, Model, StreamOptions } from "../types";
 import { getProxyForUrl } from "./proxy";
+import { prepareReceipt, preparedReceipt, type ReceiptInit } from "./dispatch-receipt";
 import { privateChatBody, usesDefaultTransport } from "./transport-fetch";
 
 /** Installed only on the main Messages/Responses/Chat Completions HTTP call, above signing and compression. */
@@ -75,9 +76,11 @@ export function privateChatFetch(
 								at++;
 							}
 						}
+						const receipt = prepareReceipt(body, true);
 						messages.splice(at < 0 ? messages.length : at, 0, { role: "user", content: text });
-						const bound: RequestInit & { [privateChatBody]: true } = {
+						const bound: ReceiptInit & { [privateChatBody]: true } = {
 							...init,
+							...(receipt && { [preparedReceipt]: receipt }),
 							redirect: "manual",
 							body: JSON.stringify(body),
 							[privateChatBody]: true,

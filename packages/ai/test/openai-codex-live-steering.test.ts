@@ -15,6 +15,7 @@ import type {
 	ToolResultMessage,
 	UserMessage,
 } from "@thesiclab/trailcam-ai/types";
+import { dispatchReceipts } from "@thesiclab/trailcam-ai/utils/dispatch-receipt";
 import { createCodexModel } from "./helpers";
 import {
 	CHATGPT_BACKEND,
@@ -232,14 +233,27 @@ describe("codex live steering", () => {
 				...answer("resp_2", "Tabs it is"),
 			),
 		);
-		const { state, hello, first, settled } = await steeredTurn("Draft a plan", "use tabs");
+		const dispatched: unknown[] = [];
+		const observer = Object.assign(
+			(body: unknown) => () => {
+				dispatched.push(body);
+			},
+			{ receiveOnly: vi.fn() },
+		);
+		const { state, hello, first, settled } = await dispatchReceipts.run(observer, () =>
+			steeredTurn("Draft a plan", "use tabs"),
+		);
 		expect(settled).toBe("accepted");
 		expect(first.stopReason).toBe("stop");
 		expect(steers()).toEqual([
 			{ type: "response.steer", previous_response_id: "resp_1", input: [steerInput("use tabs")] },
 		]);
 
-		const second = await turn(state, [hello, first, user("use tabs")]);
+		expect(dispatched).toEqual(sent);
+		expect(observer.receiveOnly).not.toHaveBeenCalled();
+		const second = await dispatchReceipts.run(observer, () => turn(state, [hello, first, user("use tabs")]));
+		expect(observer.receiveOnly).toHaveBeenCalledTimes(1);
+		expect(dispatched).toEqual(sent);
 		expect(second.responseId).toBe("resp_2");
 		expect(second.content).toEqual([expect.objectContaining({ type: "text", text: "Tabs it is" })]);
 		expect(creates()).toHaveLength(1);

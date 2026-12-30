@@ -7,6 +7,7 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionInfo } from "../../src/session/session-listing";
+import { fileSource, type WorkingReceipt, type WorkingSource } from "../../src/session/working-memory";
 import { EssenceClient } from "../../src/trailcam/essence/client";
 import { EssenceProfile } from "../../src/trailcam/essence/consent";
 import { memoryPages } from "../../src/trailcam/essence/pages";
@@ -368,6 +369,140 @@ describe("helpers", () => {
 });
 
 describe("memory", () => {
+	it.each([36, 156])(
+		"inspects distinct theme-notes occurrences by key or click at %i columns, without reading Store or retaining stale previews",
+		async width => {
+			const doc: WorkingSource = {
+				id: fileSource("trailcam://theme-notes.md").id,
+				label: "Theme notes",
+				group: "Manual",
+				form: "excerpt",
+				closable: true,
+				publicExcerpt: "  *literal*\nsecond line",
+			};
+			const another: WorkingSource = {
+				...doc,
+				group: "Conversation",
+				publicExcerpt: "Second theme-notes excerpt",
+			};
+			const privateSource: WorkingSource = {
+				...doc,
+				id: "private",
+				form: "protected",
+				publicExcerpt: "never display",
+			};
+			const unrelated = { ...doc, id: fileSource("other.md").id, publicExcerpt: "never display" };
+			let last: WorkingReceipt = { sources: [doc, another, privateSource, unrelated], partial: false };
+			let reads = 0;
+			const page = new MemoryPage(
+				() => ({
+					list: async () => [{ id: "portrait", kind: "portrait", title: "Identity" }],
+					read: async () => {
+						reads++;
+						return "Stored portrait.";
+					},
+				}),
+				() => last,
+			);
+			const close = page.open();
+			await Bun.sleep(0);
+			const body = page.body({
+				width,
+				height: 22,
+				focused: true,
+				theme: currentTheme(),
+				paint: () => ({ rows: [] }),
+			});
+			const buttons = body.actions?.filter(action =>
+				Bun.stripANSI(body.rows[action.row]!).includes("Inspect trailcam://theme-notes.md"),
+			);
+			expect(buttons?.length).toBe(2);
+			const list = text(page, width);
+			expect(list).toContain("Conversation\nTheme notes · Excerpt");
+			expect(list.replaceAll("\n", " ")).toMatch(/theme-notes\.md\s+·\s*2\/2/);
+
+			expect(text(page)).not.toContain("*literal*");
+			buttons![1]!.run();
+			expect(text(page, width)).toContain("Second theme-notes excerpt");
+			expect(text(page, width)).toContain("Excerpt 2 of 2");
+			expect(page.key!(press("b"))).toBe(true);
+			expect(page.key!(press("v"))).toBe(true);
+			expect(text(page, width)).toContain("  *literal*\nsecond line");
+			expect(page.key!(press("v"))).toBe(true);
+			expect(text(page, width)).toContain("Second theme-notes excerpt");
+			last = { sources: [privateSource], partial: false }; // Another request or another chat.
+			buttons![0]!.run(); // A pointer event from the old frame.
+			expect(text(page)).not.toMatch(/literal|never display|Back to receipt|Inspect trailcam:/);
+			expect(page.key!(press("v"))).toBe(false);
+			expect(reads).toBe(0);
+			last = { sources: [doc], partial: false };
+			page.key!(press("v"));
+			page.stand.pick(1);
+			await Bun.sleep(0);
+			expect(text(page)).toContain("Stored portrait.");
+			expect(page.key!(press("v"))).toBe(false);
+			page.stand.pick(0);
+			expect(text(page)).not.toContain("*literal*");
+			close();
+		},
+	);
+
+	it("shows the sent request without reading stored pages", async () => {
+		const excerpt: WorkingSource = {
+			id: "orchard",
+			label: "Orchard",
+			group: "Automatic",
+			form: "excerpt",
+			reason: "Prompt match",
+			bytes: 31,
+			closable: true,
+		};
+		const last = {
+			partial: true,
+			sources: [
+				excerpt,
+				{ id: "field", label: "Field", group: "Manual", form: "full", reason: "Tool read", closable: false },
+				{ id: "summary", label: "Earlier turns", group: "Conversation", form: "summary", closable: false },
+				{
+					id: "private-id-do-not-display",
+					label: "Protected input",
+					group: "Fixed",
+					form: "protected",
+					reason: "hidden reason",
+					closable: false,
+				},
+			] satisfies WorkingSource[],
+		};
+		const reads: string[] = [];
+		const page = new MemoryPage(
+			() => ({
+				list: async () => [{ id: "portrait", kind: "portrait", title: "Identity" }],
+				read: async id => {
+					reads.push(id);
+					return "Private fixture portrait.";
+				},
+			}),
+			() => last,
+		);
+		const close = page.open();
+		await Bun.sleep(0);
+		const shown = text(page);
+		const sent = shown.slice(shown.indexOf("Last sent"));
+		expect(sent).toContain("Orchard · Excerpt\nPrompt match · 31 text bytes");
+		expect(sent).toContain("Field · Full text\nTool read");
+		expect(sent).toContain("Earlier turns · Summary");
+		expect(sent).toContain("Protected input · Protected\nContents hidden.");
+		expect(sent).toContain("Partial record");
+		expect(shown).not.toMatch(/private-id-do-not-display|hidden reason|Private fixture portrait/);
+		expect(page.key!(press("enter"))).toBe(false);
+		expect(reads).toEqual([]);
+		page.stand.pick(1);
+		await Bun.sleep(0);
+		expect(text(page)).toContain("Private fixture portrait.");
+		expect(reads).toEqual(["portrait"]);
+		close();
+	});
+
 	it("edits only the selected page and undoes its saved change from Memory", async () => {
 		const read = new Map([
 			["landscape:left", "Same note."],
@@ -404,8 +539,9 @@ describe("memory", () => {
 		);
 		const close = page.open();
 		await Bun.sleep(0);
+		page.stand.pick(1);
 		expect(page.key!(press("enter"))).toBe(false); // Identity has its own editor.
-		page.stand.pick(2);
+		page.stand.pick(3);
 		await Bun.sleep(0);
 		expect(page.key!(press("enter"))).toBe(true);
 		await Bun.sleep(0);
@@ -420,6 +556,8 @@ describe("memory", () => {
 		await Bun.sleep(0);
 		close();
 		const closeAgain = page.open();
+		await Bun.sleep(0);
+		page.stand.pick(3);
 		await Bun.sleep(0);
 		expect(text(page)).toContain("Revised note.");
 		expect(text(page)).not.toContain("Undo edit");
@@ -458,6 +596,8 @@ describe("memory", () => {
 		);
 		const close = page.open();
 		await Bun.sleep(0);
+		page.stand.pick(1);
+		await Bun.sleep(0);
 		page.key!(press("enter"));
 		await Bun.sleep(0);
 		expect([opens, attempts]).toEqual([1, 1]);
@@ -493,6 +633,8 @@ describe("memory", () => {
 		);
 		const close = page.open();
 		await Bun.sleep(0);
+		page.stand.pick(1);
+		await Bun.sleep(0);
 		expect(page.key!(press("enter"))).toBe(true);
 		const signal = await opened.promise;
 		close();
@@ -510,27 +652,29 @@ describe("memory", () => {
 		}));
 		const close = page.open();
 		await Bun.sleep(5);
+		expect(text(page)).toContain("No request captured for this chat.");
+		page.stand.pick(1);
+		await Bun.sleep(0);
 		expect(text(page)).toContain("I'm Mabus.");
 		close();
 		expect(text(page)).not.toContain("Mabus");
 	});
 
-	it("lights what this chat uses and says a landscape's own header in words", async () => {
-		const page = new MemoryPage(
-			() => ({
-				list: async () => [
-					{ id: "landscape:shop", kind: "landscape", title: "Shop" },
-					{ id: "stroke:pr", kind: "stroke", title: "Open a PR" },
-				],
-				read: async () =>
-					"# Shop\n\nLast updated: 2020-01-02\nTriggers: shop\nAbout: The web shop.\n\n## Now\n\nOpen.\n",
-			}),
-			() => new Set(["landscape:shop"]),
-		);
+	it("labels a stored page by kind, not as part of the active request", async () => {
+		const page = new MemoryPage(() => ({
+			list: async () => [
+				{ id: "landscape:shop", kind: "landscape", title: "Shop" },
+				{ id: "stroke:pr", kind: "stroke", title: "Open a PR" },
+			],
+			read: async () =>
+				"# Shop\n\nLast updated: 2020-01-02\nTriggers: shop\nAbout: The web shop.\n\n## Now\n\nOpen.\n",
+		}));
 		const close = page.open();
 		await Bun.sleep(5);
-		expect(page.stand.view(0)).toMatchObject({ lit: true, fact: "in use", shape: "hill" });
-		expect(page.stand.view(1)).toMatchObject({ lit: false, fact: "stroke", shape: "sign" });
+		expect(page.stand.view(1)).toMatchObject({ fact: "landscape", shape: "hill" });
+		expect(page.stand.view(2)).toMatchObject({ fact: "stroke", shape: "sign" });
+		page.stand.pick(1);
+		await Bun.sleep(0);
 		expect(text(page)).toMatch(/^Landscape: Shop\nThe web shop\. Last change \d+ days ago\n/);
 		expect(text(page)).not.toContain("Last updated:");
 		close();
@@ -571,12 +715,15 @@ describe("memory", () => {
 		const off = new MemoryPage(() => undefined);
 		off.open();
 		await Bun.sleep(5);
+		expect(text(off)).toContain("No request captured for this chat.");
+		off.stand.pick(1);
 		expect(text(off)).toContain("Essence is off in this profile. /essence shows why");
 		const broken = new MemoryPage(() => {
 			throw new Error("unsafe store");
 		});
 		broken.open();
 		await Bun.sleep(5);
+		broken.stand.pick(1);
 		expect(text(broken)).toContain("could not be read: unsafe store");
 	});
 });
@@ -633,6 +780,8 @@ describe("the panel", () => {
 		const { places, focused, screen } = setup(1, memory);
 		places.go("memory");
 		await Bun.sleep(5);
+		expect(screen()!.join("\n")).toContain("No request captured for this chat.");
+		expect(places.key(press("right"))).toBe(true);
 		expect(places.key(press("right"))).toBe(true);
 		await Bun.sleep(5);
 		expect(screen()!.join("\n")).toContain("Landscape: Shop");
@@ -641,10 +790,10 @@ describe("the panel", () => {
 		expect(scrolled!.join("\n")).not.toContain("Landscape: Shop");
 		places.key(press("right"));
 		expect(screen()).toEqual(scrolled);
-		expect(memory.stand.picked()).toBe(1);
+		expect(memory.stand.picked()).toBe(2);
 		focused.set(false);
 		expect(places.key(press("left"))).toBe(false);
-		expect(memory.stand.picked()).toBe(1);
+		expect(memory.stand.picked()).toBe(2);
 		focused.set(true);
 		expect(places.key(press("left"))).toBe(true);
 		expect(screen()!.join("\n")).toContain("Identity");

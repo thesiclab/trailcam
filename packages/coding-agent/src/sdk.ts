@@ -236,6 +236,8 @@ import {
 	type Prewalk,
 } from "./session/agent-session";
 import type { AgentSessionDisposeOptions } from "./session/agent-session-types";
+import { dispatchReceipts } from "@thesiclab/trailcam-ai/utils/dispatch-receipt";
+import { requestReceipt, workingMemory, type WorkingSource } from "./session/working-memory";
 import { isLegacyImageDescription } from "./session/queued-messages";
 import type { AdvisorToolFactory } from "./session/session-advisors";
 import {
@@ -5760,19 +5762,65 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				mainRequestProvider = streamModel.provider;
 				// The transcript's connection line follows the request from here to its reply's message_end.
 				const request = session.requests.begin(streamModel);
-				const privateChat = bindCollabSafeReference(sessionManager, streamModel, message =>
-					session.emitNotice("info", message, "private-chat"),
-				);
-				const stream = primaryStreamFn(streamModel, requestContext, {
-					...merged,
-					...request.instrument(merged),
-					privateChat,
-					...(fallbackCreditRedemption !== undefined ? { fallbackCreditRedemption } : {}),
-					onPayload: (payload, payloadModel, signal) => {
-						session.markPromptCacheDispatched(requestContext);
-						return onPayload?.(payload, payloadModel, signal);
+				const view = workingMemory(sessionManager);
+				const previousReceipt = view.last();
+				let receiveOnly = false;
+				const references: WorkingSource[] = [];
+				const grant = bindCollabSafeReference(
+					sessionManager,
+					streamModel,
+					message => session.emitNotice("info", message, "private-chat"),
+					source => {
+						references.push(source);
+						return true;
 					},
-				});
+				);
+				const privateChat: SimpleStreamOptions["privateChat"] = grant && {
+					...grant,
+					read(...args) {
+						references.length = 0;
+						return grant.read(...args);
+					},
+				};
+				const stream = dispatchReceipts.run(
+					Object.assign(
+						(body: unknown, privateReference: boolean) => {
+							const receipt = requestReceipt(requestContext, body);
+							if (privateReference) receipt.sources = [...receipt.sources, ...references];
+							return () => view.publish(receipt);
+						},
+						{
+							receiveOnly: () => {
+								receiveOnly = true;
+							},
+						},
+					),
+					() =>
+						primaryStreamFn(streamModel, requestContext, {
+							...merged,
+							...request.instrument(merged),
+							privateChat,
+							...(fallbackCreditRedemption !== undefined ? { fallbackCreditRedemption } : {}),
+							onPayload: (payload, payloadModel, signal) => {
+								session.markPromptCacheDispatched(requestContext);
+								return onPayload?.(payload, payloadModel, signal);
+							},
+						}),
+				);
+				// A custom or opaque transport may bypass HTTP/Responses WS. A completed reply is evidence
+				// of dispatch, not evidence that the previous request's inputs were sent again.
+				void Promise.resolve(stream)
+					.then(async events => {
+						const reply = await events.result();
+						if (
+							!receiveOnly &&
+							reply.stopReason !== "error" &&
+							reply.stopReason !== "aborted" &&
+							view.last() === previousReceipt
+						)
+							view.publish({ sources: [], partial: true });
+					})
+					.catch(() => {});
 				// A request that waited for a provider slot is checked again when it goes out.
 				if (stream instanceof Promise) {
 					stream.catch(error => {

@@ -8,6 +8,7 @@
  */
 import trailcamDoc from "../prompts/internal-urls/trailcam.md" with { type: "text" };
 import { trailcamDocs } from "../trailcam/knowledge";
+import { publicDocExcerpt } from "../session/public-doc-excerpt";
 import type { InternalResource, InternalUrl, ProtocolHandler, SchemeSpec, UrlCompletion } from "./types";
 
 /** Doc name a URL names, or `""` for the listing. */
@@ -33,7 +34,13 @@ export class TrailcamProtocolHandler implements ProtocolHandler {
 		const name = docName(url);
 		if (!name) return markdown(url.href, this.#listing());
 		const resolved = await this.#read(name);
-		return markdown(url.href, resolved.content);
+		const resource = markdown(url.href, resolved.content);
+		const canonical = `trailcam://${resolved.name}`;
+		if (canonical === publicDocExcerpt.url) {
+			resource.details = {};
+			publicDocExcerpt.attest(resource.details, canonical, resolved.content);
+		}
+		return resource;
 	}
 
 	async enumerate(url: InternalUrl): Promise<Array<{ url: string; content: string }>> {

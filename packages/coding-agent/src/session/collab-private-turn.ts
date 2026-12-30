@@ -5,6 +5,7 @@ import { isUserWrittenPrompt } from "./messages";
 import { bindPrivateChatReference, getPrivateChatReference, privateChatBaseUrl } from "./private-chat-reference";
 import type { SessionEntry } from "./session-entries";
 import type { SessionManager } from "./session-manager";
+import type { WorkingSource } from "./working-memory";
 
 type Session = Pick<SessionManager, "getSessionId">;
 const rooms = new WeakMap<Session, () => boolean>();
@@ -57,6 +58,7 @@ export function bindCollabSafeReference(
 	session: Session,
 	model: Model,
 	notify: (message: string) => void,
+	include?: (source: WorkingSource) => boolean,
 ): StreamOptions["privateChat"] {
 	const turn = turns.get(session);
 	if (!turn || turn.sessionId !== session.getSessionId()) return undefined;
@@ -70,7 +72,7 @@ export function bindCollabSafeReference(
 		return false;
 	};
 	if (!allowed()) return undefined;
-	const grant = bindPrivateChatReference(session, model, notify);
+	const grant = bindPrivateChatReference(session, model, notify, include);
 	return grant && { ...grant, read: (...args) => (allowed() ? grant.read(...args) : undefined) };
 }
 
