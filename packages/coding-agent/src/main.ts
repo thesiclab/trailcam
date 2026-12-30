@@ -1,4 +1,4 @@
-import { isWorkspaceMember } from "./modes/interactive/workspace-screen";
+import { isFreshWorkspaceMember, isWorkspaceMember } from "./modes/interactive/workspace-screen";
 import * as fsSync from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -784,7 +784,8 @@ async function runInteractiveMode(
 		) {
 			await setupWizard.markSetupWizardComplete(settings);
 		}
-		const offersStartupWorktree = !resuming && joinLink === undefined;
+		// A replacement owns the exact working directory the person just confirmed.
+		const offersStartupWorktree = !isFreshWorkspaceMember() && !resuming && joinLink === undefined;
 		const foreignConfigTools = await pendingForeignConfigMigration([
 			settings.getGlobalSettings(),
 			settings.getProjectSettings(),

@@ -3,6 +3,10 @@ import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 export const isWorkspaceMember = (): boolean =>
 	process.env.TRAILCAM_WORKSPACE_CHILD === "1" && typeof process.send === "function";
 
+/** Normal CLI startup in a slot whose previous owner has already shut down. */
+export const isFreshWorkspaceMember = (): boolean =>
+	isWorkspaceMember() && process.env.TRAILCAM_WORKSPACE_FRESH === "1";
+
 /** Private launch data from the workspace owner; never adopt an inherited shell environment alone. */
 export function initialWorkspaceScreen(): RetainedScreen | undefined {
 	const screen = process.env.TRAILCAM_WORKSPACE_SCREEN;

@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
+import { mkdir, rename } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { TempDir } from "@thesiclab/trailcam-utils";
-import { KittyTerminal, loadModuleSync } from "kitty-vt-wasm";
-
-const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
+import { inWorkspace } from "./fixtures/live-workspace-pty";
 
 // The active chat's title must also be on the tree beside the previous chat.
 // Two new chats can legitimately draw the same first name.
@@ -18,128 +17,6 @@ function besideNewChat(screen: string, previous: string): boolean {
 			return trees.some((tree, i) => tree === previous && trees[i + 1] === name);
 		})
 	);
-}
-
-type Screen = {
-	openChat(): Promise<string>;
-	resize(cols: number, rows: number): void;
-	key(bytes: string): void;
-	text(): string;
-	see(check: (text: string) => boolean, label: string): Promise<void>;
-};
-async function inWorkspace(home: string, baseUrl: string, args: string[], run: (screen: Screen) => Promise<void>) {
-	const agent = join(home, ".trailcam", "agent");
-	await Bun.write(
-		join(agent, "config.yml"),
-		JSON.stringify({
-			startup: { checkUpdate: false, setupWizard: false },
-			title: { icons: "boring" },
-			composer: { shape: "borderless", predictions: false },
-			tui: { mouse: true },
-			modelRoles: { default: "local/forest" },
-		}),
-	);
-	await Bun.write(
-		join(agent, "models.yml"),
-		JSON.stringify({
-			providers: {
-				local: {
-					baseUrl: baseUrl,
-					api: "openai-completions",
-					auth: "none",
-					models: [{ id: "forest", name: "forest", contextWindow: 65536, maxTokens: 1024 }],
-				},
-			},
-		}),
-	);
-	using vt = KittyTerminal.createSync({ columns: 80, rows: 32, wasm });
-	let changed = Promise.withResolvers<void>();
-	let capture: { stream: string; first?: string } | undefined;
-	await using terminal = new Bun.Terminal({
-		cols: 80,
-		rows: 32,
-		data: (_, bytes) => {
-			if (capture && capture.first === undefined) {
-				// Ignore the outgoing renderer. After the child probes the terminal, take its very
-				// first synchronized paint, even if another frame arrives in the same PTY read.
-				const previous = capture.stream.length;
-				capture.stream += Buffer.from(bytes).toString("latin1");
-				const paint = /\x1b\[\?2026\$p[\s\S]*?\x1b\[\?2026h[\s\S]*?\x1b\[\?2026l/.exec(capture.stream);
-				if (paint) {
-					const cut = paint.index + paint[0].length - previous;
-					vt.write(bytes.subarray(0, cut));
-					capture.first = screen();
-					bytes = bytes.subarray(cut);
-				}
-			}
-			vt.write(bytes);
-			changed.resolve();
-			changed = Promise.withResolvers<void>();
-		},
-	});
-	const proc = Bun.spawn(
-		[
-			resolve(import.meta.dir, "../../../../trailcam"),
-			"--offline",
-			"--no-title",
-			"--no-extensions",
-			"--no-lsp",
-			"--cwd",
-			home,
-			...args,
-		],
-		{
-			cwd: home,
-			terminal,
-			timeout: 85000,
-			env: {
-				HOME: home,
-				PATH: process.env.PATH,
-				TERM: "xterm-256color",
-				PI_TUI_SYNC_OUTPUT: "1",
-				OMP_TUI_NATIVE: "0",
-				PI_TUI_NATIVE: "0",
-				AWS_EC2_METADATA_DISABLED: "true",
-				TRAILCAM_NO_ESSENCE: "1",
-				HTTPS_PROXY: "http://127.0.0.1:9",
-				HTTP_PROXY: "http://127.0.0.1:9",
-				NO_PROXY: "127.0.0.1,localhost",
-			},
-		},
-	);
-	const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row)).join("\n");
-	const see = async (check: (text: string) => boolean, label: string) => {
-		const deadline = AbortSignal.timeout(15000);
-		const timeout = new Promise<void>(resolve => deadline.addEventListener("abort", () => resolve(), { once: true }));
-		while (!check(screen())) {
-			if (deadline.aborted || proc.exitCode !== null || proc.signalCode)
-				throw new Error(`Missing ${label}:\n${screen()}`);
-			await Promise.race([changed.promise, proc.exited, timeout]);
-		}
-	};
-	try {
-		await run({
-			async openChat() {
-				capture = { stream: "" };
-				terminal.write("\x1b[15;2~"); // Shift+F5
-				await see(() => capture?.first !== undefined, "the first published child frame");
-				const first = capture.first!;
-				capture = undefined;
-				return first;
-			},
-			key: bytes => terminal.write(bytes),
-			text: screen,
-			see,
-			resize(cols, rows) {
-				vt.resize(cols, rows);
-				terminal.resize(cols, rows);
-				process.kill(proc.pid, "SIGWINCH"); // Bun PTY children need not own the foreground group.
-			},
-		});
-	} finally {
-		proc.kill();
-		await proc.exited;
-	}
 }
 
 test.skipIf(process.platform === "win32")(
@@ -391,6 +268,15 @@ test.skipIf(process.platform === "win32")(
 				await see(t => t.includes("Finished violet."), "second tool result");
 				expect(await Bun.file(tmp.join("violet.txt")).text()).toBe("from violet");
 				expect(await Bun.file(tmp.join("amber.txt")).exists()).toBe(false);
+				// Confirming /fresh in this chat must not resolve the parked owner's approval.
+				key("/fresh\r");
+				await see(t => t.includes("Keep its history"), "fresh confirmation in the second chat");
+				key("\x1b[A\r");
+				await see(
+					t => t.includes("waiting") && t.includes("switch chats") && !t.includes("Finished violet."),
+					"replacement beside the parked approval",
+				);
+				expect(await Bun.file(tmp.join("amber.txt")).exists()).toBe(false);
 				key("\x1b[18;2~");
 				await see(t => t.includes("NEEDS YOU") && t.includes("amber.txt"), "first approval preserved");
 				key("\x11");
@@ -465,6 +351,142 @@ test.skipIf(process.platform === "win32")(
 				await see(text => text.split(`only in ${label}`).length >= 3, `earlier prompt recalled only in ${label}`);
 			});
 		}
+	},
+	45000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"/fresh replaces original and additional slots in order without disturbing the parked draft",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-fresh-owners-");
+		const home = tmp.path();
+		const journal = tmp.join("fixture-events.jsonl");
+		const hook = tmp.join("lifecycle.ts");
+		const prompt = tmp.join("startup.txt");
+		await Bun.write(prompt, "synthetic startup version one");
+		await Bun.write(
+			hook,
+			`import { appendFileSync } from "node:fs";
+			export default pi => {
+				for (const type of ["session_start", "session_shutdown"]) pi.on(type, (_event, ctx) => {
+					if (ctx.agent.kind !== "main") return;
+					appendFileSync(${JSON.stringify(journal)}, JSON.stringify({ type, id: ctx.sessionManager.getSessionId(),
+						cwd: ctx.cwd, file: ctx.sessionManager.getSessionFile(),
+						newInput: ctx.getSystemPrompt().join("\\n").includes("synthetic startup version two") }) + "\\n");
+				});
+			}`,
+		);
+		const trust = Bun.spawn([resolve(import.meta.dir, "../../../../trailcam"), "trust", hook], {
+			cwd: home,
+			env: { HOME: home, PATH: process.env.PATH, TRAILCAM_NO_ESSENCE: "1" },
+			stdin: new Blob(["y\n"]),
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		if (await trust.exited) throw new Error(await new Response(trust.stderr).text());
+		const args = ["--trusted-extension", hook, "--append-system-prompt", prompt];
+		await inWorkspace(home, "http://127.0.0.1:9/v1", args, async ({ key, see, text }) => {
+			await see(s => s.includes("Open Chats"), "original Home");
+			key("\r/rename Cedar\r");
+			await see(s => s.includes("Cedar") && !s.includes("/rename Cedar"), "original chat");
+			key("\x1b[15;2~");
+			await see(s => besideNewChat(s, "Cedar"), "additional chat");
+			key("/rename Birch\r");
+			await see(s => s.includes("Birch") && !s.includes("/rename Birch"), "named additional chat");
+			key("other owner's draft");
+			await see(s => s.includes("other owner's draft"), "additional chat draft");
+			key("\x1b[18;2~");
+			await see(s => s.includes("Cedar") && !s.includes("other owner's draft"), "back at original owner");
+			await Bun.write(prompt, "synthetic startup version two");
+			const fresh = async (name: string, sibling?: string) => {
+				key("/fresh\r");
+				await see(s => s.includes(`Replace ${name}`), "confirmation for the selected chat");
+				key("\x1b[A\r"); // No is selected by default.
+				await see(
+					s => !s.includes(name) && s.includes("switch chats") && (!sibling || s.includes(sibling)),
+					"fresh owner in the selected slot",
+				);
+			};
+			await fresh("Cedar", "Birch");
+			expect(text()).toContain("Birch");
+			key("/rename Spruce\r");
+			await see(s => s.includes("Spruce") && !s.includes("/rename Spruce"), "attached replacement root");
+			key("\x1b[19;2~");
+			await see(s => s.includes("other owner's draft"), "undisturbed draft in the same next slot");
+			key("\x03");
+			await see(s => !s.includes("other owner's draft"), "additional composer empty");
+			await fresh("Birch", "Spruce");
+			const events = (await Bun.file(journal).text())
+				.trim()
+				.split("\n")
+				.map(line => JSON.parse(line));
+			expect(events.map(e => e.type)).toEqual([
+				"session_start",
+				"session_start",
+				"session_shutdown",
+				"session_start",
+				"session_shutdown",
+				"session_start",
+			]);
+			const [first, second, firstEnd, firstNext, secondEnd, secondNext] = events;
+			expect([firstEnd.id, secondEnd.id]).toEqual([first.id, second.id]);
+			expect(new Set([first.id, second.id, firstNext.id, secondNext.id]).size).toBe(4);
+			expect([firstNext.cwd, secondNext.cwd]).toEqual([home, home]);
+			expect([first.newInput, firstNext.newInput, secondNext.newInput]).toEqual([false, true, true]);
+			// Old files have independent identities and remain reopenable as the selected history.
+			for (const [old, name] of [
+				[first, "Cedar"],
+				[second, "Birch"],
+			] as const) {
+				const { SessionManager } = await import("../../src/session/session-manager");
+				const saved = await SessionManager.open(old.file, undefined, undefined, {
+					throwIfMissing: true,
+					suppressBreadcrumb: true,
+				});
+				try {
+					expect(saved.getSessionId()).toBe(old.id);
+					expect(saved.getSessionName()).toBe(name);
+				} finally {
+					await saved.close();
+				}
+			}
+		});
+	},
+	65000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"a single chat retries startup in its original directory without resuming the ended session",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-fresh-retry-");
+		const folder = tmp.join("project");
+		const moved = tmp.join("temporarily-moved");
+		await mkdir(folder);
+		await inWorkspace(
+			tmp.path(),
+			"http://127.0.0.1:9/v1",
+			[],
+			async ({ key, see }) => {
+				await see(s => s.includes("Open Chats"), "single chat ready");
+				key("\r/rename BeforeRetry\r");
+				await see(s => s.includes("BeforeRetry") && !s.includes("/rename BeforeRetry"), "named chat");
+				key("/fresh\r");
+				await see(s => s.includes("Replace BeforeRetry"), "confirmation");
+				// The open session's journal is outside this synthetic project directory.
+				await rename(folder, moved);
+				key("\x1b[A\r");
+				await see(s => s.includes("[R]etry here"), "recoverable startup failure");
+				await rename(moved, folder);
+				key("r");
+				await see(
+					s => s.includes("switch chats") && !s.includes("BeforeRetry") && !s.includes("[R]etry here"),
+					"new owner",
+				);
+				key("/fresh\r");
+				await see(s => s.includes("Start empty in") && s.includes("project"), "replacement in original directory");
+			},
+			folder,
+		);
 	},
 	45000,
 );

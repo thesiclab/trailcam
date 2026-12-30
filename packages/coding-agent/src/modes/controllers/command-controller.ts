@@ -1193,17 +1193,6 @@ export class CommandController {
 		return this.#runNewSessionFlow({ initialChatName: randomChatName() });
 	}
 
-	async handleFreshCommand(): Promise<void> {
-		const result = this.ctx.session.freshSession();
-		if (!result) {
-			this.ctx.showWarning("Wait for the current response to finish or abort it before refreshing provider state.");
-			return;
-		}
-		const stateLabel = result.closedProviderSessions === 1 ? "provider state" : "provider states";
-		this.ctx.statusLine.refresh();
-		this.ctx.showStatus(`Fresh provider session started (${result.closedProviderSessions} ${stateLabel} pruned).`);
-	}
-
 	async handleResetContextCommand(): Promise<void> {
 		if (this.ctx.session.isCompacting) {
 			this.ctx.session.abortCompaction();

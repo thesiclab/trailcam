@@ -510,9 +510,9 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 	{
 		name: "fresh",
 		icon: "restart",
-		description: "Reset provider stream state without changing the local transcript",
-		getTuiAutocompleteDescription: runtime =>
-			runtime.ctx.session.isStreaming ? "Fresh: unavailable while streaming" : "Fresh: ready",
+		description: "Close this chat and start a fresh one here, keeping its history",
+		acpDescription: "Reset provider stream state without changing the local transcript",
+		inline: true,
 		handle: async (_command, runtime) => {
 			const result = runtime.session.freshSession();
 			const pruned = result?.closedProviderSessions;
@@ -522,7 +522,10 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 					: "Wait for the current response to finish or abort it before refreshing provider state.",
 			);
 		},
-		handleTui: clearThen(ctx => ctx.handleFreshCommand()),
+		handleTui: async (command, runtime) => {
+			if (refuseImages(command, runtime)) return;
+			await runtime.ctx.handleFreshCommand();
+		},
 	},
 	{
 		name: "clear",
