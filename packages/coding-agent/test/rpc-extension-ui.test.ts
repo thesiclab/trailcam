@@ -486,7 +486,7 @@ export default function (pi) {
 		);
 		const child = spawnChild(
 			temp,
-			[CLI, "--trusted-extension", extensionPath, "--mode", "rpc-ui", "--no-session"],
+			[CLI, "--trusted-extension", extensionPath, "--mode", "rpc-ui", "--model", "scripted/ask", "--no-session"],
 			30_000,
 		);
 		const rpc = rpcClient(child, frame => {
@@ -499,15 +499,6 @@ export default function (pi) {
 			'<form><p>Which database?</p><label><input type="radio" name="db" value="pg"> Postgres</label><label><input type="radio" name="db" value="sqlite" checked> SQLite</label></form>';
 		const message = JSON.stringify({ html });
 		try {
-			// The provider exists only once the extension loads, so select it over RPC.
-			expect(
-				await rpc.request({
-					type: "set_model",
-					id: "model",
-					provider: "scripted",
-					modelId: "ask",
-				}),
-			).toMatchObject({ success: true });
 			await rpc.request({ type: "prompt", id: "default-form", message }, "prompt_result");
 			expect(
 				await rpc.request({
@@ -586,6 +577,8 @@ export default function (pi) {
 				extensionPath,
 				"--mode",
 				"rpc-ui",
+				"--model",
+				"scripted/bash",
 				"--approval-mode",
 				"always-ask",
 				"--no-session",
@@ -595,14 +588,6 @@ export default function (pi) {
 		// Denied, so the probe command never runs.
 		const rpc = rpcClient(child, frame => (frame.method === "select" ? { value: "Deny" } : undefined));
 		try {
-			expect(
-				await rpc.request({
-					type: "set_model",
-					id: "model",
-					provider: "scripted",
-					modelId: "bash",
-				}),
-			).toMatchObject({ success: true });
 			await rpc.request({ type: "prompt", id: "run", message: "run the probe" }, "prompt_result");
 		} finally {
 			await rpc.close();
@@ -771,9 +756,17 @@ const DEPLOY_DEFAULTS = {
 const FRAME_LIMIT = MAX_RPC_FRAME_BYTES - 1;
 
 describe("RPC form dialog", () => {
-	/** Opens `html` as a form dialog and answers it with `response`. */
-	const DECK_FORM = `<form><booldeck><card name="fix"><p>Fix it?</p></card><card name="ship"><p>Ship it?</p></card></booldeck></form>`;
+	it("rejects retired markup before sending a frame or starting a timeout", async () => {
+		const dialog = dialogHarness();
+		const html = '<form><input name="preset" value="keep"><booldeck><card name="ship">Ship?</card></booldeck></form>';
+		await expect(
+			requestRpcFormDialog(dialog.pendingRequests, dialog.output, FRAME_LIMIT, html, { timeout: 1 }),
+		).rejects.toThrow(/named radio group/);
+		expect(dialog.output).not.toHaveBeenCalled();
+		expect(dialog.pendingRequests.size).toBe(0);
+	});
 
+	/** Opens `html` as a form dialog and answers it with `response`. */
 	function answerForm(html: string, response: object, options?: ExtensionUIDialogOptions) {
 		const dialog = dialogHarness();
 		const result = requestRpcFormDialog(dialog.pendingRequests, dialog.output, FRAME_LIMIT, html, options);
@@ -840,12 +833,7 @@ describe("RPC form dialog", () => {
 			{ data: { pick: ["a"] } },
 			'Form field "pick" must carry',
 		],
-		[
-			"a card answer other than true or false",
-			DECK_FORM,
-			{ data: { fix: "yes" } },
-			'Form card "fix" must carry true or false',
-		],
+		["a boolean for a text input", DEPLOY_FORM, { data: { owner: false } }, 'Form field "owner" must carry a string'],
 	])("rejects %s", async (_case, html, response, message) => {
 		const { dialog, result } = answerForm(html, response);
 		await expect(result).rejects.toThrow(message);
@@ -902,7 +890,6 @@ describe("RPC form dialog", () => {
 			{ tier: "basic" },
 			{ tier: "basic" },
 		],
-		["takes a card's boolean and leaves a skipped card out", DECK_FORM, { fix: false }, { fix: false }],
 	])("%s", async (_case, html, data, expected) => {
 		expect(await answerForm(html, { data }).result).toEqual({ data: expected });
 	});

@@ -7,6 +7,7 @@ test.skipIf(process.platform === "win32")(
 	"/fresh recovers from the original chat's final journal failure without losing a sibling's live ask",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-fresh-final-close-");
+		await Bun.write(tmp.join(".local/state/trailcam/item17-declined"), "");
 		const armed = tmp.join("arm-final-close"),
 			trace = tmp.join("fault-events"),
 			hook = tmp.join("journal-fault.ts");
@@ -78,7 +79,7 @@ test.skipIf(process.platform === "win32")(
 									function: {
 										name: "ask",
 										arguments: JSON.stringify({
-											html: `<form><booldeck><card name='birch'>${question}</card></booldeck></form>`,
+											html: `<form><label>${question}<input name='birch' placeholder='Type your answer'></label></form>`,
 										}),
 									},
 								},
@@ -109,7 +110,7 @@ test.skipIf(process.platform === "win32")(
 				key("\x1b[15;2~"); // Shift+F5: add a chat
 				await see(s => s.includes("switch chats") && !s.includes("Cedar checkpoint saved."), "sibling chat");
 				key("Check birch sample 179\r");
-				await see(s => s.includes(question) && s.includes("1 of 1"), "sibling's live question");
+				await see(s => s.includes(question) && s.includes("Type your answer"), "sibling's live question");
 				key("\x1b[18;2~"); // Shift+F7: park the question and return to Cedar
 				await see(s => s.includes("Cedar checkpoint saved.") && !s.includes(question), "original owner");
 				key("/fresh\r");
@@ -126,13 +127,13 @@ test.skipIf(process.platform === "win32")(
 					"final drain failed",
 				]);
 				key("b"); // Recover the parked chat, without answering its ask.
-				await see(s => s.includes(question) && s.includes("1 of 1"), "unanswered question after Back");
+				await see(s => s.includes(question) && s.includes("Type your answer"), "unanswered question after Back");
 				expect(answers).toEqual([]);
-				key("y\r");
+				key("keep\r");
 				await see(s => s.includes("Birch answer received."), "sibling recording its original answer");
 				expect(asks).toBe(1);
 				expect(answers).toHaveLength(1);
-				expect(answers[0]).toMatch(/"birch"\s*:\s*true/);
+				expect(answers[0]).toMatch(/"birch"\s*:\s*"keep"/);
 			},
 		);
 	},

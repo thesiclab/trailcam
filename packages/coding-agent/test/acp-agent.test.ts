@@ -3590,19 +3590,12 @@ describe("ACP elicitation bridge", () => {
 		});
 	});
 
-	it("asks each booldeck card as an optional boolean and keeps only the cards answered", async () => {
-		const { ctx, calls } = bridge({ action: "accept", content: { fix: true, ship: "yes" } });
-		const result = await ctx.formDialog!(
-			`<form><booldeck><card name="fix"><p>Fix it?</p><p>12 queries per page.</p></card><card name="ship"><p>Ship it?</p></card></booldeck></form>`,
-		);
-
-		const request = formRequest(calls);
-		expect(request.requestedSchema.required).toBeUndefined();
-		expect(request.requestedSchema.properties).toEqual({
-			fix: { type: "boolean", title: "Fix it?", description: "12 queries per page." },
-			ship: { type: "boolean", title: "Ship it?" },
-		});
-		expect(result).toEqual({ data: { fix: true } });
+	it("rejects a retired form before any elicitation", async () => {
+		const { ctx, calls } = bridge(never);
+		await expect(
+			ctx.formDialog!('<form><input name="target" value="prod"><booldeck></booldeck></form>'),
+		).rejects.toThrow(/named radio group/);
+		expect(calls).toEqual([]);
 	});
 
 	it("submits the form's defaults when a form elicitation times out", async () => {

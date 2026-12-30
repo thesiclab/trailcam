@@ -4,7 +4,7 @@
  * the call shows the form as it streams in, unanswerable; once it runs, the ask
  * panel over the composer owns the questions (the transcript shows nothing);
  * the result lists each question over its answer (passwords masked), the
- * notes on options and cards, and a notice when the deadline answered.
+ * notes on options, and a notice when the deadline answered.
  *
  * Terminal look: `ask` (`src/ui/styles/tools/ask.ts`), fed by {@link AskTerm}.
  */
@@ -12,19 +12,13 @@ import { formatCount, isRecord, sanitizeText } from "@thesiclab/trailcam-utils";
 import type { JSXNode } from "@thesiclab/trailcam-tui";
 import { flattenLine } from "@thesiclab/trailcam-tui/text/sanitize";
 import { replaceTabs } from "@thesiclab/trailcam-tui/text/width";
-import {
-	cardQuestion,
-	type FormAnswer,
-	fieldQuestions,
-	formContext,
-	type OptionNote,
-} from "../../tools/html-form/data";
+import { type FormAnswer, fieldQuestions, type OptionNote } from "../../tools/html-form/data";
 import {
 	type FormBlock,
 	type FormField,
 	type HtmlForm,
-	parseHtmlForm,
-	type SwipeCard,
+	tryParseHtmlForm,
+	passwordFieldNames,
 	type TextField,
 } from "../../tools/html-form/parse";
 import { Block, tspSpans } from "../forms/html-form/html-form";
@@ -91,15 +85,7 @@ function streamedHtml(html: string): string {
 function argsForm(args: AskArgs | undefined, state?: ToolViewState): HtmlForm | undefined {
 	const html = args?.html;
 	if (typeof html !== "string" || html.trim() === "") return undefined;
-	return parseHtmlForm(state && !state.argsComplete ? streamedHtml(html) : html);
-}
-
-function passwordNames(form: HtmlForm | undefined): Set<string> {
-	const names = new Set<string>();
-	for (const field of form?.fields ?? []) {
-		if (field.kind === "text" && field.type === "password" && field.name) names.add(field.name);
-	}
-	return names;
+	return tryParseHtmlForm(state && !state.argsComplete ? streamedHtml(html) : html);
 }
 
 function detailsAnswers(details: AskDetails | undefined): FormAnswer[] | undefined {
@@ -144,20 +130,10 @@ function askHead(question: string | undefined, meta?: string): ToolHead {
 	return { title: "Ask", ...(first ? { target: first } : {}), targetKind: "text", ...(meta ? { meta: [meta] } : {}) };
 }
 
-/** A `<booldeck>` deck's head: the form's text above the deck (else its first card's question), `N cards`. */
-function deckHead(form: HtmlForm | undefined): ToolHead | undefined {
-	const first = form?.cards[0];
-	if (!form || !first) return undefined;
-	return askHead(formContext(form)[0] ?? cardQuestion(first), formatCount("card", form.cards.length));
-}
-
 function namedQuestions(form: HtmlForm | undefined): string[] {
 	if (!form) return [];
 	const questions = fieldQuestions(form);
-	return [
-		...form.fields.flatMap(field => (field.name ? [questions.get(field) ?? field.name] : [])),
-		...form.cards.flatMap(card => (card.name ? [cardQuestion(card)] : [])),
-	];
+	return form.fields.flatMap(field => (field.name ? [questions.get(field) ?? field.name] : []));
 }
 
 /** A draft text field's answer well: its preset value (passwords masked), else its placeholder. */
@@ -209,27 +185,8 @@ function DraftBlock(props: { readonly block: FormBlock; readonly nodeKey: string
 	return Block({ nodeKey, block, maxLines: 0 });
 }
 
-/** A draft deck card: its content over its swipe directions. */
-function DraftCard(props: { readonly card: SwipeCard; readonly nodeKey: string }): JSXNode {
-	const { card, nodeKey } = props;
-	return (
-		<col key={nodeKey} role="omp.ask.field" gap="xs">
-			{card.blocks.map((block, at) => DraftBlock({ block, nodeKey: `${nodeKey}.${at}` }))}
-			<text
-				key="swipe"
-				role="omp.ask.text"
-				spans={[
-					{ s: "error", t: `← ${card.no}` },
-					{ s: "muted", t: "   " },
-					{ s: "success", t: `${card.yes} →` },
-				]}
-			/>
-		</col>
-	);
-}
-
 /**
- * The form as it streams in: its sections in order (legends, content, fields) and its deck's cards. Nothing is
+ * The form as it streams in: its sections in order (legends, content, fields). Nothing is
  * answerable; the ask panel takes over once the call runs.
  */
 function DraftForm(props: { readonly form: HtmlForm }): JSXNode {
@@ -248,7 +205,6 @@ function DraftForm(props: { readonly form: HtmlForm }): JSXNode {
 					)}
 				</col>
 			))}
-			{form.cards.map((card, k) => DraftCard({ card, nodeKey: `k${k}` }))}
 		</col>
 	);
 }
@@ -290,9 +246,7 @@ export const askPresenter: ToolPresenter<AskArgs, AskDetails> = {
 	call(args, state): ToolView {
 		const form = argsForm(args, state);
 		const questions = namedQuestions(form);
-		const head =
-			deckHead(form) ??
-			askHead(questions[0], questions.length > 1 ? formatCount("field", questions.length) : undefined);
+		const head = askHead(questions[0], questions.length > 1 ? formatCount("field", questions.length) : undefined);
 		if (state.executionStarted)
 			return {
 				head,
@@ -300,7 +254,7 @@ export const askPresenter: ToolPresenter<AskArgs, AskDetails> = {
 				body: <text spans={[{ t: "Waiting for your answer…", s: "muted" }]} />,
 				term: { look: "ask" } satisfies AskTerm,
 			};
-		const drawn = form && (form.sections.length > 0 || form.cards.length > 0) ? form : undefined;
+		const drawn = form && form.sections.length > 0 ? form : undefined;
 		return {
 			head,
 			inline: true,
@@ -310,12 +264,11 @@ export const askPresenter: ToolPresenter<AskArgs, AskDetails> = {
 	},
 	result(result, _state, args): ToolView {
 		const answers = detailsAnswers(result.details);
-		const form = argsForm(args);
-		if (!answers) {
+		if (!answers || (result.isError && answers.length === 0)) {
 			const fallback = clean(resultText(result));
 			const first = result.content[0];
 			return {
-				head: askHead(namedQuestions(form)[0]),
+				head: askHead(namedQuestions(argsForm(args))[0]),
 				tone: "warning",
 				...(fallback ? { body: <NoteText text={fallback} /> } : {}),
 				term: {
@@ -325,14 +278,12 @@ export const askPresenter: ToolPresenter<AskArgs, AskDetails> = {
 			};
 		}
 		const notes = detailsNotes(result.details);
-		const passwords = passwordNames(form);
+		const passwords = typeof args?.html === "string" ? passwordFieldNames(args.html) : new Set<string>();
 		const timedOut = result.details?.timedOut === true;
 		const notesOf = (answer: FormAnswer): OptionNote[] =>
 			notes.filter(note => note.name === answer.name && note.question === answer.question);
 		return {
-			head:
-				deckHead(form) ??
-				askHead(answers[0]?.question, answers.length > 1 ? formatCount("question", answers.length) : undefined),
+			head: askHead(answers[0]?.question, answers.length > 1 ? formatCount("question", answers.length) : undefined),
 			...(timedOut ? { tone: "warning" as const } : {}),
 			body: [
 				answers.map((answer, index) => (

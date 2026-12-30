@@ -586,18 +586,9 @@ function askResult(answers: FormAnswer[], timedOut: boolean): SessionEntry {
 	};
 }
 
-it("retains only unanswered cards on timeout, but a submitted skip settles", () => {
-	const html = `<form><booldeck yes="Keep" no="Drop">
-		<card name="first">Keep this?</card><card name="second">Keep this?</card>
-		<card name="third">Keep the last?</card></booldeck></form>`;
-	const ask = askForm(html);
-	const form = parseHtmlForm(html);
-	const pending = (answers: FormAnswer[], timedOut: boolean) =>
-		pendingQuestions([ask, askResult(answers, timedOut)], true).map(q => q.control);
-	expect(pending(formAnswers(form, defaultFormData(form)), true)).toEqual([0, 1, 2]);
-	const partial = formAnswers(form, { first: false, third: true });
-	expect(pending(partial, true)).toEqual([1]);
-	expect(pending(partial, false)).toEqual([]);
+it("does not offer any field from a saved unsupported Ask", () => {
+	const ask = askForm('<form><input name="first"><booldeck><card name="second">Keep?</card></booldeck></form>');
+	expect(pendingQuestions([ask], true)).toEqual([]);
 });
 
 it("omits unreachable selects without shifting later field targets or saved reply IDs", () => {

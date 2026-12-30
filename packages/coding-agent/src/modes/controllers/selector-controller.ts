@@ -2218,7 +2218,13 @@ export class SelectorController {
 		const askTool = new AskTool(toolSession);
 		const context = this.ctx.session.buildAskReanswerContext(uiContext);
 		try {
-			return await askTool.execute("tree-reanswer", { html }, undefined, undefined, context);
+			const result = await askTool.execute("tree-reanswer", { html }, undefined, undefined, context);
+			if (result.isError) {
+				const message = result.content[0];
+				this.ctx.showError(message?.type === "text" ? message.text : "Cannot re-answer this form");
+				return undefined;
+			}
+			return result;
 		} catch (error) {
 			if (error instanceof ToolAbortError) return undefined;
 			throw error;

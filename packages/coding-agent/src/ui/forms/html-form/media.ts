@@ -1,20 +1,17 @@
 /**
- * Pictures of a form and of its `<booldeck>` cards: an inline `<svg>` is ready
+ * Pictures of a form: an inline `<svg>` is ready
  * at once (its markup in the theme's colors, sized from its viewBox) and
  * rasterized in the background for terminals; an `<img>` loads from its source (an http(s) or
  * `data:` URL, a `file:` URL, or a path relative to the working directory).
- * A card's pictures also decode to a few pixels, which the terminal draws
- * onto the card as characters.
  */
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { logger } from "@thesiclab/trailcam-utils";
 import { signal } from "@thesiclab/trailcam-tui";
-import { getBlob, registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
+import { registerBlob } from "@thesiclab/trailcam-tui/native/blobs";
 import type { Theme } from "@thesiclab/trailcam-tui/theme/contract";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import type { FormBlock, HtmlForm } from "../../../tools/html-form/parse";
-import { decodePixels, type RgbaPixels, readImageHeaderDimensions } from "../../../utils/image-resize";
+import { readImageHeaderDimensions } from "../../../utils/image-resize";
 import {
 	DEFAULT_FIGURE_CELL,
 	type FigureCell,
@@ -37,8 +34,6 @@ export type MediaState =
 			readonly h?: number;
 			/** An svg's terminal raster: absent while drawing, null when it does not draw. */
 			readonly raster?: FigureRaster | null;
-			/** A card picture's pixels, at most {@link CARD_PIXELS} on a side, once decoded. */
-			readonly pixels?: RgbaPixels;
 	  }
 	| { readonly kind: "failed"; readonly message: string };
 
@@ -85,9 +80,6 @@ async function loadImage(src: string, cwd: string): Promise<{ bytes: Uint8Array;
 /** Rows a picture takes on a tall terminal. */
 export const MAX_PICTURE_ROWS = 14;
 
-/** Longest side of a card picture's pixels: more than a terminal card has character cells for it. */
-const CARD_PIXELS = 128;
-
 /** Rows a picture may take on a terminal `terminalRows` tall: at most 14, fewer when the card (70% of it) is short. */
 export function pictureRowLimit(terminalRows: number): number {
 	return Math.max(1, Math.min(MAX_PICTURE_ROWS, Math.floor(terminalRows * 0.7) - 4));
@@ -102,7 +94,7 @@ export interface FormMediaOptions {
 }
 
 /**
- * The pictures of `form` by content key (`c<section>.<block>`, and `k<card>.<block>` in its cards), loading in
+ * The pictures of `form` by content key (`c<section>.<block>`), loading in
  * the background.
  */
 export function formMedia(form: HtmlForm, cwd: string, options: FormMediaOptions = {}) {
@@ -112,19 +104,7 @@ export function formMedia(form: HtmlForm, cwd: string, options: FormMediaOptions
 		next.set(key, state);
 		states.set(next);
 	};
-	/** Ready `state` gains the pixels of `bytes`; one that does not decode keeps none (the card shows its alt). */
-	const decode = (key: string, state: ReadyMedia, bytes: Uint8Array | undefined): void => {
-		if (!bytes) return;
-		void trackFigureWork(
-			decodePixels(bytes, CARD_PIXELS).then(
-				pixels => {
-					if (pixels) set(key, { ...state, pixels });
-				},
-				(error: unknown) => logger.debug("Card picture does not decode to pixels", { key, error: String(error) }),
-			),
-		);
-	};
-	const load = (key: string, block: FormBlock, { pixels }: { pixels: boolean }): void => {
+	const load = (key: string, block: FormBlock): void => {
 		if (block.kind === "svg") {
 			const svg = standaloneSvg(block.markup, currentTheme());
 			const ready = {
@@ -135,11 +115,7 @@ export function formMedia(form: HtmlForm, cwd: string, options: FormMediaOptions
 			set(key, ready);
 			void trackFigureWork(
 				rasterizeFigure(svg, options.cell ?? DEFAULT_FIGURE_CELL, options.maxRows).then(
-					raster => {
-						const rastered = { ...ready, raster };
-						set(key, rastered);
-						if (pixels) decode(key, rastered, getBlob(raster.blob)?.bytes);
-					},
+					raster => set(key, { ...ready, raster }),
 					() => set(key, { ...ready, raster: null }),
 				),
 			);
@@ -156,7 +132,6 @@ export function formMedia(form: HtmlForm, cwd: string, options: FormMediaOptions
 							...(size ? { w: size.width, h: size.height } : {}),
 						};
 						set(key, ready);
-						if (pixels) decode(key, ready, bytes);
 					},
 					(error: unknown) =>
 						set(key, { kind: "failed", message: error instanceof Error ? error.message : String(error) }),
@@ -164,9 +139,6 @@ export function formMedia(form: HtmlForm, cwd: string, options: FormMediaOptions
 			);
 		}
 	};
-	form.sections.forEach((section, s) =>
-		section.blocks.forEach((block, b) => load(`c${s}.${b}`, block, { pixels: false })),
-	);
-	form.cards.forEach((card, k) => card.blocks.forEach((block, b) => load(`k${k}.${b}`, block, { pixels: true })));
+	form.sections.forEach((section, s) => section.blocks.forEach((block, b) => load(`c${s}.${b}`, block)));
 	return states;
 }

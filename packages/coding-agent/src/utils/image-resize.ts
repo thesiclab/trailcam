@@ -306,15 +306,6 @@ export async function squareImagePng(input: Uint8Array, side: number): Promise<U
 }
 
 /**
- * The pixels of an encoded image (any format `Bun.Image` reads) fitted inside `maxSide` px, never enlarged,
- * for callers that draw it themselves (the swipe deck's terminal cards). Rejects when the bytes do not
- * decode; undefined for a pixel layout other than 8-bit RGB(A).
- */
-export async function decodePixels(bytes: Uint8Array, maxSide: number): Promise<RgbaPixels | undefined> {
-	return readRgba(new Bun.Image(bytes).resize(maxSide, maxSide, { fit: "inside", withoutEnlargement: true }));
-}
-
-/**
  * `input` with its color premultiplied by alpha, as an uncompressed PNG for `Bun.Image` to
  * resample, when some pixel is translucent; `undefined` when every pixel is opaque.
  */
