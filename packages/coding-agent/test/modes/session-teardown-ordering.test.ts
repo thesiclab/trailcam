@@ -175,6 +175,60 @@ describe("session teardown ordering", () => {
 		}
 	});
 
+	it("a vetoed /new queued behind a resume does not name the saved chat", async () => {
+		const entered = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const h = await createModeWithExtension(pi => {
+			pi.on("session_before_switch", async event => {
+				if (event.reason === "new") return { cancel: true };
+				entered.resolve();
+				await release.promise;
+			});
+		});
+		try {
+			const saved = SessionManager.create(h.dir, h.dir);
+			await saved.ensureOnDisk();
+			const file = saved.getSessionFile()!;
+			await saved.close();
+			const resume = h.session.switchSession(file);
+			await entered.promise;
+			const queued = Promise.withResolvers<void>();
+			const newSession = h.session.newSession.bind(h.session);
+			spyOn(h.session, "newSession").mockImplementation(options => {
+				const result = newSession(options);
+				queued.resolve();
+				return result;
+			});
+			const create = h.mode.handleNewCommand();
+			await queued.promise;
+			release.resolve();
+			expect(await resume).toBe(true);
+			await create;
+			expect(h.session.sessionFile).toBe(file);
+			expect(h.session.sessionName).toBeUndefined();
+		} finally {
+			release.resolve();
+			await h.dispose();
+		}
+	});
+
+	it("names the /delete replacement but leaves no unused transcript on exit", async () => {
+		const h = await createModeHarness();
+		try {
+			await h.session.sessionManager.ensureOnDisk();
+			const oldFile = h.session.sessionFile!;
+			await h.mode.handleDeleteCommand();
+			const file = h.session.sessionFile!;
+			expect(file).not.toBe(oldFile);
+			expect(h.session.sessionName).toMatch(/^[A-Z][a-z]+$/);
+			await h.session.dispose();
+			expect(await Bun.file(oldFile).exists()).toBe(false);
+			expect(await Bun.file(file).exists()).toBe(false);
+		} finally {
+			await h.dispose();
+		}
+	});
+
 	it("/resume invalidates pending subagent focus, loads the resumed transcript, and clears outgoing listeners and widgets", async () => {
 		const oldSeen: string[] = [];
 		const h = await createModeWithExtension(pi => {

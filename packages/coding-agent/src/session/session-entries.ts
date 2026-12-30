@@ -29,6 +29,7 @@ export const SESSION_TITLE_SLOT_BYTES = 256;
 export const SESSION_TITLE_SLOT_ENTRY_TYPE = "title";
 
 export const TITLE_CHANGE_ENTRY_TYPE = "title_change";
+export const NEW_CHAT_NAME_TRIGGER = "new-chat";
 
 /**
  * Custom entry holding a folded request head (system prompt and pinned tool specs), written ahead
@@ -182,6 +183,8 @@ export function parseSessionForkTrigger(value: unknown): SessionForkTrigger | un
 }
 
 export interface NewSessionOptions {
+	/** Sticky display name for a newly created interactive chat. */
+	initialChatName?: string;
 	parentSession?: string;
 	/** What created the session from `parentSession`; defaults to `linked`. Ignored without `parentSession`. */
 	forkTrigger?: SessionForkTrigger;

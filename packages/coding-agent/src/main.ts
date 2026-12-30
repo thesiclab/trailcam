@@ -2334,9 +2334,8 @@ export async function runRootCommand(
 			startupNotice(formatSessionContinuationNotice(continuation), { plainNewline: true });
 		}
 		const resuming = Boolean(parsedArgs.continue || parsedArgs.resume || parsedArgs.fork || foreignSource);
-		// Before the SDK can write startup metadata, even a header-only saved chat is distinguishable
-		// from a lazy new one. If model restoration fails, the fresh retry uses a different manager.
-		const savedChat = isInteractive && (resuming || sessionManager?.isSessionOnDisk()) ? sessionManager : undefined;
+		// Before SDK initialization, even a header-only saved chat is distinguishable from a lazy new one.
+		let newInteractiveChat = isInteractive && !resuming && !sessionManager?.isSessionOnDisk();
 		if (sessionManager && resuming) {
 			const pendingToolWarning = describePendingToolCalls(sessionManager.getBranch());
 			if (pendingToolWarning) {
@@ -2649,6 +2648,7 @@ export async function runRootCommand(
 			await sessionManager.close();
 			sessionManager = undefined;
 			parsedArgs.continue = false;
+			newInteractiveChat = true;
 			// The failed SDK attempt consumed this queue; the fresh attempt clears source registrations again.
 			extensionsResult.runtime.pendingProviderRegistrations.unshift(...preloadProviderRegistrations);
 			const startupDeadline = sessionOptions.deadline;
@@ -2877,9 +2877,8 @@ export async function runRootCommand(
 			try {
 				stopStartupWatchdog();
 				logger.endTiming();
-				if (parsedArgs.join === undefined && session.sessionManager !== savedChat) {
-					await nameNewChat(session.sessionManager);
-				}
+				// A join starts in a local chat. The replica is adopted later, by the join command.
+				if (newInteractiveChat) await nameNewChat(session.sessionManager);
 				await runInteractiveMode(
 					session,
 					TRAILCAM_VERSION,

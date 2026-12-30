@@ -8,6 +8,7 @@ import { FileSessionStorage } from "@thesiclab/trailcam-coding-agent/session/ses
 import type { AnnotationReviewModel } from "@thesiclab/trailcam-coding-agent/ui/overlays/panels/annotation-review-model";
 import { TempDir } from "@thesiclab/trailcam-utils";
 import { DAEMON_DIR_ENV } from "../../src/daemon/protocol";
+import { nameNewChat } from "../../src/trailcam/chat-name";
 import { IsolatedDaemon } from "../fixtures/daemon-harness";
 
 const MODEL = "hai-proxy/anthropic--claude-4.6-opus";
@@ -62,6 +63,21 @@ describe("SessionManager close() drops empty metadata-only sessions", () => {
 		await mutate(session, file);
 		await session.close();
 		expect(fs.existsSync(file)).toBe(kept);
+	});
+
+	it("drops a cleared draft with only its default chat name, but keeps an explicit rename", async () => {
+		using dir = TempDir.createSync("chat-name-draft-");
+		for (const rename of [false, true]) {
+			const session = SessionManager.create(dir.path(), dir.path());
+			await nameNewChat(session);
+			const file = session.getSessionFile()!;
+			expect(session.isSessionOnDisk()).toBe(false);
+			await session.saveDraft("draft");
+			await session.saveDraft("");
+			if (rename) await session.setSessionName("Field notes", "user");
+			await session.close();
+			expect(fs.existsSync(file)).toBe(rename);
+		}
 	});
 
 	it("keeps the file and sidecar while a draft is still present", async () => {
