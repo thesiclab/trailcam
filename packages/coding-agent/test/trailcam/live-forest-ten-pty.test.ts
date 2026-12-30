@@ -204,7 +204,7 @@ test.skipIf(process.platform === "win32")(
 				};
 				await step("\x1b[18;2~", s => chat("Cedar", s), "Shift+F7 previous chat");
 				await step("\x1b[19;2~", s => chat("Birch", s), "Shift+F8 next chat");
-				await step("\x1bOQ", s => s.includes("No files changed yet"), "F2 next place");
+				await step("\x1bOQ", s => s.includes("Waiting on you") && s.includes("In flight"), "F2 next place");
 				await step("\x1b[1;2Q", s => chat("Birch", s), "Shift+F2 previous place");
 				await step("\x1bOS", s => s.includes("Open Chats"), "F4 Home");
 				await step("\x1bOS", s => chat("Birch", s), "F4 back to Chat");

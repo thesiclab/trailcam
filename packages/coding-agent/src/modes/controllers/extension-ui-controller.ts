@@ -245,6 +245,8 @@ export class ExtensionUiController {
 	/** The answer keys still belong to the draft ({@link #guardDraft}): prompts draw them grey. */
 	readonly #keysHeld = signal(false);
 	#reviewNode?: UiNode;
+	/** A non-blocking review still belongs to its operator, not the CI queue. */
+	readonly kioskReview = signal<string | undefined>(undefined);
 	/** Corner cards by extension key (insertion order: the newest key last), and what takes them off the screen. */
 	readonly #cornerCards = new Map<string, readonly ExtensionCornerCard[]>();
 	#hideCornerCards?: () => void;
@@ -789,12 +791,14 @@ export class ExtensionUiController {
 							)),
 					);
 					this.#reviewNode = node;
+					this.kioskReview.set(message);
 					if (takeFocus && node) shell.focus(node);
 					this.#pauseReview = () => settle("resume");
 					return () => {
 						const heldKeys = node !== undefined && shell.focused() === node;
 						this.#pauseReview = undefined;
 						this.#reviewNode = undefined;
+						this.kioskReview.set(undefined);
 						slot.clear();
 						if (heldKeys) this.#focusComposer();
 					};
@@ -1154,6 +1158,7 @@ export class ExtensionUiController {
 		const prompt = {
 			kind: "question",
 			msg: first && fieldQuestions(form).get(first),
+			callIds: dialogOptions.askCallId ? [dialogOptions.askCallId] : undefined,
 		} as const;
 		return this.#presentDialog<ExtensionFormDialogResult | ExtensionFormDismissal>(prompt, signal, settle => {
 			const model = new HtmlFormModel(
@@ -1246,6 +1251,7 @@ export class ExtensionUiController {
 		const prompt = {
 			kind: "question",
 			msg: cardQuestion(form.cards[0]!),
+			callIds: dialogOptions.askCallId ? [dialogOptions.askCallId] : undefined,
 		} as const;
 		return this.#presentDialog<ExtensionFormDialogResult>(prompt, signal, settle => {
 			const model = new SwipeDeckModel(

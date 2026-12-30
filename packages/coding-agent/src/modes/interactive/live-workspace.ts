@@ -9,6 +9,7 @@ import { runtimeFlagsForRespawn } from "../../cli/restart-supervisor";
 import { resolveCliEntryCmd, workerEnvFromParent } from "../../subprocess/worker-client";
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { isWorkspaceMember, RelayScreen } from "./workspace-screen";
+import type { KioskChat, KioskJump } from "../../trailcam/work-kiosk";
 import type { OpenJob } from "../../ui/scene/home-page";
 
 export interface WorkspaceDraft {
@@ -20,15 +21,19 @@ export interface WorkspaceDraft {
 }
 
 /** Never send UI nodes, request controls, tool arguments or transcripts to other chats. */
-export type ChatSummary = Omit<OpenJob, "trees" | "request">;
-export type ChatDestination = { id: string; open?: { cwd: string; file?: string; draft?: WorkspaceDraft } };
+export type ChatSummary = Omit<OpenJob, "trees" | "request"> & Pick<KioskChat, "work" | "questions">;
+export type ChatDestination = {
+	id: string;
+	jump?: KioskJump;
+	open?: { cwd: string; file?: string; draft?: WorkspaceDraft };
+};
 interface WorkspaceHost {
 	readonly woodsFolded: Signal<boolean>;
 	suspend(
 		run: (screen?: RetainedScreen) => Promise<void>,
 		retainedScreen: () => RetainedScreen | undefined,
 	): Promise<void>;
-	showChat(): void;
+	showChat(jump?: KioskJump): void;
 	showHome(): void;
 	/** With send=true, return only on actual dispatch; refuse by throwing without consuming the editable draft. */
 	draft(draft: WorkspaceDraft, send: boolean): Promise<void> | void;
@@ -47,7 +52,14 @@ type ToHost =
 	| { kind: "draft-accepted" }
 	| { kind: "draft-declined"; screen: RetainedScreen }
 	| { kind: "launch-error"; reason: keyof typeof LAUNCH_ERRORS };
-type Focus = { kind: "focus"; screen?: RetainedScreen; draft?: WorkspaceDraft; error?: string; restore?: WorkspaceDraft };
+type Focus = {
+	kind: "focus";
+	screen?: RetainedScreen;
+	jump?: KioskJump;
+	draft?: WorkspaceDraft;
+	error?: string;
+	restore?: WorkspaceDraft;
+};
 type ToChat = { kind: "list"; chats: ChatSummary[] } | (Focus & { woodsFolded: boolean });
 interface Child {
 	job?: ChatSummary;
@@ -55,7 +67,7 @@ interface Child {
 	terminal: Bun.Terminal;
 	send(message: ToChat): void;
 	stop(): void;
-	opening?: { from: string; draft?: WorkspaceDraft };
+	opening?: { from: string; jump?: KioskJump; draft?: WorkspaceDraft };
 }
 const ROOT = "root";
 
@@ -67,6 +79,7 @@ export class LiveWorkspace {
 	#here: ChatSummary | undefined;
 	#active = ROOT;
 	#wake?: () => void;
+	#afterWake?: KioskJump;
 	#switching = false;
 	#relaying = false;
 	#retainedScreen?: RetainedScreen;
@@ -99,7 +112,10 @@ export class LiveWorkspace {
 		this.#awaitingFocus = false;
 		this.#retainedScreen = msg.screen;
 		if (msg.restore) this.host.showHome();
-		else if (!msg.error) this.host.showChat();
+		else if (!msg.error) {
+			if (msg.jump && this.#wake) this.#afterWake = msg.jump;
+			else this.host.showChat(msg.jump);
+		}
 		this.#wake?.();
 		if (msg.restore) this.host.draft(msg.restore, false);
 		if (msg.error) this.host.error(msg.error);
@@ -159,7 +175,7 @@ export class LiveWorkspace {
 			}
 			return;
 		}
-		if (to.id === this.#here?.id) return this.host.showChat();
+		if (to.id === this.#here?.id) return this.host.showChat(to.jump);
 		this.#park(
 			screen => {
 				if (this.member) process.send!({ kind: "parked", to, screen } satisfies ToHost);
@@ -197,6 +213,9 @@ export class LiveWorkspace {
 			.catch(onError)
 			.finally(() => {
 				this.#switching = false;
+				const jump = this.#afterWake;
+				this.#afterWake = undefined;
+				if (jump && !this.#disposed) this.host.showChat(jump);
 			});
 	}
 
@@ -246,10 +265,10 @@ export class LiveWorkspace {
 		if (from !== this.#active || this.#disposed) return;
 		const existing =
 			this.#here?.id === to.id ? ROOT : Array.from(this.#children).find(([, child]) => child.job?.id === to.id)?.[0];
-		if (existing) return this.#activate(existing);
+		if (existing) return this.#activate(existing, { kind: "focus", jump: to.jump });
 		if (!to.open) return this.#activate(from, { kind: "focus", error: "That chat is no longer open." });
 		try {
-			this.#spawn(from, to.id, to.open);
+			this.#spawn(from, to.id, to.open, to.jump);
 		} catch (error) {
 			this.#activate(from, {
 				kind: "focus",
@@ -259,7 +278,7 @@ export class LiveWorkspace {
 		}
 	}
 
-	#spawn(from: string, id: string, open: NonNullable<ChatDestination["open"]>): void {
+	#spawn(from: string, id: string, open: NonNullable<ChatDestination["open"]>, jump?: KioskJump): void {
 		// Stable process key: /clear and forks may change the underlying session ID.
 		const key = Bun.randomUUIDv7();
 		const terminal = new Bun.Terminal({
@@ -309,7 +328,7 @@ export class LiveWorkspace {
 						this.#broadcast();
 						if (first && opening) {
 							if (!opening.draft) child.opening = undefined;
-							this.#activate(key, { kind: "focus", draft: opening.draft });
+							this.#activate(key, { kind: "focus", draft: opening.draft, jump: opening.jump });
 						}
 					} else if (msg?.kind === "draft-accepted" && child.job) child.opening = undefined;
 					else if (msg?.kind === "draft-declined" && child.job && child.opening?.draft) {
@@ -331,7 +350,7 @@ export class LiveWorkspace {
 			});
 			const child: Child = {
 				terminal,
-				opening: { from, draft: open.draft },
+				opening: { from, draft: open.draft, jump },
 				send: msg => {
 					if (proc.exitCode === null) {
 						try {

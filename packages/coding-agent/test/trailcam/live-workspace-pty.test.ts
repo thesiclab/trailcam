@@ -37,7 +37,11 @@ test.skipIf(process.platform === "win32")(
 					changed = Promise.withResolvers<void>();
 					await release.promise;
 				}
-				const answer = birch ? "Birch answered." : "Cedar answered.";
+				const answer = birch
+					? context.includes("Use the blue label")
+						? "Blue recorded."
+						: "Birch answered.\n\nWhich label should birch use?"
+					: "Cedar answered.";
 				const chunk = {
 					id: "reply",
 					object: "chat.completion.chunk",
@@ -88,7 +92,7 @@ test.skipIf(process.platform === "win32")(
 		const proc = Bun.spawn([launcher, "--offline", "--no-lsp", "--no-title"], {
 			cwd: home,
 			terminal,
-			timeout: 40_000,
+			timeout: 65_000,
 			env: {
 				HOME: home,
 				PATH: process.env.PATH,
@@ -104,6 +108,13 @@ test.skipIf(process.platform === "win32")(
 			},
 		});
 		const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd());
+		const capture = async (name: string) => {
+			if (process.env.TRAILCAM_TEST_SCREEN_DIR)
+				await Bun.write(
+					join(process.env.TRAILCAM_TEST_SCREEN_DIR, `kiosk-${name}.txt`),
+					screen().join("\n") + "\n",
+				);
+		};
 		const has = (text: string) => screen().some(line => line.includes(text));
 		// The spawn timeout ends a stuck run; the wait then reports the screen it stopped on.
 		async function until(ok: () => boolean, what: string) {
@@ -168,6 +179,60 @@ test.skipIf(process.platform === "win32")(
 				"the reopened transcript",
 			);
 			expect(has("birch draft")).toBe(false);
+
+			// The root Kiosk visits an existing child, returns without answering and resumes it after close.
+			const kiosk = () => has("Waiting on you") && has("In flight") && has("Finished");
+			const back = "\x1b[1;2S"; // Shift+F4
+			terminal.write("\x1b[18;2~");
+			await until(() => has("Cedar answered."), "the original workspace owner");
+			terminal.write("\x1bOR"); // F3: fold the Forest before entering Kiosk.
+			await until(() => has("Cedar answered.") && !has("▀▀▀"), "the folded Forest");
+			terminal.write(back);
+			await until(() => kiosk() && has("Which label should birch use?"), "the cross-chat question");
+			expect(has("▀▀▀")).toBe(false);
+			expect(has("1 question waiting below")).toBe(true);
+			expect(has("ALL QUIET")).toBe(false);
+			await capture("waiting");
+			const y = screen().findIndex(line => line.includes("Which label should birch use?"));
+			const x = screen()[y]!.indexOf("Which label") + 1;
+			terminal.write(`\x1b[<0;${x};${y + 1}M\x1b[<0;${x};${y + 1}m`);
+			await until(
+				() => !kiosk() && has("Replying to: Which label should birch use?"),
+				"a click selecting the existing chat",
+			);
+			expect(has("▀▀▀")).toBe(false);
+			terminal.write(back);
+			await until(() => kiosk() && has("Which label should birch use?"), "return without answering");
+			expect(has("▀▀▀")).toBe(false);
+			terminal.write("\r");
+			await until(
+				() => !kiosk() && has("Replying to: Which label should birch use?"),
+				"Enter selecting the question again",
+			);
+			// A quoted composer intentionally treats slash text as a literal reply: clear its target first.
+			terminal.write("\x1b");
+			await until(() => !has("Replying to:"), "the quote cleared");
+			terminal.write("/quit\r");
+			await until(() => !has("Birch answered.") && (has("Cedar answered.") || kiosk()), "the child closing");
+			terminal.write(back);
+			await until(() => kiosk() && has("Which label should birch use?"), "the closed chat's exact question");
+			terminal.write("\r");
+			await until(() => !kiosk() && has("Replying to: Which label should birch use?"), "the resumed question");
+			await capture("resumed");
+			terminal.write("Use the blue label\r");
+			await until(() => has("Blue recorded."), "the accepted reply in the resumed child");
+			terminal.write(back);
+			await until(
+				() => kiosk() && has("No unanswered questions.") && !has("Which label should birch use?"),
+				"the cleared question",
+			);
+			expect(has("▀▀▀")).toBe(false);
+			expect(has("1 question waiting below")).toBe(false);
+			await capture("answered");
+			terminal.write("\x1b[1;2Q"); // Shift+F2: return to Chat before switching conversations.
+			await until(() => has("Cedar answered.") && !kiosk(), "the original chat after Kiosk");
+			terminal.write("\x1b[19;2~"); // Back to the resumed child for the exit checks.
+			await until(() => has("Blue recorded.") && !kiosk(), "the resumed child after answering");
 			terminal.write("/quit\r");
 			await until(() => has("Cedar answered.") && !has("Birch answered."), "the original chat after History closes");
 			terminal.write("/quit\r");
@@ -182,5 +247,5 @@ test.skipIf(process.platform === "win32")(
 			await proc.exited;
 		}
 	},
-	50_000,
+	75_000,
 );

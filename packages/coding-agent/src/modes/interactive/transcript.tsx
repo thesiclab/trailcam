@@ -393,13 +393,17 @@ export class TranscriptPresenter {
 		}
 	}
 
-	#jumpToReply(sessionId: string, id: string): void {
+	jumpToReply(sessionId: string, id: string): void {
+		if (!this.revealReply(sessionId, id)) this.#host.showStatus?.("That message is no longer available");
+	}
+
+	revealReply(sessionId: string, id: string, askCallId?: string): boolean {
 		const manager = this.#host.viewSession.sessionManager;
-		if (manager.getSessionId() !== sessionId) return;
+		if (manager.getSessionId() !== sessionId) return false;
 		const transcript = this.#host.shell.transcript;
 		const source = findReplyEntry(manager.getBranchView(), id, !collabGuestConnected(manager));
 		if (source) {
-			const toolCallId = source.message.role === "toolResult" ? source.message.toolCallId : undefined;
+			const toolCallId = source.message.role === "toolResult" ? source.message.toolCallId : askCallId;
 			const block = transcript.blocks().find(candidate => {
 				const entry = this.transcriptEntry(candidate);
 				if (toolCallId !== undefined) return entry?.kind === "tool" && entry.tool.call?.id === toolCallId;
@@ -407,9 +411,9 @@ export class TranscriptPresenter {
 					entry?.kind === "assistant" ? entry.view.replyEntryId : this.#userReplyEntries.get(candidate);
 				return entryId?.peek() === id;
 			});
-			if (block && transcript.reveal(block)) return;
+			if (block && transcript.reveal(block)) return true;
 		}
-		this.#host.showStatus?.("That message is no longer available");
+		return false;
 	}
 
 	#replyLink(entryId: Accessor<string | undefined>, sessionId: string) {
@@ -535,7 +539,7 @@ export class TranscriptPresenter {
 				const entry = findReplyEntry(sessionManager.getBranchView(), id, includePrivate);
 				return entry && replyQuoteTarget(entry, includePrivate);
 			},
-			onJumpToReply: this.#host.showStatus && (id => this.#jumpToReply(sessionId, id)),
+			onJumpToReply: this.#host.showStatus && (id => this.jumpToReply(sessionId, id)),
 			transient: signals.transient,
 			finalized: signals.finalized,
 			hideThinking: display.hideThinking,
@@ -705,7 +709,7 @@ export class TranscriptPresenter {
 			message,
 			this.#host.messages,
 			user && message.replyTo && this.#host.showStatus
-				? { ...options, onJumpToReply: id => this.#jumpToReply(sessionId, id) }
+				? { ...options, onJumpToReply: id => this.jumpToReply(sessionId, id) }
 				: options,
 		);
 		if (!face) return undefined;

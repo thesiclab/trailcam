@@ -341,11 +341,22 @@ import type { ConversationPosition } from "./utils/conversation-position";
 import { feedback, type ShowStatusOptions } from "./view-model/chrome/status-notice";
 import { DEFAULT_FIGURE_CELL, type FigureCell, figureMaxRows } from "../ui/transcript/figures/svg";
 import {
+	findSessionContinuation,
 	isForeignSession,
 	listRecentSessions,
 	readSessionInfo,
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
+import { readBoard } from "../trailcam/work-kiosk-board";
+import {
+	cleanLabel,
+	localWork,
+	pendingQuestions,
+	KioskHistory,
+	type KioskJump,
+	type Question,
+} from "../trailcam/work-kiosk";
+import { KioskPage } from "../ui/scene/kiosk-page";
 import { ChangesPage } from "../ui/scene/changes-page";
 import { helperFacts, HelpersPage } from "../ui/scene/helpers-page";
 import { HomePage, type OpenJob } from "../ui/scene/home-page";
@@ -877,9 +888,44 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #places: Places;
 	readonly #workspace = signal<LiveWorkspace | undefined>(undefined);
 	readonly #liveRun = signal(false);
+	#kiosk!: KioskPage;
+	#kioskReturn?: string;
+	readonly #kioskRevision = signal(0);
+	readonly #journalQuestions = computed(() => {
+		this.#liveIdentityRevision();
+		this.#kioskRevision();
+		return pendingQuestions(this.sessionManager.getBranchView(), !shouldHidePrivateTurnHistory(this.sessionManager));
+	});
+	readonly #dialogQuestion = computed((): Question | undefined => {
+		const blocked = waitingOnUser();
+		const review = this.#extensionUiController?.kioskReview();
+		if (!blocked && !review) return;
+		return {
+			id: `dialog:${Bun.randomUUIDv7()}`,
+			dialog: true,
+			text: cleanLabel(
+				this.session.obfuscator?.obfuscate(blocked?.msg || review || "") ||
+					blocked?.msg ||
+					review ||
+					(blocked?.kind === "question" ? "Answer the open question" : "Review the approval"),
+			),
+		};
+	});
+	readonly #kioskQuestions = computed(() => {
+		const d = this.#dialogQuestion();
+		const questions = this.#journalQuestions();
+		const calls = waitingOnUser()?.callIds;
+		// The durable question is the same row before, during and after a live form.
+		if (d && questions.some(q => q.callId && calls?.includes(q.callId)))
+			return questions.map(q => (q.callId && calls?.includes(q.callId) ? { ...q, dialog: true } : q));
+		return d ? [d, ...questions] : questions;
+	});
+	readonly #kioskWork = computed(() =>
+		localWork(this.#frame.workShelf.todo.phases(), this.#frame.workShelf.helpers()),
+	);
 	readonly #liveIdentityRevision = signal(0);
 	readonly #chatRows = computed<readonly ChatSummary[]>(() => {
-		const here = this.#openJob(false);
+		const here = { ...this.#openJob(false), questions: this.#kioskQuestions(), work: this.#kioskWork() };
 		const reported = this.#workspace()?.chats();
 		return reported?.some(row => row.id === here.id)
 			? reported.map(row => (row.id === here.id ? here : row))
@@ -2041,6 +2087,24 @@ export class InteractiveMode implements InteractiveModeContext {
 						this.#foldWoods(key)),
 			),
 		);
+		// While the board covers a waiting control, a navigation key must never become its answer.
+		this.#eventBusUnsubscribers.push(
+			this.shell.interceptInput(event => {
+				if (this.#tutorial.peek() || !this.splitToolDetails || !this.#dialogQuestion() || this.collabGuest)
+					return false;
+				if (event.type === "key" && event.key.id === "shift+f4") return this.#workspaceKey(event.key);
+				if (this.#places.place() !== "kiosk") return false;
+				if (event.type === "paste") return true;
+				if (event.type !== "key") return false;
+				const key = event.key;
+				if (key.kind !== "release") {
+					if (key.id === "escape") {
+						if (!this.#kiosk.back()) this.#places.go("chat");
+					} else if (!this.#places.navigate(key) && !this.#kiosk.key?.(key)) this.#places.key(key);
+				}
+				return true;
+			}),
+		);
 		// The input would select text with these before the pane saw them; without a pinned call it still does.
 		this.composer.addKeyHandler(
 			key =>
@@ -2203,8 +2267,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#cleanseController = new CleanseCommandController(this);
 		this.#extensionUiController = new ExtensionUiController(this);
 		this.#extensionUiController.changes = {
-			shown: () => this.#places.place() !== "changes" && this.#places.pages.changes.stand.count() > 0,
-			open: () => this.#places.go("changes"),
+			shown: () => this.#places.place() !== "kiosk" && this.#kiosk.changes.stand.count() > 0,
+			open: () => {
+				this.#kiosk.showDiff();
+				this.#places.go("kiosk");
+			},
 		};
 		this.#eventController = new EventController(this);
 		this.#commandController = new CommandController(this);
@@ -2440,6 +2507,37 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	#makePlaces(): Places {
 		const { composer, shell } = this;
+		const archive = new KioskHistory();
+		this.#kiosk = new KioskPage(
+			{
+				live: () => (this.collabGuest ? [] : this.#chatRows()),
+				request: () =>
+					(this.shell.dock.slot("approval").view() ?? this.shell.dock.slot("ask").view()) as UiNode | undefined,
+				board: signal =>
+					this.collabGuest
+						? Promise.resolve({ config: {}, facts: [] })
+						: readBoard(this.settings.getAgentDir(), signal),
+				saved: (signal, publish) =>
+					this.collabGuest
+						? Promise.resolve([])
+						: archive.read(
+								this.sessionManager.getSessionDir(),
+								this.sessionManager.getSessionFile(),
+								signal,
+								publish,
+							),
+				chat: (chat, question, helper) =>
+					void this.#openFromHome(
+						{ id: chat.id, path: chat.path ?? "" },
+						{ page: "chat", from: this.sessionManager.getSessionId(), question, helper },
+					),
+				link: url => this.openInBrowser(url),
+			},
+			new ChangesPage(
+				() => this.#details.trail.steps().flatMap(step => step.calls),
+				() => this.viewSession.sessionManager.getCwd(),
+			),
+		);
 		return new Places(
 			{
 				home: new HomePage({
@@ -2453,10 +2551,7 @@ export class InteractiveMode implements InteractiveModeContext {
 					open: session => void this.#openFromHome(session),
 					refuse: name => this.showStatus(`"${name}" is open in another window. Go there to work on it.`),
 				}),
-				changes: new ChangesPage(
-					() => this.#details.trail.steps().flatMap(step => step.calls),
-					() => this.viewSession.sessionManager.getCwd(),
-				),
+				kiosk: this.#kiosk,
 				item17: item17ScenePage(this),
 				memory: new MemoryPage(
 					() => memoryPages(this.sessionManager.getCwd()),
@@ -2550,8 +2645,15 @@ export class InteractiveMode implements InteractiveModeContext {
 		const workspace = new LiveWorkspace(
 			{
 				woodsFolded: this.#frame.woodsFolded,
-				suspend: (run, retainedScreen) => this.suspend(run, retainedScreen),
-				showChat: () => this.#places.go("chat"),
+				suspend: async (run, retainedScreen) => {
+					if (this.#places.place() === "kiosk") this.#places.dispose();
+					try {
+						await this.suspend(run, retainedScreen);
+					} finally {
+						if (this.#places.place() === "kiosk") this.#places.begin();
+					}
+				},
+				showChat: jump => void this.#showChat(jump),
 				showHome: () => this.#places.go("home"),
 				error: message => this.showError(message),
 				draft: (draft, send) => {
@@ -2618,7 +2720,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 		this.#effect(() => {
 			const chat = this.#openJob(false);
-			// Deliberately no dialog, transcript, tool arguments or result bytes in the directory.
+			// Private inherited IPC only: labels and stable targets, never controls or tool payloads.
 			workspace.update({
 				id: chat.id,
 				name: chat.name,
@@ -2633,6 +2735,8 @@ export class InteractiveMode implements InteractiveModeContext {
 							? "Working"
 							: "Idle",
 				question: chat.question,
+				questions: this.#kioskQuestions(),
+				work: this.#kioskWork(),
 				waitingSince: chat.waitingSince,
 				helpers: chat.helpers,
 			});
@@ -2663,6 +2767,21 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	#workspaceKey(key: KeyEvent): boolean {
+		if (key.kind !== "release" && key.id === "shift+f4" && !this.collabGuest) {
+			const back = this.#kioskReturn;
+			if (
+				back &&
+				back !== this.sessionManager.getSessionId() &&
+				this.#activeWorkspace() &&
+				this.#chatRows().some(row => row.id === back)
+			)
+				this.#activeWorkspace()!.go({ id: back, jump: { page: "kiosk" } });
+			else {
+				this.#kiosk.back();
+				this.#places.go("kiosk");
+			}
+			return true;
+		}
 		if (key.kind === "release" || key.id !== "shift+f5" || !["chat", "home"].includes(this.#places.place()))
 			return false;
 		this.#newLiveChat();
@@ -2691,7 +2810,68 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 	}
 
-	async #openFromHome(session: SavedSession | undefined): Promise<boolean> {
+	async #showChat(jump?: KioskJump): Promise<void> {
+		if (jump?.page === "kiosk") {
+			this.#kioskReturn = undefined;
+			this.#kiosk.back();
+			this.#places.go("kiosk");
+			return;
+		}
+		this.#places.go("chat");
+		this.#kioskReturn = jump?.from;
+		if (!jump) return;
+		if (this.viewSession !== this.session) await this.unfocusSession();
+		if (jump.helper) {
+			this.#focusSubagentFromHud(jump.helper);
+			return;
+		}
+		if (!jump.question) return;
+		const q = this.#kioskQuestions().find(p => p.id === jump.question?.id);
+		if (!q) {
+			this.showStatus("That request is no longer pending. Shift+F4 returns to Kiosk.");
+			return;
+		}
+		this.#details.showTranscript();
+		if (q.dialog) {
+			const wait = waitingOnUser();
+			const call = this.#details.trail
+				.steps()
+				.flatMap(s => s.calls)
+				.find(
+					c =>
+						wait?.callIds?.includes(c.id) ||
+						(!wait?.callIds && c.name === "ask" && ["running", "pending"].includes(c.status())),
+				);
+			if (call) {
+				const block = this.shell.transcript.blocks().find(b => {
+					const e = this.#presenter.transcriptEntry(b);
+					return e?.kind === "tool" && e.tool.call?.id === call.id;
+				});
+				if (block) this.shell.transcript.reveal(block);
+			}
+			if (!this.focusAsk()) {
+				const approval = this.shell.dock.slot("approval").view();
+				if (approval) this.shell.focus(approval as UiNode);
+			}
+		} else {
+			const id = this.sessionManager.getSessionId();
+			const entry = q.entry;
+			if (!entry) return;
+			const target = this.#selectorController.replyTargetOf(id, entry);
+			if (!target) return;
+			this.composer.replyTarget.set({ ...target, excerpt: q.text, decisionId: q.id });
+			this.#selectorController.focusActiveEditorArea();
+			if (!this.#presenter.revealReply(id, entry, q.callId)) {
+				// Compaction may have hidden the original. Expand this replay only, never change the user’s setting.
+				await this.renderInitialMessages({ expandCompacted: true });
+				if (this.#places.place() === "chat" && this.viewSession.sessionManager.getSessionId() === id)
+					if (!this.#presenter.revealReply(id, entry, q.callId))
+						this.showStatus("Source not visible in this transcript; the reply is targeted to its saved message.");
+			}
+		}
+	}
+
+	async #openFromHome(session: Pick<SavedSession, "id" | "path"> | undefined, jump?: KioskJump): Promise<boolean> {
 		if (!session) {
 			this.#places.go("chat");
 			return true;
@@ -2702,22 +2882,22 @@ export class InteractiveMode implements InteractiveModeContext {
 				session.id === this.sessionManager.getSessionId() ||
 				(workspace && this.#chatRows().some(chat => chat.id === session.id))
 			) {
-				this.#selectChat(session.id);
+				if (session.id === this.sessionManager.getSessionId()) await this.#showChat(jump);
+				else workspace!.go({ id: session.id, jump });
 				return true;
 			}
-			if (!workspace) {
-				if (this.collabGuest || !(await this.#mayLeaveChat())) return false;
-				const opened = await this.#selectorController.handleResumeSession(session.path, {
-					followContinuation: true,
-				});
-				if (opened) this.#places.go("chat");
-				return opened;
+			if (!session.path) {
+				this.showWarning("That chat is no longer open.");
+				return false;
 			}
-			const elsewhere = await readOtherWindows([session.id]);
+			if (this.collabGuest) return false;
+			const continuation = await findSessionContinuation(session.path);
+			const target = continuation?.session ?? session;
+			const elsewhere = await readOtherWindows([target.id]);
 			if (
 				!elsewhere.open ||
-				elsewhere.open.has(session.id) ||
-				elsewhere.hosts.some(host => host.sessionId === session.id)
+				elsewhere.open.has(target.id) ||
+				elsewhere.hosts.some(host => host.sessionId === target.id)
 			) {
 				this.showWarning(
 					elsewhere.open
@@ -2726,7 +2906,13 @@ export class InteractiveMode implements InteractiveModeContext {
 				);
 				return false;
 			}
-			workspace.go({ id: session.id, open: { cwd: this.sessionManager.getCwd(), file: session.path } });
+			if (!workspace) {
+				if (!(await this.#mayLeaveChat())) return false;
+				const opened = await this.#selectorController.handleResumeSession(target.path, { continuation });
+				if (opened) await this.#showChat(jump);
+				return opened;
+			}
+			workspace.go({ id: target.id, jump, open: { cwd: this.sessionManager.getCwd(), file: target.path } });
 			return true;
 		} catch (error) {
 			this.showError(errorMessage(error));
@@ -2831,7 +3017,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			host.onFrame(frame => {
 				const privateDialog =
 					!!this.#tutorial.peek() ||
-					untrack(this.#places.place) === "memory" ||
+					["memory", "kiosk"].includes(untrack(this.#places.place)) ||
 					this.#privatePlanReview ||
 					this.#extensionUiController.privateDialogActive;
 				// Keep private rows out of snapshots, recording seeds and the first public frame's outgoing history.
@@ -3278,6 +3464,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			}),
 			this.session.subscribe(event => {
 				this.#followTrayMain(event);
+				if (event.type === "message_end" || event.type === "agent_end") this.#kioskRevision.update(n => n + 1);
 				if (event.type === "model_changed") this.session.prewarmModelConnection();
 				if (event.type === "config_warnings_changed") this.#syncHeaderExtras();
 				// A terminal provider failure is not a loop yield: resubmitting would only append turns.

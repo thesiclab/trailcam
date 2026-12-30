@@ -420,6 +420,8 @@ export interface RenderSessionContextOptions {
 }
 
 export interface RenderInitialMessagesOptions {
+	/** Reveal a reply otherwise hidden by collapsed history, for this replay only. */
+	expandCompacted?: boolean;
 	preserveExistingChat?: boolean;
 	clearTerminalHistory?: boolean;
 	/**

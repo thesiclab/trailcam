@@ -300,6 +300,11 @@ export class ToolDetails {
 		}
 	}
 
+	/** Uncover the chat when a narrow screen was showing a tool in its place. */
+	showTranscript(): void {
+		this.#openNarrow.set(false);
+	}
+
 	readonly followLive = (): void => {
 		this.#reading = false;
 		this.#pin.set(undefined);

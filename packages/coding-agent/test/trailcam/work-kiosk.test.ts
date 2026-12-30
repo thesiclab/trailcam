@@ -1,0 +1,425 @@
+import { beforeAll, expect, it } from "bun:test";
+import { chmod, mkdir, symlink } from "node:fs/promises";
+import { TempDir } from "@thesiclab/trailcam-utils";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { visibleWidth } from "@thesiclab/trailcam-tui/text/width";
+import { initTheme } from "../../src/ui/theme/service";
+import { type SessionEntry } from "../../src/session/session-entries";
+import { savedKioskChat, pendingQuestions, localWork, KioskHistory } from "../../src/trailcam/work-kiosk";
+import { readBoard } from "../../src/trailcam/work-kiosk-board";
+import { KioskPage } from "../../src/ui/scene/kiosk-page";
+import { Places } from "../../src/ui/scene/page";
+import { ChangesPage } from "../../src/ui/scene/changes-page";
+import { readKioskActivity, saveKioskConfig } from "../../src/trailcam/kiosk";
+
+beforeAll(() => initTheme());
+const date = new Date().toISOString();
+const assistant = (id: string, parentId: string | null, text: string): SessionEntry =>
+	({
+		type: "message",
+		id,
+		parentId,
+		timestamp: date,
+		message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop", timestamp: 1 },
+	}) as SessionEntry;
+const user = (
+	parentId: string,
+	replyTo?: { id: string; excerpt: string; at: number; decisionId?: string },
+): SessionEntry => ({
+	type: "message",
+	id: "answer",
+	parentId,
+	timestamp: date,
+	message: { role: "user", content: "Green", timestamp: 2, replyTo },
+});
+it("resumes only unanswered decisions on the active branch, and answers just the quoted decision", async () => {
+	using tmp = TempDir.createSync("kiosk-archive-");
+	const file = tmp.join("saved.jsonl");
+	const first = assistant("one", null, "Example:\n```\nStill waiting on you\nShould not appear\n```");
+	const asks = assistant("two", "one", "Plan ready.\n\nStill waiting on you\n- Choose a color.\n- Choose a size.");
+	const fork = assistant("fork", "two", "Still waiting on you\nThis branch was left behind.");
+	const reply = user("two", { id: "two", excerpt: "Choose a color.", at: 1 });
+	await Bun.write(
+		file,
+		[{ type: "session", version: 3, id: "saved", cwd: tmp.path(), timestamp: date }, first, asks, fork, reply]
+			.map(e => JSON.stringify(e))
+			.join("\n") + "\n",
+	);
+	expect((await savedKioskChat(file))?.questions).toEqual([{ id: "two:1", entry: "two", text: "Choose a size." }]);
+	expect(
+		pendingQuestions(
+			[
+				first,
+				assistant("no", "one", "Still waiting on you\nNothing."),
+				assistant("ci", "no", "Still waiting on you\nWaiting for CI to finish."),
+			],
+			true,
+		),
+	).toEqual([]);
+});
+it("keeps the saved chat's latest committed plan and actual helper outcome, not an abandoned plan branch", async () => {
+	using tmp = TempDir.createSync("kiosk-plan-");
+	const file = tmp.join("plan.jsonl");
+	const plan = (id: string, parentId: string | null, title: string) => ({
+		type: "custom",
+		id,
+		parentId,
+		timestamp: date,
+		customType: "user_todo_edit",
+		data: { phases: [{ name: "Phase", tasks: [{ content: title, status: "in_progress" }] }] },
+	});
+	const result = {
+		type: "message",
+		id: "end",
+		parentId: "keep",
+		timestamp: date,
+		message: {
+			role: "toolResult",
+			toolName: "task",
+			toolCallId: "worker",
+			content: [],
+			details: { results: [{ id: "Scout", description: "Check the path", exitCode: 3 }] },
+		},
+	};
+	await Bun.write(
+		file,
+		[
+			{ type: "session", version: 3, id: "plan", cwd: tmp.path(), timestamp: date },
+			plan("keep", null, "Check DEMO-3"),
+			plan("drop", "keep", "Leave this behind"),
+			result,
+		]
+			.map(e => JSON.stringify(e))
+			.join("\n") + "\n",
+	);
+	expect((await savedKioskChat(file))?.work?.map(w => [w.title, w.state, w.finished])).toEqual([
+		["Check DEMO-3", "in progress", false],
+		["Check the path", "failed · exit 3", true],
+	]);
+});
+it("does not publish or contact a board by default, and reads only the named board paths after opt-in", async () => {
+	using tmp = TempDir.createSync("kiosk-board-");
+	const signal = new AbortController().signal;
+	expect((await readBoard(tmp.path(), signal)).facts).toEqual([]);
+	const requests: string[] = [];
+	using board = Bun.serve({
+		hostname: "127.0.0.1",
+		port: 0,
+		fetch(req) {
+			const path = new URL(req.url).pathname;
+			requests.push(req.method + " " + path);
+			return Response.json(
+				path === "/api/tasks"
+					? {
+							show: true,
+							items: [
+								{
+									n: 1,
+									ids: "DEMO-24",
+									title: "Paint the sign",
+									state: "In Review · demo#7",
+									group: { tickets: [{ id: "DEMO-24", state: "In Review" }] },
+								},
+							],
+						}
+					: {
+							show: true,
+							waiting: [{ text: "Await CI" }],
+							running: [],
+							finished: [{ text: "Paint sample accepted" }],
+							prs: [{ repo: "demo", number: 7, title: "Align the caption", ci: "pending", review: "" }],
+						},
+			);
+		},
+	});
+	await Bun.write(
+		tmp.join("work-kiosk.json"),
+		JSON.stringify({ origin: board.url.origin, repositories: { demo: "example/demo" }, linear: { DEMO: "example" } }),
+	);
+	await chmod(tmp.join("work-kiosk.json"), 0o600);
+	const snapshot = await readBoard(tmp.path(), signal);
+	expect(requests.sort()).toEqual(["GET /api/inflight", "GET /api/tasks"]);
+	const opened: string[] = [],
+		work = localWork([{ name: "Build", tasks: [{ content: "Check DEMO-24", status: "in_progress" }] }], []);
+	const page = new KioskPage(
+		{
+			live: () => [{ id: "chat", name: "Palette", work }],
+			saved: async () => [],
+			board: async () => snapshot,
+			chat: () => opened.push("chat"),
+			link: url => opened.push(url),
+		},
+		new ChangesPage(
+			() => [],
+			() => "/fixture",
+		),
+	);
+	const close = page.open();
+	try {
+		await Bun.sleep(0);
+		for (const width of [36, 80, 110]) {
+			const body = page.body({
+				width,
+				height: 30,
+				focused: true,
+				theme: currentTheme(),
+				paint: () => ({ rows: [] }),
+			});
+			expect(body.rows.every(r => visibleWidth(r) <= width)).toBe(true);
+			const rows = body.rows.map(r => Bun.stripANSI(r));
+			const shown = rows.join("\n");
+			expect(shown).toContain("No unanswered questions.");
+			expect(shown).toMatch(/In flight\s+2/);
+			expect(shown).toMatch(/Finished\s+1/);
+			expect(shown).toContain("Paint sample accepted");
+			for (const label of ["DEMO-24", "demo#7"]) {
+				const i = rows.findIndex(r => r.trim() === `· ${label}`);
+				body.actions?.find(a => a.row === i)?.run();
+			}
+		}
+		expect(opened).toContain("https://linear.app/example/issue/DEMO-24");
+		expect(opened).toContain("https://github.com/example/demo/pull/7");
+	} finally {
+		close();
+	}
+});
+it("ignores hidden board payloads even if they contain data", async () => {
+	const { boardFacts } = await import("../../src/trailcam/work-kiosk-board");
+	expect(
+		boardFacts(
+			{ show: false, running: [{ text: "Not on display" }] },
+			{ show: false, items: [{ title: "Not on display" }] },
+			{},
+		),
+	).toEqual([]);
+});
+it.skipIf(process.platform === "win32")(
+	"honors current ticket scope, freshness, and feed version when reading activity",
+	async () => {
+		using tmp = TempDir.createSync("kiosk-activity-");
+		const id = "a".repeat(32);
+		const now = Math.floor(Date.now() / 1000);
+		const file = tmp.join(`trailcam-kiosk-${id}.json`);
+		const cfg = tmp.join("kiosk.json");
+		await saveKioskConfig({ enabled: true, directory: tmp.path(), tickets: ["DEMO"] }, cfg);
+		const doc = {
+			v: 2,
+			session: id,
+			updated: now,
+			rows: [
+				{ key: "a", kind: "worker", ids: ["DEMO-24"], state: "completed", seen: now },
+				{ key: "b", kind: "worker", ids: [], state: "running", seen: now },
+			],
+			agents: [
+				{ id: "a", label: "Build sign" },
+				{ id: "b", label: "Not in scope" },
+			],
+		};
+		for (const [v, updated, count] of [
+			[2, now, 1],
+			[1, now, 0],
+			[2, now - 90000, 0],
+		]) {
+			await Bun.write(file, JSON.stringify({ ...doc, v, updated }));
+			await chmod(file, 0o640);
+			const activity = await readKioskActivity(tmp.path(), new AbortController().signal);
+			expect(activity.length).toBe(count!);
+			if (count) {
+				expect(activity[0]).toMatchObject({ title: "Build sign", finished: true, state: "completed" });
+				await Bun.write(tmp.join("work-kiosk.json"), "{invalid");
+				await chmod(tmp.join("work-kiosk.json"), 0o600);
+				const board = await readBoard(tmp.path(), new AbortController().signal);
+				expect(board.facts).toEqual(activity);
+				expect(board.warning).toContain("configuration");
+			}
+		}
+	},
+);
+
+it("keeps the selected question and scroll when returning, and opens the original file details from Finished", async () => {
+	const questions = Array.from({ length: 12 }, (_, i) => ({ id: `q${i}`, text: `Choose label ${i}.` }));
+	const changes = {
+		stand: {
+			count: () => 1,
+			picked: () => 0,
+			pick: () => {},
+			view: () => ({
+				name: "sign.txt",
+				fact: "changed",
+				shape: "pine" as const,
+				status: "done" as const,
+				grown: 1,
+				lit: false,
+				size: 1,
+			}),
+		},
+		body: () => ({ rows: ["sign.txt", "+1| Green"] }),
+	};
+	let chosen = "";
+	const page = new KioskPage(
+		{
+			live: () => [{ id: "labels", name: "Labels", questions }],
+			saved: async () => [],
+			board: async () => ({ facts: [], config: {} }),
+			chat: (_, q) => {
+				chosen = q!.id;
+				places.go("chat");
+			},
+			link() {},
+		},
+		changes,
+	);
+	const places = new Places(
+		{ kiosk: page, item17: changes, helpers: changes, memory: changes, home: changes },
+		() => true,
+	);
+	const press = (id: string) => places.key({ id, kind: "press", raw: "" });
+	const screen = () =>
+		places
+			.pane(80)!
+			.rows(80, 9, () => ({ rows: [] }))
+			.rows.map(r => Bun.stripANSI(r));
+	try {
+		places.go("kiosk");
+		await Bun.sleep(0);
+		page.stand.pick(9);
+		screen();
+		await Promise.resolve();
+		const before = screen();
+		expect(before.join("\n")).toContain("Choose label 9.");
+		press("enter");
+		expect(chosen).toBe("q9");
+		places.go("kiosk");
+		await Bun.sleep(0);
+		expect(screen()).toEqual(before);
+		page.stand.pick(12);
+		press("enter");
+		expect(screen().join("\n")).toContain("+1| Green");
+		press("escape");
+		expect(page.stand.picked()).toBe(12);
+		expect(screen().join("\n")).toContain("Changed files");
+	} finally {
+		places.dispose();
+	}
+});
+
+it("keeps questions on unrelated follow-ups and repeated answers, even when only one sibling is left", () => {
+	const question = assistant("two", null, "Which branch should I use?\n\nWould you prefer a narrow or wide border?");
+	const pending = pendingQuestions([question], true);
+	expect(pending.map(q => q.text)).toEqual([
+		"Which branch should I use?",
+		"Would you prefer a narrow or wide border?",
+	]);
+	const unrelated = user("two");
+	const first = user("two", { id: "two", at: 1, excerpt: "Which branch should I use?", decisionId: "two:0" });
+	const repeat = user("two", { id: "two", at: 1, excerpt: "Which branch should I use?" });
+	expect(
+		pendingQuestions(
+			[assistant("choice", null, "Blue or green?\nPlease choose a frame.\nIs CI still running?")],
+			true,
+		).map(q => q.text),
+	).toEqual(["Blue or green?", "Please choose a frame."]);
+	expect(pendingQuestions([question, unrelated], true)).toEqual(pending);
+	expect(pendingQuestions([question, first, repeat], true)).toEqual([pending[1]!]);
+	const other = user("two", { id: "two", at: 1, excerpt: "different preview", decisionId: "two:1" });
+	expect(pendingQuestions([question, first, repeat, other], true)).toEqual([]);
+	expect(
+		pendingQuestions(
+			[
+				assistant(
+					"q",
+					null,
+					"Still waiting on you\nCI is still running.\nTests are pending.\nWaiting on the build to finish.",
+				),
+				assistant("quoted", "q", "> Which branch should I use?\n\n```\nWould you proceed?\n```"),
+			],
+			true,
+		),
+	).toEqual([]);
+});
+it.skipIf(process.platform === "win32")(
+	"reads only the selected custom bucket, and only hides a parent whose latest turn the copy contains",
+	async () => {
+		using tmp = TempDir.createSync("kiosk-buckets-");
+		const dir = tmp.join("custom"),
+			other = tmp.join("outside");
+		await Promise.all([mkdir(dir), mkdir(other)]);
+		const seed = async (file: string, id: string, entries: SessionEntry[], parent?: string) =>
+			Bun.write(
+				file,
+				[{ type: "session", version: 3, id, cwd: dir, timestamp: date, continuationOf: parent }, ...entries]
+					.map(e => JSON.stringify(e))
+					.join("\n") + "\n",
+			);
+		const first = assistant("start", null, "Which label should I use?");
+		const parent = dir + "/parent.jsonl",
+			copy = dir + "/copy.jsonl";
+		await seed(other + "/outside.jsonl", "outside", [assistant("alone", null, "Which painting should I hang?")]);
+		await symlink(other + "/outside.jsonl", dir + "/outside-link.jsonl");
+		await seed(parent, "parent", [first]);
+		await seed(copy, "copy", [first, assistant("child", "start", "Which frame should I use?")], "parent");
+		const history = new KioskHistory();
+		const read = () => history.read(dir, undefined, new AbortController().signal, () => {});
+		expect((await read()).map(c => c.id)).toEqual(["copy"]);
+		await seed(parent, "parent", [first, assistant("own", "start", "Which map should I use?")]);
+		const divergent = await read();
+		expect(divergent.map(c => c.id).sort()).toEqual(["copy", "parent"]);
+		expect(divergent.find(c => c.id === "parent")?.questions?.at(-1)?.text).toBe("Which map should I use?");
+	},
+);
+it("recovers only a genuine unanswered ask call, keeps its source and never recreates an approval", async () => {
+	using tmp = TempDir.createSync("kiosk-ask-");
+	const file = tmp.join("ask.jsonl");
+	const m = assistant("asked", null, "");
+	if (m.type !== "message" || m.message.role !== "assistant") throw Error("fixture");
+	m.message.stopReason = "toolUse";
+	m.message.content = [
+		{
+			type: "toolCall",
+			name: "ask",
+			id: "form",
+			arguments: { html: "<form><label>Which palette?<input name='palette'></label></form>" },
+		},
+		{ type: "toolCall", name: "bash", id: "grant", arguments: { command: "not executed" } },
+	];
+	const result = (name: string, call: string, text: string, error: boolean) => ({
+		type: "message",
+		id: "result-" + call,
+		parentId: call === "form" ? "result-grant" : "asked",
+		timestamp: date,
+		message: {
+			role: "toolResult",
+			toolName: name,
+			toolCallId: call,
+			content: [{ type: "text", text }],
+			isError: error,
+			timestamp: 2,
+		},
+	});
+	const seed = async (...tail: unknown[]) =>
+		Bun.write(
+			file,
+			[
+				{ type: "session", version: 3, id: "form-chat", cwd: tmp.path(), timestamp: date },
+				m,
+				result("bash", "grant", "Approval expired", true),
+				...tail,
+			]
+				.map(e => JSON.stringify(e))
+				.join("\n") + "\n",
+		);
+	await seed();
+	const expected = [{ id: "asked:ask:form:0", entry: "asked", callId: "form", text: "Which palette?" }];
+	expect((await savedKioskChat(file))?.questions).toEqual(expected);
+	await seed(
+		result(
+			"ask",
+			"form",
+			"Previous Trailcam process exited before this tool returned; its outcome is unknown.",
+			true,
+		),
+	);
+	expect((await savedKioskChat(file))?.questions).toEqual(expected);
+	await seed(result("ask", "form", "Palette: Blue", false));
+	expect((await savedKioskChat(file))?.questions).toEqual([]);
+});

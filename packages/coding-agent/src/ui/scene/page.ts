@@ -21,7 +21,7 @@ import type { Thing } from "./horizon";
 import { labTheme } from "./lab";
 
 /** Every place, in tab order. */
-export const PLACES = ["home", "chat", "changes", "item17", "memory", "helpers"] as const;
+export const PLACES = ["home", "chat", "kiosk", "item17", "memory", "helpers"] as const;
 export type Place = (typeof PLACES)[number];
 
 /** Widest line of text: longer ones are hard to read. */
@@ -98,6 +98,7 @@ export interface ScenePage {
 export class Places {
 	readonly #place: Signal<Place>;
 	readonly #scroll = signal(0);
+	#kioskPosition = { top: 0, follow: true };
 	/** Keep the page's `reveal` rows in view until the user scrolls. */
 	#follow = true;
 	#max = 0;
@@ -129,9 +130,14 @@ export class Places {
 
 	readonly go = (place: Place): void => {
 		if (place === this.#place.peek()) return;
+		if (this.#place.peek() === "kiosk") this.#kioskPosition = { top: this.#scroll.peek(), follow: this.#follow };
 		this.#close?.();
 		this.#place.set(place);
 		this.#top();
+		if (place === "kiosk") {
+			this.#follow = this.#kioskPosition.follow;
+			this.#scroll.set(this.#kioskPosition.top);
+		}
 		this.#close = place === "chat" ? undefined : this.pages[place].open?.();
 	};
 
