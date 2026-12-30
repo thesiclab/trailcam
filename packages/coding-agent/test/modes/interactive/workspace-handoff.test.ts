@@ -1,5 +1,6 @@
 import { afterEach, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
+import { signal } from "@thesiclab/trailcam-tui";
 import { ExtensionRuntime, loadExtensionFromFactory } from "../../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../../src/extensibility/extensions/runner";
 import type { Extension } from "../../../src/extensibility/extensions/types";
@@ -86,7 +87,7 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 			composer.insertText("ahead");
 			composer.setCursor(3);
 			composer.field.fieldSelection!.anchor = 1;
-			process.emit("message", { kind: "focus", draft }, undefined);
+			process.emit("message", { kind: "focus", draft, woodsFolded: false }, undefined);
 			if (outcome !== "transform veto") {
 				await gate.entered;
 				expect(receipts).toEqual([]);
@@ -105,7 +106,7 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 				else turn.resolve(false);
 			} else gate.release();
 			const receipt = await reply.promise;
-			if (receipt === "draft-declined") process.emit("message", { kind: "focus" }, undefined);
+			if (receipt === "draft-declined") process.emit("message", { kind: "focus", woodsFolded: false }, undefined);
 			expect(receipt).toBe(outcome === "admitted" ? "draft-accepted" : "draft-declined");
 			expect(prompt.mock.calls.map(([text]) => text)).toEqual(outcome === "transform veto" ? [] : ["new job"]);
 			expect(composer.text()).toBe("typeahead");
@@ -250,6 +251,7 @@ function start() {
 	});
 	const live = new LiveWorkspace(
 		{
+			woodsFolded: signal(false),
 			async suspend(run) {
 				await run();
 				wakes.resolve();

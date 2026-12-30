@@ -2,7 +2,7 @@
  * Switching parks only the renderer. The original CLI routes the physical terminal to exactly one
  * member, over private inherited IPC and a PTY; no chat server, socket or shared approval API. */
 import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
-import { signal } from "@thesiclab/trailcam-tui";
+import { type Signal, signal } from "@thesiclab/trailcam-tui";
 import type { AudioContent, ImageContent } from "@thesiclab/trailcam-ai";
 import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import { runtimeFlagsForRespawn } from "../../cli/restart-supervisor";
@@ -21,6 +21,7 @@ export interface WorkspaceDraft {
 export type ChatSummary = Omit<OpenJob, "trees" | "request">;
 export type ChatDestination = { id: string; open?: { cwd: string; file?: string; draft?: WorkspaceDraft } };
 interface WorkspaceHost {
+	readonly woodsFolded: Signal<boolean>;
 	suspend(run: () => Promise<void>): Promise<void>;
 	showChat(): void;
 	showHome(): void;
@@ -37,11 +38,11 @@ const LAUNCH_ERRORS = {
 type ToHost =
 	| { kind: "state"; chat: ChatSummary }
 	| { kind: "parked"; to: ChatDestination }
+	| { kind: "woods"; folded: boolean }
 	| { kind: "draft-accepted" | "draft-declined" }
 	| { kind: "launch-error"; reason: keyof typeof LAUNCH_ERRORS };
-type ToChat =
-	| { kind: "list"; chats: ChatSummary[] }
-	| { kind: "focus"; draft?: WorkspaceDraft; error?: string; restore?: WorkspaceDraft };
+type Focus = { kind: "focus"; draft?: WorkspaceDraft; error?: string; restore?: WorkspaceDraft };
+type ToChat = { kind: "list"; chats: ChatSummary[] } | (Focus & { woodsFolded: boolean });
 interface Child {
 	job?: ChatSummary;
 	error?: string;
@@ -78,9 +79,12 @@ export class LiveWorkspace {
 	readonly #fromHost = (message: unknown): void => {
 		const msg = message as ToChat;
 		if (msg?.kind === "list") this.chats.set(msg.chats);
-		else if (msg?.kind === "focus") this.#focus(msg);
+		else if (msg?.kind === "focus") {
+			this.host.woodsFolded.set(msg.woodsFolded);
+			this.#focus(msg);
+		}
 	};
-	#focus(msg: Extract<ToChat, { kind: "focus" }>): void {
+	#focus(msg: Focus): void {
 		this.#awaitingFocus = false;
 		if (msg.restore) this.host.showHome();
 		else if (!msg.error) this.host.showChat();
@@ -104,6 +108,11 @@ export class LiveWorkspace {
 		} finally {
 			this.#awaitingFocus = false;
 		}
+	}
+
+	/** The root keeps the terminal's F3 choice even if the active child later closes. */
+	woodsToggled(): void {
+		if (this.member) process.send!({ kind: "woods", folded: this.host.woodsFolded.peek() } satisfies ToHost);
 	}
 
 	update(chat: ChatSummary): void {
@@ -206,12 +215,12 @@ export class LiveWorkspace {
 		if (process.stdin.isTTY) process.stdin.setRawMode(this.#wasRaw);
 	}
 
-	#activate(key: string, message: Extract<ToChat, { kind: "focus" }> = { kind: "focus" }): void {
+	#activate(key: string, message: Focus = { kind: "focus" }): void {
 		this.#active = key;
 		if (key === ROOT) this.#focus(message);
 		else {
 			this.#resize();
-			this.#children.get(key)!.send(message);
+			this.#children.get(key)!.send({ ...message, woodsFolded: this.host.woodsFolded.peek() });
 		}
 	}
 	#route(from: string, to: ChatDestination): void {
@@ -256,6 +265,7 @@ export class LiveWorkspace {
 			OMP_LAUNCH_CWD: open.cwd,
 			TRAILCAM_WORKSPACE_CHILD: "1",
 			TRAILCAM_WORKSPACE_SESSION_ID: id,
+			TRAILCAM_WORKSPACE_WOODS_FOLDED: this.host.woodsFolded.peek() ? "1" : "0",
 		});
 		try {
 			const proc = Bun.spawn(cmd, {
@@ -288,7 +298,8 @@ export class LiveWorkspace {
 							restore: draft,
 							error: "The new chat could not accept this request. Your draft is back on Home.",
 						});
-					} else if (msg?.kind === "parked" && child.job && !child.opening) this.#route(key, msg.to);
+					} else if (msg?.kind === "woods" && key === this.#active) this.host.woodsFolded.set(msg.folded);
+					else if (msg?.kind === "parked" && child.job && !child.opening) this.#route(key, msg.to);
 					else if (msg?.kind === "launch-error" && child.opening && Object.hasOwn(LAUNCH_ERRORS, msg.reason))
 						child.error = LAUNCH_ERRORS[msg.reason];
 				},

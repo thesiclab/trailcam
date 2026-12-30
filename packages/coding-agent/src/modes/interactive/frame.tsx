@@ -250,8 +250,12 @@ export class AppFrame {
 	readonly firstPlace: Place;
 	/** The open tab. */
 	readonly place: Accessor<Place> = () => this.places()?.place() ?? this.firstPlace;
-	/** The woods are off (F3), for this run only. */
-	readonly woodsFolded = signal(false);
+	/** F3 is per terminal. A new workspace child paints before its first focus message. */
+	readonly woodsFolded = signal(
+		typeof process.send === "function" &&
+			process.env.TRAILCAM_WORKSPACE_CHILD === "1" &&
+			process.env.TRAILCAM_WORKSPACE_WOODS_FOLDED === "1",
+	);
 	readonly #woodsTheme = computed(() => labTheme(currentTheme(), this.shell.backgroundDark()));
 	readonly #facts = signal<StatusLineView["facts"] | undefined>(undefined);
 	/** Whether the woods screen shows: the split view on a plain terminal. */

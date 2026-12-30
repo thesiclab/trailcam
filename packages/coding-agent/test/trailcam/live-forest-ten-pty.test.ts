@@ -18,6 +18,7 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 			startup: { checkUpdate: false, setupWizard: false },
 			title: { icons: "boring" },
 			composer: { shape: "borderless", predictions: false },
+			tui: { mouse: true },
 			modelRoles: { default: "local/forest" },
 		}),
 	);
@@ -91,6 +92,56 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 		await proc.exited;
 	}
 }
+
+test.skipIf(process.platform === "win32")(
+	"clicking between chats preserves the Forest size chosen with F3",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-forest-size-");
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
+			await see(s => s.includes("Start a new job"), "composer");
+			key("/rename Cedar\r");
+			await see(s => s.includes("Cedar") && !s.includes("/rename Cedar") && s.includes("idle"), "first tree");
+			key("draft one");
+			await see(s => s.includes("draft one"), "first draft");
+			key("\x1b[15;2~"); // Shift+F5
+			await see(s => s.includes("Cedar") && s.includes("switch chats") && !s.includes("draft one"), "new chat");
+			key("/rename Birch\r");
+			await see(s => s.includes("Birch") && !s.includes("/rename Birch"), "second tree");
+			key("draft two");
+
+			// Measure the actual photo between the tabs and the tree labels.
+			const names = (rows: string[]) => rows.findIndex(row => row.includes("Cedar") && row.includes("Birch"));
+			const height = (s: string) => {
+				const rows = s.split("\n");
+				const tabs = rows.findIndex(row => row.includes("Item 17") && row.includes("Memory"));
+				return tabs < 0 || names(rows) < 0 ? -1 : names(rows) - tabs - 1;
+			};
+			const click = (name: string) => {
+				const rows = text().split("\n");
+				const row = names(rows);
+				const cell = `${rows[row]!.indexOf(name) + 1};${row + 1}`;
+				key(`\x1b[<0;${cell}M\x1b[<0;${cell}m`);
+			};
+			await see(s => s.includes("draft two") && height(s) > 0, "both trees and the expanded Forest");
+			const expanded = height(text());
+			key("\x1bOR"); // F3
+			await see(s => height(s) === 0, "minimized Forest");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === 0, "first chat, still minimized");
+			click("Birch");
+			await see(s => s.includes("draft two") && height(s) === 0, "second chat, still minimized");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === 0, "first chat before expanding");
+			key("\x1bOR");
+			await see(s => height(s) === expanded, "explicitly expanded Forest");
+			click("Birch");
+			await see(s => s.includes("draft two") && height(s) === expanded, "second chat, still expanded");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === expanded, "first chat, still expanded");
+		});
+	},
+	50000,
+);
 
 test.skipIf(process.platform === "win32" || process.env.TRAILCAM_TEST_TEN_CHATS !== "1")(
 	"ten real conversations remain selectable at 80 columns without sending their drafts",
