@@ -34,7 +34,16 @@ import { rasterLabel } from "../../transcript/figures/svg";
 import { type Active, CANCEL_ENTRY, type HtmlFormModel, isDropdown, OTHER_ROW } from "../../forms/html-form/model";
 import type { LineState } from "../../overlays/settings/line-edit";
 import { defineAskCardLook, pillChipsLine } from "../panels/ask-dialog";
-import { answerHit, answerRows, askRoom, bindingGlyph, questionRows, reasonColumn, termOf } from "../panels/common";
+import {
+	answerHit,
+	answerRows,
+	askRoom,
+	bindingGlyph,
+	fillChoices,
+	questionRows,
+	reasonColumn,
+	termOf,
+} from "../panels/common";
 import { isLabTheme } from "../../scene/lab";
 import { getKeybindings } from "../../../config/keybindings/keybindings";
 import { actionKey, formatKeyHint, formatKeyHints } from "../../keys/hints";
