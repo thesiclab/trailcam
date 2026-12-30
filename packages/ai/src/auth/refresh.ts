@@ -140,6 +140,7 @@ export function mergeRefreshedCredential<T extends OAuthCredential>(current: T, 
 	return {
 		...current,
 		access: refreshed.access,
+		anthropicIdentityProof: refreshed.anthropicIdentityProof,
 		refresh: refreshed.refresh,
 		expires: refreshed.expires,
 		accountId: refreshed.accountId ?? current.accountId,

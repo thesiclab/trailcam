@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "bun:test";
 import { mergeRefreshedCredential } from "@thesiclab/trailcam-ai/auth/refresh";
+import { AuthStorage, REMOTE_REFRESH_SENTINEL } from "@thesiclab/trailcam-ai/auth-storage";
 import type { OAuthCredential } from "@thesiclab/trailcam-ai/auth/types";
 import { isDefinitiveOAuthFailure } from "@thesiclab/trailcam-ai/error";
 import { claudeCodeAxiosVersion, getClaudeCodeVersion } from "@thesiclab/trailcam-ai/providers/claude-code-fingerprint";
@@ -122,6 +123,62 @@ describe("anthropic oauth alignment", () => {
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
 
+	it("binds the peeked bearer only to IDs confirmed by its own exchange, never stale orgs or sibling keys", async () => {
+		const issued = (access: string, orgId?: string, accountId = "fixture-account") =>
+			Response.json({
+				access_token: access,
+				refresh_token: "fixture-grant",
+				expires_in: 3600,
+				account: { uuid: accountId, email_address: "fixture@example.invalid" },
+				organization: { uuid: orgId },
+			});
+		const { result: login } = await loginAnthropic(async () => issued("first", "org-one"));
+		const storage = await AuthStorage.create(":memory:");
+		try {
+			const put = async (row: OAuthCredentials) => {
+				await storage.credentials.set("anthropic", [
+					{ ...row, type: "oauth" },
+					{ type: "api_key", key: "!unused-command" },
+				]);
+				return storage.keys.peekWithBinding("anthropic");
+			};
+			const first = await put(login);
+			expect(first?.anthropicPrincipal).toMatch(/^[a-f0-9]{64}$/);
+			// Even an older broker forwarding a complete local-looking tuple cannot vouch for the bearer.
+			expect(await put({ ...login, refresh: REMOTE_REFRESH_SENTINEL })).toEqual({ apiKey: "first" });
+			const row = { ...login, type: "oauth" as const };
+			let org: string | undefined = "org-one";
+			let account = "fixture-account";
+			const exchanges = spyGlobalFetch(async () => issued("second", org, account));
+			const refreshed = mergeRefreshedCredential(row, await refreshAnthropic(login));
+			expect(await put(refreshed)).toEqual({ apiKey: "second", anthropicPrincipal: first!.anthropicPrincipal });
+			org = "org-two";
+			const changed = mergeRefreshedCredential(row, await refreshAnthropic(login));
+			expect(changed.orgId).toBe("org-one"); // Display/storage intentionally retains the login's org.
+			expect(await put(changed)).toEqual({ apiKey: "second" });
+			org = undefined;
+			exchanges.mockClear();
+			expect(await put(mergeRefreshedCredential(row, await refreshAnthropic(login)))).toEqual({ apiKey: "second" });
+			expect(exchanges.mock.calls.map(([url]) => String(url))).toEqual([
+				"https://platform.claude.com/v1/oauth/token",
+			]);
+			org = "org-one";
+			account = "different-account";
+			const other = await put(mergeRefreshedCredential(row, await refreshAnthropic(login)));
+			expect(other?.anthropicPrincipal).toMatch(/^[a-f0-9]{64}$/);
+			expect(other?.anthropicPrincipal).not.toBe(first!.anthropicPrincipal);
+			expect(await put({ ...login, access: "replaced-by-another-process" })).toEqual({
+				apiKey: "replaced-by-another-process",
+			});
+			expect(await put({ ...login, anthropicIdentityProof: undefined })).toEqual({ apiKey: "first" });
+			await put(login);
+			storage.keys.setRuntime("anthropic", "first");
+			expect(await storage.keys.peekWithBinding("anthropic")).toEqual({ apiKey: "first" });
+		} finally {
+			storage.close();
+		}
+	});
+
 	it("keeps the login-stated grant end unless a refresh reports an earlier one", () => {
 		const stored: OAuthCredential = { type: "oauth", access: "a", refresh: "r", expires: 0 };
 		const refreshed = (refreshExpires?: number) => ({ access: "a2", refresh: "r2", expires: 1, refreshExpires });
@@ -192,6 +249,7 @@ describe("anthropic oauth alignment", () => {
 			orgId: "bootstrap-org",
 			orgName: "Bootstrap Org",
 		});
+		expect(result.anthropicIdentityProof).toMatch(/^[a-f0-9]{64}$/);
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 });

@@ -125,16 +125,17 @@ test.skipIf(process.platform === "win32").each([[160, 40]])(
 			return -1;
 		};
 		try {
-			// A clean launch opens Home, with the input under it.
-			await until(() => lineOf("Nothing needs you.") >= 0 && lineOf("Start a new job") >= 0);
-			const home = lineOf("Start a new job");
+			await until(() => lineOf("Nothing needs you.") >= 0 && lineOf("Enter open") >= 0);
+			expect(lineOf("Start a new job")).toBe(-1);
 			expect(vt.isMainScreen).toBe(false);
+			terminal.write("ignored on Home\r"); // Enter opens the selected conversation, not a request.
+			await until(() => lineOf("Tool calls, live") >= 0);
+			expect(lineOf("ignored on Home")).toBe(-1);
 			terminal.write("first draft");
 			await until(() => lineOf("first draft") >= 0);
-			expect(lineOf("first draft")).toBe(home);
 			terminal.write("\r");
 			await Promise.race([started.promise, proc.exited]);
-			// The first message opens Chat, with the tool calls beside it.
+			// The first message stays in Chat, with the tool calls beside it.
 			await until(() => lineOf("Tool calls, live") >= 0 && lineOf("Nothing needs you.") < 0);
 			terminal.write("next draft");
 			await until(() => lineOf("next draft") >= 0);

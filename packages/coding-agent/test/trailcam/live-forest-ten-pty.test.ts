@@ -124,7 +124,8 @@ test.skipIf(process.platform === "win32")(
 		if ((await trust.exited) !== 0) throw new Error(await new Response(trust.stderr).text());
 		const args = ["--trusted-extension", hook];
 		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text }) => {
-			await see(s => s.includes("Start a new job"), "composer");
+			await see(s => s.includes("Open Chats"), "Home");
+			key("\r");
 			key("/rename Cedar\r");
 			await see(s => s.includes("Cedar") && !s.includes("/rename Cedar") && s.includes("idle"), "first tree");
 			key("draft one");
@@ -186,7 +187,8 @@ test.skipIf(process.platform === "win32")(
 			const chat = (name: string, s: string) =>
 				s.split("\n")[0]!.includes(`TRAILCAM  ${name}`) && s.includes("switch chats");
 			const photoRows = (s: string) => s.split("\n").filter(line => line.startsWith("▀▀▀")).length;
-			await see(s => s.includes("Start a new job"), "composer");
+			await see(s => s.includes("Open Chats"), "Home");
+			key("\r");
 			key("/rename Cedar\r");
 			await see(s => chat("Cedar", s) && !s.includes("/rename Cedar"), "first chat");
 			key("\x1b[15;2~"); // Shift+F5
@@ -233,7 +235,8 @@ test.skipIf(process.platform === "win32" || process.env.TRAILCAM_TEST_TEN_CHATS 
 	async () => {
 		using tmp = TempDir.createSync("trailcam-ten-chats-");
 		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, text: screen, see }) => {
-			await see(text => text.includes("Start a new job"), "composer");
+			await see(text => text.includes("Open Chats"), "Home");
+			key("\r");
 			for (let i = 1; i <= 10; i++) {
 				const title = `Grove-${i}`;
 				key(`/rename ${title}\r`);
@@ -313,7 +316,8 @@ test.skipIf(process.platform === "win32")(
 			`${server.url.origin}/v1`,
 			["--approval-mode", "always-ask", "--tools", "write"],
 			async ({ key, see }) => {
-				await see(t => t.includes("Start a new job"), "composer");
+				await see(t => t.includes("Open Chats"), "Home");
+				key("\r");
 				key("owner amber\r");
 				await see(t => t.includes("NEEDS YOU") && t.includes("amber.txt"), "first gated call");
 				key("\x1b[15;2~");
@@ -339,66 +343,39 @@ test.skipIf(process.platform === "win32")(
 	50000,
 );
 
-for (const workspace of [true, false])
-	test.skipIf(process.platform === "win32")(
-		`sending from Home starts a new chat without copying the previous conversation (workspace ${workspace})`,
-		async () => {
-			using tmp = TempDir.createSync("trailcam-home-prompt-");
-			let secondContext = "";
-			using server = Bun.serve({
-				hostname: "127.0.0.1",
-				port: 0,
-				async fetch(request) {
-					if (request.method === "GET") return Response.json({ object: "list", data: [{ id: "forest" }] });
-					const { model, messages } = (await request.json()) as {
-						model: string;
-						messages: { role: string; content: unknown }[];
-					};
-					const users = JSON.stringify(messages.filter(message => message.role === "user"));
-					const second = users.includes("tall birch");
-					if (second) secondContext = users;
-					const chunk = {
-						id: "reply",
-						object: "chat.completion.chunk",
-						model,
-						choices: [
-							{
-								index: 0,
-								delta: { content: second ? "Birch receipt." : "Pine receipt." },
-								finish_reason: "stop",
-							},
-						],
-					};
-					return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
-						headers: { "Content-Type": "text/event-stream" },
-					});
-				},
-			});
-			await inWorkspace(
-				tmp.path(),
-				`${server.url.origin}/v1`,
-				workspace ? [] : ["--no-session"],
-				async ({ key, see }) => {
-					await see(text => text.includes("Start a new job"), "first Home");
-					key("short pine\r");
-					await see(text => text.includes("Pine receipt."), "first chat reply");
-					key("\x1bOS"); // F4
-					await see(text => text.includes("Start a new job"), "Home");
-					key("tall birch\r");
-					await see(text => text.includes("Birch receipt."), "new Home request");
-					expect(secondContext).toContain("tall birch");
-					expect(secondContext).not.toContain("short pine");
-					if (!workspace) return;
-					key("\x1b[18;2~");
-					await see(
-						text => text.includes("Pine receipt.") && !text.includes("Birch receipt."),
-						"original chat intact",
-					);
-				},
+test.skipIf(process.platform === "win32")(
+	"Home and tab navigation never edit or send the hidden Chat draft",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-directory-");
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
+			await see(s => s.includes("Open Chats"), "directory");
+			key("\r");
+			key("kept draft");
+			await see(s => s.includes("kept draft"), "Chat draft");
+			key("\x1bOS");
+			await see(s => s.includes("Open Chats"), "directory over draft");
+			expect(text()).not.toContain("kept draft");
+			key("/rename hidden\x1b[200~pasted\x1b[201~\r");
+			await see(s => s.includes("kept draft"), "Enter reopens Chat");
+			expect(text()).not.toMatch(/hidden|pasted/);
+			key("\x1bOQ");
+			await see(s => s.includes("In flight"), "Kiosk");
+			expect(text()).not.toContain("kept draft");
+			key("garbage\x1b[200~pasted\x1b[201~\x1b[1;2Q");
+			await see(s => s.includes("kept draft"), "draft back in Chat");
+			expect(text()).not.toMatch(/garbage|pasted/);
+			key("\x1bOS\x1b[15;2~");
+			await see(
+				s =>
+					/Chat [0-9a-f]{5} +Chat [0-9a-f]{5}/.test(s) && s.includes("switch chats") && !s.includes("kept draft"),
+				"new Chat from Home",
 			);
-		},
-		50000,
-	);
+			key("\x1b[18;2~");
+			await see(s => s.includes("kept draft"), "original Chat after shortcut");
+		});
+	},
+	50000,
+);
 
 test.skipIf(process.platform === "win32")(
 	"reopened chats recall their own repeated prompts without a shared history row",

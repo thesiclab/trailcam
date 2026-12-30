@@ -99,6 +99,8 @@ test.skipIf(!cli || process.platform === "win32")(
 			await see("❯ Off: word ranking alone");
 			terminal.write("\r");
 			await see("Which model picks the memory page", false);
+			await see("Open Chats");
+			terminal.write("\x1bOS"); // F4: commands belong to Chat.
 			const store = join(home, ".trailcam-essence/default/essence-store");
 			await fs.writeFile(
 				join(store, "landscapes/orchard.md"),

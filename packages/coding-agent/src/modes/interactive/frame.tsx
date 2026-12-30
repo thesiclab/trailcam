@@ -17,6 +17,8 @@ import {
 	createRoot,
 	effect,
 	type JSXNode,
+	type KeyEvent,
+	structuralEffect,
 	nativeSupports,
 	type Signal,
 	signal,
@@ -261,6 +263,18 @@ export class AppFrame {
 	readonly #facts = signal<StatusLineView["facts"] | undefined>(undefined);
 	/** Whether the woods screen shows: the split view on a plain terminal. */
 	readonly #scenic = computed(() => this.splitDetails() && !this.shell.native());
+	readonly #onPage = computed(() => this.#scenic() && this.place() !== "chat");
+	/** A page owns keyboard focus without borrowing the Chat editor. Dialogs keep their own focus. */
+	onPageKey?: (key: KeyEvent) => void;
+	readonly pageField = (
+		<col
+			onKey={key => {
+				this.onPageKey?.(key);
+				return true;
+			}}
+		/>
+	) as UiNode;
+	readonly defaultField = () => (this.#onPage() ? this.pageField : this.composer.field);
 	readonly workShelf: WorkShelf;
 	readonly pinnedError = signal<string | undefined>(undefined);
 	/** Undefined until a status reader reports; even an unavailable source then has a visible badge. */
@@ -379,7 +393,7 @@ export class AppFrame {
 	 */
 	async start(options: AppFrameStartOptions): Promise<void> {
 		// Before the host starts: keys typed while it probes the terminal are delivered to the focused node.
-		this.shell.setHome(this.composer.field);
+		this.shell.setHome(this.editorArea.peek() ?? this.defaultField());
 		// Terminals that read our files (kitty `t=f`) get images as paths into the blob store.
 		setBlobFiles(terminalBlobFiles(new BlobStore(getBlobsDir())));
 		await this.shell.start({
@@ -822,11 +836,13 @@ export class AppFrame {
 			place: this.place,
 			trail: this.trail,
 			typing: () =>
-				this.shell.focused() !== this.composer.field
-					? undefined
-					: this.composer.text() === "" && this.composer.pendingImages.length === 0
-						? "empty"
-						: "draft",
+				this.shell.focused() === this.pageField
+					? "page"
+					: this.shell.focused() !== this.composer.field
+						? undefined
+						: this.composer.text() === "" && this.composer.pendingImages.length === 0
+							? "empty"
+							: "draft",
 			working: scene.working,
 			pane: () => {
 				const { columns } = this.shell.size();
@@ -856,7 +872,9 @@ export class AppFrame {
 			.set(
 				() => () =>
 					this.splitDetails() && !this.shell.native() ? (
-						this.workShelf.view({ rows: this.shell.size().rows, columns: this.shell.chatColumns() })
+						this.place() === "home" ? undefined : (
+							this.workShelf.view({ rows: this.shell.size().rows, columns: this.shell.chatColumns() })
+						)
 					) : (
 						<TodoHud model={hud.todo} />
 					),
@@ -874,13 +892,16 @@ export class AppFrame {
 		dock.slot("jobs").set(() => <JobLines model={hud.jobs} />);
 		dock
 			.slot("attachments")
-			.set(() => (this.shell.native() ? undefined : <ComposerChips composer={this.composer} />));
+			.set(
+				() => () =>
+					this.shell.native() || this.#onPage() ? undefined : <ComposerChips composer={this.composer} />,
+			);
 		dock
 			.slot("editorGap")
 			.set(
 				() => () =>
 					this.#scenic() ? (
-						this.shell.size().rows >= 34 ? (
+						!this.#onPage() && this.shell.size().rows >= 34 ? (
 							<spacer size="sm" />
 						) : undefined
 					) : this.splitDetails() &&
@@ -895,16 +916,30 @@ export class AppFrame {
 			);
 		dock.slot("widgetsAbove").set(() => <HookWidgets model={hud.widgets} placement="aboveEditor" />);
 		dock.slot("widgetsBelow").set(() => <HookWidgets model={hud.widgets} placement="belowEditor" />);
-		dock.slot("composer").set(() => (
-			<col key="composer" transition="layout" term={{ role: "omp.dock.ask-column" }}>
-				{/* A waiting tool approval shares the composer's column, over the editor that takes its typing. */}
-				{() => this.#approvalView()}
-				{() => this.#dialogView()}
-				{() => (this.shell.native() ? this.composer.node : (this.editorArea() ?? this.composer.node))}
-				{/* Tern draws omp's composer with its own bar: the terminal status bar is the terminal's. */}
-				{() => (this.shell.native() || this.#scenic() ? undefined : this.#statusPanel())}
-			</col>
-		));
+		dock.slot("composer").set(() => {
+			structuralEffect(() => {
+				const home = this.editorArea() ?? this.defaultField();
+				const focused = this.shell.focused();
+				untrack(() => {
+					this.shell.setHome(home);
+					if (home === this.pageField && focused === this.composer.field) this.shell.focus(home);
+				});
+			});
+			return (
+				<col key="composer" transition="layout" term={{ role: "omp.dock.ask-column" }}>
+					{/* A waiting tool approval shares the composer's column, over the editor that takes its typing. */}
+					{() => this.#approvalView()}
+					{() => this.#dialogView()}
+					{() =>
+						this.shell.native()
+							? this.composer.node
+							: (this.editorArea() ?? (this.#onPage() ? this.pageField : this.composer.node))
+					}
+					{/* Tern draws omp's composer with its own bar: the terminal status bar is the terminal's. */}
+					{() => (this.shell.native() || this.#scenic() ? undefined : this.#statusPanel())}
+				</col>
+			);
+		});
 		dock.slot("pills").set(() => <HudPills model={hud.pills} />);
 		dock.slot("tray").set(() => <Tray model={hud.tray} />);
 		dock.slot("tangents").set(() => <Tangents model={hud.tangents} />);

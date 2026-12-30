@@ -69,7 +69,8 @@ async function chat(home: string, cwd: string, turns: [string, string | string[]
 		}
 	}
 	try {
-		await see("main-chat");
+		await see("Open Chats");
+		terminal.write("\x1bOS");
 		for (const [line, expected, key = "\r"] of turns) {
 			terminal.write(`${line}${key}`);
 			for (const text of typeof expected === "string" ? [expected] : expected) await see(text);

@@ -321,7 +321,7 @@ describe("the keys at the bottom", () => {
 	afterEach(() => term.dispose());
 	it("names the keys that work now and presses the one clicked", () => {
 		const place = signal<ReturnType<KeysModel["place"]>>("home");
-		const typing = signal<ReturnType<KeysModel["typing"]>>("empty");
+		const typing = signal<ReturnType<KeysModel["typing"]>>("page");
 		const pressed: string[] = [];
 		const model: KeysModel = {
 			place,
@@ -349,16 +349,17 @@ describe("the keys at the bottom", () => {
 			action: "press",
 			mods: [],
 		});
-		typing.set("draft");
-		term.render();
-		expect(text()).toContain("Enter start this job");
+		expect(text()).not.toContain("start a job");
+		expect(text()).not.toContain("Enter send");
 		const height = term.screen().findIndex(row => row.startsWith("─"));
 		place.set("chat");
+		typing.set("draft");
 		term.render();
+		expect(text()).toContain("Enter send");
 		expect(text()).toContain("Shift+F7/F8 switch chats");
 		expect(text()).toContain("Shift+F5 new chat");
 		place.set("helpers");
-		typing.set("empty");
+		typing.set("page");
 		term.render();
 		expect(text()).toContain("F7/F8 previous or next");
 		expect(text()).toContain("Enter show its chat");

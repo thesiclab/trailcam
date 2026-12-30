@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- When you switch chat models, Essence asks which model should learn. Earlier ranges wait for your confirmation. [#864](https://github.com/thesiclab/trailcam/issues/864)
+
+### Fixed
+
+- Essence learning can keep using a refreshed local Claude login when Anthropic confirms the same account and organization. [#128](https://github.com/thesiclab/trailcam/issues/128)
+
 ## [6.2.0] - 2026-12-30
 
 ### Added

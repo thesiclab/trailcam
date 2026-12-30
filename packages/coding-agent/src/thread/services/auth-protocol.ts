@@ -27,6 +27,7 @@ import type {
 	AuthCredentialSnapshot,
 	AuthCredentialSnapshotEntry,
 	AuthPeekOptions,
+	PeekedApiKey,
 	AuthSource,
 	AuthSourceOptions,
 	AuthStorage,
@@ -189,6 +190,7 @@ export type AuthStorageProtocol = {
 		[provider: string, sessionId?: string, options?: AuthApiKeyOptions],
 		ResolvedApiKey | undefined
 	>;
+	"keys.peekWithBinding": RpcMethod<[provider: string, options?: AuthPeekOptions], PeekedApiKey | undefined>;
 	"keys.peek": RpcMethod<[provider: string, options?: AuthPeekOptions], string | undefined>;
 	/** `keys.source` with another than the default `env` mode (the availability table holds the default). */
 	"keys.source": RpcMethod<[provider: string, options?: AuthSourceOptions], AuthSource | undefined>;

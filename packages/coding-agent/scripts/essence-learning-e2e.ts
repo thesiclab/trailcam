@@ -160,7 +160,7 @@ const model = registry
 			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		});
 if (!model) throw new Error(`no model ${opt.provider}/${opt.model}`);
-const key = registry ? await registry.peekApiKey(model) : "N/A";
+const key = registry ? await registry.peekApiKeyWithBinding(model) : { apiKey: "N/A" };
 if (!key) throw new Error(`no login for ${model.provider}`);
 const probe = await runSynthesis(model, key, {
 	provider: model.provider,
@@ -215,9 +215,7 @@ const ctx = {
 	modelRegistry: {
 		find: () => model,
 		getAvailable: () => [model],
-		hasCommandBackedApiKey: () => false,
-		authStorage: { credentials: { list: () => [] } },
-		peekApiKey: async () => key,
+		peekApiKeyWithBinding: async () => key,
 	},
 } as unknown as ExtensionContext;
 const engine = await client.describe();

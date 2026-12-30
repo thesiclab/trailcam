@@ -12,6 +12,7 @@ import * as pluginHelpers from "@thesiclab/trailcam-coding-agent/discovery/helpe
 import { clearOmpExtensionCliRoots } from "@thesiclab/trailcam-coding-agent/discovery/omp-extension-roots";
 import { runRootCommand } from "@thesiclab/trailcam-coding-agent/main";
 import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { LiveWorkspace } from "../src/modes/interactive/live-workspace";
 import { beginStartupComposer } from "@thesiclab/trailcam-coding-agent/modes/startup-composer";
 import {
 	applyStartupComposerPreferences,
@@ -555,6 +556,7 @@ describe("startup prepaint frame", () => {
 	it("starts the woods screen on Home and answers an F2 pressed before its pages exist", async () => {
 		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
 		expect(screen()).toContain("Home");
+		term.type("ignored before tab");
 		term.feed("\x1bOQ");
 		term.type("a draft");
 		const { mode } = await adopt(lease, {}, "test", true);
@@ -564,6 +566,41 @@ describe("startup prepaint frame", () => {
 		expect(mode.composer.text()).toBe("a draft");
 		term.feed("\x1bOS"); // F4
 		await term.waitFor(rows => rows.some(row => row.includes("Nothing needs you.")));
+	});
+
+	it.each([true, false])(
+		"resolves a prepaint Shift+F5 after startup decides workspace availability (%s)",
+		async attached => {
+			const lease = await prepaint({ preferences: { split: true, screen: "fullscreen" } });
+			term.feed("\x1b[15;2~");
+			const { mode } = await adopt(lease, {}, "test", true);
+			const warn = vi.spyOn(mode, "showWarning");
+			const go = vi.spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+			await mode.init({ suppressWelcomeIntro: true, deferStartupSubmissions: true });
+			const unavailable = () => warn.mock.calls.filter(([text]) => text.includes("New live chats are unavailable"));
+			expect(unavailable()).toHaveLength(0);
+			expect(go).not.toHaveBeenCalled();
+			if (attached) expect(mode.enableLiveWorkspace([])).toBe(true);
+			mode.releaseStartupSubmissions(true);
+			expect(go).toHaveBeenCalledTimes(attached ? 1 : 0);
+			expect(unavailable()).toHaveLength(attached ? 0 : 1);
+		},
+	);
+
+	it("dispatches a prepaint Chat submission even after F4 returned to Home", async () => {
+		const lease = await prepaint({ preferences: { split: true, screen: "fullscreen" } });
+		term.feed("\x1bOQ");
+		term.type("dispatch once");
+		term.press("enter");
+		term.feed("\x1bOS");
+		const { mode, session } = await adopt(lease, {}, "test", true);
+		const prompt = vi.spyOn(session, "prompt").mockResolvedValue(true);
+		await mode.init({ suppressWelcomeIntro: true, deferStartupSubmissions: true });
+		expect(lease.frame.place()).toBe("home");
+		expect(mode.composer.hasStartupSubmissions()).toBe(true);
+		mode.releaseStartupSubmissions(true);
+		await term.waitFor(() => prompt.mock.calls.length > 0);
+		expect(prompt.mock.calls.map(([text]) => text)).toEqual(["dispatch once"]);
 	});
 
 	it("opens Chat when a prompt from the command line is due", async () => {

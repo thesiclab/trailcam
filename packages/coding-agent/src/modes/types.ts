@@ -501,6 +501,8 @@ export interface InteractiveModeContext {
 	interceptInput(handler: InputInterceptor): () => void;
 	/** A covered dialog and its guarded draft must not consume the board's input. */
 	readonly kioskCoversDialog?: boolean;
+	/** A workspace tab has replaced Chat and its conversation editor. */
+	readonly chatInputHidden?: boolean;
 	/**
 	 * Handle keys nothing on the focus path consumed (app-wide shortcuts such as the debug key);
 	 * newest handler first until one returns true. Returns its removal.

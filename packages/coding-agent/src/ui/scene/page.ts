@@ -1,6 +1,6 @@
 /**
- * The places of the fullscreen screen: the chat, and pages that stand in the chat's place over the same
- * input. A page draws rows; the panel gives it its size, its focus and its keys, scrolls it, and puts
+ * The places of the fullscreen screen: the chat, and pages that stand in the chat's place.
+ * A page draws rows; the panel gives it its size, its focus and its keys, scrolls it, and puts
  * what it names on the photo.
  */
 import {
@@ -65,7 +65,7 @@ export interface PageView {
 	readonly width: number;
 	/** Rows on screen. A page may return more: the panel scrolls it. */
 	readonly height: number;
-	/** The page has the keys: the draft is empty and nothing else took them. */
+	/** The page has the keys: no dialog or overlay took them. */
 	readonly focused: boolean;
 	readonly theme: Theme;
 	paint(node: UiNode, width: number): Block;

@@ -59,7 +59,7 @@ After a yes, each folder is renamed to `<folder>.old-<YYYYmmdd-HHMM>`, not delet
 
 On the first plain terminal launch with a new profile and no incoming prompt, Trailcam offers a built-in tour after startup questions. It doesn't interrupt an existing draft or run on resumes. Pick `/tutorial` from the slash menu in idle chat to replay it.
 
-Count tracks in a tiny built-in field log and press **F6** to toggle Tool details. Then try a guard check and a practice approval that grants no access. No model or memory companion is needed, and the tour doesn't change files, memory, or chat history. Choose **Skip Chapter** to move on, or use **Skip Tour** or **Esc** to return straight to chat.
+Count tracks in a tiny built-in field log and press **F6** to toggle Tool details. Then try a guard check and a practice approval that grants no access. No model or memory companion is needed, and the tour doesn't change files, memory, or chat history. Choose **Skip Chapter** to move on, or use **Skip Tour** or **Esc** to return to the workspace.
 
 ## Default look
 
@@ -71,12 +71,12 @@ Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeo
 
 ## Tabs
 
-**F2** and **Shift+F2** walk through the tabs, **F4** goes home and back to the chat, and a click opens a tab. The input stays under every page: what you type goes to the chat, and what you type at Home starts a new job.
+**F2** and **Shift+F2** walk through the tabs, **F4** goes home and back to the chat, and a click opens a tab. Only Chat has a conversation input. Other tabs keep their own controls and dialogs; visiting them leaves the Chat draft untouched.
 
-- **Home** groups conversations under **Needs You**, **Running**, **Open Chats** and **History**. Click a row, or use the arrow keys and **Enter** when the input is empty. With a draft, **Enter** sends it as a new request. A live chat opens where you left it; a saved chat reopens with its history. Chats owned by another window are marked and cannot be opened a second time. That window's running or waiting status is known only when it shares it via `/collab`.
+- **Home** groups conversations under **Needs You**, **Running**, **Open Chats** and **History**. Click a row, or use the arrow keys and **Enter** to open a conversation. A live chat opens where you left it; a saved chat reopens with its history. Chats owned by another window are marked and cannot be opened a second time. That window's running or waiting status is known only when it shares it via `/collab`.
 - **[Kiosk](kiosk.md)** shows unanswered questions across chats, work in flight and finished outcomes. Choose **Changed files** under Finished for this chat’s diffs.
 - **Item 17** shows its [Home page](item17.md).
-- **Memory** shows the pages of Essence. With an empty draft, press **←** or **→** to select a page. On a writable store with an undo-capable companion, **Enter** edits the selected landscape, stroke or month; **Alt+U** undoes its last save while the tab stays open. [Memory editing](essence.md#browse-memory) explains conflicts and read-only stores. Identity keeps its own editor in `/essence`.
+- **Memory** shows the pages of Essence. Press **←** or **→** to select a page. On a writable store with an undo-capable companion, **Enter** edits the selected landscape, stroke or month; **Alt+U** undoes its last save while the tab stays open. [Memory editing](essence.md#browse-memory) explains conflicts and read-only stores. Identity keeps its own editor in `/essence`.
 - **Helpers** lists the agents that work or worked for this chat. **Enter** or a click shows an agent's chat.
 
 On a page, **F7** and **F8** pick the previous or next thing in the photo, and the arrow keys, **PgUp**, **PgDn** and the wheel scroll. Tabs need the split screen (`display.splitToolDetails`).
@@ -85,11 +85,11 @@ On a page, **F7** and **F8** pick the previous or next thing in the photo, and t
 
 In the default fullscreen view, you can run multiple sessions in one terminal. Each is a chat you steer directly; helpers work on tasks within a chat. The chats share your profile and Mabus identity, but each keeps its own draft, history, tool activity and pending questions. Opening or switching chats keeps the current screen visible until the next chat draws.
 
-Press **Shift+F5** in Home or Chat, or type `/new`, to open another chat. Click a landmark in Chat or use **Shift+F7** (previous) and **Shift+F8** (next) to switch. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a chat does not approve anything.
+Press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another chat. Click a tree in Chat or use **Shift+F7** (previous) and **Shift+F8** (next) to switch. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a tree does not approve anything.
 
-There is no ten-chat limit. To jump straight to a chat, select it on Home. Sending a new request from Home also opens a chat (an empty initial chat is reused only if no request is pending). If the new chat refuses the request or closes before accepting it, the request returns to Home. Typing, selections and undo in the new chat stay separate from the incoming request.
+There is no ten-chat limit. To jump straight to a chat, select it on Home.
 
-Each additional chat is a live local CLI process and uses memory until it closes. Quitting an additional chat returns to the original one. Quitting the original chat asks before closing its other chats. Closing the terminal ends the workspace; saved transcripts can be reopened from History. The workspace is for the fullscreen terminal. Inline mode, native rendering and collab guests do not launch siblings. Launches with `--no-session`, `--api-key`, extension-owned CLI flags, literal prompt overrides or relative `PI_CONFIG_FILES` overlays stay single-chat rather than transferring secrets or silently changing policy. Turning off `display.splitToolDetails` switches `/new` and `/resume` to in-place operation, including selections from the resume picker. In single-chat mode, Home still starts or resumes a conversation in place and asks before stopping active work. If a History file cannot be opened, the current chat stays open. In a live workspace, History does not reopen a chat when exclusive ownership cannot be confirmed.
+Each additional chat is a live local CLI process and uses memory until it closes. Quitting an additional chat returns to the original one. Quitting the original chat asks before closing its other chats. Closing the terminal ends the workspace; saved transcripts can be reopened from History. The workspace is for the fullscreen terminal. Inline mode, native rendering and collab guests do not launch siblings. Launches with `--no-session`, `--api-key`, extension-owned CLI flags, literal prompt overrides or relative `PI_CONFIG_FILES` overlays stay single-chat rather than transferring secrets or silently changing policy. Turning off `display.splitToolDetails` switches `/new` and `/resume` to in-place operation, including selections from the resume picker. In single-chat mode, selecting a History entry resumes it in place and asks before stopping active work. If a History file cannot be opened, the current chat stays open. In a live workspace, History does not reopen a chat when exclusive ownership cannot be confirmed.
 
 ## Approvals and background work
 

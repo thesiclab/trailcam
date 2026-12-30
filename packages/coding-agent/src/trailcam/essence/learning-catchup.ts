@@ -17,7 +17,7 @@ export interface SentRange {
 	lastId: string;
 }
 
-/** Every possibly sent range in a learning queue, whatever its grant. Read before re-consent replaces the queue. */
+/** Every possibly sent range in a learning queue, whatever its grant. */
 export function sentRanges(queueFile: string): SentRange[] {
 	const db = new Database(queueFile, { readonly: true });
 	try {
@@ -95,7 +95,7 @@ export async function planCatchUp(options: {
 
 /** Queue the planned ranges the companion has never seen. Returns how many ranges were queued. */
 export function applyCatchUp(queue: LearningQueue, plan: CatchUpPlan): number {
-	const before = queue.list(plan.ranges[0]?.ref.revision ?? "").length;
-	for (const r of plan.ranges) if (r.status === "unseen") queue.enqueue(r.ref, r.idAt);
-	return queue.list(plan.ranges[0]?.ref.revision ?? "").length - before;
+	let inserted = 0;
+	for (const r of plan.ranges) if (r.status === "unseen") inserted += queue.enqueueCatchUp(r.ref, r.idAt);
+	return inserted;
 }

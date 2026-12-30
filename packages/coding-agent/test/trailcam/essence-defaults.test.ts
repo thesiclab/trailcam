@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { cfgOffline } from "../../src/config/auxiliary-model-policy";
 import { Settings } from "../../src/config/settings";
 import {
@@ -67,6 +68,7 @@ function harness(
 		/** Runs before each load of chat memory; a throw makes that load fail. */
 		load?: () => void;
 		check?: boolean;
+		learning?: boolean;
 		/** The companion ships hooks that read host facts. */
 		listChecks?: () => Promise<unknown>;
 		answer?: string;
@@ -79,7 +81,8 @@ function harness(
 		protocol?: number;
 		persistent?: boolean;
 		create?: (staging: string) => Promise<void> | void;
-		select?: (title: string) => Promise<Reply> | Reply;
+		select?: (title: string, items: string[], selected: string) => Promise<Reply> | Reply;
+		confirm?: (title: string, message: string) => boolean;
 		inspect?: { kind: string; format: number; writable: boolean; migrationRequired: boolean };
 	} = {},
 ) {
@@ -107,6 +110,7 @@ function harness(
 					context: 1,
 					browse: 1,
 					...(options.check && { check: 1 }),
+					...(options.learning && { proposal: 1, synthesis: 3, history: 1 }),
 					...(options.models && { landscapeShortlist: 1 }),
 				},
 			};
@@ -188,7 +192,14 @@ function harness(
 		getContextUsage: () => ({ tokens: contextPercent, contextWindow: 100, percent: contextPercent }),
 		mode: "tui",
 		model: undefined as ExtensionContext["model"],
-		modelRegistry: { getAvailable: () => options.models ?? [] },
+		isIdle: () => false,
+		modelRegistry: {
+			getAvailable: () => options.models ?? [],
+			...(options.learning && {
+				find: (provider: string, id: string) => options.models?.find(m => m?.provider === provider && m.id === id),
+				peekApiKeyWithBinding: async () => ({ apiKey: "fixture" }),
+			}),
+		},
 		ui: {
 			notify: (message: string) => {
 				notices.push(message);
@@ -200,11 +211,11 @@ function harness(
 					pageQuestions.push({ selected: items[opts?.initialIndex ?? 0]!, items });
 				shown.resolve();
 				if (replies.length) return replies.shift();
-				if (options.select) return options.select(title);
+				if (options.select) return options.select(title, items, items[opts?.initialIndex ?? 0]!);
 				return options.answer ?? "Got it";
 			},
 			input: async () => replies.shift(),
-			confirm: async () => true,
+			confirm: async (title: string, message: string) => options.confirm?.(title, message) ?? true,
 			editor: async (_title: string, prefill: string) => {
 				drafts.push(prefill);
 				const reply = replies.shift();
@@ -478,6 +489,116 @@ test("the person's model switch asks with their next message; an automatic one d
 	// The current choice stays selected, and now belongs to another company than the chat model.
 	expect(h.pageQuestions[1]!.selected).toMatch(/^openai-codex\/gpt-5\.6-luna: your messages will also go to OpenAI/);
 	expect(cfgEssencePageModel.get(h.settings)).toBe("openai-codex/gpt-5.6-luna");
+});
+
+// Only offline route previews: fixture credentials, synthetic companion, no idle dispatch and no page-model requests.
+const learnOld = buildModel({
+	api: "openai-completions",
+	provider: "ollama",
+	id: "old",
+	name: "Old",
+	baseUrl: "http://127.0.0.1:1/v1",
+	input: ["text"],
+	reasoning: false,
+	contextWindow: 16384,
+	maxTokens: 4096,
+	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+});
+const learnNew = { ...learnOld, id: "new" };
+async function learningHarness(answer: "enter" | "escape" | "alternative", confirm = true) {
+	const questions: { title: string; items: string[]; selected: string }[] = [];
+	const confirmations: string[] = [];
+	const h = harness({
+		learning: true,
+		models: [model, learnOld, learnNew],
+		select(title, items, selected) {
+			if (title.startsWith("Essence is on")) return "Got it";
+			if (title.includes("Which model picks the memory page")) return "Off: word ranking alone";
+			if (title.startsWith("Chat model changed")) {
+				questions.push({ title, items, selected });
+				return answer === "enter" ? selected : answer === "alternative" ? "ollama/new" : undefined;
+			}
+		},
+		confirm(title, message) {
+			confirmations.push(`${title}\n${message}`);
+			return confirm;
+		},
+	});
+	fs.mkdirSync(h.profile.freshPath, { recursive: true, mode: 0o700 });
+	h.ctx.model = learnOld;
+	await h.start();
+	expect(h.profile.read()).toMatchObject({ learning: { provider: "ollama", id: "old" } });
+	expect(questions).toEqual([]);
+	const switchTo = async (m: typeof h.ctx.model) => {
+		h.ctx.model = m;
+		await h.fire("model_selected");
+	};
+	return { h, switchTo, questions, confirmations };
+}
+
+test("learning offers the explicit chat model first, after the page prompt, and keeps a paused grant paused", async () => {
+	const { h, switchTo, questions, confirmations } = await learningHarness("enter");
+	h.replies.push("Learning", "Pause");
+	await h.essence("");
+	await switchTo(learnNew);
+	await typed(h, "extension");
+	expect(questions).toEqual([]);
+	await typed(h);
+	expect(questions.map(q => [q.items[0], q.selected])).toEqual([["ollama/new", "ollama/new"]]);
+	expect(h.dialogs.at(-2)).toContain("Which model picks the memory page");
+	expect(confirmations.at(-1)).toContain("Earlier queued ranges are held for explicit retry");
+	expect(h.profile.read()).toMatchObject({ learning: { provider: "ollama", id: "new", policy: "automatic" } });
+	h.replies.push("Learning", "Back");
+	await h.essence("");
+	expect(h.dialogs.at(-1)).toContain("paused");
+	await typed(h);
+	expect(questions).toHaveLength(1);
+});
+
+test.each(["escape", "decline"] as const)(
+	"cancel learning model change (%s) leaves original consent intact",
+	async how => {
+		const { h, switchTo, questions, confirmations } = await learningHarness(
+			how === "escape" ? "escape" : "enter",
+			false,
+		);
+		const before = h.profile.read();
+		await switchTo(learnNew);
+		await typed(h);
+		expect(questions).toHaveLength(1);
+		expect(confirmations).toHaveLength(how === "escape" ? 0 : 1);
+		expect(h.profile.read()).toEqual(before);
+	},
+);
+
+test("an ineligible chat model offers explicit learning alternatives without preselecting another destination", async () => {
+	const { h, switchTo, questions } = await learningHarness("alternative");
+	await switchTo(model);
+	await typed(h);
+	expect(questions).toEqual([
+		{
+			title: expect.stringContaining("not eligible"),
+			items: ["Keep current learning choice: ollama/old", "ollama/old", "ollama/new"],
+			selected: "Keep current learning choice: ollama/old",
+		},
+	]);
+	expect(h.profile.read()).toMatchObject({ learning: { id: "new" } });
+});
+
+test("learning ignores an automatic fallback, a superseded explicit switch, and switches while learning is off", async () => {
+	const { h, switchTo, questions } = await learningHarness("enter");
+	h.ctx.model = model;
+	await typed(h);
+	await switchTo(learnOld);
+	h.ctx.model = learnNew;
+	await typed(h);
+	expect(questions).toEqual([]);
+	h.replies.push("Learning", "Turn learning off");
+	await h.essence("");
+	await switchTo(learnOld);
+	await typed(h);
+	expect(questions).toEqual([]);
+	expect(h.profile.read()).toMatchObject({ learning: false });
 });
 
 test("a switch in an offline session keeps the saved choice selected, so Enter does not drop it", async () => {
