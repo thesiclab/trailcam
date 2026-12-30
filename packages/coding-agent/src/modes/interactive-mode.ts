@@ -65,6 +65,7 @@ import {
 } from "../wrapped/offer";
 import { playWrapped } from "../wrapped/play";
 import chalk from "@thesiclab/trailcam-utils/chalk";
+import { pathIsWithin } from "@thesiclab/trailcam-utils/dirs";
 
 import { requestSupervisedRestart } from "../cli/restart-supervisor";
 import type { CollabGuestLink } from "../collab/guest";
@@ -368,8 +369,13 @@ import { MemoryPage } from "../ui/scene/memory-page";
 import { Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
-import { isWorkspaceMember } from "./interactive/workspace-screen";
-import { LiveWorkspace, type ChatSummary } from "./interactive/live-workspace";
+import { isFreshWorkspaceMember, isWorkspaceMember } from "./interactive/workspace-screen";
+import {
+	LiveWorkspace,
+	type ChatSummary,
+	type FreshCloseFailure,
+	type WorkspaceRestart,
+} from "./interactive/live-workspace";
 import { stepTitle, treeOf, viewStep } from "../ui/scene/steps";
 import { memoryPages } from "../trailcam/essence/pages";
 import { readOtherWindows } from "./interactive/other-windows";
@@ -888,6 +894,8 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #details: ToolDetails;
 	readonly #places: Places;
 	readonly #workspace = signal<LiveWorkspace | undefined>(undefined);
+	#handoffOnStop = false;
+	#restartViaOwner = false;
 	readonly #liveRun = signal(false);
 	#kiosk!: KioskPage;
 	#kioskReturn?: string;
@@ -1553,6 +1561,9 @@ export class InteractiveMode implements InteractiveModeContext {
 	#ownedWorktrees: SessionWorktree[] = [];
 	/** Owned worktrees whose `post-checkout` hook is still running: an exit keeps them. */
 	#worktreesInHook = new Set<SessionWorktree>();
+	get isReplacingChat(): boolean {
+		return this.#handoffOnStop;
+	}
 	get isShuttingDown(): boolean {
 		return this.#isShuttingDown;
 	}
@@ -2670,7 +2681,9 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	/** Enabled only by the regular interactive launcher after normal startup and policy checks. */
 	enableLiveWorkspace(argv: string[]): boolean {
-		if (!this.splitToolDetails || !this.shell.host || this.shell.native() || this.collabGuest) return false;
+		if (!this.shell.host || this.shell.native() || this.collabGuest) return false;
+		// Inline terminals have a replacement slot but never accept an ordinary sibling launch.
+		if (!this.splitToolDetails && isWorkspaceMember() && !isFreshWorkspaceMember()) return false;
 		if (this.#workspace.peek()) return true;
 		const workspace = new LiveWorkspace(
 			{
@@ -2724,6 +2737,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				},
 			},
 			argv,
+			this.#ownedWorktrees,
 		);
 		this.#workspace.set(workspace);
 		// A modal normally takes all keys. Only the explicit workspace shortcuts may leave a waiting
@@ -2772,7 +2786,8 @@ export class InteractiveMode implements InteractiveModeContext {
 			});
 		});
 		this.#eventBusUnsubscribers.push(() => {
-			workspace.dispose();
+			// /fresh keeps the private IPC owner until the replacement has taken its slot.
+			if (!this.#handoffOnStop && !this.#restartViaOwner) workspace.dispose();
 			this.#workspace.set(undefined);
 		});
 		return true;
@@ -7623,8 +7638,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
-	async #confirmWorkspaceClose(signal: AbortSignal): Promise<boolean> {
-		const other = this.#workspace.peek()?.otherCount ?? 0;
+	async #confirmWorkspaceClose(
+		signal: AbortSignal,
+		other = this.#workspace.peek()?.otherCount ?? 0,
+	): Promise<boolean> {
 		return (
 			!other ||
 			(await this.showHookConfirm(
@@ -7700,9 +7717,15 @@ export class InteractiveMode implements InteractiveModeContext {
 		const policy = cfgWorktreeOnExit.get(this.settings);
 		if (policy === "keep") return [];
 		const owned: SessionWorktree[] = [];
+		const workspace = this.#workspace.peek();
+		const others = workspace?.member
+			? workspace.chats.peek().filter(chat => chat.id !== this.sessionManager.getSessionId())
+			: [];
 		for (const worktree of this.#ownedWorktrees) {
 			if (this.#worktreesInHook.has(worktree)) {
 				this.showWarning(`Kept worktree ${shortenPath(worktree.path)}: its post-checkout hook is still running.`);
+			} else if (others.some(chat => pathIsWithin(worktree.path, chat.cwd))) {
+				this.showWarning(`Kept worktree ${shortenPath(worktree.path)}: another open chat is using it.`);
 			} else {
 				owned.push(worktree);
 			}
@@ -7733,7 +7756,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	async restart(): Promise<void> {
 		if (this.#isShuttingDown) return;
 		const workspace = this.#workspace.peek();
-		if (workspace?.member) {
+		if (workspace?.member && !workspace.originalSlot) {
 			this.showWarning("Restart from the original workspace chat.");
 			return;
 		}
@@ -7750,19 +7773,34 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 		if (this.#isShuttingDown) return;
 		const signal = this.#beginClose();
-		if (!(await this.#confirmWorkspaceClose(signal))) {
+		const siblings = workspace?.member
+			? workspace.chats.peek().filter(chat => chat.id !== this.sessionManager.getSessionId()).length
+			: workspace?.otherCount;
+		if (!(await this.#confirmWorkspaceClose(signal, siblings))) {
 			this.#abandonClose();
 			return;
 		}
 		try {
-			await this.#teardown({ reason: postmortem.Reason.EXIT });
+			await this.#teardown({ reason: postmortem.Reason.EXIT }, workspace?.member);
 		} catch (error) {
+			this.#restartViaOwner = false;
 			this.#handleTeardownError("restart", error);
 			return;
 		}
 
 		const sessionFile = this.sessionManager.isSessionOnDisk() ? this.sessionManager.getSessionFile() : undefined;
-		const cmd = buildResumeArgv(sessionFile, this.sessionManager.getCwd());
+		const target = { file: sessionFile, cwd: this.sessionManager.getCwd() };
+		if (workspace?.member) {
+			await workspace.restartViaOwner(target);
+			workspace.dispose();
+			await this.#quitHostOwned(0);
+			return;
+		}
+		await this.#restartHost(target);
+	}
+
+	async #restartHost(target: WorkspaceRestart): Promise<void> {
+		const cmd = buildResumeArgv(target.file, target.cwd);
 		const resumeToken = getProgramResumeToken();
 		await postmortem.cleanup();
 		await postmortem.drainStdout();
@@ -7832,7 +7870,15 @@ export class InteractiveMode implements InteractiveModeContext {
 	 * Shared `shutdown()`/`restart()` teardown: dispose the session and hand the terminal back.
 	 * `reason` is the dispose reason; absent, running turns are stopped as by a quit.
 	 */
-	async #teardown(options?: { clearResume?: boolean; reason?: postmortem.Reason }): Promise<void> {
+	async #teardown(
+		options?: {
+			clearResume?: boolean;
+			reason?: postmortem.Reason;
+		},
+		restartViaOwner = false,
+	): Promise<FreshCloseFailure | undefined> {
+		this.#restartViaOwner = restartViaOwner;
+		let failure: FreshCloseFailure | undefined;
 		// A loop condition, auto-submit or goal continuation must not fire into a disposing session.
 		this.#abortLoopCondition();
 		this.#cancelLoopAutoSubmit();
@@ -7852,6 +7898,12 @@ export class InteractiveMode implements InteractiveModeContext {
 			// The memoized teardown shared with signals (registered in `init()`; before that, dispose directly).
 			if (this.#signalTeardown) await this.#signalTeardown(options?.reason);
 			else await this.session.dispose({ reason: options?.reason });
+		} catch (error) {
+			// A disposed agent cannot be resumed in place; its dispose promise is memoized.
+			// Only a sealed, unowned journal can safely hand its slot to another process.
+			if (!this.#handoffOnStop || !this.session.isDisposed) throw error;
+			failure = this.sessionManager.isSealedAndUnowned ? "journal-failed" : "incomplete";
+			logger.warn("Fresh chat teardown did not finish cleanly", { failure, error: errorMessage(error) });
 		} finally {
 			clearTimeout(stillClosingTimer);
 		}
@@ -7870,6 +7922,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		} catch (error) {
 			logger.warn("Terminal hand-back failed during teardown", { error: errorMessage(error) });
 		}
+		return failure;
 	}
 
 	requestShutdown(): void {
@@ -8739,8 +8792,88 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (await this.#commandController.handleNewCommand()) await this.#applyPlanModeDefault();
 	}
 
-	handleFreshCommand(): Promise<void> {
-		return this.#commandController.handleFreshCommand();
+	async handleFreshCommand(): Promise<void> {
+		if (this.#isShuttingDown || this.#vibeSessionTransitionBlocked()) return;
+		const workspace = this.#workspace.peek();
+		if (!workspace || process.platform === "win32" || this.collabGuest || !this.sessionManager.getSessionFile()) {
+			this.showWarning("This launch cannot safely start a fresh chat here. Your chat is unchanged.");
+			return;
+		}
+		if (this.#worktreesInHook.size) {
+			this.showWarning("A worktree checkout hook is still running. Try /fresh after it finishes.");
+			return;
+		}
+		const chat = this.#openJob(false);
+		const { cwd, id } = chat;
+		const queue = this.session.getQueuedMessages();
+		const draft = this.composer.text().trim();
+		const jobs = this.session.getAsyncJobSnapshot()?.running.length ?? 0;
+		const helpers = this.#frame.workShelf.helpers().filter(helper => helper.status === "running");
+		const work = this.#kioskWork().filter(row => !row.finished && !row.executing);
+		const questions = this.#kioskQuestions();
+		const affected = [
+			(this.session.hasPendingWake || this.session.isStreaming || chat.state === "running") && "Running work stops.",
+			jobs && `Running jobs: ${jobs}.`,
+			work.length &&
+				`Unfinished work (${work.length}) stays here: ${work
+					.slice(0, 3)
+					.map(w => w.title)
+					.join(", ")}.`,
+			(queue.steering.length || queue.followUp.length || this.compactionQueuedMessages.length) &&
+				"Queued messages will not be sent.",
+			((draft && draft !== "/fresh") || this.composer.pendingImages.length || this.composer.pendingAudios.length) &&
+				"The draft and attachments do not move to the new chat.",
+			questions.length && `Open questions or approvals: ${questions.length}. None will be answered or transferred.`,
+			helpers.length &&
+				`Running helpers stop: ${helpers
+					.map(h => h.id)
+					.slice(0, 3)
+					.join(", ")}.`,
+		].filter(Boolean);
+		try {
+			const ended = await workspace.replaceHere(cwd, async () => {
+				// This is not a shutdown yet. In particular, cancelling the prompt must not arm
+				// the force-quit shortcut or suspend this chat's work.
+				const yes = await this.showHookConfirm(
+					`Replace ${chat.name} with a fresh chat?`,
+					[`Keep its history. Start empty in ${cwd}. Other chats stay open.`, ...affected].join("\n"),
+					{ signal: this.#dialogLifetime.signal, hostOnly: true, initialIndex: 1 },
+					{ kind: "user" },
+				);
+				if (!yes || this.#isShuttingDown || this.session.isDisposed) return false;
+				this.#handoffOnStop = true;
+				const signal = this.#beginClose();
+				try {
+					if (
+						!(await this.session.confirmClose(signal)) ||
+						signal.aborted ||
+						this.session.isDisposed ||
+						this.sessionManager.getSessionId() !== id ||
+						this.sessionManager.getCwd() !== cwd ||
+						this.#worktreesInHook.size
+					)
+						return false;
+					// Materialize even a previously lazy session before relinquishing its ownership.
+					await this.sessionManager.ensureOnDisk();
+					await this.session.flushToDisk();
+					return (await this.#teardown({ clearResume: true })) ?? true;
+				} finally {
+					this.#handoffOnStop = false;
+					if (!this.session.isDisposed) this.#abandonClose();
+				}
+			});
+			if (ended) {
+				workspace.dispose();
+				if (ended === true) await this.#quitHostOwned(0);
+				else {
+					// Restore the active slot's real launch folder even if the original CLI had no --cwd.
+					process.chdir(ended.cwd);
+					await this.#restartHost(ended);
+				}
+			}
+		} catch (error) {
+			this.showError(`Could not replace this chat: ${errorMessage(error)}`);
+		}
 	}
 
 	handleResetContextCommand(): Promise<void> {

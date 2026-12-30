@@ -1,4 +1,5 @@
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
+import { isFreshWorkspaceMember } from "../../modes/interactive/workspace-screen";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as logger from "@thesiclab/trailcam-utils/logger";
@@ -268,6 +269,8 @@ export function nativeEssenceExtension(
 	now: () => number = Date.now,
 ): ExtensionFactory {
 	return pi => {
+		// Replacing a slot reuses consent. It isn't first-time setup or a request to change models.
+		let replacement = isFreshWorkspaceMember();
 		let runtime: LearningRuntime | undefined;
 		let checks: NativeChecks | undefined;
 		let lifecycle = 0;
@@ -296,7 +299,8 @@ export function nativeEssenceExtension(
 			// A startup check still running decides whether this prompt is the first with a model.
 			if (dialog) await dialog;
 			const attended = typed && event.reason === "prompt" && ctx.agent.kind === "main";
-			const ask = attended && chatted !== chatName(ctx) ? switched : undefined;
+			const ask =
+				attended && (!replacement || chatted !== undefined) && chatted !== chatName(ctx) ? switched : undefined;
 			if (attended) {
 				switched = undefined;
 				chatted = chatName(ctx);
@@ -483,6 +487,7 @@ export function nativeEssenceExtension(
 			try {
 				const profile = new EssenceProfile(home, getActiveProfile(), cwd);
 				const saved = startup ? profile.read() : profile.readForManagement();
+				if (startup && (saved?.mode === "off" || (replacement && !saved))) return;
 				const learning = (runtime ??= new LearningRuntime(profile, client, owners, note =>
 					pi.sendMessage(
 						{ customType: "essence-ask", content: prompt.render(notes, note).trim(), display: false },
@@ -490,7 +495,6 @@ export function nativeEssenceExtension(
 					),
 				));
 				const rules = (checks ??= new NativeChecks(profile, client, owners, settings()));
-				if (startup && saved?.mode === "off") return;
 				const chat = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model selected";
 				if (
 					!startup &&
@@ -582,7 +586,7 @@ export function nativeEssenceExtension(
 					await learning.start(ctx, saved, engine);
 					if (activation !== lifecycle) return;
 					await builtins?.start(ctx, profile, bound);
-					if (activation !== lifecycle) return;
+					if (activation !== lifecycle || replacement) return;
 					// A session that ended without an answer leaves the notice available on relaunch.
 					if (writable) await announce(ctx, profile, bound, activation);
 					await firstPageModel(ctx, profile, engine, activation);
@@ -812,6 +816,7 @@ export function nativeEssenceExtension(
 		});
 		pi.on("session_switch", async (event, ctx) => {
 			lifecycle++;
+			replacement = false;
 			switched = undefined;
 			chatted = chatName(ctx);
 			builtins?.reset();

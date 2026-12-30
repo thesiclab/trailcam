@@ -2582,6 +2582,8 @@ export class InputController {
 	}
 
 	handleCtrlC(clearDraft = true): void {
+		// /fresh is never permission to force-exit the process that owns the other chats.
+		if (this.ctx.isReplacingChat) return;
 		// Sync-flush the session JSONL so in-flight writes survive a hard exit.
 		// The terminal driver consumes Ctrl+C as a key event in raw mode, so postmortem's
 		// process-level SIGINT handler never fires. shutdown() awaits its own

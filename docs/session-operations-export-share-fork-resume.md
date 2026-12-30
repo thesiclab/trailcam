@@ -26,7 +26,8 @@ This document describes operator-visible behavior for session export, sharing, c
 | `--export <session.jsonl> [outputPath]`   | CLI startup fast-path        | No runtime session mutation                   | No active session; reads target file                                                                                                                                         | HTML file                                                                           |
 | `/share`                                  | Slash command (TUI/headless) | No                                            | No                                                                                                                                                                           | Encrypted share link (gist or share server); temp HTML only for TUI custom handlers |
 | `/new`                                    | Interactive slash command    | Yes (starts an empty conversation)            | Switches identity and materializes a new header in persistent mode                                                                                                           | None                                                                                |
-| `/fresh`                                  | Slash command (TUI/headless) | Yes (provider-facing in-memory id/state only) | No; keeps current session file/header                                                                                                                                        | None                                                                                |
+| `/fresh`                                  | Interactive slash command    | Yes (replaces the selected chat)              | Keeps the old file; starts a separate CLI with a new session ID in the same slot and cwd                                                                                      | None                                                                                |
+| `/fresh`                                  | Headless slash command       | Yes (provider stream state only)              | Keeps the current file, history and identity                                                                                                                                 | None                                                                                |
 | `/clear`                                  | Interactive slash command    | Yes (clears live/model conversation context)  | Retains identity/file/history; a lazy session still follows the normal persistence gate                                                                                      | Appends `reset_boundary`                                                            |
 | `/delete`                                 | Interactive slash command    | Yes (starts an empty conversation)            | Attempts to delete the current persisted session and artifacts, then switches to a lazy successor (no empty file until content)                                              | None                                                                                |
 | `/fork`                                   | Interactive slash command    | Yes (active session identity changes)         | Creates new session file and switches current session to it (persistent mode only)                                                                                           | Copies artifact directory to new session namespace when present                     |
@@ -246,28 +247,17 @@ cancel either operation. Both are rejected while vibe mode is active.
 
 ## Fresh
 
-`/fresh` (TUI/headless) resets the provider-facing stream state of the current
-session **without touching the local transcript, session file, or header**. Use
-it to recover from a wedged or corrupted provider stream (stale prompt cache,
-a mid-turn glitch, or a server-side conversation id that has drifted) while
-keeping the conversation you can see.
+In the terminal, `/fresh` asks before ending the selected chat. The prompt names the chat and folder and reports affected work, pending questions, helpers, and unsent input. Choose **No** to keep working. Choosing **Yes** closes only that chat: its history stays available through History or `/resume`. No draft, question, approval or running helper moves to the replacement.
 
-`AgentSession.freshSession()`:
+The replacement opens **in the same slot and working directory**. It is a separate CLI with a new session ID, and reads the current startup files, settings and memory as on a normal launch. This works in the original chat, an additional chat, or a single supported terminal chat. Other chats keep their own drafts, running work and approval prompts. If the launch policy cannot be reproduced safely, the command leaves the chat open.
 
-- Is rejected while the agent is streaming — wait for the response to finish or
-  abort it first.
-- Closes every cached provider-session state entry (server-side conversation /
-  prompt-cache handles) and reports how many were pruned.
-- Mints a fresh provider session id and re-keys memory state, so the next turn
-  rebuilds from the local conversation.
-- Leaves the local transcript, session file, and Trailcam session-manager identity
-  unchanged; the provider-facing `AgentSession.sessionId` changes.
+Queued input includes follow-ups waiting for compaction. A replacement keeps responsibility for worktrees the slot created; `/fresh` never removes its working directory. Normal exit applies `worktree.onExit` and keeps any checkout still used by another open chat. `/restart` in the replacement original slot still asks before closing siblings and restores the replacement’s saved session, not its predecessor.
 
-Because it keeps both the visible and model-facing conversation, `/fresh`
-differs from `/clear` (clear the live/model conversation in place), `/new`
-(start a brand-new empty session), and `/delete` (attempt to delete the current
-session and start a new one). Only `/fresh` preserves the existing conversation
-while giving the provider stream state a clean slate.
+The old chat finishes its normal shutdown and releases ownership before startup. With automatic learning enabled, the ordinary startup sorter can now process the closed chat’s scrapbook; open chats stay excluded. Paused, review, disabled and read-only modes do not auto-sort. `/fresh` does not change learning settings. If the fresh CLI cannot start, press **R** to retry the same slot or **B** to return to another chat (exit if none remain). Neither choice repeats the old chat’s shutdown.
+
+If the journal’s final save fails after the chat has ended, the terminal tells you its last changes may not be saved. Nothing starts automatically. **R** starts a new chat in that slot; it does not repair the old journal. **B** returns to another open chat without answering its pending request (or exits if there are no others). If ownership could not be released, only **B** is available.
+
+Headless `/fresh` and the SDK’s `AgentSession.freshSession()` keep their provider-reset behavior: when idle they discard cached provider stream state and rotate the provider-facing ID, keeping the local transcript and session identity. They do not close or replace a terminal chat.
 
 ## Clear
 
@@ -298,8 +288,7 @@ command aborts it and waits for it to stop before resetting.
   This does not emit `session_switch` or allow handlers to cancel the clear.
 
 The TUI clears its rendered transcript after a successful clear. This differs
-from `/fresh`, which rotates provider stream state without clearing the
-conversation; `/new`, which creates a new session identity and transcript file;
+from interactive `/fresh`, which ends the session and starts another in its place; `/new`, which creates a new session identity and transcript file;
 and `/delete`, which attempts to delete the old persisted session before starting
 a new one.
 

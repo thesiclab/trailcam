@@ -177,6 +177,14 @@ describe("InteractiveMode pre-quit extension gate", () => {
 	});
 
 	it.each(["restart", "extension shutdown"])("declining workspace %s keeps every owner open", async kind => {
+		// This is the physical terminal owner, not the workspace child that may have launched bun test.
+		const child = process.env.TRAILCAM_WORKSPACE_CHILD;
+		using _restoreOwner = {
+			[Symbol.dispose]() {
+				if (child !== undefined) process.env.TRAILCAM_WORKSPACE_CHILD = child;
+			},
+		};
+		delete process.env.TRAILCAM_WORKSPACE_CHILD;
 		Object.defineProperty(h.mode, "splitToolDetails", { value: true, configurable: true });
 		expect(h.mode.enableLiveWorkspace([])).toBe(true);
 		const saved = Object.getOwnPropertyDescriptor(LiveWorkspace.prototype, "otherCount")!;
