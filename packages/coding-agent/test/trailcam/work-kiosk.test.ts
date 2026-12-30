@@ -8,7 +8,13 @@ import { initTheme } from "../../src/ui/theme/service";
 import { type SessionEntry } from "../../src/session/session-entries";
 import { defaultFormData, type FormAnswer, formAnswers } from "../../src/tools/html-form/data";
 import { parseHtmlForm } from "../../src/tools/html-form/parse";
-import { savedKioskChat, pendingQuestions, localWork, KioskHistory } from "../../src/trailcam/work-kiosk";
+import {
+	savedKioskChat,
+	pendingQuestions,
+	localWork,
+	KioskHistory,
+	type KioskChat,
+} from "../../src/trailcam/work-kiosk";
 import { readBoard } from "../../src/trailcam/work-kiosk-board";
 import { KioskPage } from "../../src/ui/scene/kiosk-page";
 import { Places } from "../../src/ui/scene/page";
@@ -380,6 +386,63 @@ it("keeps the picked chat through a rename and reorder, and falls back to the lo
 	chats.set([b!]);
 	page.key?.({ kind: "press", id: "enter", raw: "" });
 	expect(opened).toBe("b");
+});
+
+it("keeps the selected saved question actionable until a complete refresh confirms its chat is gone", async () => {
+	const live = { id: "live", name: "Live", questions: [{ id: "q", text: "Live question?" }] };
+	const saved = {
+		id: "saved",
+		name: "Saved",
+		questions: [
+			{ id: "skip", text: "First?" },
+			{ id: "q", text: "Second?" },
+		],
+	};
+	const other = { id: "other", name: "Other" };
+	const final = Promise.withResolvers<readonly KioskChat[]>();
+	let refreshing = false;
+	let prefix!: (chats: readonly KioskChat[]) => void;
+	const opened: string[] = [];
+	const page = new KioskPage(
+		{
+			live: () => [live],
+			current: () => live.id,
+			changesOwner: () => live.id,
+			board: async () => ({ config: {}, facts: [] }),
+			saved: (_, publish) => {
+				prefix = publish;
+				return refreshing ? final.promise : Promise.resolve([other, saved]);
+			},
+			chat: (chat, q) => opened.push(`${chat.id}:${q?.id}`),
+			link() {},
+		},
+		new ChangesPage(
+			() => [],
+			() => "/fixture",
+		),
+	);
+	const press = (id: string) => page.key?.({ id, kind: "press", raw: "" });
+	let close = page.open();
+	try {
+		await Promise.resolve();
+		press("s");
+		page.stand.pick(1);
+		press("down");
+		close();
+		refreshing = true;
+		close = page.open();
+		press("enter");
+		prefix([other]);
+		expect(page.stand.view(page.stand.picked()).name).toBe("Saved");
+		press("enter");
+		final.resolve([other]);
+		await Promise.resolve();
+		expect(page.stand.view(page.stand.picked()).name).toBe("Live");
+		press("enter");
+		expect(opened).toEqual(["saved:q", "saved:q", "live:q"]);
+	} finally {
+		close();
+	}
 });
 
 it("shows the chosen action and pages to the end of a wrapped question without losing the headings", () => {

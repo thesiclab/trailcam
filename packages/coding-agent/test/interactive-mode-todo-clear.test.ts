@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn, vi } from "bun:test";
 import { Agent } from "@thesiclab/trailcam-agent-core";
 import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import { InteractiveMode } from "@thesiclab/trailcam-coding-agent/modes/interactive-mode";
+import { cfgDisplaySplitToolDetails } from "@thesiclab/trailcam-coding-agent/modes/settings";
+import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
 import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "@thesiclab/trailcam-coding-agent/task";
@@ -139,6 +141,32 @@ describe("InteractiveMode todo HUD", () => {
 		expect(render()).toContain("1/2");
 		expect(render()).toContain("current worker task");
 		expect(render()).not.toContain("stale main task");
+	});
+
+	it("moves root tasks from In flight to Finished while the HUD stays focused on a helper", async () => {
+		const helper = newSession(SessionManager.inMemory(harness.dir));
+		try {
+			cfgDisplaySplitToolDetails.set(mode.settings, true);
+			await mode.init({ suppressWelcomeIntro: true });
+			session.setTodoPhases(todos("Root", { "Check root lens": "in_progress" }));
+			helper.setTodoPhases(todos("Helper", { "Check helper tripod": "in_progress" }));
+			spyOn(AgentLifecycleManager.global(), "ensureLive").mockResolvedValue(helper);
+			await mode.focusAgentSession("Scout");
+			expect(mode.viewSession).toBe(helper);
+			harness.term.frame.places.peek()!.go("kiosk");
+			await harness.term.waitFor(rows => rows.some(r => r.includes("Check root lens")));
+			expect(harness.term.screen().join("\n")).toMatch(/In flight\s+1[\s\S]*Finished\s+0/);
+
+			session.setTodoPhases(todos("Root", { "Check root lens": "completed" }));
+			await harness.term.waitFor(rows => rows.some(r => /Finished\s+1/.test(r)));
+			const board = harness.term.screen().join("\n");
+			expect(board).toMatch(/In flight\s+0[\s\S]*Finished\s+1[\s\S]*Check root lens/);
+			expect(board).not.toContain("Check helper tripod");
+			expect(mode.hud.todo.phases()).toEqual(helper.getTodoPhases());
+		} finally {
+			await mode.unfocusSession();
+			await helper.dispose();
+		}
 	});
 
 	it("keeps a matching todo open and the plan visible when its subagent completes", async () => {

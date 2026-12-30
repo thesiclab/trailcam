@@ -934,15 +934,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (wait?.kind === "question" && calls?.length && !wait.msg) return questions;
 		return d ? [d, ...questions] : questions;
 	});
+	// The HUD follows focus; the board follows its root session even while a helper owns the HUD.
+	readonly #kioskPlan = signal<TodoPhase[]>([]);
 	readonly #kioskWork = computed(() => {
 		this.#liveIdentityRevision();
-		const phases = this.#frame.workShelf.todo.phases();
-		// The HUD may be inspecting a helper. Its plan does not belong to the root chat.
-		return localWork(
-			this.#todoPhasesOwner && this.#todoPhasesOwner !== this.session ? this.session.getTodoPhases() : phases,
-			this.#frame.workShelf.helpers(),
-			this.sessionManager.getSessionId(),
-		);
+		return localWork(this.#kioskPlan(), this.#frame.workShelf.helpers(), this.sessionManager.getSessionId());
 	});
 	readonly #liveIdentityRevision = signal(0);
 	readonly #chatRows = computed<readonly ChatSummary[]>(() => {
@@ -2556,6 +2552,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			{
 				live: () => (this.collabGuest ? [] : this.#chatRows()),
 				current: () => this.sessionManager.getSessionId(),
+				historyScope: () => (this.collabGuest ? "" : this.sessionManager.getSessionDir()),
 				changesOwner: () => this.viewSession.sessionManager.getSessionId(),
 				request: () =>
 					(this.shell.dock.slot("approval").view() ?? this.shell.dock.slot("ask").view()) as UiNode | undefined,
@@ -3362,6 +3359,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 
 		await logger.time("InteractiveMode.init:todos", () => this.#loadTodoList());
+		this.#eventBusUnsubscribers.push(this.session.subscribeTodoPhases(this.#kioskPlan.set));
 
 		this.#syncFrameSettings();
 		if (!this.#ownsStartedUi) {

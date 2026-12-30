@@ -10,6 +10,7 @@ type Chat = KioskChat & Partial<Pick<OpenJob, "state">>;
 interface Source {
 	live: Accessor<readonly Chat[]>;
 	current: Accessor<string>;
+	historyScope?: Accessor<string>;
 	changesOwner: Accessor<string>;
 	request?: Accessor<UiNode | undefined>;
 	saved(signal: AbortSignal, publish: (chats: readonly KioskChat[]) => void): Promise<readonly KioskChat[]>;
@@ -34,6 +35,7 @@ const empty = ["No work in flight.", "No unanswered questions.", "No jobs or hel
 
 export class KioskPage implements ScenePage {
 	readonly #saved = signal<readonly KioskChat[]>([]);
+	#historyScope?: string;
 	readonly #board = signal<{ config: BoardConfig; facts: WorkFact[]; warning?: string }>({ config: {}, facts: [] });
 	readonly #error = signal("");
 	readonly #loading = signal(false);
@@ -249,16 +251,30 @@ export class KioskPage implements ScenePage {
 	};
 	open() {
 		const ctl = new AbortController();
+		const scope = this.source.historyScope?.() ?? this.source.current();
+		if (scope !== this.#historyScope) this.#saved.set([]);
+		this.#historyScope = scope;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const read = async () => {
 			await Promise.all([
 				this.source
 					.saved(ctl.signal, chats => {
-						if (!ctl.signal.aborted) this.#saved.set(chats);
+						if (ctl.signal.aborted) return;
+						// The scan publishes prefixes. Absence from one isn't evidence that the selected journal is gone.
+						const pick = this.#selection.peek();
+						const held = pick?.saved && this.#saved.peek().find(c => c.id === pick.id);
+						this.#saved.set(held && !chats.some(c => c.id === held.id) ? [...chats, held] : chats);
 					})
 					.then(
 						saved => {
 							if (!ctl.signal.aborted) {
+								const pick = this.#selection.peek();
+								if (
+									pick?.saved &&
+									!saved.some(c => c.id === pick.id) &&
+									!this.source.live().some(c => c.id === pick.id)
+								)
+									this.#chooseChat(this.source.current(), false);
 								this.#saved.set(saved);
 								this.#error.set("");
 							}
@@ -284,7 +300,6 @@ export class KioskPage implements ScenePage {
 		};
 		this.#loading.set(true);
 		this.#board.set({ config: {}, facts: [] });
-		this.#saved.set([]);
 		void read();
 		return () => {
 			ctl.abort();

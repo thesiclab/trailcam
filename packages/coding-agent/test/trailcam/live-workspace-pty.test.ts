@@ -315,17 +315,7 @@ test.skipIf(process.platform === "win32")(
 			await until(() => has("Cedar answered.") && !kiosk(), "the original chat after Kiosk");
 			terminal.write("\x1b[19;2~"); // Back to the resumed child for the exit checks.
 			await until(() => has("Blue recorded.") && !kiosk(), "the resumed child after answering");
-			terminal.write("Review fixture cards\r");
-			await until(() => has("1 of 2") && has("Keep birch?"), "the live deck in its owner");
-			terminal.write("\x1b[18;2~");
-			await until(() => has("Cedar answered.") && !has("1 of 2"), "the other chat");
-			terminal.write(back);
-			await until(() => kiosk() && has("Field Notes"), "the live picker");
-			terminal.write("\x1b[19~"); // F8 browses the next board, not the other CLI.
-			await until(() => kiosk() && has("Keep cedar?"), "both named cards on the other chat's Kiosk");
-			const cardRow = screen().findLastIndex(line => line.includes("Keep cedar?"));
-			const cardCol = screen()[cardRow]!.indexOf("Keep cedar?") + 1;
-			terminal.write(`\x1b[<0;${cardCol};${cardRow + 1}M\x1b[<0;${cardCol};${cardRow + 1}m`);
+			terminal.write("Review fixture samples\r");
 			await until(
 				() => has("Birch label?") && has("Cedar label?") && has("1 of 2 answered"),
 				"both questions on one form",
@@ -335,10 +325,13 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("\x1b[18;2~");
 			await until(() => has("Cedar answered.") && !has("Birch label?"), "the other chat");
 			terminal.write(back);
+			await until(() => kiosk() && has("Field Notes"), "the live picker");
+			terminal.write("\x1b[19~"); // F8 selects the Field Notes board without leaving the root CLI.
 			await until(
 				() => kiosk() && has("Birch label?") && has("Cedar label?"),
 				"both fields still pending on the other chat's Kiosk",
 			);
+			expect(headerName()).toBe(cedarName);
 			const row = screen().findLastIndex(line => line.includes("Cedar label?"));
 			const col = screen()[row]!.indexOf("Cedar label?") + 1;
 			terminal.write(`\x1b[<0;${col};${row + 1}M\x1b[<0;${col};${row + 1}m`);
@@ -346,6 +339,7 @@ test.skipIf(process.platform === "win32")(
 				() => !kiosk() && has("Label for cedar") && has("1 of 2 answered"),
 				"the chosen field with the first answer preserved",
 			);
+			expect(headerName()).toBe("Field Notes");
 			expect(submitted).toBeUndefined();
 			terminal.write("green\r"); // Advance to Submit without sending.
 			await until(() => has("2 of 2 answered") && has("❯ Submit"), "the completed form waiting for submission");

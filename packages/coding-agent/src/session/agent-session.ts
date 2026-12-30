@@ -1490,6 +1490,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#planModeReminderCount = 0;
 	#planModeReminderAwaitingProgress = false;
 	readonly #todo: TodoTracker;
+	readonly #todoListeners = new Set<() => void>();
 	readonly #scheduledPrompts: PromptScheduler;
 	readonly #leftoverProcesses: LeftoverProcessTracker;
 	readonly #autoParallel: AutoParallelCoordinator;
@@ -2896,7 +2897,10 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				this.#goalModeState?.enabled === true && this.#goalModeState.goal.status === "budget-limited",
 			prewalkWillHandoff: () => this.#prewalk.willHandoff,
 			consumeLastServedToolChoiceLabel: () => this.#toolChoiceQueue.consumeLastServedLabel(),
-			phasesChanged: () => this.#mirrorTodoPhases(),
+			phasesChanged: () => {
+				this.#mirrorTodoPhases();
+				for (const notify of this.#todoListeners) notify();
+			},
 		};
 		this.#todo = new TodoTracker(todoHost);
 		this.#scheduledPrompts = new PromptScheduler({
@@ -8879,6 +8883,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.#eventListeners = [];
 		this.#runStateListeners.clear();
 		this.#wakeStateListeners.clear();
+		this.#todoListeners.clear();
 		this.#beforeSessionSwitchListeners.clear();
 		this.#sessionChangeCallbacks.clear();
 		this.#secrets.dispose();
@@ -14308,6 +14313,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	getTodoPhases(): TodoPhase[] {
 		return this.#todo.phases;
+	}
+
+	/** Observe this session's current plan and each subsequent replacement, including branch rehydration. */
+	subscribeTodoPhases(listener: (phases: TodoPhase[]) => void): () => void {
+		const notify = () => listener(this.getTodoPhases());
+		notify();
+		this.#todoListeners.add(notify);
+		return () => this.#todoListeners.delete(notify);
 	}
 
 	setTodoPhases(phases: TodoPhase[]): void {
