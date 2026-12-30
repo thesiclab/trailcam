@@ -97,13 +97,43 @@ test.skipIf(process.platform === "win32")(
 	"clicking between chats preserves the Forest size chosen with F3",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-forest-size-");
-		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
+		const hook = tmp.join("pause-child.ts");
+		await Bun.write(
+			hook,
+			`export default pi => pi.on("session_start", async (_, ctx) => {
+				if (process.env.TRAILCAM_WORKSPACE_CHILD !== "1") return;
+				ctx.ui.setEditorText("Waiting before workspace attachment");
+				const gate = Promise.withResolvers();
+				const off = ctx.ui.onTerminalInput(data => {
+					if (data !== "#") return;
+					gate.resolve();
+					return { consume: true };
+				});
+				await gate.promise;
+				off();
+				ctx.ui.setEditorText("");
+			});`,
+		);
+		const trust = Bun.spawn([resolve(import.meta.dir, "../../../../trailcam"), "trust", hook], {
+			cwd: tmp.path(),
+			env: { HOME: tmp.path(), PATH: process.env.PATH, TRAILCAM_NO_ESSENCE: "1" },
+			stdin: new Blob(["y\n"]),
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		if ((await trust.exited) !== 0) throw new Error(await new Response(trust.stderr).text());
+		const args = ["--trusted-extension", hook];
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text }) => {
 			await see(s => s.includes("Start a new job"), "composer");
 			key("/rename Cedar\r");
 			await see(s => s.includes("Cedar") && !s.includes("/rename Cedar") && s.includes("idle"), "first tree");
 			key("draft one");
 			await see(s => s.includes("draft one"), "first draft");
 			key("\x1b[15;2~"); // Shift+F5
+			await see(s => s.includes("Waiting before workspace attachment") && s.includes("▀▀▀"), "child startup");
+			key("\x1bOR"); // F3 while startup still owns the screen
+			await see(s => s.includes("Waiting before workspace attachment") && !s.includes("▀▀▀"), "early F3");
+			key("#"); // Release session_start; only now can the child attach.
 			await see(s => s.includes("Cedar") && s.includes("switch chats") && !s.includes("draft one"), "new chat");
 			key("/rename Birch\r");
 			await see(s => s.includes("Birch") && !s.includes("/rename Birch"), "second tree");
@@ -122,10 +152,8 @@ test.skipIf(process.platform === "win32")(
 				const cell = `${rows[row]!.indexOf(name) + 1};${row + 1}`;
 				key(`\x1b[<0;${cell}M\x1b[<0;${cell}m`);
 			};
-			await see(s => s.includes("draft two") && height(s) > 0, "both trees and the expanded Forest");
-			const expanded = height(text());
-			key("\x1bOR"); // F3
-			await see(s => height(s) === 0, "minimized Forest");
+			await see(s => s.includes("draft two") && height(s) >= 0, "both trees after first focus");
+			expect(height(text())).toBe(0);
 			click("Cedar");
 			await see(s => s.includes("draft one") && height(s) === 0, "first chat, still minimized");
 			click("Birch");
@@ -133,11 +161,18 @@ test.skipIf(process.platform === "win32")(
 			click("Cedar");
 			await see(s => s.includes("draft one") && height(s) === 0, "first chat before expanding");
 			key("\x1bOR");
-			await see(s => height(s) === expanded, "explicitly expanded Forest");
+			await see(s => height(s) > 0, "explicitly expanded Forest");
+			const expanded = height(text());
 			click("Birch");
 			await see(s => s.includes("draft two") && height(s) === expanded, "second chat, still expanded");
 			click("Cedar");
 			await see(s => s.includes("draft one") && height(s) === expanded, "first chat, still expanded");
+			click("Birch");
+			await see(s => s.includes("draft two") && height(s) === expanded, "second chat before folding again");
+			key("\x1bOR"); // This F3 comes from an already attached child.
+			await see(s => height(s) === 0, "minimized Forest");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === 0, "first chat after the later F3");
 		});
 	},
 	50000,

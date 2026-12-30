@@ -80,7 +80,10 @@ export class LiveWorkspace {
 		const msg = message as ToChat;
 		if (msg?.kind === "list") this.chats.set(msg.chats);
 		else if (msg?.kind === "focus") {
-			this.host.woodsFolded.set(msg.woodsFolded);
+			// A parked chat inherits the active chat's choice. On first focus this child has
+			// already been taking input, so its F3 choice is newer than the launch snapshot.
+			if (this.#wake) this.host.woodsFolded.set(msg.woodsFolded);
+			else if (this.host.woodsFolded.peek() !== msg.woodsFolded) this.woodsToggled();
 			this.#focus(msg);
 		}
 	};
