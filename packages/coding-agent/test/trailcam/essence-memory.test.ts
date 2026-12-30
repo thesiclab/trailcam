@@ -1,4 +1,4 @@
-import { observeCollabGuests } from "../../src/session/collab-private-turn";
+import { beginCollabTurn, endCollabTurn, observeCollabGuests } from "../../src/session/collab-private-turn";
 import { getPrivateChatReference } from "../../src/session/private-chat-reference";
 import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { expect, test } from "bun:test";
@@ -107,17 +107,19 @@ test("context follows the chat model, replaces the previous projection, never th
 			async setActiveTools() {},
 		} as unknown as ExtensionAPI;
 		const notices: string[] = [];
+		const sessionManager = {
+			getSessionFile: () => "persisted.jsonl",
+			getSessionId: () => id,
+			getEntriesView: () => [],
+			getHeader: () => ({}),
+			getBranch: () => (resumed ? [{ type: "message", message: { role: "user" } }, ...branch] : branch),
+		};
 		const ctx = {
 			hasUI: true,
 			mode: "tui",
 			model,
 			ui: { notify: (message: string) => notices.push(message) },
-			sessionManager: {
-				getSessionFile: () => "persisted.jsonl",
-				getSessionId: () => id,
-				getHeader: () => ({}),
-				getBranch: () => (resumed ? [{ type: "message", message: { role: "user" } }, ...branch] : branch),
-			},
+			sessionManager,
 		} as unknown as ExtensionContext;
 		const memory = new MemoryRuntime(() => profile, client, owners);
 		memory.register(pi);
@@ -134,6 +136,30 @@ test("context follows the chat model, replaces the previous projection, never th
 		expect(await projection()).toContain("initial identity");
 		expect(await projection()).toContain("matched orchard");
 		expect(await projection()).toContain("[month:2026-12]\n- newest sketch");
+		beginCollabTurn(sessionManager);
+		const details = () => {
+			const portions: object[] = [];
+			const projected = getPrivateChatReference(ctx.sessionManager)!.read((source, portion) => {
+				if (portion) {
+					expect(JSON.stringify(source)).not.toContain(portion.name);
+					portions.push(portion);
+				}
+				return true;
+			});
+			return { projected, portions };
+		};
+		const capture = details();
+		expect(capture.portions).toEqual([
+			{ name: "month:2026-12", text: "- newest sketch", frame: "[month:2026-12]\n- newest sketch" },
+			{ name: "landscape:fruit", text: "matched orchard", frame: "[landscape:fruit]\nmatched orchard" },
+		]);
+		expect(capture.projected).toContain("selected rule"); // Present on wire but never eligible for inspection.
+		const closeRoom = observeCollabGuests(ctx.sessionManager, () => false);
+		expect(details().portions).toEqual([]); // Even an empty collaboration room is not owner-only.
+		closeRoom();
+		ctx.redactJobLabel = s => s.replace("matched orchard", "[hidden]");
+		expect(details().portions).toHaveLength(1);
+		endCollabTurn(ctx.sessionManager);
 		// "Who you are" is the Identity, once, and never the plain line beside it.
 		const count = (needle: string) => projection()!.split(needle).length - 1;
 		expect(projection()).toContain("# Who you are\n[portrait]\ninitial identity");

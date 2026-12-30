@@ -192,8 +192,11 @@ export function changeSource(
 				?.sources.filter(item => item.id === id) ?? [];
 		if (copies.some(item => !item.closable || item.group === "Fixed" || item.form === "protected"))
 			return { ok: false, message: "This source also supplies protected instructions and cannot be closed." };
-		const source = current?.source ?? safeDescriptor(copies[0]);
-		if (!source) return { ok: false, message: "Not a separable optional source from this chat's last request." };
+		// A receipt may have an owner-only preview. Always build a fresh descriptor at
+		// the journal boundary, including when a person takes over an agent closure.
+		const source = safeDescriptor(current?.source ?? copies[0]);
+		if (!source || source.id !== id)
+			return { ok: false, message: "Not a separable optional source from this chat's last request." };
 		if (current?.actor === actor) return { ok: true, message: "Already closed in this chat." };
 		revisionSignal(manager).set(
 			manager.appendCustomEntry(entryType, { sessionId: manager.getSessionId(), id, action, actor, source }),

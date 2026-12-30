@@ -76,10 +76,10 @@ Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeo
 - **Home** groups conversations under **Needs You**, **Running**, **Open Chats** and **History**. Click a row, or use the arrow keys and **Enter** to open a conversation. A live chat opens where you left it; a saved chat reopens with its history. Chats owned by another window are marked and cannot be opened a second time. That window's running or waiting status is known only when it shares it via `/collab`.
 - **[Kiosk](kiosk.md)** shows unanswered questions across chats, work in flight and finished outcomes. Choose **Changed files** under Finished for this chat’s diffs.
 - **Item 17** shows its [Home page](item17.md).
-- **Memory** shows the pages of Essence. Press **←** or **→** to select a page. On a writable store with an undo-capable companion, **Enter** edits the selected landscape, stroke or month; **Alt+U** undoes its last save while the tab stays open. [Memory editing](essence.md#browse-memory) explains conflicts and read-only stores. Identity keeps its own editor in `/essence`.
+- **[Memory](essence.md#working-memory-and-stored-pages)** lists the selected chat’s last-sent sources. Click a source name to read the supplied text. Close/Reopen affects future requests only. Click a chat in the forest or use **Shift+F7/F8** to change desks without leaving Memory. To browse, edit or undo changes to stored pages, use [`/essence browse`](essence.md#browse-memory).
 - **Helpers** lists the agents that work or worked for this chat. **Enter** or a click shows an agent's chat.
 
-On a page, **F7** and **F8** pick the previous or next thing in the photo, and the arrow keys, **PgUp**, **PgDn** and the wheel scroll. Tabs need the split screen (`display.splitToolDetails`).
+On pages other than Memory, **F7** and **F8** pick the previous or next thing in the photo, and the arrow keys, **PgUp**, **PgDn** and the wheel scroll. Tabs need the split screen (`display.splitToolDetails`).
 
 ## Live chats
 

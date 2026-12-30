@@ -236,7 +236,14 @@ import {
 } from "./session/agent-session";
 import type { AgentSessionDisposeOptions } from "./session/agent-session-types";
 import { dispatchReceipts } from "@thesiclab/trailcam-ai/utils/dispatch-receipt";
-import { requestReceipt, workingMemory, type WorkingSource } from "./session/working-memory";
+import {
+	requestReceipt,
+	sourceMetadata,
+	workingMemory,
+	type DetailSink,
+	type WorkingDetail,
+	type WorkingSource,
+} from "./session/working-memory";
 import { closedSources, closureRevision, filterClosedMessages, sourceProjectionGuard } from "./session/source-closure";
 import { isLegacyImageDescription } from "./session/queued-messages";
 import type { AdvisorToolFactory } from "./session/session-advisors";
@@ -307,6 +314,7 @@ import { SessionModelRestoreError } from "./session/model-restore-error";
 import { resolvePrewalkTarget } from "./session/prewalk-target";
 import {
 	bindCollabSafeReference,
+	collabRoomOpen,
 	collabSafeContext,
 	privateTurnId,
 	shouldHidePrivateTurnHistory,
@@ -521,6 +529,8 @@ import {
 	cfgMcpStartupTimeoutMs,
 } from "./mcp/settings";
 import { maskAssistantMessage, obfuscateProviderError, obfuscateProviderStream } from "./secrets/provider-stream";
+import { detectPastedSecrets } from "./secrets/detect";
+import { maskSecretShapes } from "./trailcam/essence/learning-slice";
 import { SessionSecrets } from "./secrets/session-secrets";
 import { cfgSecretsEnabled, isSecretsPasteEnabled, isSecretsScannerEnabled } from "./secrets/settings";
 import { SecretWireNumbers, SecretWireRequest } from "./secrets/wire-aliases";
@@ -5814,14 +5824,44 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				const view = workingMemory(sessionManager);
 				const previousReceipt = view.last();
 				let receiveOnly = false;
-				const references: WorkingSource[] = [];
+				const references: { source: WorkingSource; detail?: WorkingDetail & { frame: string } }[] = [];
+				const journal = sessionManager.getEntriesView();
+				const chat = sessionManager.getSessionId();
+				const owner = () =>
+					tuiTranscript &&
+					!session.isDisposed &&
+					sessionManager.getEntriesView() === journal &&
+					!collabRoomOpen(sessionManager) &&
+					!shouldHidePrivateTurnHistory(sessionManager);
+				const beganOwned = owner();
+				const clean = (text: string) => {
+					if (
+						!text.trim() ||
+						/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]|\r(?!\n)|\$\$[A-Za-z0-9_:-]+\$\$/u.test(
+							text,
+						)
+					)
+						return false;
+					if (maskSecretShapes(text) !== text || detectPastedSecrets(text).length) return false;
+					const registry = secrets.obfuscator;
+					return (
+						!registry ||
+						(!registry.getNamedSecrets().some(secret => text.includes(secret.value)) &&
+							registry.withOutputRedaction(() => registry.obfuscate(text) === text))
+					);
+				};
+				const allowed = ({ name, text }: WorkingDetail) =>
+					beganOwned && owner() && !/[\n\r\t/\\]/.test(name) && clean(name) && clean(text);
 				const grant = bindCollabSafeReference(
 					sessionManager,
 					streamModel,
 					message => session.emitNotice("info", message, "private-chat"),
-					source => {
+					(source, detail) => {
 						if (source.closable && closed.has(source.id)) return false;
-						references.push(source);
+						references.push({
+							source: sourceMetadata(source),
+							detail: source.closable && beganOwned && owner() ? detail : undefined,
+						});
 						return true;
 					},
 				);
@@ -5829,20 +5869,57 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					...grant,
 					read(...args) {
 						references.length = 0;
-						return grant.read(...args);
+						const projection = grant.read(...args);
+						// The transport injects exactly this string only after obtaining its grant.
+						// Do not expose the private request body to the generic dispatch observer.
+						for (const ref of references) {
+							const d = ref.detail;
+							if (
+								!d ||
+								!projection ||
+								!d.frame.includes(d.text) ||
+								!projection.includes(d.frame) ||
+								projection.indexOf(d.frame) !== projection.lastIndexOf(d.frame)
+							)
+								ref.detail = undefined;
+						}
+						return projection;
 					},
 				};
 				const stream = dispatchReceipts.run(
 					Object.assign(
 						(body: unknown, privateReference: boolean) => {
 							// A live steer is a separate delta, not the context that started this response.
-							const receipt = requestReceipt(requestContext, body);
-							if (privateReference) receipt.sources = [...receipt.sources, ...references];
+							const details = new Map<WorkingSource, WorkingDetail>();
+							const capture: DetailSink | undefined =
+								beganOwned && owner()
+									? (row, detail, uncut) => {
+											if (allowed(detail) && (uncut === detail.text || clean(uncut)))
+												details.set(row, Object.freeze({ name: detail.name, text: detail.text }));
+										}
+									: undefined;
+							const receipt = requestReceipt(requestContext, body, capture && { chat, capture });
+							if (privateReference) {
+								const rows = references.map(({ source, detail }) => {
+									const row = { ...source };
+									if (detail) capture?.(row, detail, detail.text);
+									return row;
+								});
+								receipt.sources = [...receipt.sources, ...rows];
+							}
 							if (closed.size) {
 								if (receipt.sources.some(source => closed.has(source.id))) receipt.exclusion = "present";
 								else if (receipt.partial) receipt.exclusion = "unverified";
 							}
-							return () => view.publish(receipt);
+							// Fail closed if a new secret was registered after the complete, uncut
+							// source was checked. Never retain the uncut body just to recheck a clip.
+							const checkedSecrets = secrets.obfuscator?.projectionKey;
+							return () =>
+								view.publish(
+									receipt,
+									details,
+									() => beganOwned && owner() && secrets.obfuscator?.projectionKey === checkedSecrets,
+								);
 						},
 						{
 							receiveOnly: () => {

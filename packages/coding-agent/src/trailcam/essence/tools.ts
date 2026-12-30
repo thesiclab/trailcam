@@ -3,6 +3,9 @@ import type { ToolApprovalDecision } from "@thesiclab/trailcam-agent-core";
 import type { ExtensionContext, ToolDefinition } from "../../extensibility/extensions/types";
 import { askApproval } from "../hooks/ask";
 import { whyFor } from "../hooks/call-reason";
+import { masker } from "../small-model";
+import { collabRoomOpen, privateTurnId } from "../../session/collab-private-turn";
+import { attestEssenceRead } from "../../session/working-memory";
 import { type Description, EssenceError } from "./client";
 import {
 	type ChangedLines,
@@ -10,6 +13,7 @@ import {
 	checkedLines,
 	type Content,
 	display,
+	inspectablePortion,
 	kinds,
 	type ListedKind,
 	kindOf,
@@ -26,6 +30,7 @@ export interface EssenceAccess {
 	automatic: boolean;
 	profileId: string;
 	sessionId: string;
+	actionRules?: string;
 	model: { provider: string; id: string };
 	/** Open the name line of the Identity before asking the person to confirm. */
 	nameEdit(): Promise<{ save(name: string): Promise<void> }>;
@@ -216,13 +221,28 @@ export function essenceTools(
 					return text(lines.join("\n"));
 				}
 				if (!kindOf(params.id)) throw new Error(`Unknown Essence document id: ${display(params.id)}.`);
+				const id = params.id;
+				const turn = !collabRoomOpen(ctx.sessionManager) && privateTurnId(ctx.sessionManager);
+				const result = (rendered: string, body?: string) => {
+					const response = text(rendered);
+					if (!body || !turn || turn !== privateTurnId(ctx.sessionManager) || collabRoomOpen(ctx.sessionManager))
+						return response;
+					const current = access(ctx);
+					if (!current || current.profileId !== a.profileId || current.actionRules !== a.actionRules)
+						return response;
+					const portion = inspectablePortion(id, body, a.actionRules, masker(ctx));
+					if (!portion) return response;
+					const details = {};
+					attestEssenceRead(details, id, portion.name, portion.text, ctx.sessionManager.getSessionId());
+					return { ...response, details };
+				};
 				const heading = params.section?.trim();
 				if (heading) {
 					if (a.engine.capabilities.sectionRead !== 1)
 						throw new Error("This Essence companion cannot open one section. Read the whole document.");
 					const found = await a.store.section(params.id, heading, ages);
 					if (!found.length) return { ...text(`[${params.id}] No section “${display(heading)}”.`), isError: true };
-					return text(
+					return result(
 						[
 							...(found.length > 1
 								? [`[${params.id}] ${found.length} sections are headed “${display(heading)}”; here is each.`]
@@ -233,16 +253,18 @@ export function essenceTools(
 								`(${s.truncated ? "section continues" : "end of section"}; whole file from here: cursor ${s.cursor})`,
 							]),
 						].join("\n"),
+						found.length === 1 ? found[0]!.text : undefined,
 					);
 				}
 				const page = await a.store.read(params.id, params.cursor ?? 0, params.query || undefined, ages);
-				return text(
+				return result(
 					[
 						`[${params.id}]`,
 						page.text,
 						...(page.links.length ? [`Links: ${page.links.join(", ")}`] : []),
 						page.next === null ? "(end)" : `(more: cursor ${page.next})`,
 					].join("\n"),
+					page.text,
 				);
 			},
 		},

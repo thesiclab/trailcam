@@ -7,10 +7,7 @@ import * as fs from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionInfo } from "../../src/session/session-listing";
-import { fileSource, type WorkingReceipt, type WorkingSource } from "../../src/session/working-memory";
-import { EssenceClient } from "../../src/trailcam/essence/client";
-import { EssenceProfile } from "../../src/trailcam/essence/consent";
-import { memoryPages } from "../../src/trailcam/essence/pages";
+import { fileSource, workingMemory, type WorkingReceipt, type WorkingSource } from "../../src/session/working-memory";
 import type { HelperView } from "../../src/ui/dock/work-shelf";
 import { ApprovalDialog } from "../../src/ui/overlays/panels/approval-dialog";
 import { labTheme } from "../../src/ui/scene/lab";
@@ -369,9 +366,16 @@ describe("helpers", () => {
 });
 
 describe("memory", () => {
+	const stand = {
+		count: () => 1,
+		picked: () => 0,
+		view: () =>
+			({ name: "Cedar", fact: "idle", shape: "cabin", status: "done", size: 1, grown: 1, lit: false }) as const,
+		pick: () => {},
+	};
 	it.each([36, 156])(
-		"inspects distinct theme-notes occurrences by key or click at %i columns, without reading Store or retaining stale previews",
-		async width => {
+		"inspects the supplied excerpt and summary by key or click at %i columns, without retaining stale previews",
+		width => {
 			const doc: WorkingSource = {
 				id: fileSource("trailcam://theme-notes.md").id,
 				label: "Theme notes",
@@ -383,7 +387,8 @@ describe("memory", () => {
 			const another: WorkingSource = {
 				...doc,
 				group: "Conversation",
-				publicExcerpt: "Second theme-notes excerpt",
+				form: "summary",
+				publicExcerpt: "Completed: 3",
 			};
 			const privateSource: WorkingSource = {
 				...doc,
@@ -391,27 +396,16 @@ describe("memory", () => {
 				form: "protected",
 				publicExcerpt: "never display",
 			};
-			const unrelated = { ...doc, id: fileSource("other.md").id, publicExcerpt: "never display" };
-			let last: WorkingReceipt = { sources: [doc, another, privateSource, unrelated], partial: false };
-			let reads = 0;
-			const page = new MemoryPage(
-				() => ({
-					list: async () => [{ id: "portrait", kind: "portrait", title: "Identity" }],
-					read: async () => {
-						reads++;
-						return "Stored portrait.";
-					},
-				}),
-				() => ({
-					last,
-					closed: new Map(),
-					change() {
-						throw Error("Inspection changed a source");
-					},
-				}),
-			);
+			const unsafe = { ...doc, id: "unsafe", publicExcerpt: "never display\x1b[2J" };
+			let last: WorkingReceipt = { sources: [doc, another, privateSource, unsafe], partial: false };
+			const page = new MemoryPage(stand, () => ({
+				last,
+				closed: new Map(),
+				change() {
+					throw Error("Inspection changed a source");
+				},
+			}));
 			const close = page.open();
-			await Bun.sleep(0);
 			const body = page.body({
 				width,
 				height: 22,
@@ -419,42 +413,111 @@ describe("memory", () => {
 				theme: currentTheme(),
 				paint: () => ({ rows: [] }),
 			});
-			const buttons = body.actions?.filter(action =>
-				Bun.stripANSI(body.rows[action.row]!).includes("Inspect trailcam://theme-notes.md"),
-			);
+			const buttons = body.actions?.filter(action => Bun.stripANSI(body.rows[action.row]!) === "Theme notes");
 			expect(buttons?.length).toBe(2);
 			const list = text(page, width);
-			expect(list).toContain("Conversation\nTheme notes · Excerpt");
-			expect(list.replaceAll("\n", " ")).toMatch(/theme-notes\.md\s+·\s*2\/2/);
-			expect(list.match(/Close for future requests/g)).toHaveLength(2); // Theme notes (twice) and the unrelated source.
-
-			expect(text(page)).not.toContain("*literal*");
+			expect(list).not.toMatch(/literal|never display|Completed: 3|Inspect Theme notes/);
+			expect(list).toContain("Conversation\nTheme notes");
+			expect(list.match(/Close for future requests/g)).toHaveLength(2);
 			buttons![1]!.run();
-			expect(text(page, width)).toContain("Second theme-notes excerpt");
-			expect(text(page, width)).toContain("Excerpt 2 of 2");
+			expect(text(page, width)).toContain("Completed: 3");
 			expect(page.key!(press("b"))).toBe(true);
+			expect(text(page, width)).toBe(list);
 			expect(page.key!(press("v"))).toBe(true);
 			expect(text(page, width)).toContain("  *literal*\nsecond line");
 			expect(page.key!(press("v"))).toBe(true);
-			expect(text(page, width)).toContain("Second theme-notes excerpt");
-			last = { sources: [privateSource], partial: false }; // Another request or another chat.
+			expect(text(page, width)).toContain("Completed: 3");
+			last = { sources: [privateSource], partial: false };
 			buttons![0]!.run(); // A pointer event from the old frame.
-			expect(text(page)).not.toMatch(/literal|never display|Back to receipt|Inspect trailcam:/);
+			expect(text(page)).not.toMatch(/literal|never display|Back to list|Inspect Theme/);
 			expect(page.key!(press("v"))).toBe(false);
-			expect(reads).toBe(0);
-			last = { sources: [doc], partial: false };
-			page.key!(press("v"));
-			page.stand.pick(1);
-			await Bun.sleep(0);
-			expect(text(page)).toContain("Stored portrait.");
-			expect(page.key!(press("v"))).toBe(false);
-			page.stand.pick(0);
-			expect(text(page)).not.toContain("*literal*");
 			close();
 		},
 	);
 
-	it("keeps the sent request separate from controls for the next one, without reading stored pages", async () => {
+	it("closes owner-only details and invalidates old source clicks as soon as sharing begins", () => {
+		const owner = signal(true);
+		const source: WorkingSource = {
+			id: "doc",
+			label: "Memory document",
+			group: "Manual",
+			form: "excerpt",
+			closable: true,
+		};
+		const state = workingMemory({ getSessionId: () => "cedar" });
+		const receipt = { partial: false, sources: [source] };
+		const detail = { name: "landscape:orchard", text: "Supplied text" };
+		state.publish(receipt, new Map([[source, detail]]), owner);
+		const page = new MemoryPage(stand, () =>
+			owner()
+				? {
+						last: state.last(),
+						closed: new Map(),
+						change: () => {
+							throw Error("Stale control");
+						},
+					}
+				: undefined,
+		);
+		const close = page.open();
+		const list = page.body({
+			width: 80,
+			height: 40,
+			focused: true,
+			theme: currentTheme(),
+			paint: () => ({ rows: [] }),
+		});
+		const name = list.actions!.find(a => Bun.stripANSI(list.rows[a.row]!) === detail.name)!;
+		name.run();
+		expect(text(page)).toContain("Supplied text");
+		owner.set(false);
+		name.run();
+		expect(text(page)).not.toMatch(/landscape:orchard|Supplied text|Close for future requests/);
+		expect(page.key!(press("v"))).toBe(false);
+		owner.set(true);
+		name.run();
+		expect(text(page)).toContain(detail.name);
+		expect(text(page)).not.toContain("Supplied text");
+		close();
+	});
+
+	it("opens at the start of a long detail even when its name was below the fold", () => {
+		const last = {
+			partial: false,
+			sources: [
+				{
+					id: "guide",
+					label: "Guide",
+					group: "Manual",
+					form: "excerpt",
+					closable: false,
+					publicExcerpt: Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join("\n"),
+				} satisfies WorkingSource,
+			],
+		};
+		const page = new MemoryPage(stand, () => ({
+			last,
+			closed: new Map(),
+			change: () => {
+				throw Error("Read only");
+			},
+		}));
+		const places = new Places({ home: page, kiosk: page, helpers: page, item17: page, memory: page }, () => true);
+		places.go("memory");
+		const frame = () => places.pane(80)!.rows(80, 8, () => ({ rows: [] }));
+		frame();
+		places.scroll(12);
+		const list = frame();
+		const name = list.actions?.find(a => Bun.stripANSI(list.rows[a.row]!).trim() === "Guide");
+		expect(name).toBeDefined();
+		name!.run();
+		const opened = frame().rows.map(row => Bun.stripANSI(row).trim());
+		expect(opened).toContain("Back to list (B)");
+		expect(opened).toContain("Line 1");
+		places.dispose();
+	});
+
+	it("keeps the sent request separate from controls for the next one, without reading stored pages", () => {
 		const excerpt: WorkingSource = {
 			id: "orchard",
 			label: "Orchard",
@@ -482,50 +545,34 @@ describe("memory", () => {
 		};
 		const closed = new Map<string, { source: WorkingSource; actor: "user" | "agent" }>();
 		const changes: string[] = [];
-		const reads: string[] = [];
-		const page = new MemoryPage(
-			() => ({
-				list: async () => [{ id: "portrait", kind: "portrait", title: "Identity" }],
-				read: async id => {
-					reads.push(id);
-					return "Private fixture portrait.";
-				},
-			}),
-			() => ({
-				last,
-				closed,
-				change(id, action) {
-					changes.push(`${action}:${id}`);
-					if (action === "close") closed.set(id, { source: excerpt, actor: "user" });
-					else closed.delete(id);
-					return { ok: true, message: action === "close" ? "Closed." : "Reopened." };
-				},
-			}),
-		);
+		const page = new MemoryPage(stand, () => ({
+			last,
+			closed,
+			change(id, action) {
+				changes.push(`${action}:${id}`);
+				if (action === "close") closed.set(id, { source: excerpt, actor: "user" });
+				else closed.delete(id);
+				return { ok: true, message: action === "close" ? "Closed." : "Reopened." };
+			},
+		}));
 		const close = page.open();
-		await Bun.sleep(0);
 		const shown = text(page);
 		const sent = shown.slice(shown.indexOf("Last sent"));
-		expect(sent).toContain("Orchard · Excerpt\nPrompt match · 31 text bytes");
-		expect(sent).toContain("Field · Full text\nTool read");
-		expect(sent).toContain("Earlier turns · Summary");
-		expect(sent).toContain("Protected input · Protected\nContents hidden.");
+		expect(sent).toContain("Automatic\nOrchard");
+		expect(sent).toContain("Manual\nField");
+		expect(sent).toContain("Conversation\nEarlier turns");
+		expect(sent).toContain("Protected input · Protected");
 		expect(sent).toContain("Partial record");
 		expect(shown).not.toMatch(/private-id-do-not-display|hidden reason|Private fixture portrait/);
 		expect(page.key!(press("enter"))).toBe(false);
 		page.key!(press("n"));
 		page.key!(press("enter"));
 		expect(text(page)).toContain("Orchard · closed by you");
-		expect(text(page)).toContain("Orchard · Excerpt");
-		expect(reads).toEqual([]);
+		expect(text(page)).toContain("Automatic\nOrchard");
 		page.key!(press("p"));
 		page.key!(press("enter"));
 		expect(changes).toEqual(["close:orchard", "open:orchard"]);
 		expect(text(page)).toContain("No sources closed.");
-		page.stand.pick(1);
-		await Bun.sleep(0);
-		expect(text(page)).toContain("Private fixture portrait.");
-		expect(reads).toEqual(["portrait"]);
 		expect(changes).toHaveLength(2);
 		close();
 	});
@@ -539,17 +586,14 @@ describe("memory", () => {
 			closable: true,
 		};
 		const closed = new Map([[source.id, { source, actor: "agent" as const }]]);
-		const page = new MemoryPage(
-			() => undefined,
-			() => ({
-				closed,
-				change(id, action) {
-					expect([id, action]).toEqual([source.id, "open"]);
-					closed.delete(id);
-					return { ok: true, message: "Reopened." };
-				},
-			}),
-		);
+		const page = new MemoryPage(stand, () => ({
+			closed,
+			change(id, action) {
+				expect([id, action]).toEqual([source.id, "open"]);
+				closed.delete(id);
+				return { ok: true, message: "Reopened." };
+			},
+		}));
 		const body = page.body({
 			width: 28,
 			height: 25,
@@ -566,233 +610,10 @@ describe("memory", () => {
 		expect(text(page)).toContain("No sources closed.");
 		expect(text(page)).toContain("No request captured for this chat.");
 	});
-	it("edits only the selected page and undoes its saved change from Memory", async () => {
-		const read = new Map([
-			["landscape:left", "Same note."],
-			["landscape:right", "Same note."],
-		]);
-		const page = new MemoryPage(
-			() => ({
-				list: async () => [
-					{ id: "portrait", kind: "portrait", title: "Identity" },
-					...[...read.keys()].map(id => ({ id, kind: "landscape" as const, title: "Twin" })),
-				],
-				read: async id => read.get(id) ?? "Fixture identity.",
-				editing: async () => ({
-					open: async id => {
-						const text = read.get(id)!;
-						return {
-							text,
-							save: async draft => {
-								read.set(id, draft);
-								return async () => {
-									read.set(id, text);
-								};
-							},
-						};
-					},
-				}),
-			}),
-			undefined,
-			async (title, draft) => {
-				expect(title).toContain("landscape:right");
-				expect(draft).toBe("Same note.");
-				return "Revised note.";
-			},
-		);
-		const close = page.open();
-		await Bun.sleep(0);
-		page.stand.pick(1);
-		expect(page.key!(press("enter"))).toBe(false); // Identity has its own editor.
-		page.stand.pick(3);
-		await Bun.sleep(0);
-		expect(page.key!(press("enter"))).toBe(true);
-		await Bun.sleep(0);
-		expect(text(page)).toContain("Revised note.");
-		expect(read.get("landscape:left")).toBe("Same note.");
-		expect(text(page)).toContain("Undo edit");
-		expect(page.key!(press("alt+u"))).toBe(true);
-		await Bun.sleep(0);
-		expect(text(page)).toContain("Same note.");
-		expect(text(page)).not.toContain("Undo edit");
-		page.key!(press("enter"));
-		await Bun.sleep(0);
-		close();
-		const closeAgain = page.open();
-		await Bun.sleep(0);
-		page.stand.pick(3);
-		await Bun.sleep(0);
-		expect(text(page)).toContain("Revised note.");
-		expect(text(page)).not.toContain("Undo edit");
-		expect(page.key!(press("alt+u"))).toBe(false);
-		closeAgain();
-	});
-
-	it("retains a refused draft for copying without rebasing or saving when canceled", async () => {
-		const seen: string[] = [];
-		let opens = 0,
-			attempts = 0,
-			stored = "First revision.";
-		const page = new MemoryPage(
-			() => ({
-				list: async () => [{ id: "stroke:sample", kind: "stroke", title: "Example" }],
-				read: async () => stored,
-				editing: async () => ({
-					open: async () => {
-						opens++;
-						return {
-							text: stored,
-							save: async () => {
-								attempts++;
-								throw new Error("Revision changed.");
-							},
-						};
-					},
-				}),
-			}),
-			undefined,
-			async (_title, text) => {
-				seen.push(text);
-				stored = "Concurrent revision.";
-				return seen.length === 1 ? "My draft." : undefined;
-			},
-		);
-		const close = page.open();
-		await Bun.sleep(0);
-		page.stand.pick(1);
-		await Bun.sleep(0);
-		page.key!(press("enter"));
-		await Bun.sleep(0);
-		expect([opens, attempts]).toEqual([1, 1]);
-		expect(seen).toEqual(["First revision.", "My draft."]);
-		expect(text(page)).toContain("Concurrent revision.");
-		expect(text(page)).not.toContain("Undo edit");
-		close();
-	});
-
-	it("closing Memory discards an open draft, even if the dialog later resolves", async () => {
-		const dialog = Promise.withResolvers<string | undefined>();
-		const opened = Promise.withResolvers<AbortSignal>();
-		let saves = 0;
-		const page = new MemoryPage(
-			() => ({
-				list: async () => [{ id: "stroke:example", kind: "stroke", title: "Example" }],
-				read: async () => "Original text.",
-				editing: async () => ({
-					open: async () => ({
-						text: "Original text.",
-						save: async () => {
-							saves++;
-							return async () => {};
-						},
-					}),
-				}),
-			}),
-			undefined,
-			async (_title, _text, signal) => {
-				opened.resolve(signal);
-				return dialog.promise;
-			},
-		);
-		const close = page.open();
-		await Bun.sleep(0);
-		page.stand.pick(1);
-		await Bun.sleep(0);
-		expect(page.key!(press("enter"))).toBe(true);
-		const signal = await opened.promise;
-		close();
-		expect(signal.aborted).toBe(true);
-		dialog.resolve("A draft after closing.");
-		await Bun.sleep(0);
-		expect(saves).toBe(0);
-		expect(text(page)).not.toContain("Original text.");
-	});
-
-	it("forgets what it read when the tab closes", async () => {
-		const page = new MemoryPage(() => ({
-			list: async () => [{ id: "portrait", kind: "portrait", title: "Portrait" }],
-			read: async () => "I'm Mabus.",
-		}));
-		const close = page.open();
-		await Bun.sleep(5);
-		expect(text(page)).toContain("No request captured for this chat.");
-		page.stand.pick(1);
-		await Bun.sleep(0);
-		expect(text(page)).toContain("I'm Mabus.");
-		close();
-		expect(text(page)).not.toContain("Mabus");
-	});
-
-	it("labels a stored page by kind, not as part of the active request", async () => {
-		const page = new MemoryPage(() => ({
-			list: async () => [
-				{ id: "landscape:shop", kind: "landscape", title: "Shop" },
-				{ id: "stroke:pr", kind: "stroke", title: "Open a PR" },
-			],
-			read: async () =>
-				"# Shop\n\nLast updated: 2020-01-02\nTriggers: shop\nAbout: The web shop.\n\n## Now\n\nOpen.\n",
-		}));
-		const close = page.open();
-		await Bun.sleep(5);
-		expect(page.stand.view(1)).toMatchObject({ fact: "landscape", shape: "hill" });
-		expect(page.stand.view(2)).toMatchObject({ fact: "stroke", shape: "sign" });
-		page.stand.pick(1);
-		await Bun.sleep(0);
-		expect(text(page)).toMatch(/^Landscape: Shop\nThe web shop\. Last change \d+ days ago\n/);
-		expect(text(page)).not.toContain("Last updated:");
-		close();
-	});
-
-	it("lists the Identity, landscapes, strokes and only this month's sketchbook, and nothing while off", async () => {
-		const home = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "trailcam-pages-")));
-		try {
-			const cwd = join(home, "project");
-			const now = new Date();
-			const month = `month:${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-			const ids: Record<string, string[]> = {
-				portrait: ["portrait"],
-				landscape: ["landscape:shop"],
-				stroke: ["stroke:pr"],
-				month: [`${month}-02`, "month:2020-01", month, `${month}-01`],
-			};
-			const asked: string[] = [];
-			const client = new EssenceClient(async request => {
-				const kind = String(request.args.kind);
-				asked.push(`${request.op} ${kind}`);
-				const items = ids[kind]!.map(id => ({ id, title: id }));
-				return { v: 1, id: request.id, ok: true, result: { items, nextCursor: null } };
-			});
-			expect(memoryPages(cwd, client, home)).toBeUndefined();
-			const profile = new EssenceProfile(home, undefined, cwd);
-			fs.mkdirSync(profile.freshPath, { recursive: true, mode: 0o700 });
-			await profile.save(undefined, { mode: "fresh", scope: "personal", learning: false, path: profile.freshPath });
-			const listed = await memoryPages(cwd, client, home)!.list();
-			expect(listed.map(({ id }) => id)).toEqual(["portrait", "landscape:shop", "stroke:pr", `${month}-02`]);
-			expect(asked).toEqual(Object.keys(ids).map(kind => `browse.list ${kind}`));
-		} finally {
-			fs.rmSync(home, { recursive: true, force: true });
-		}
-	});
-
-	it("says that Essence is off, and why it could not be read", async () => {
-		const off = new MemoryPage(() => undefined);
-		off.open();
-		await Bun.sleep(5);
-		expect(text(off)).toContain("No request captured for this chat.");
-		off.stand.pick(1);
-		expect(text(off)).toContain("Essence is off in this profile. /essence shows why");
-		const broken = new MemoryPage(() => {
-			throw new Error("unsafe store");
-		});
-		broken.open();
-		await Bun.sleep(5);
-		broken.stand.pick(1);
-		expect(text(broken)).toContain("could not be read: unsafe store");
-	});
 });
 
 describe("the panel", () => {
-	const setup = (rows: number, memory?: MemoryPage) => {
+	const setup = (rows: number) => {
 		const focused = signal(true);
 		const closed: Place[] = [];
 		const page = (place: Place): ScenePage => ({
@@ -805,7 +626,7 @@ describe("the panel", () => {
 				home: page("home"),
 				kiosk: page("kiosk"),
 				item17: page("item17"),
-				memory: memory ?? page("memory"),
+				memory: page("memory"),
 				helpers: page("helpers"),
 			},
 			focused,
@@ -830,38 +651,6 @@ describe("the panel", () => {
 		places.navigate(press("f4"));
 		expect(places.place()).toBe("chat");
 		expect(closed).toEqual(["kiosk", "home"]);
-	});
-
-	it("browses memory with arrows, but leaves them to a focused control or another tab", async () => {
-		const memory = new MemoryPage(() => ({
-			list: async () => [
-				{ id: "portrait", kind: "portrait", title: "Portrait" },
-				{ id: "landscape:shop", kind: "landscape", title: "Shop" },
-			],
-			read: async id => `${id}\n\n`.repeat(30),
-		}));
-		const { places, focused, screen } = setup(1, memory);
-		places.go("memory");
-		await Bun.sleep(5);
-		expect(screen()!.join("\n")).toContain("No request captured for this chat.");
-		expect(places.key(press("right"))).toBe(true);
-		expect(places.key(press("right"))).toBe(true);
-		await Bun.sleep(5);
-		expect(screen()!.join("\n")).toContain("Landscape: Shop");
-		places.key(press("pageDown"));
-		const scrolled = screen();
-		expect(scrolled!.join("\n")).not.toContain("Landscape: Shop");
-		places.key(press("right"));
-		expect(screen()).toEqual(scrolled);
-		expect(memory.stand.picked()).toBe(2);
-		focused.set(false);
-		expect(places.key(press("left"))).toBe(false);
-		expect(memory.stand.picked()).toBe(2);
-		focused.set(true);
-		expect(places.key(press("left"))).toBe(true);
-		expect(screen()!.join("\n")).toContain("Identity");
-		places.go("kiosk");
-		expect(places.key(press("right"))).toBe(false);
 	});
 
 	it("scrolls a long page and says how much is out of view", () => {

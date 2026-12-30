@@ -1,4 +1,4 @@
-/** Host-only receipts. Never persist prompts, names, paths, tool output, credentials or reasoning. */
+/** In-memory, per-chat dispatch receipts. Only positively verified public literals have a preview. */
 import type { Context, Message, ToolCall, UserContentBlock } from "@thesiclab/trailcam-ai";
 import { type Accessor, signal } from "@thesiclab/trailcam-tui";
 import type { ReadonlySessionManager } from "./session-manager";
@@ -13,17 +13,43 @@ export interface WorkingSource {
 	closable: boolean;
 	bytes?: number;
 	reason?: string;
-	/** Owner-only display: exact outgoing text with a proof from an approved public document read. */
+	/** Owner-only display: a verified safe literal from this source's actual outgoing content. Never journal it. */
 	publicExcerpt?: string;
+}
+/** Source descriptors (including private references and transcript proofs) cannot grant previews. */
+export function sourceMetadata(source: WorkingSource): WorkingSource {
+	const { publicExcerpt: _excerpt, ...metadata } = source;
+	return metadata;
 }
 export interface WorkingReceipt {
 	sources: readonly WorkingSource[];
 	partial: boolean;
 	exclusion?: "present" | "unverified";
 }
+export interface WorkingDetail {
+	readonly name: string;
+	readonly text: string;
+}
+export type DetailSink = (source: WorkingSource, detail: WorkingDetail, uncut: string) => void;
+const inspected = new WeakMap<WorkingSource, () => WorkingDetail | undefined>();
+/** No lookup by ID, no disk access, and no detail on a stale, copied or shared row. */
+export function workingDetail(source: WorkingSource): WorkingDetail | undefined {
+	return inspected.get(source)?.();
+}
+const essenceReadProof = Symbol("owner Essence read");
+const reads = new WeakMap<object, { id: string; chat: string; detail: WorkingDetail }>();
+export function attestEssenceRead(details: object, id: string, name: string, text: string, chat: string): void {
+	const token = {};
+	reads.set(token, { id, chat, detail: { name, text } });
+	Object.assign(details, { [essenceReadProof]: token });
+}
 interface WorkingState {
 	last: Accessor<WorkingReceipt | undefined>;
-	publish(receipt: WorkingReceipt): void;
+	publish(
+		receipt: WorkingReceipt,
+		details?: ReadonlyMap<WorkingSource, WorkingDetail>,
+		allowed?: (detail: WorkingDetail) => boolean,
+	): void;
 }
 const sessions = new WeakMap<object, { id: string; state: WorkingState }>();
 export function workingMemory(session: Pick<ReadonlySessionManager, "getSessionId">): WorkingState {
@@ -31,7 +57,30 @@ export function workingMemory(session: Pick<ReadonlySessionManager, "getSessionI
 	const prior = sessions.get(session);
 	if (prior?.id === id) return prior.state;
 	const last = signal<WorkingReceipt | undefined>(undefined);
-	const state = { last, publish: (receipt: WorkingReceipt) => last.set(receipt) };
+	const state: WorkingState = {
+		last,
+		publish(receipt, details, allowed) {
+			for (const source of last.peek()?.sources ?? []) inspected.delete(source);
+			if (allowed && details && sessions.get(session)?.state === state && session.getSessionId() === id) {
+				const fixedIds = new Set(
+					receipt.sources.filter(s => s.group === "Fixed" || s.form === "protected" || !s.closable).map(s => s.id),
+				);
+				for (const source of receipt.sources) {
+					const detail = details.get(source);
+					if (detail && !fixedIds.has(source.id))
+						inspected.set(source, () =>
+							sessions.get(session)?.state === state &&
+							session.getSessionId() === id &&
+							last.peek() === receipt &&
+							allowed(detail)
+								? detail
+								: undefined,
+						);
+				}
+			}
+			last.set(receipt);
+		},
+	};
 	sessions.set(session, { id, state });
 	return state;
 }
@@ -60,6 +109,8 @@ export function essenceSource(id: string, group: "Manual" | "Automatic", partial
 		month: "Sketchbook",
 		stroke: "Stroke",
 		brush: "Brush",
+		history: "Memory history",
+		stories: "Stories",
 		index: "Landscape list",
 	};
 	return source(
@@ -104,6 +155,7 @@ export const attachmentSource = (timestamp: number, index: number) =>
 const provenance = Symbol("working-memory-source");
 type Proof = {
 	source: WorkingSource;
+	summary?: string;
 	text?: string;
 	native?: string;
 	media?: Exclude<UserContentBlock, { type: "text" }>;
@@ -115,8 +167,63 @@ const obj = (v: unknown): Record<string, unknown> =>
 	v !== null && typeof v === "object" ? (v as Record<string, unknown>) : {};
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
 
+/** The todo result mixes private task names with a host-formatted progress line. Only counts are public. */
+function todoProgress(details: unknown, original: string, sent: string): string | undefined {
+	const phases = obj(details).phases;
+	if (!Array.isArray(phases) || !sent.trim() || !original.includes(sent)) return;
+	let total = 0;
+	let closed = 0;
+	for (const phase of phases) {
+		const tasks = obj(phase).tasks;
+		if (!Array.isArray(tasks)) return;
+		for (const task of tasks) {
+			switch (obj(task).status) {
+				case "completed":
+				case "abandoned":
+					closed++;
+					break;
+				case "pending":
+				case "in_progress":
+					break;
+				default:
+					return;
+			}
+			total++;
+		}
+	}
+	if (!total) return ["Todo list is empty.", "Todo list cleared."].find(line => original === line && sent === line);
+	const progress = `Overall: ${closed}/${total} done, ${total - closed} open.`;
+	if (!original.split("\n").includes(progress)) return;
+	if (sent.split("\n").includes(progress)) return progress;
+	// A transport may clip inside the line. Don't mistake an identical fragment
+	// elsewhere (for example in a task title) for the retained progress line.
+	const start = original.indexOf(sent);
+	const progressAt = original.indexOf(progress);
+	if (
+		start >= progressAt &&
+		start + sent.length <= progressAt + progress.length &&
+		original.lastIndexOf(sent) === start
+	)
+		return sent;
+}
+
+/** Intersect the retained literal block with its provably unique source body. Never piece together disjoint spans. */
+function retainedPart(original: string, sent: string, body: string): string | undefined {
+	if (!body || !sent) return;
+	const start = original.indexOf(body),
+		at = original.indexOf(sent);
+	if (start < 0 || at < 0 || original.lastIndexOf(body) !== start || original.lastIndexOf(sent) !== at) return;
+	const lo = Math.max(at, start),
+		hi = Math.min(at + sent.length, start + body.length);
+	if (hi > lo) return original.slice(lo, hi);
+}
 /** Count only recognized outgoing content. Do not walk opaque payloads, tool arguments or schemas. */
-export function requestReceipt(context: Context, payload: unknown): WorkingReceipt {
+export function requestReceipt(
+	context: Context,
+	payload: unknown,
+	owner?: { chat: string; capture: DetailSink },
+): WorkingReceipt {
+	const capture = owner?.capture;
 	const body = obj(payload);
 	const items = body.messages ?? body.input ?? body.contents;
 	const sources = new Map<string, WorkingSource>();
@@ -129,6 +236,7 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 		add(fixed("instructions", "Instructions and safeguards"));
 	if (list(body.tools).length || list(obj(body.toolConfig).tools).length) add(fixed("tools", "Tool definitions"));
 	const texts: string[] = [];
+	const userTexts: string[] = [];
 	const media = new Map<string, number>();
 	const mediaCandidates = new Map<string, WorkingSource[]>();
 	const summaries = new Set<string>();
@@ -147,16 +255,18 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 			typeof content === "string"
 				? content
 				: (!only.type || only.type === "text" || only.type === "input_text" || only.type === "output_text") &&
+					  !only.thought &&
+					  !("reasoningContent" in only) &&
 					  typeof only.text === "string"
 					? only.text
 					: undefined;
 		results.set(id, { bytes: read(content, false), text: mixed ? undefined : text, error });
 	}
-	function read(content: unknown, collect = true): number {
+	function read(content: unknown, collect = true, allowResults = false): number {
 		let bytes = 0;
 		for (const part of typeof content === "string" ? [content] : list(content)) {
 			const b = obj(part);
-			if ("reasoningContent" in b) {
+			if ("reasoningContent" in b || b.thought === true) {
 				add(fixed("opaque", "Protected provider context"));
 				partial = true;
 				continue;
@@ -166,8 +276,10 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 				typeof text === "string" &&
 				(!b.type || b.type === "text" || b.type === "input_text" || b.type === "output_text")
 			) {
-				if (collect) texts.push(text);
-				else bytes += Buffer.byteLength(text);
+				if (collect) {
+					texts.push(text);
+					if (allowResults && capture) userTexts.push(text);
+				} else bytes += Buffer.byteLength(text);
 			} else if (
 				!collect &&
 				(b.source ||
@@ -182,9 +294,9 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 			) {
 				// Media within a tool output or assistant message isn't a user attachment.
 				partial = true;
-			} else if (b.type === "tool_result") {
+			} else if (allowResults && b.type === "tool_result") {
 				recordResult(b.tool_use_id, b.content, b.is_error === true);
-			} else if (b.functionResponse) {
+			} else if (allowResults && b.functionResponse) {
 				const response = obj(b.functionResponse);
 				const value = obj(response.response);
 				const error = "error" in value;
@@ -192,7 +304,7 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 				const mixed = list(response.parts).length > 0;
 				if (mixed || typeof output !== "string") partial = true;
 				if (typeof output === "string") recordResult(response.id, output, error, mixed);
-			} else if (b.toolResult) {
+			} else if (allowResults && b.toolResult) {
 				const result = obj(b.toolResult);
 				recordResult(result.toolUseId, result.content, result.status === "error");
 				if (!Array.isArray(result.content) || result.content.some(p => typeof obj(p).text !== "string"))
@@ -238,7 +350,7 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 			if (row.role === "system" || row.role === "developer")
 				add(fixed("instructions", "Instructions and safeguards"));
 			else add({ ...fixed("conversation", "Conversation messages"), group: "Conversation" });
-			read(row.content ?? row.parts, row.role !== "assistant" && row.role !== "model");
+			read(row.content ?? row.parts, row.role !== "assistant" && row.role !== "model", row.role === "user");
 		} else if (row.type !== "function_call" && row.type !== "custom_tool_call") {
 			add(fixed("opaque", "Protected provider context"));
 			partial = true;
@@ -246,18 +358,37 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 	}
 	// Live steering is converted separately. The original request's proofs cannot attest to this delta.
 	const messages = body.type === "response.steer" ? [] : context.messages;
-	const toolResults = new Map(messages.flatMap(m => (m.role === "toolResult" ? [[m.toolCallId, m] as const] : [])));
+	const wireId = (id: string) => (results.has(id) ? id : id.split("|", 1)[0]!);
+	const calls = new Set<string>();
+	const toolResults = new Map<string, Extract<Message, { role: "toolResult" }>>();
+	for (const m of messages) {
+		if (m.role === "toolResult") {
+			const id = wireId(m.toolCallId);
+			if (!results.has(id)) continue;
+			if (toolResults.has(m.toolCallId)) ambiguous.add(id);
+			toolResults.set(m.toolCallId, m);
+		} else if (m.role === "assistant") {
+			for (const block of m.content) {
+				if (block.type !== "toolCall") continue;
+				const id = wireId(block.id);
+				if (!results.has(id)) continue;
+				if (calls.has(id)) ambiguous.add(id);
+				calls.add(id);
+			}
+		}
+	}
 	for (const message of messages) {
 		if (message.role === "assistant") {
 			for (const block of message.content)
 				if (block.type === "toolCall") {
-					const id = results.has(block.id) ? block.id : block.id.split("|", 1)[0]!;
+					const id = wireId(block.id);
 					const sent = results.get(id);
 					if (sent !== undefined) {
 						const result = toolResults.get(block.id);
 						// Provider encoders can repair a missing result with a diagnostic.
 						// A matching call ID is not evidence the requested source was read.
 						const diagnostic = !result || result.isError || sent.error;
+						let detail: { value: WorkingDetail; uncut: string } | undefined;
 						let src = diagnostic ? fixed("tool-diagnostic", "Tool diagnostic") : callSource(block);
 						if (block.name === "read" && !diagnostic) {
 							const resolved = resolvedReadSource(result.details);
@@ -270,28 +401,53 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 						// Only the result paired with THIS call can grant a preview. Unrelated
 						// message text, markup, private references, and mixed result blocks cannot.
 						if (
-							block.name === "read" &&
-							result?.toolName === "read" &&
+							result?.toolName === block.name &&
 							!diagnostic &&
 							!ambiguous.has(id) &&
-							typeof block.arguments.path === "string" &&
+							sent.text !== undefined &&
 							result.content.length === 1 &&
 							result.content[0]?.type === "text"
 						) {
-							const meta = obj(obj(obj(result.details).meta).source);
-							const preview =
-								meta.type === "internal"
-									? publicDocExcerpt.portion(
-											result.details,
-											splitPathAndSel(block.arguments.path).path,
-											meta.value,
-											result.content[0].text,
-											sent.text,
-										)
-									: undefined;
-							if (preview !== undefined) src = { ...src, publicExcerpt: preview };
+							const original = result.content[0].text;
+							if (block.name === "read" && typeof block.arguments.path === "string") {
+								const meta = obj(obj(obj(result.details).meta).source);
+								const requested = splitPathAndSel(block.arguments.path).path;
+								const preview =
+									meta.type === "internal" &&
+									publicDocExcerpt.portion(result.details, requested, meta.value, original, sent.text);
+								if (preview)
+									src = {
+										...src,
+										label: requested,
+										form: src.form === "summary" || sent.text === original ? src.form : "excerpt",
+										publicExcerpt: preview,
+									};
+							} else if (capture && block.name === "essence_read" && src.closable) {
+								const token = (result.details as { [essenceReadProof]?: object } | undefined)?.[
+									essenceReadProof
+								];
+								const proof = token && reads.get(token);
+								if (proof && proof.chat === owner?.chat && proof.id === block.arguments.id) {
+									const kept = retainedPart(original, sent.text, proof.detail.text);
+									if (kept) {
+										detail = { value: { name: proof.detail.name, text: kept }, uncut: original };
+										src = {
+											...src,
+											form: kept !== proof.detail.text || src.form === "excerpt" ? "excerpt" : "document",
+										};
+									}
+								}
+							} else if (block.name === "todo") {
+								const progress = todoProgress(result.details, original, sent.text);
+								if (progress)
+									src = { ...src, label: "Task progress", form: "summary", publicExcerpt: progress };
+							}
 						}
-						add({ ...src, bytes: sent.bytes, reason: "Tool read or result" });
+						const row = { ...src, bytes: sent.bytes, reason: "Tool read or result" };
+						if (detail) {
+							sources.set(`manual:${id}`, row);
+							capture?.(row, detail.value, detail.uncut);
+						} else add(row);
 						results.delete(id);
 					}
 				}
@@ -299,9 +455,45 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 		}
 		const proof = (message as Message & { [provenance]?: Proof[] })[provenance] ?? [];
 		for (const p of proof) {
-			if (p.native && summaries.delete(p.native)) add({ ...p.source, bytes: Buffer.byteLength(p.native) });
-			else if (p.text && texts.some(t => t.includes(p.text!)))
-				add({ ...p.source, bytes: p.source.bytes ?? Buffer.byteLength(p.text) });
+			const metadata = sourceMetadata(p.source);
+			if (p.native && summaries.delete(p.native)) add({ ...metadata, bytes: Buffer.byteLength(p.native) });
+			else if (
+				capture &&
+				p.summary &&
+				p.text &&
+				message.role === "user" &&
+				!message.providerPayload &&
+				message.historyRewriteAt !== undefined &&
+				metadata.id === summarySource(message.timestamp).id
+			) {
+				const frame = p.text,
+					summary = p.summary;
+				const at = frame.indexOf(summary),
+					before = frame.slice(0, at),
+					after = frame.slice(at + summary.length);
+				// Exact user-frame match, including a provider retaining the host frame around a clipped body.
+				const matches = userTexts.flatMap(sent => {
+					if (sent === frame) return [{ sent, kept: summary }];
+					if (at <= 0 || !sent.startsWith(before)) return [];
+					const kept = after && sent.endsWith(after) ? sent.slice(at, -after.length) : sent.slice(at);
+					return kept.trim() && summary.includes(kept) ? [{ sent, kept }] : [];
+				});
+				if (matches.length === 1) {
+					const { sent, kept } = matches[0]!;
+					const row = { ...metadata, bytes: Buffer.byteLength(sent) };
+					add(row);
+					const duplicate = messages.some(
+						m =>
+							m !== message &&
+							(m.role === "user" || m.role === "developer") &&
+							(typeof m.content === "string"
+								? m.content.includes(sent)
+								: m.content.some(b => b.type === "text" && b.text.includes(sent))),
+					);
+					if (!duplicate) capture(row, { name: "Conversation summary", text: kept }, summary);
+				} else if (texts.some(t => t.includes(frame))) add({ ...metadata, bytes: Buffer.byteLength(frame) });
+			} else if (p.text && texts.some(t => t.includes(p.text!)))
+				add({ ...metadata, bytes: metadata.bytes ?? Buffer.byteLength(p.text) });
 			else if (p.media) {
 				const b = p.media;
 				const keys =
@@ -318,7 +510,7 @@ export function requestReceipt(context: Context, payload: unknown): WorkingRecei
 				} else {
 					const key = matches[0]!;
 					const candidates = mediaCandidates.get(key) ?? [];
-					candidates.push(p.source);
+					candidates.push(metadata);
 					mediaCandidates.set(key, candidates);
 				}
 			}
