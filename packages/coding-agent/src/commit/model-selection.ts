@@ -1,15 +1,13 @@
 import type { ThinkingLevel } from "@thesiclab/trailcam-agent-core";
 import type { Api, ApiKey, Model } from "@thesiclab/trailcam-ai";
-import { roleDefaultModels } from "@thesiclab/trailcam-catalog/compat/behavior";
+import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ApiKeyResolverRegistry } from "../config/api-key-resolver";
 import {
 	getModelMatchPreferences,
 	type ModelLookupRegistry,
-	parseModelPattern,
 	resolveModelRoleValue,
 	resolveRoleSelection,
 } from "../config/model-resolver";
-import { CHAT_MODEL_ROLE_IDS } from "../config/model-roles";
 import type { Settings } from "../config/settings";
 import { concreteThinkingLevel } from "../thinking/levels";
 
@@ -43,7 +41,11 @@ export async function resolvePrimaryModel(
 	const matchPreferences = getModelMatchPreferences(settings);
 	const resolved = override
 		? resolveModelRoleValue(override, available, { settings, matchPreferences })
-		: resolveRoleSelection(["commit", "smol", ...CHAT_MODEL_ROLE_IDS], settings, available);
+		: resolveRoleSelection(
+				[settings.getModelRole("commit") || !settings.getModelRole("smol") ? "commit" : "smol"],
+				settings,
+				available,
+			);
 	const model = resolved?.model;
 	if (!model) {
 		throw new Error("No model available for commit generation");
@@ -65,31 +67,17 @@ export async function resolveSmolModel(
 	fallbackModel: Model<Api>,
 	fallbackApiKey: ApiKey,
 ): Promise<ResolvedCommitModel> {
-	const available = modelRegistry.getAvailable();
-	const resolvedSmol = resolveRoleSelection(["smol"], settings, available);
-	if (resolvedSmol?.model) {
-		const apiKey = await modelRegistry.getApiKey(resolvedSmol.model);
-		if (apiKey) {
-			return {
-				model: resolvedSmol.model,
-				apiKey: modelRegistry.resolver(resolvedSmol.model),
-				thinkingLevel: concreteThinkingLevel(resolvedSmol.thinkingLevel),
-			};
-		}
+	if (!settings.getModelRole("smol")) return { model: fallbackModel, apiKey: fallbackApiKey };
+	const available = modelRegistry
+		.getAvailable()
+		.filter(model => !cfgOffline.get(settings) || model.provider === fallbackModel.provider);
+	const resolved = resolveRoleSelection(["smol"], settings, available);
+	if (!resolved || !(await modelRegistry.getApiKey(resolved.model))) {
+		throw new Error(`Configured smol model ${settings.getModelRole("smol")} is unavailable for commit generation`);
 	}
-
-	const matchPreferences = getModelMatchPreferences(settings);
-	for (const pattern of roleDefaultModels().smol) {
-		const candidate = parseModelPattern(pattern, available, matchPreferences).model;
-		if (!candidate) continue;
-		const apiKey = await modelRegistry.getApiKey(candidate);
-		if (apiKey) {
-			return {
-				model: candidate,
-				apiKey: modelRegistry.resolver(candidate),
-			};
-		}
-	}
-
-	return { model: fallbackModel, apiKey: fallbackApiKey };
+	return {
+		model: resolved.model,
+		apiKey: modelRegistry.resolver(resolved.model),
+		thinkingLevel: concreteThinkingLevel(resolved.thinkingLevel),
+	};
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, type Mock, spyOn, test } from "bun:test";
 import * as fs from "node:fs/promises";
+import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
 import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
 import * as subagent from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
 import type { ToolSession } from "@thesiclab/trailcam-coding-agent/tools";
@@ -15,6 +16,7 @@ const on = "trailcam:\n  pr-opened:\n    switch: on\n    model: local/small\n";
 const models = [
 	{ provider: "local", id: "big" },
 	{ provider: "local", id: "small" },
+	{ provider: "local", id: "big,custom" },
 ];
 
 let dir: TempDir;
@@ -42,13 +44,14 @@ afterEach(async () => {
 const write = (text: string) => Bun.write(hooksFilePath(dir.path()), text);
 
 /** A main session whose agents all report to it. */
-function open() {
+function open(modelRoles: Record<string, string> = {}, lock = "") {
 	const bus = new EventBus();
 	const notices: string[] = [];
 	const jobs: Promise<unknown>[] = [];
 	const waiting: (() => void)[] = [];
 	const session = {
 		cwd: dir.path(),
+		settings: Settings.isolated({ modelRoles, "subagents.model": lock }),
 		modelRegistry: { awaitBackgroundRefresh: async () => {}, getAvailable: () => models },
 		asyncJobManager: {
 			register: (_type: string, _label: string, body: (job: object) => Promise<unknown>) => {
@@ -143,6 +146,39 @@ test("starts one helper per pull request, on the saved model, in the folder it w
 	expect(run).toHaveBeenCalledTimes(2);
 });
 
+test("an unpinned hook inherits the user's task choice, not an arbitrary available model", async () => {
+	await write("trailcam:\n  pr-opened: on\n");
+	const main = open({ task: "local/gone,local/big", default: "local/small" });
+	await main.bash("gh pr create --fill");
+	await main.noticed(1);
+	expect(run.mock.calls[0]?.[0].pinnedModel?.model.id).toBe("big");
+});
+
+test("an unpinned hook honors the user lock before a generic role", async () => {
+	await write("trailcam:\n  pr-opened: on\n");
+	const main = open({ task: "local/big" }, "local/small");
+	await main.bash("gh pr create --fill");
+	await main.noticed(1);
+	expect(run.mock.calls[0]?.[0].pinnedModel?.model.id).toBe("small");
+});
+
+test("a saved hook model containing a comma is one literal ID", async () => {
+	await write(on.replace("small", "big,custom"));
+	const main = open({}, "local/small");
+	await main.bash("gh pr create --fill");
+	await main.noticed(1);
+	expect(run.mock.calls[0]?.[0].pinnedModel?.model.id).toBe("big,custom");
+});
+
+test("an unavailable hook pin does not fall through to the default", async () => {
+	await write(on.replace("small", "gone"));
+	const main = open({ default: "local/big" });
+	await main.bash("gh pr create --fill");
+	await main.noticed(1);
+	expect(main.notices[0]).toContain("local/gone is not available");
+	expect(run).not.toHaveBeenCalled();
+});
+
 test("says why nothing starts: no model, a model that is gone, uncommitted changes, another branch", async () => {
 	const main = open();
 	const reason = async () => {
@@ -183,7 +219,7 @@ test("/hooks turns it on only with a model, and can change the model", async () 
 		return asked;
 	};
 	const saved = async () => (await readUserHooks(dir.path())).trailcam["pr-opened"];
-	expect((await menu("pr-opened", "Turn on", undefined))[2]).toEqual(["local/big", "local/small"]);
+	expect((await menu("pr-opened", "Turn on", undefined))[2]).toEqual(["local/big", "local/small", "local/big,custom"]);
 	expect(await saved()).toBeUndefined();
 	await menu("pr-opened", "Turn on", "small");
 	expect(await saved()).toEqual({ switch: "on", model: "local/small" });

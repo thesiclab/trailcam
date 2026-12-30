@@ -10,15 +10,7 @@ import { journalCompletion } from "../../session/model-usage-journal";
 import type { SessionEntry } from "../../session/session-entries";
 import questionPrompt from "./page-question.md" with { type: "text" };
 import systemPrompt from "./page-picker.md" with { type: "text" };
-import {
-	clip,
-	type ModelContext,
-	ollamaCloud,
-	ownSmallModel,
-	sameCompany,
-	smallModel,
-	verifiedAddress,
-} from "../small-model";
+import { clip, type ModelContext, ollamaCloud, ownSmallModel, sameCompany, verifiedAddress } from "../small-model";
 import { display } from "./content";
 import { cfgEssencePageModel } from "./settings";
 import { visibleText } from "./transcript";
@@ -85,7 +77,7 @@ export function pageModel(ctx: ModelContext, settings: Settings): Model | undefi
 
 /**
  * Ask which model chooses the memory page and save the answer; dismissing it changes nothing. Preselected: the
- * current choice, else a small model of the chat model's company, else off.
+ * current choice, else the user's private helper model when listed, else off.
  */
 export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext, "ui">, settings: Settings) {
 	const saved = cfgEssencePageModel.get(settings.grantAuthority());
@@ -96,8 +88,8 @@ export async function choosePageModel(ctx: ModelContext & Pick<ExtensionContext,
 	const name = (model: Model) => `${model.provider}/${model.id}`;
 	let selected = models.findIndex(model => name(model) === current);
 	if (selected < 0 && !(current === "off" && cfgEssencePageModel.isConfigured(settings.grantAuthority()))) {
-		const small = smallModel(own);
-		selected = models.findIndex(model => model === small);
+		const preferred = ownSmallModel(ctx, settings);
+		if (preferred) selected = own.findIndex(model => name(model) === name(preferred));
 	}
 	// In the option's own line: a long list leaves no room for descriptions.
 	const labels = models.map((model, i) => {
@@ -184,7 +176,7 @@ export async function askYesNo(
 ): Promise<boolean | undefined> {
 	const deadline = AbortSignal.timeout(limitMs);
 	try {
-		const model = ownSmallModel(ctx, settings);
+		const model = ownSmallModel(ctx, settings, purpose);
 		if (!model) return;
 		const text = question();
 		const answer = await untilAborted(deadline, () => askModel(ctx, model, purpose, system, text, deadline));

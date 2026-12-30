@@ -123,7 +123,9 @@ export function createSettingsAwareStreamFn(
 		// layer picks it up, sends the beta header, and honors the response
 		// signals. Models without a rule-assigned chain are untouched.
 		const serverSideFallbackChain =
-			streamOptions?.fallbacks === undefined && cfgProvidersAnthropicServerSideFallback.get(settings)
+			streamOptions?.fallbacks === undefined &&
+			cfgProvidersAnthropicServerSideFallback.get(settings) &&
+			cfgProvidersAnthropicServerSideFallback.get(settings.grantAuthority())
 				? serverSideFallbackModels(model)
 				: [];
 		const fallbacks =
@@ -201,7 +203,10 @@ export function createSettingsAwareStreamFn(
 			...(storeResponses !== undefined ? { storeResponses } : {}),
 			// A per-call worker never switches models: no fallback chain, including a
 			// caller-supplied one, and Factory drops its own refusal chain.
-			...(slowModeContext?.disableServerSideFallback || cfgOffline.get(settings)
+			...(streamOptions?.disableServerSideFallback ||
+			slowModeContext?.disableServerSideFallback ||
+			cfgOffline.get(settings) ||
+			model.api === "factory-droid-agent"
 				? { fallbacks: undefined, disableServerSideFallback: true }
 				: {}),
 			...(codexAccessPrograms !== undefined ? { codexAccessPrograms } : {}),

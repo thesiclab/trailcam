@@ -215,8 +215,7 @@ export function getRestorableSessionModels(
 
 	const roleModel = models[lastModelChangeRole];
 	if (!roleModel) return defaultModel ? [defaultModel] : [];
-	if (!defaultModel || roleModel === defaultModel) return [roleModel];
-	return [roleModel, defaultModel];
+	return [roleModel];
 }
 
 export function getLatestCompactionEntry(entries: readonly SessionEntry[]): CompactionEntry | null {

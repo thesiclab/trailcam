@@ -10,12 +10,14 @@ import { buildModel } from "@thesiclab/trailcam-catalog/build";
 import { type GeneratedProvider, getBundledModel } from "@thesiclab/trailcam-catalog/models";
 import { ModelRegistry } from "@thesiclab/trailcam-coding-agent/config/model-registry";
 import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
+import { resolveExactModelIdentity } from "@thesiclab/trailcam-coding-agent/config/model-resolver";
 import { AgentSession } from "@thesiclab/trailcam-coding-agent/session/agent-session";
 import { AuthStorage } from "@thesiclab/trailcam-coding-agent/session/auth-storage";
 import { SessionManager } from "@thesiclab/trailcam-coding-agent/session/session-manager";
 import {
 	cfgRetryBaseDelayMs,
 	cfgRetryEnabled,
+	cfgRetryFallbackChains,
 	cfgRetryMaxRetries,
 } from "@thesiclab/trailcam-coding-agent/session/settings";
 import { TempDir } from "@thesiclab/trailcam-utils";
@@ -55,6 +57,7 @@ async function createSession(
 	settings: Settings,
 	keys: Record<string, string>,
 	promptCacheKey?: string,
+	disableModelFallback = false,
 ): Promise<AgentSession> {
 	authStorage = await AuthStorage.create(path.join(tempDir.path(), "testauth.db"));
 	for (const provider in keys) authStorage.keys.setRuntime(provider, keys[provider]);
@@ -66,6 +69,7 @@ async function createSession(
 		modelRegistry,
 		// Compaction requests go through the session's side transport; recovery tests stub `completeSimple`.
 		sideStreamFn: completeSimpleSideStream,
+		disableModelFallback,
 	});
 	session = created;
 	created.subscribe(() => {});
@@ -141,10 +145,14 @@ describe("compaction prefers the current session model over modelRoles.default",
 	it("falls back when the authenticated Bedrock candidate cannot resolve AWS credentials", async () => {
 		const current = bundled("amazon-bedrock", "global.anthropic.claude-opus-4-6-v1");
 		const fallback = bundled("anthropic", "claude-sonnet-4-5");
-		await createSession(current, makeSettings(SOFT, { smol: fallback }), {
-			[current.provider]: "bedrock-credentials",
-			anthropic: "anthropic-token",
-		});
+		await createSession(
+			current,
+			makeSettings({ ...SOFT, "retry.fallbackChains": { [key(current)]: [key(fallback)] } }),
+			{
+				[current.provider]: "bedrock-credentials",
+				anthropic: "anthropic-token",
+			},
+		);
 		const { attempts } = stubCompact(model => {
 			if (key(model) === key(current)) {
 				return new AIError.AwsCredentialsError("opaque provider setup failure", "resolution");
@@ -162,7 +170,11 @@ describe("compaction prefers the current session model over modelRoles.default",
 		const current = withCompactionModel(bundled("anthropic", "claude-sonnet-4-5"), otherProvider);
 		await createSession(
 			current,
-			makeSettings({ ...SOFT, "models.offline": true }, { smol: sameProvider, default: otherProvider }),
+			makeSettings({
+				...SOFT,
+				"models.offline": true,
+				"retry.fallbackChains": { [key(otherProvider)]: [key(current), key(sameProvider)] },
+			}),
 			{ anthropic: "anthropic-token", openai: "openai-token" },
 		);
 		const { attempts } = stubCompact(model =>
@@ -185,15 +197,100 @@ describe("compaction prefers the current session model over modelRoles.default",
 		expect(key(session!.model!)).toBe(key(current));
 	});
 
+	it("a pinned worker never compacts on its compaction target or a configured fallback", async () => {
+		const other = bundled("openai", "gpt-5");
+		const pinned = withCompactionModel(bundled("anthropic", "claude-sonnet-4-5"), other);
+		await createSession(
+			pinned,
+			makeSettings({ ...SOFT, "retry.fallbackChains": { [key(pinned)]: [key(other)] } }),
+			{ anthropic: "anthropic-token", openai: "openai-token" },
+			undefined,
+			true,
+		);
+		const { attempts } = stubCompact(model =>
+			key(model) === key(pinned)
+				? new AIError.AwsCredentialsError("credential failure", "resolution")
+				: "unexpected fallback",
+		);
+		await expect(session!.compact()).rejects.toThrow("Compaction requires usable credentials");
+		expect(attempts).toEqual([key(pinned)]);
+	});
+
 	it("/compact remote skips a non-remote-capable compactionModel and uses the active remote-capable model", async () => {
 		// Without filtering, the Anthropic compactionModel would run a silent local summary.
 		const current = withCompactionModel(bundled("openai", "gpt-5"), bundled("anthropic", "claude-sonnet-4-5"));
-		await createSession(current, makeSettings({}), { openai: "openai-token", anthropic: "anthropic-token" });
+		await createSession(
+			current,
+			makeSettings({ "retry.fallbackChains": { [current.compactionModel!]: [key(current)] } }),
+			{ openai: "openai-token", anthropic: "anthropic-token" },
+		);
 		const { attempts } = stubCompact(() => "ok");
 
 		await session!.compact(undefined, { mode: "remote" });
 
 		expect(attempts[0]).toBe(key(current));
+	});
+});
+
+describe("smolscan model selection", () => {
+	async function setup(
+		pinned: boolean,
+		options: { offline?: boolean; disabled?: boolean; missingKey?: boolean; changedTransport?: boolean } = {},
+	) {
+		const base = buildModel({
+			...bundled("openai", "gpt-5"),
+			provider: "openrouter",
+			api: "openai-completions",
+			id: "test-chat",
+			baseUrl: "https://router.invalid/v1",
+			compat: undefined,
+		});
+		const active = resolveExactModelIdentity(`${key(base)}@test-upstream`, { getAvailable: () => [base] });
+		if (!active) throw new Error("Missing routed test model");
+		const smol = bundled("openai", "gpt-5");
+		const other = bundled("anthropic", "claude-sonnet-4-5");
+		const settings = makeSettings(
+			{ "models.offline": options.offline ?? false, disabledProviders: options.disabled ? [base.provider] : [] },
+			{ smol, default: other },
+		);
+		const worker = await createSession(active, settings, {}, undefined, pinned);
+		vi.spyOn(modelRegistry, "getAvailable").mockReturnValue([
+			options.changedTransport ? { ...base, baseUrl: "https://other.invalid" } : base,
+			smol,
+			other,
+		]);
+		const credential = vi
+			.spyOn(modelRegistry, "getApiKey")
+			.mockImplementation(async model =>
+				options.missingKey && model.provider === base.provider ? undefined : "test-key",
+			);
+		const complete = vi.spyOn(ai, "completeSimple").mockResolvedValue(assistantMsg("No marks"));
+		return { run: () => worker.compact(undefined, { mode: "smolscan" }), active, smol, complete, credential };
+	}
+
+	it.each([true, false])("dispatches only to the selected model (pinned=%s)", async pinned => {
+		const { run, active, smol, complete } = await setup(pinned, { offline: pinned });
+		await run();
+		expect(complete.mock.calls.map(([model]) => model)).toEqual([pinned ? active : smol]);
+		if (pinned) expect(complete.mock.calls[0]?.[2]?.disableServerSideFallback).toBe(true);
+	});
+
+	it("refuses a missing pin credential without checking another provider", async () => {
+		const { run, active, complete, credential } = await setup(true, { missingKey: true });
+		await expect(run()).rejects.toThrow("smolscan: no API key");
+		expect(credential.mock.calls.map(([model]) => model)).toEqual([active]);
+		expect(complete).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["disabled pin", true, { disabled: true }],
+		["changed pin endpoint", true, { changedTransport: true }],
+		["offline provider boundary", false, { offline: true }],
+	] as const)("refuses %s without a provider request", async (_reason, pinned, options) => {
+		const { run, complete, credential } = await setup(pinned, options);
+		await expect(run()).rejects.toThrow("smolscan");
+		expect(credential).not.toHaveBeenCalled();
+		expect(complete).not.toHaveBeenCalled();
 	});
 });
 
@@ -218,7 +315,10 @@ describe("compaction candidate fallback after native and auth failures", () => {
 		);
 		await createSession(
 			current,
-			makeSettings({ "compaction.methodOrder": ["remote", "soft"] }, withFallback ? { smol: fallback } : {}),
+			makeSettings({
+				"compaction.methodOrder": ["remote", "soft"],
+				"retry.fallbackChains": { [key(current)]: withFallback ? [key(fallback)] : [] },
+			}),
 			withFallback
 				? { [current.provider]: "codex-token", [fallback.provider]: "anthropic-token" }
 				: { [current.provider]: "codex-token" },
@@ -232,7 +332,7 @@ describe("compaction candidate fallback after native and auth failures", () => {
 			remoteStreamingV2Enabled: true,
 		});
 
-	/** OpenAI session whose smol role is a second native-capable OpenAI model and slow role an Anthropic one. */
+	/** OpenAI session with an expressly configured native candidate and cross-provider fallback. */
 	async function createNativeSession(options: { sameProviderNativeEnabled?: boolean; softFallback?: boolean } = {}) {
 		const current = getTestModel(
 			"openai",
@@ -259,14 +359,12 @@ describe("compaction candidate fallback after native and auth failures", () => {
 			"anthropic",
 			model => model.api === "anthropic-messages" && model.input.includes("text"),
 		);
-		const settings = makeSettings(
-			{
-				"compaction.autoContinue": false,
-				"compaction.methodOrder": options.softFallback ? ["remote", "soft"] : ["remote"],
-				"contextPromotion.enabled": false,
-			},
-			{ smol: same, slow: cross },
-		);
+		const settings = makeSettings({
+			"compaction.autoContinue": false,
+			"compaction.methodOrder": options.softFallback ? ["remote", "soft"] : ["remote"],
+			"contextPromotion.enabled": false,
+			"retry.fallbackChains": { [key(current)]: [key(same), key(cross)] },
+		});
 		const created = await createSession(current, settings, { openai: "openai-token", anthropic: "anthropic-token" });
 		vi.spyOn(modelRegistry, "getAvailable").mockReturnValue([current, same, cross]);
 		const apiKeySpy = vi.spyOn(modelRegistry, "getApiKey").mockResolvedValue("test-key");
@@ -333,8 +431,7 @@ describe("compaction candidate fallback after native and auth failures", () => {
 
 	it("skips unauthenticated cross-provider candidates before enforcing the native boundary", async () => {
 		const { apiKeySpy, cross, current, same, triggerAutoCompaction } = await createNativeSession();
-		session!.settings.setModelRole("smol", key(cross));
-		session!.settings.setModelRole("slow", key(same));
+		cfgRetryFallbackChains.set(session!.settings, { [key(current)]: [key(cross), key(same)] });
 		apiKeySpy.mockImplementation(async model => (model.provider === cross.provider ? undefined : "test-key"));
 		const { attempts } = stubCompact(model => {
 			if (key(model) === key(current)) return nativeError("native compaction transport failed");

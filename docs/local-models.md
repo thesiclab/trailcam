@@ -14,7 +14,7 @@ retry:
       judge: []
 ```
 
-An explicit empty chain keeps each workload local. Leaving a model-kind chain unset instead uses that role's built-in priority list. The `default` fallback chain does not apply to `judge`.
+An explicit empty chain keeps each workload local. A configured role does not gain a fallback when the chain is unset. The `default` fallback chain does not apply to `judge`.
 
 Inspect the catalog with `trailcam models --kind tiny`. Download tiny models with `trailcam tiny-models list`, `trailcam tiny-models download <model-id>`, or `trailcam tiny-models download all`.
 
@@ -126,7 +126,7 @@ The tiny-model CLI and source registry retain **title** and **memory** groupings
 | LFM2.5-350M        | 292MB |     166 / 266ms |      4/30 | Aggressively terse, often a one-word label      |
 
 **Shipped local options**: `lfm2.5-230m`, `lfm2.5-350m`, `falcon-h1-90m`.
-When `modelRoles.tiny` is unset, title generation resolves its built-in online role path; no local weights are downloaded automatically. A local primary is an explicit no-billing boundary: if its worker fails or returns no title, the session stays untitled instead of falling through to an online model. `display.stepSummaries` captions follow the same rule: a failing local primary leaves the step uncaptioned and sends no step text online. The default download for a bare `trailcam tiny-models` command is `lfm2.5-230m`.
+When `modelRoles.tiny` is unset, title generation uses `smol`, then the user default, or the current chat model when neither is set; no local weights are downloaded automatically. A local primary is an explicit no-billing boundary: if its worker fails or returns no title, the session stays untitled instead of falling through to an online model. `display.stepSummaries` captions follow the same rule: a failing local primary leaves the step uncaptioned and sends no step text online. The default download for a bare `trailcam tiny-models` command is `lfm2.5-230m`.
 
 ## Task 2: Memory extraction and consolidation
 

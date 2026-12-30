@@ -58,6 +58,7 @@ import { isAuthenticated, kNoAuth, type ModelRegistry } from "./model-registry";
 import {
 	DEFAULT_MODEL_ROLE_ALIAS,
 	formatModelRoleAlias,
+	isKindRole,
 	LEGACY_MODEL_ROLE_ALIAS_PREFIX,
 	MODEL_ROLE_ALIAS_PREFIX,
 	MODEL_ROLE_IDS,
@@ -66,7 +67,7 @@ import {
 import type { Settings } from "./settings";
 
 import { cfgDisabledProviders, cfgEnabledModels, cfgModelProviderOrder } from "./model-settings";
-import { cfgRetryFallbackChains } from "../session/settings";
+import { cfgRetryFallbackChains, cfgRetryModelFallback } from "../session/settings";
 
 /**
  * Pick the first auto-selectable provider-default model in availability order.
@@ -1336,104 +1337,21 @@ export function resolveExplicitModelRole(
 	return undefined;
 }
 
-function isSessionInheritedAgentPattern(value: string): boolean {
-	return (
-		value === DEFAULT_MODEL_ROLE ||
-		value === formatModelRoleAlias(DEFAULT_MODEL_ROLE) ||
-		value === DEFAULT_MODEL_ROLE_ALIAS ||
-		value === `${LEGACY_MODEL_ROLE_ALIAS_PREFIX}${DEFAULT_MODEL_ROLE}` ||
-		value === formatModelRoleAlias("task") ||
-		value === `${LEGACY_MODEL_ROLE_ALIAS_PREFIX}task`
-	);
-}
-
-function shouldInheritDefaultBeforePriority(role: ModelRole): boolean {
-	return role === "smol" || role === "slow";
-}
-
-/**
- * Roles that have no catalog default chain (`roleDefaultModels()`) reuse another role's
- * list. The advisor — a second-opinion reviewer — uses a configured `slow`
- * role before that list, but never inherits the primary's model when `slow`
- * is unset, so it stays a distinct strong model out of the box. The `tiny`
- * role — the override for online title/classifier tasks — resolves through
- * `smol` so it picks the same configured, inherited, or built-in fast model.
- * The `widget` role — the author of background-job widget specs — resolves exactly like `smol` until configured on its own.
- */
-const ROLE_PRIORITY_ALIAS: Partial<Record<ModelRole, string>> = {
-	advisor: "slow",
-	tiny: "smol",
-	widget: "smol",
-};
-
-interface ConfiguredRoleFallback {
-	role: ModelRole;
-	/** Skip the target role's default inheritance when it has no explicit configuration. */
-	configuredOnly: boolean;
-}
-
-const ROLE_CONFIGURED_FALLBACK: Partial<Record<ModelRole, ConfiguredRoleFallback>> = {
-	advisor: { role: "slow", configuredOnly: true },
-	tiny: { role: "smol", configuredOnly: false },
-	widget: { role: "smol", configuredOnly: false },
-};
-
-function hasOwnKey<T extends object>(value: T, key: PropertyKey): key is keyof T {
-	return Object.hasOwn(value, key);
-}
-
-/** Built-in priority patterns for a role, following {@link ROLE_PRIORITY_ALIAS}. */
+/** Catalog suggestions exist only for specialized capability roles. Chat providers are chosen by the user. */
 export function rolePriorityDefaults(role: string): string[] {
-	if (role === "project-manager") return ["openai-codex/gpt-6.3-astra:xhigh"];
-	const alias = hasOwnKey(ROLE_PRIORITY_ALIAS, role) ? ROLE_PRIORITY_ALIAS[role] : undefined;
-	const key = alias ?? role;
-	const defaults = roleDefaultModels();
-	return hasOwnKey(defaults, key) ? normalizeModelPatternList([...defaults[key]]) : [];
+	return isKindRole(role) ? normalizeModelPatternList([...(roleDefaultModels()[role] ?? [])]) : [];
 }
 
-/** Resolve aliases inside a configured pattern list without leaking cycles to model matching. */
-function resolveNestedRolePatterns(
-	value: string | string[],
-	roleDefaults: string[],
-	settings: ModelRoleLookup | undefined,
-	visited: Set<string>,
-): string[] {
-	const resolved: string[] = [];
-	for (const pattern of normalizeModelPatternList(value)) {
-		const { base: aliasCandidate, level: thinkingLevel } = splitThinkingSuffix(
-			pattern,
-			modelRoleAliasPrefixLength(pattern) ?? LEGACY_MODEL_ROLE_ALIAS_PREFIX.length,
-			MAX_THINKING_SUFFIX_OPTIONS,
-		);
-		const aliasRole = getModelRoleAlias(aliasCandidate, settings);
-		if (!aliasRole) {
-			resolved.push(pattern);
-			continue;
-		}
-		if (visited.has(aliasRole)) {
-			resolved.push(
-				...(thinkingLevel
-					? roleDefaults.map(defaultPattern => `${defaultPattern}:${thinkingLevel}`)
-					: roleDefaults),
-			);
-			continue;
-		}
-
-		const recursed = resolveConfiguredRolePattern(pattern, settings, new Set(visited));
-		if (recursed) resolved.push(...recursed);
-	}
-	return resolved;
+/** The role or an inherited user default pins this operation; catalog suggestions cannot replace it. */
+export function hasConfiguredRoleChoice(role: string, settings: Settings): boolean {
+	return !!(settings.getModelRole(role)?.trim() || settings.grantAuthority().getModelRole("default")?.trim());
 }
 
-function resolveDefaultInheritedPatterns(
-	role: ModelRole,
-	configuredDefault: string | undefined,
-	roleDefaults: string[],
-	settings: ModelRoleLookup | undefined,
-	visited: Set<string>,
-): string[] {
-	if (!shouldInheritDefaultBeforePriority(role) || !configuredDefault) return [];
-	return resolveNestedRolePatterns(configuredDefault, roleDefaults, settings, visited);
+/** Once resolution enters @default, follow its aliases in the same operator-owned settings view. */
+function defaultRoleLookup(
+	settings?: ModelRoleLookup & { grantAuthority?(): ModelRoleLookup },
+): ModelRoleLookup | undefined {
+	return settings?.grantAuthority?.() ?? settings;
 }
 
 function resolveConfiguredRolePattern(
@@ -1454,33 +1372,18 @@ function resolveConfiguredRolePattern(
 	if (visited.has(role)) return undefined;
 	visited.add(role);
 
+	if (role === DEFAULT_MODEL_ROLE) settings = defaultRoleLookup(settings);
 	const configured = settings?.getModelRole(role)?.trim();
-	const configuredDefault = settings?.getModelRole(DEFAULT_MODEL_ROLE)?.trim();
-	// Built-in defaults chain to other roles (judge: `@tiny`, `@smol`, `@default`). Left unexpanded, the
-	// matcher reads them as literal ids and `@default` fuzzy-matches Vertex ids like `claude-opus-4-8@default`.
-	const roleDefaults = isModelRole(role)
-		? resolveNestedRolePatterns(rolePriorityDefaults(role), [], settings, visited)
-		: [];
-	const configuredFallback = isModelRole(role) ? ROLE_CONFIGURED_FALLBACK[role] : undefined;
-	const fallbackPatterns =
-		configured ||
-		!configuredFallback ||
-		(configuredFallback.configuredOnly && !settings?.getModelRole(configuredFallback.role)?.trim())
-			? undefined
-			: resolveConfiguredRolePattern(formatModelRoleAlias(configuredFallback.role), settings, new Set(visited));
-	const resolved = configured
-		? resolveNestedRolePatterns(configured, roleDefaults, settings, visited)
-		: fallbackPatterns
-			? fallbackPatterns
-			: isModelRole(role)
-				? resolveDefaultInheritedPatterns(role, configuredDefault, roleDefaults, settings, visited)
-				: roleDefaults;
-	if (resolved.length === 0) {
-		resolved.push(...roleDefaults);
-	}
-	if (resolved.length === 0) {
-		return undefined;
-	}
+	const inherited = role === "advisor" ? "slow" : role === "widget" || role === "tiny" ? "smol" : undefined;
+	const patterns = configured
+		? normalizeModelPatternList(configured)
+		: role === DEFAULT_MODEL_ROLE
+			? []
+			: [formatModelRoleAlias(inherited && settings?.getModelRole(inherited) ? inherited : DEFAULT_MODEL_ROLE)];
+	const resolved = patterns.flatMap(
+		pattern => resolveConfiguredRolePattern(pattern, settings, new Set(visited)) ?? [],
+	);
+	if (!resolved.length) return undefined;
 
 	return thinkingLevel ? resolved.map(pattern => `${pattern}:${thinkingLevel}`) : resolved;
 }
@@ -1491,7 +1394,7 @@ function resolveConfiguredRolePattern(
 export function expandRoleAlias(value: string, settings?: ModelRoleLookup): string {
 	const normalized = value.trim();
 	if (normalized === DEFAULT_MODEL_ROLE) {
-		return settings?.getModelRole("default") ?? value;
+		return defaultRoleLookup(settings)?.getModelRole("default") ?? value;
 	}
 
 	const resolved = resolveConfiguredRolePattern(value, settings)?.[0];
@@ -1538,33 +1441,30 @@ export function resolveEffectiveAgentModelSelection(
 ): EffectiveAgentModelSelection {
 	const { requestModel, settingsOverride, agentModel, settings, activeModelPattern, fallbackModelPattern } = options;
 
-	const requestPatterns = resolveConfiguredModelPatterns(requestModel, settings);
-	if (requestPatterns.length > 0) {
-		return { source: requestModel, patterns: requestPatterns };
-	}
-
-	const overridePatterns = resolveConfiguredModelPatterns(settingsOverride, settings);
-	if (overridePatterns.length > 0) {
-		return { source: settingsOverride, patterns: overridePatterns };
-	}
-
-	const normalizedAgentPatterns = normalizeModelPatternList(agentModel);
-	const configuredAgentPatterns = resolveConfiguredModelPatterns(agentModel, settings);
-	const singleAgentPattern = normalizedAgentPatterns.length === 1 ? normalizedAgentPatterns[0] : undefined;
-	const agentInheritsSessionModel = singleAgentPattern ? isSessionInheritedAgentPattern(singleAgentPattern) : false;
-	if (configuredAgentPatterns.length > 0) {
+	for (const source of [requestModel, settingsOverride, agentModel]) {
+		const selectors = normalizeModelPatternList(source);
+		if (!selectors.length) continue;
+		const normalized = selectors.map(selector => (selector === "default" ? "@default" : selector));
+		const patterns = resolveConfiguredModelPatterns(normalized, settings);
+		if (patterns.length) return { source, patterns };
+		// A parent explicitly selected for this session is usable by an unassigned chat role, but never
+		// as a replacement for a configured selector that is unavailable or cyclic.
+		const role = resolveExplicitModelRole(normalized, settings);
 		if (
-			singleAgentPattern === formatModelRoleAlias("task") ||
-			singleAgentPattern === `${LEGACY_MODEL_ROLE_ALIAS_PREFIX}task`
+			role &&
+			!isKindRole(role) &&
+			(role === DEFAULT_MODEL_ROLE || !settings?.getModelRole(role)) &&
+			!defaultRoleLookup(settings)?.getModelRole("default")
 		) {
-			return { source: agentModel, patterns: configuredAgentPatterns };
+			const active = activeModelPattern?.trim() || fallbackModelPattern?.trim();
+			if (active) return { source, patterns: [active] };
 		}
-		if (!agentInheritsSessionModel) return { source: agentModel, patterns: configuredAgentPatterns };
+		return { source, patterns: [] };
 	}
-
-	const fallback =
-		activeModelPattern?.trim() || fallbackModelPattern?.trim() || settings?.getModelRole("default")?.trim() || "";
-	return { patterns: resolveConfiguredModelPatterns(fallback, settings) };
+	const configured = defaultRoleLookup(settings)?.getModelRole("default");
+	return configured
+		? { patterns: resolveConfiguredModelPatterns("@default", settings) }
+		: { patterns: normalizeModelPatternList(activeModelPattern || fallbackModelPattern) };
 }
 
 /** Effective agent model patterns paired with the pre-expansion role alias behind them. */
@@ -1845,43 +1745,42 @@ export interface RoleChainCandidate {
 
 /** Resolve a role's primary and retry candidates in effective attempt order. */
 export function resolveRoleChain(role: string, settings: Settings, pool: Model<Api>[]): RoleChainCandidate[] {
-	const configuredRoles = settings.getModelRoles();
-	const configured = settings.getModelRole(role)?.trim();
-	const primarySelector = configured || formatModelRoleAlias(role);
-	const configuredFallbacks = cfgRetryFallbackChains.get(settings)[role];
-	const hasConfiguredFallbackChain = Array.isArray(configuredFallbacks);
-	const fallbackSelectors = hasConfiguredFallbackChain ? configuredFallbacks : rolePriorityDefaults(role);
-	const selectors = [
-		{ selector: primarySelector, explicit: Object.hasOwn(configuredRoles, role) },
-		...fallbackSelectors.map(selector => ({ selector, explicit: hasConfiguredFallbackChain })),
-	];
+	const primarySelector = formatModelRoleAlias(role);
+	const chains = cfgRetryFallbackChains.get(settings.grantAuthority());
+	const configuredFallbacks = chains[role] ?? (isKindRole(role) ? undefined : chains.default);
+	const disabled = disabledProviderIds(settings);
+	if (disabled.size) {
+		const filtered = pool.filter(model => !disabled.has(model.provider));
+		pool = isAllowList(pool) ? markAllowList(filtered) : filtered;
+	}
+	const selectors = [{ selector: primarySelector, lookup: settings }];
+	if (cfgRetryModelFallback.get(settings) && Array.isArray(configuredFallbacks)) {
+		for (const selector of configuredFallbacks)
+			if (typeof selector === "string") selectors.push({ selector, lookup: settings.grantAuthority() });
+	}
 	const candidates: RoleChainCandidate[] = [];
-	const candidateByRoute = new Map<string, RoleChainCandidate>();
+	const seen = new Set<string>();
 	// First explicitly configured provider-qualified selector that resolved to
 	// nothing; the next candidate carries it so callers can say what replaced it.
 	let unresolvedExplicit: string | undefined;
-	for (const { selector, explicit } of selectors) {
-		const resolved = resolveModelRoleValue(selector, pool, { settings });
+	for (const { selector, lookup } of selectors) {
+		const resolved = resolveModelRoleValue(selector, pool, { settings, roleLookup: lookup });
 		// An explicit value that resolved nothing, or a list that matched on a later
 		// entry, skipped expanded patterns (role aliases included): record the first
 		// provider-qualified one among them.
-		if (explicit && (!resolved.model || (resolved.matchedPatternIndex ?? 0) > 0)) {
-			const patterns = resolveConfiguredModelPatterns(selector, settings) ?? [selector];
+		if (!resolved.model || (resolved.matchedPatternIndex ?? 0) > 0) {
+			const patterns = resolveConfiguredModelPatterns(selector, lookup);
 			const skipped = resolved.model ? patterns.slice(0, resolved.matchedPatternIndex) : patterns;
 			const qualifiedMiss = skipped.find(pattern => pattern.includes("/"));
 			if (qualifiedMiss) unresolvedExplicit ??= qualifiedMiss;
 		}
 		if (!resolved.model) continue;
 		const key = formatModelStringWithRouting(resolved.model);
-		const existing = candidateByRoute.get(key);
-		if (existing) {
-			if (explicit) existing.explicit = true;
-			continue;
-		}
-		const candidate: RoleChainCandidate = { model: resolved.model, explicit };
+		if (seen.has(key)) continue;
+		const candidate: RoleChainCandidate = { model: resolved.model, explicit: true };
 		if (resolved.thinkingLevel !== undefined) candidate.thinkingLevel = resolved.thinkingLevel;
 		if (unresolvedExplicit !== undefined && candidates.length === 0) candidate.replaces = unresolvedExplicit;
-		candidateByRoute.set(key, candidate);
+		seen.add(key);
 		candidates.push(candidate);
 	}
 	return candidates;
@@ -2051,98 +1950,39 @@ export function sessionModelDiscoveryProviders(
 	return providers;
 }
 
-/**
- * Resolve a list of override patterns to the first matching model, with an
- * auth-aware fallback to the parent session's active model.
- *
- * Providers disabled through settings are removed before matching so ordered
- * overrides skip them and an all-disabled list resolves to no model.
- *
- * If the resolved subagent model has no working credentials (provider has no
- * usable auth), and the parent's active model resolves with working auth,
- * use the parent's model instead. This prevents subagent dispatch from
- * silently routing to a provider the user can't actually call (e.g.
- * `modelRoles.task` pointing at an unqualified id whose only available
- * provider variant has no configured credentials — see #985).
- *
- * `sessionId` is forwarded to `getApiKey` so that session-sticky OAuth
- * credentials resolve correctly during the pre-flight auth check. Without it,
- * providers with multiple OAuth accounts may return `undefined` even though
- * the credential is usable once the subagent session starts — see #5325.
- *
- * Keyless-by-design providers (llama.cpp, ollama, lm-studio) advertise the
- * `kNoAuth` sentinel from `getApiKey` to signal that they do not require
- * credentials. Those are treated as authenticated here so an explicitly
- * configured local model is never silently rerouted to the parent's remote
- * provider (see #1008).
- *
- * If neither the subagent nor the parent has working auth, returns the
- * primary resolution unchanged so the existing error path still surfaces
- * a meaningful failure downstream.
- */
+/** Resolve only the caller's ordered candidates. A keyless local model is usable. An unavailable
+ * singleton stays selected so the host can supply credentials or surface its normal auth error. */
 export async function resolveModelOverrideWithAuthFallback(
 	modelPatterns: string[],
-	parentActiveModelPattern: string | undefined,
 	modelRegistry: ModelLookupRegistry & Pick<ModelRegistry, "getApiKey">,
 	settings?: Settings,
 	sessionId?: string,
 	options?: { exactOnly?: boolean; allowedProvider?: string | null },
-): Promise<{
-	model?: Model<Api>;
-	thinkingLevel?: ConfiguredThinkingLevel;
-	explicitThinkingLevel: boolean;
-	authFallbackUsed: boolean;
-	warning?: string;
-}> {
-	const disabledProviders = disabledProviderIds(settings);
-	let lookupRegistry: ModelLookupRegistry = modelRegistry;
-	if (disabledProviders.size > 0 || options?.allowedProvider !== undefined) {
-		const enabledModels = modelRegistry
-			.getAvailable()
-			.filter(
-				model =>
-					!disabledProviders.has(model.provider) &&
-					(options?.allowedProvider === undefined || model.provider === options.allowedProvider),
-			);
-		lookupRegistry = { getAvailable: () => enabledModels };
+): Promise<ReturnType<typeof resolveModelOverride>> {
+	if (!modelPatterns.length) return { explicitThinkingLevel: false };
+	const disabled = disabledProviderIds(settings);
+	const pool = modelRegistry.getAvailable();
+	const available =
+		disabled.size || options?.allowedProvider !== undefined
+			? pool.filter(
+					model =>
+						!disabled.has(model.provider) &&
+						(options?.allowedProvider === undefined || model.provider === options.allowedProvider),
+				)
+			: pool;
+	if (available !== pool && isAllowList(pool)) markAllowList(available);
+	const registry = { getAvailable: () => available };
+	const primary = resolveModelOverride(modelPatterns, registry, settings, options);
+	if (!primary.model || options?.exactOnly) return primary;
+	const patterns = resolveConfiguredModelPatterns(modelPatterns, settings);
+	if (patterns.length < 2) return primary;
+	for (const pattern of patterns) {
+		const candidate = resolveModelOverride([pattern], registry, settings);
+		if (!candidate.model) continue;
+		const key = await modelRegistry.getApiKey(candidate.model, sessionId);
+		if (key === kNoAuth || isAuthenticated(key)) return candidate;
 	}
-	const primary = resolveModelOverride(modelPatterns, lookupRegistry, settings, options);
-	if (!primary.model && options?.allowedProvider !== undefined && parentActiveModelPattern && !options.exactOnly) {
-		const fallback = resolveModelOverride([parentActiveModelPattern], lookupRegistry, settings);
-		if (fallback.model) return { ...fallback, authFallbackUsed: true };
-	}
-	if (!primary.model || !parentActiveModelPattern) {
-		return { ...primary, authFallbackUsed: false };
-	}
-
-	const primaryKey = await modelRegistry.getApiKey(primary.model, sessionId);
-	if (primaryKey === kNoAuth || isAuthenticated(primaryKey)) {
-		return { ...primary, authFallbackUsed: false };
-	}
-	// The ordered override list is the caller's own fallback chain: an
-	// authenticated later entry beats the parent's model.
-	for (const pattern of resolveConfiguredModelPatterns(modelPatterns, settings)) {
-		const candidate = resolveModelOverride([pattern], lookupRegistry, settings);
-		if (!candidate.model || modelsAreEqual(candidate.model, primary.model)) continue;
-		const candidateKey = await modelRegistry.getApiKey(candidate.model, sessionId);
-		if (candidateKey === kNoAuth || isAuthenticated(candidateKey)) {
-			return { ...candidate, authFallbackUsed: false };
-		}
-	}
-
-	const fallback = resolveModelOverride([parentActiveModelPattern], lookupRegistry, settings);
-	if (!fallback.model) {
-		return { ...primary, authFallbackUsed: false };
-	}
-	if (modelsAreEqual(fallback.model, primary.model)) {
-		return { ...primary, authFallbackUsed: false };
-	}
-	const fallbackKey = await modelRegistry.getApiKey(fallback.model, sessionId);
-	if (!isAuthenticated(fallbackKey)) {
-		return { ...primary, authFallbackUsed: false };
-	}
-
-	return { ...fallback, authFallbackUsed: true, warning: primary.warning ?? fallback.warning };
+	return primary;
 }
 
 /**
@@ -2155,7 +1995,7 @@ export function resolveRoleSelection(
 ): { role: string; model: Model<Api>; thinkingLevel?: ConfiguredThinkingLevel } | undefined {
 	const matchPreferences = getModelMatchPreferences(settings);
 	for (const role of roles) {
-		const resolved = resolveModelRoleValue(settings.getModelRole(role), availableModels, {
+		const resolved = resolveModelRoleValue(formatModelRoleAlias(role), availableModels, {
 			settings,
 			matchPreferences,
 		});
@@ -2169,10 +2009,7 @@ export function resolveRoleSelection(
 /**
  * Resolve the model for the `advisor` role. A configured `modelRoles.advisor`
  * wins outright (a bad override surfaces as no model rather than silently
- * running something else); when unset it uses a configured `slow` role before
- * the built-in slow priority chain. It never inherits the primary model through
- * an unconfigured `slow` role. Returns undefined only when no candidate in the
- * resolved chain is available.
+ * running something else); when unset it uses a configured `slow` role or the user's default.
  */
 export function resolveAdvisorRoleSelection(
 	settings: Settings,

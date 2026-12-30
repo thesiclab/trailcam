@@ -54,6 +54,7 @@ Run `./trailcam` to start a session. To work in another project, invoke the chec
 ## What’s on main
 
 - **Your settings and sessions:** Trailcam defaults to `~/.trailcam`. You can start fresh or [import an existing Oh My Pi home](docs/trailcam/home.md).
+- **Model choice:** Choose your default in `/model` (`modelRoles.default` in your user settings). Tasks and helpers inherit it unless you choose a role or job model. An allowed per-run choice takes precedence; it never grants access to a provider. If the chosen model is unavailable, choose another, or explicitly list approved alternatives in `retry.fallbackChains`. Signing in to a second provider is not permission to send it your work.
 - **Extensions:** Review and [approve executable extensions](docs/trailcam/extension-trust.md) before loading them. Approval controls what loads; it does not sandbox the code afterward.
 - **Network access:** Trailcam uses a bundled model catalog. See the [network defaults](docs/trailcam/network.md) for what it contacts at startup and when you use a provider.
 

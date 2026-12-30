@@ -99,7 +99,7 @@ const seenByModel = () => JSON.stringify(model.mock.lastCall![1].messages);
 
 describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 	/** One session's guard, and its tool calls. */
-	function open(cwd = dir.join("work"), models: ai.Model[] = [chat, small], offline = false) {
+	function open(cwd = dir.join("work"), models: ai.Model[] = [chat, small], offline = false, modelRoles = {}) {
 		const handlers: Handler[] = [];
 		const pi = { on: (_name: string, added: Handler) => handlers.push(added) } as unknown as ExtensionAPI;
 		// In the order Trailcam binds them.
@@ -120,7 +120,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		};
 		const call = (toolName: string, input: object, targets?: string[], intent?: string, toolCallId = "t") =>
 			withActiveSettings(
-				Settings.isolated({ "contextFiles.extra": ["TEAM.md"], "models.offline": offline }),
+				Settings.isolated({ "contextFiles.extra": ["TEAM.md"], "models.offline": offline, modelRoles }),
 				async () => {
 					const event = {
 						type: "tool_call",
@@ -365,7 +365,7 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(await bash(`echo '${fact}' >> ${store}/cards/home.md`)).toBeUndefined();
 		expect(await call("essence_note", { text: fact })).toBeUndefined();
 		expect(model).toHaveBeenCalledTimes(7);
-		expect(model.mock.calls.every(([to]) => to.id === small.id)).toBeTrue();
+		expect(model.mock.calls.every(([to]) => to.id === chat.id)).toBeTrue();
 		expect(asked).not.toHaveBeenCalled();
 		// The rest of the store is not a place for notes.
 		expect(await write(path.join(store, "portrait.md"))).toMatchObject({ block: true });
@@ -533,6 +533,16 @@ describe.each(["main", "sub"] as const)("for a %s agent", kind => {
 		expect(model.mock.calls.map(([to]) => to.id)).toEqual(["qwen3:32b"]);
 		await open(undefined, [cloud], true).write(page);
 		expect(model).toHaveBeenCalledTimes(1);
+	});
+
+	test("uses the notes role and never substitutes another model for a missing pin", async () => {
+		for (const id of [small.id, "gone"]) {
+			await open(undefined, [chat, small], false, {
+				"notes-guard": `anthropic/${id}`,
+				default: `anthropic/${chat.id}`,
+			}).call("essence_note", { text: fact });
+		}
+		expect(model.mock.calls.map(([to]) => to.id)).toEqual([small.id]);
 	});
 
 	test("secrets are masked before the model reads the text", async () => {

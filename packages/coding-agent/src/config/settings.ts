@@ -2549,14 +2549,18 @@ export class Settings {
 	 * they are.
 	 */
 	previewSessionModelPreset(preset: SessionModelPreset | undefined): Settings {
-		const overrides = { ...this.#overrides };
-		delete overrides.modelRoles;
 		const view = new Settings({ inMemory: true, cwd: this.#cwd, agentDir: this.#agentDir }, { projection: true });
 		view.#storage = this.#storage;
-		view.#global = this.#mergeOverParent(
-			this.#mergeOwnLayers({ ...this.#ownLayers(), overrides }, { preset }),
-			preset !== undefined,
-		);
+		view.#parent = this.#parent;
+		view.#derived = this.#derived;
+		// Preserve layer ownership: a project default may route roles but cannot become the user's default.
+		const layers = structuredClone(this.#ownLayers());
+		view.#global = layers.global;
+		view.#project = layers.project;
+		view.#configOverlay = layers.configOverlay;
+		view.#overrides = layers.overrides;
+		delete view.#overrides.modelRoles;
+		view.#sessionModelPreset = preset;
 		view.#rebuildMerged();
 		return view;
 	}
@@ -4126,11 +4130,9 @@ export class Settings {
 			let rolesChanged = false;
 			let fallbackChainsChanged = false;
 			const setRoleChain = (role: string, candidates: readonly string[]): void => {
-				if (candidates.length === 0) return;
-				if (!Object.hasOwn(roles, role)) {
-					roles[role] = candidates[0];
-					rolesChanged = true;
-				}
+				if (candidates.length === 0 || Object.hasOwn(roles, role)) return;
+				roles[role] = candidates[0];
+				rolesChanged = true;
 				if (!Object.hasOwn(fallbackChains, role)) {
 					fallbackChains[role] = candidates.slice(1);
 					fallbackChainsChanged = true;
@@ -4207,11 +4209,11 @@ export class Settings {
 			const orderedWebSelectors = orderedWebProviders.flatMap(value =>
 				typeof value === "string" ? webSelectors(value, geminiModel) : [],
 			);
-			// The Gemini model only shapes an ordered `gemini` entry; the defaults hold no chat models.
+			// An exclusion-only list narrows the old automatic search services. Never extend an explicit order.
 			if (orderedWebSelectors.length > 0 || excludedWebProviders.size > 0) {
 				setRoleChain(
 					"web",
-					dedupe([...orderedWebSelectors, ...roleDefaultModels().web]).filter(
+					dedupe(orderedWebSelectors.length ? orderedWebSelectors : roleDefaultModels().web).filter(
 						selector => !isWebSelectorExcluded(selector),
 					),
 				);
@@ -4242,7 +4244,7 @@ export class Settings {
 				typeof value === "string" ? (imageSelector(value) ?? []) : [],
 			);
 			if (orderedImageSelectors.length > 0) {
-				setRoleChain("image", dedupe([...orderedImageSelectors, ...roleDefaultModels().image]));
+				setRoleChain("image", dedupe(orderedImageSelectors));
 			}
 
 			const legacyJudgmentProvider = legacy(providerSettings, "judgmentProvider", "providers.judgmentProvider");
@@ -4258,14 +4260,14 @@ export class Settings {
 				(typeof legacyUnexpectedStopModel === "string" && legacyUnexpectedStopModel !== "online");
 			if (nonDefaultJudge) {
 				const judgeCandidates: string[] = [];
-				if (legacyJudgmentProvider !== "llm") judgeCandidates.push("typesafe/jev-1.14.0");
+				if (legacyJudgmentProvider === "typesafe") judgeCandidates.push("typesafe/jev-1.14.0");
 				if (typeof legacyAutoThinkingModel === "string" && legacyAutoThinkingModel !== "online") {
 					judgeCandidates.push(`local/${legacyAutoThinkingModel}`);
 				}
 				if (typeof legacyUnexpectedStopModel === "string" && legacyUnexpectedStopModel !== "online") {
 					judgeCandidates.push(`local/${legacyUnexpectedStopModel}`);
 				}
-				judgeCandidates.push("@tiny", "@smol", "@default");
+				if (legacyJudgmentProvider === "llm" && !judgeCandidates.length) judgeCandidates.push("@tiny");
 				setRoleChain("judge", dedupe(judgeCandidates));
 			}
 
@@ -4309,23 +4311,6 @@ export class Settings {
 			if (providerSettings && Object.keys(providerSettings).length === 0) delete raw.providers;
 		}
 		migrateKindRoleSettings();
-
-		// The old web-provider migration persisted this pair of fuzzy defaults.
-		// Qualified selectors are now exact, so replace the pair without changing
-		// independently configured selectors or other role chains.
-		{
-			const retry = isRecord(raw.retry) ? raw.retry : undefined;
-			const chains = retry && isRecord(retry.fallbackChains) ? retry.fallbackChains : undefined;
-			const web = chains?.web;
-			if (chains && Array.isArray(web)) {
-				const index = web.findIndex(
-					(selector, i) => selector === "openai-codex/gpt-5.6" && web[i + 1] === "openai-codex/gpt-5.5",
-				);
-				if (index !== -1) {
-					chains.web = [...web.slice(0, index), "openai-codex/gpt-5.6-sol", ...web.slice(index + 2)];
-				}
-			}
-		}
 
 		// Consolidate the retired Exa suite toggles onto the sole remaining
 		// provider switch. The old runtime required both `enabled` and

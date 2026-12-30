@@ -1,5 +1,11 @@
 import type { Api, Model } from "@thesiclab/trailcam-ai";
-import { formatModelStringWithRouting, resolveModelOverride, resolveRoleSelection } from "../config/model-resolver";
+import { formatModelRoleAlias } from "../config/model-roles";
+import {
+	formatModelStringWithRouting,
+	resolveConfiguredModelPatterns,
+	resolveModelOverride,
+	resolveRoleSelection,
+} from "../config/model-resolver";
 import type { Settings } from "../config/settings";
 import {
 	expandDefaultRetryFallbackChains,
@@ -33,7 +39,7 @@ function createFallbackContext(
 ): RetryFallbackResolutionContext {
 	return {
 		chains,
-		getModelRole: role => settings.getModelRole(role),
+		getModelRole: role => settings.grantAuthority().getModelRole(role),
 		modelLookup: {
 			find: (provider, id) => availableModels.find(model => model.provider === provider && model.id === id),
 			hasProvider: provider => availableModels.some(model => model.provider === provider),
@@ -43,7 +49,7 @@ function createFallbackContext(
 
 type ExpandItem = {
 	role: string;
-	model: Model<Api>;
+	model?: Model<Api>;
 	/** Selector used to resolve which chain key applies. */
 	selector: string;
 	roleHint?: string;
@@ -79,12 +85,15 @@ function expandFallbackCandidates(
 		if (!chainKey) continue;
 		// Resolved provider/id is the chain primary: bare/fuzzy role selectors and
 		// `@upstream` routing suffixes must not empty the chain or poison wildcards.
-		const primarySelector = modelKey(model);
-		const expandKey = `${chainKey}\0${candidateKey(model)}`;
+		const primarySelector = model ? modelKey(model) : selector;
+		const expandKey = `${chainKey}\0${model ? candidateKey(model) : selector}`;
 		if (expanded.has(expandKey)) continue;
 		expanded.add(expandKey);
 
-		for (const candidate of findRetryFallbackCandidates(context, chainKey, primarySelector, model, {
+		// A missing override is the primary, not an instruction to try the host's
+		// different role model. Only the host's configured retry entries apply.
+		const chainContext = model ? context : { ...context, getModelRole: () => primarySelector };
+		for (const candidate of findRetryFallbackCandidates(chainContext, chainKey, primarySelector, model, {
 			allowMissingPrimary: true,
 		})) {
 			// Resolve raw selectors (including `@upstream` / fuzzy) the same way
@@ -131,17 +140,24 @@ export function collectOnlineTinyCandidates(
 
 	// Retain every role even if primaries coincide: their fallback chains can differ.
 	const fallbackEnabled = cfgRetryModelFallback.get(settings) !== false;
-	const primaries: OnlineTinyCandidate[] = [];
+	const seeds: ExpandItem[] = [];
 	for (const role of roles) {
-		const resolved = resolveRoleSelection([role], settings, availableModels);
-		if (!resolved?.model) continue;
-		addPrimary(resolved.role, resolved.model);
-		if (!fallbackEnabled && !options?.tryAllRoles) return out;
-		if (fallbackEnabled) primaries.push({ role: resolved.role, model: resolved.model });
+		const model = resolveRoleSelection([role], settings, availableModels)?.model;
+		if (model) {
+			addPrimary(role, model);
+			if (!fallbackEnabled && !options?.tryAllRoles) return out;
+			if (fallbackEnabled)
+				seeds.push({ role, model, selector: settings.getModelRole(role) ?? modelKey(model), roleHint: role });
+		} else if (fallbackEnabled) {
+			// Keep exact and wildcard rules in force even when the selected model is absent.
+			// A missing local worker is not consent to send the message online.
+			const [selector] = resolveConfiguredModelPatterns(formatModelRoleAlias(role), settings);
+			if (selector && !/^local\//i.test(selector)) seeds.push({ role, selector, roleHint: role });
+		}
 	}
 	if (!fallbackEnabled) return out;
 
-	const configuredChains = cfgRetryFallbackChains.get(settings);
+	const configuredChains = cfgRetryFallbackChains.get(settings.grantAuthority());
 	if (!configuredChains || typeof configuredChains !== "object") return out;
 
 	const context = createFallbackContext(
@@ -149,19 +165,7 @@ export function collectOnlineTinyCandidates(
 		settings,
 		availableModels,
 	);
-	expandFallbackCandidates(
-		primaries.map(({ role, model }) => ({
-			role,
-			model,
-			selector: settings.getModelRole(role) ?? modelKey(model),
-			roleHint: role,
-		})),
-		context,
-		settings,
-		availableModels,
-		seen,
-		out,
-	);
+	expandFallbackCandidates(seeds, context, settings, availableModels, seen, out);
 	return out;
 }
 
@@ -187,7 +191,7 @@ export function expandOnlineTinyModelFallbacks(
 	const out: OnlineTinyCandidate[] = [{ role: "current", model }];
 	if (cfgRetryModelFallback.get(settings) === false) return [model];
 
-	const configuredChains = cfgRetryFallbackChains.get(settings);
+	const configuredChains = cfgRetryFallbackChains.get(settings.grantAuthority());
 	if (!configuredChains || typeof configuredChains !== "object") return [model];
 
 	const chains = role ? expandDefaultRetryFallbackChains(configuredChains, [role]) : configuredChains;

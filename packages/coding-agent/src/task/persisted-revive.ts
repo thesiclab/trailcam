@@ -435,18 +435,12 @@ export async function revivePersistedSubagent(spec: PersistedReviveSpec, expecte
 	const oauthAccountPools =
 		init.agent && Object.hasOwn(agentAccountPools, init.agent) ? agentAccountPools[init.agent] : undefined;
 	const spawnModelPattern =
-		init.modelRole && init.modelRole !== "default"
-			? [formatModelRoleAlias(init.modelRole), ...(init.resolvedModel ? [init.resolvedModel] : [])]
-			: init.resolvedModel;
+		init.modelRole && init.modelRole !== "default" ? formatModelRoleAlias(init.modelRole) : init.resolvedModel;
 	// A session-local switch since spawn (a prewalk handoff) is the model the agent
-	// was working on; the spawn selection only backs it up when it is unavailable.
+	// was working on; an unavailable selection is not permission to use its old provider.
 	const sessionLocalModel = reopened.getSessionLocalModelChange()?.model;
 	// A per-call worker revives only onto its exact saved model: no role alias, no auth fallback.
-	const persistedModelPattern = init.perCallModel
-		? undefined
-		: sessionLocalModel
-			? [sessionLocalModel, ...(spawnModelPattern === undefined ? [] : [spawnModelPattern].flat())]
-			: spawnModelPattern;
+	const persistedModelPattern = init.perCallModel ? undefined : (sessionLocalModel ?? spawnModelPattern);
 	const artifactManager = spec.artifactManager;
 	if (artifactManager) reopened.adoptArtifactManager(artifactManager);
 	// A restricted persisted contract must not consult process-global MCP
@@ -488,7 +482,6 @@ export async function revivePersistedSubagent(spec: PersistedReviveSpec, expecte
 			modelRegistry: spec.modelRegistry,
 			...(perCallModel ? { model: perCallModel, thinkingLevel: init.perCallThinkingLevel ?? undefined } : {}),
 			...(persistedModelPattern ? { modelPattern: persistedModelPattern } : {}),
-			modelPatternParentFallback: init.perCallModel ? undefined : init.resolvedModel,
 			settings: subagentSettings,
 			sessionManager: reopened,
 			agentId: ref.id,

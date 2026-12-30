@@ -1,113 +1,112 @@
 import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
-import type { Model } from "@thesiclab/trailcam-ai";
+import { getSupportedEfforts } from "@thesiclab/trailcam-catalog/model-thinking";
+import { modelKind } from "@thesiclab/trailcam-catalog/types";
 import type { ModelRegistry } from "../../config/model-registry";
 import {
-	resolveAgentModelSelection,
+	normalizeModelPatternList,
+	resolveConfiguredModelPatterns,
+	resolveExplicitModelRole,
 	resolveModelOverride,
-	resolveModelRoleValue,
-	rolePriorityDefaults,
 } from "../../config/model-resolver";
+import { formatModelRoleAlias } from "../../config/model-roles";
+import { MAX_THINKING_SUFFIX_OPTIONS, splitThinkingSuffix, splitUpstreamRouting } from "../../config/model-selector";
 import { cfgDisabledProviders } from "../../config/model-settings";
 import type { Settings } from "../../config/settings";
 import { AUTO_THINKING } from "../../thinking/levels";
 import type { ConfiguredThinkingLevel } from "../../utils/render-utils";
 import { cfgSubagentsModel } from "../guard-settings";
+import { isCrewModelId } from "./domain";
+import type { ModelIntent } from "./handoffs";
 
-interface ModelChoice<Level extends ConfiguredThinkingLevel> {
-	model: Model;
-	thinkingLevel: Level;
-}
-
+type Role = "project-manager" | "task" | "crew-builder";
 type PrivateModelRegistry = Pick<ModelRegistry, "getAll" | "hasConfiguredAuth">;
 
-/** The coordinator never inherits the foreground or task role implicitly. */
-export function resolveProjectManagerModel(
-	registry: PrivateModelRegistry,
-	settings: Settings,
-): ModelChoice<ConfiguredThinkingLevel> {
-	const profile = settings.persistedGlobalView();
-	const configured = profile.getModelRole("project-manager")?.trim();
-	// Choose from the catalog before checking auth: workspace availability settings cannot substitute a recipient.
-	const pool = registry.getAll();
-	const { model, thinkingLevel, warning } = configured
-		? resolveModelRoleValue(configured, pool, { settings: profile })
-		: resolveModelOverride(rolePriorityDefaults("project-manager"), { getAvailable: () => pool }, profile, {
-				exactOnly: true,
-			});
-	if (
-		!model ||
-		warning ||
-		(!configured && thinkingLevel !== ThinkingLevel.XHigh) ||
-		cfgDisabledProviders.get(profile).includes(model.provider) ||
-		!registry.hasConfiguredAuth(model)
-	) {
-		throw new Error(
-			"Project Manager model or effort unavailable. Configure modelRoles.project-manager with an available model and effort.",
-		);
-	}
-	return { model, thinkingLevel: thinkingLevel ?? model.thinking?.defaultLevel ?? ThinkingLevel.Off };
+export class ProjectModelSelectionError extends Error {}
+
+function unavailable(role: Role): Error {
+	return new ProjectModelSelectionError(
+		`No usable model for ${role}. Set an exact provider/model-id in your user config (modelRoles.${role} or modelRoles.default).`,
+	);
 }
 
-/** Resolve the regular task role and user override without falling back to the foreground model. */
-export function resolveProjectHelperModel(
-	registry: PrivateModelRegistry,
-	profile: Settings,
-): ModelChoice<ConfiguredThinkingLevel> {
-	const { patterns } = resolveAgentModelSelection({
-		settings: profile,
-		requestModel: cfgSubagentsModel.get(profile).trim() || undefined,
-		agentModel: ["@task"],
+/** Use normal role inheritance, exposing only the primary persisted choice at each hop. */
+function profileSelection(role: Role, profile: Settings) {
+	let aliasLevel: ConfiguredThinkingLevel | undefined;
+	const primary = (value: string | undefined) => {
+		const [selector] = normalizeModelPatternList(value);
+		if (!selector) return undefined;
+		const alias = selector === "default" ? "default" : resolveExplicitModelRole(selector, profile);
+		if (!alias) return selector;
+		// An outer effort overrides an inner one without becoming part of the inner model ID.
+		aliasLevel ??= splitThinkingSuffix(selector, -1, MAX_THINKING_SUFFIX_OPTIONS).level;
+		return formatModelRoleAlias(alias);
+	};
+	const override = role === "task" && cfgSubagentsModel.get(profile).trim();
+	const [selector] = resolveConfiguredModelPatterns(primary(override || formatModelRoleAlias(role)), {
+		getModelRole: name => primary(profile.getModelRole(name)),
 	});
-	const { model, thinkingLevel, warning } = resolveModelOverride(
-		patterns,
+	if (!selector) throw unavailable(role);
+	return { selector, aliasLevel };
+}
+
+function nativeChoice(role: "project-manager" | "task", registry: PrivateModelRegistry, profile: Settings) {
+	const { selector, aliasLevel } = profileSelection(role, profile);
+	const { model, explicitThinkingLevel } = resolveModelOverride(
+		[selector],
 		{ getAvailable: () => registry.getAll() },
 		profile,
+		{ exactOnly: true },
 	);
 	if (
 		!model ||
-		warning ||
+		modelKind(model) !== "chat" ||
 		cfgDisabledProviders.get(profile).includes(model.provider) ||
 		!registry.hasConfiguredAuth(model)
 	) {
-		throw new Error("Project Manager helper model or effort unavailable. Set modelRoles.task in your user config.");
+		throw unavailable(role);
 	}
-	return { model, thinkingLevel: thinkingLevel ?? model.thinking?.defaultLevel ?? ThinkingLevel.Off };
+	// The interactive resolver may clamp an effort. Private work must not silently change an explicit pin.
+	const level =
+		aliasLevel ??
+		(explicitThinkingLevel
+			? splitThinkingSuffix(splitUpstreamRouting(selector)?.base ?? selector, -1, MAX_THINKING_SUFFIX_OPTIONS).level
+			: undefined);
+	if (level === AUTO_THINKING) {
+		throw new ProjectModelSelectionError(
+			`Auto effort requires a separate judge. Choose a concrete effort or omit it for modelRoles.${role}.`,
+		);
+	}
+	const thinkingLevel =
+		(level === ThinkingLevel.Inherit ? undefined : level) ?? model.thinking?.defaultLevel ?? ThinkingLevel.Off;
+	if (thinkingLevel !== ThinkingLevel.Off && !getSupportedEfforts(model).includes(thinkingLevel)) {
+		throw new ProjectModelSelectionError(
+			`Effort ${thinkingLevel} is unavailable for ${model.provider}/${model.id}. Change modelRoles.${role} or modelRoles.default in your user config.`,
+		);
+	}
+	return { model, thinkingLevel };
 }
 
-/** Crew's broker authenticates separately. An unset assignment leaves its site defaults alone. */
-export function resolveCrewBuilderModel(
-	registry: Pick<ModelRegistry, "getAll">,
-	settings: Settings,
-): ModelChoice<ThinkingLevel> | undefined {
+export function resolveProjectManagerModel(registry: PrivateModelRegistry, settings: Settings) {
+	return nativeChoice("project-manager", registry, settings.persistedGlobalView());
+}
+
+export function resolveProjectHelperModel(registry: PrivateModelRegistry, settings: Settings) {
+	return nativeChoice("task", registry, settings.persistedGlobalView());
+}
+
+/** Crew authenticates and authorizes its own catalog. A local model assignment is not a broker grant. */
+export function resolveCrewBuilderModel(settings: Settings): ModelIntent {
 	const profile = settings.persistedGlobalView();
-	const configured = profile.getModelRole("crew-builder")?.trim();
-	if (!configured) return undefined;
-	const { model, thinkingLevel, explicitThinkingLevel, warning } = resolveModelRoleValue(
-		configured,
-		registry.getAll().filter(candidate => candidate.provider === "openai-codex"),
-		{ settings: profile },
-	);
-	if (!model || !/^[A-Za-z0-9._/-]+$/.test(model.id)) {
-		throw new Error(
-			"Crew builder model unavailable. Configure modelRoles.crew-builder with an openai-codex/<id> model.",
+	const { selector, aliasLevel } = profileSelection("crew-builder", profile);
+	const { base, level } = splitThinkingSuffix(selector, -1, MAX_THINKING_SUFFIX_OPTIONS);
+	const effort = aliasLevel ?? level;
+	if (effort && effort !== ThinkingLevel.Inherit) {
+		throw new ProjectModelSelectionError(
+			"Crew cannot verify an effort pin. Set modelRoles.crew-builder to provider/model-id without an effort.",
 		);
 	}
-	if (warning || thinkingLevel === AUTO_THINKING || (explicitThinkingLevel && thinkingLevel === undefined)) {
-		throw new Error("Crew builder requires a concrete supported effort in modelRoles.crew-builder.");
+	if (!isCrewModelId(base) || cfgDisabledProviders.get(profile).includes(base.slice(0, base.indexOf("/")))) {
+		throw unavailable("crew-builder");
 	}
-	return { model, thinkingLevel: thinkingLevel ?? ThinkingLevel.Inherit };
-}
-
-/** Use only the installed build command's advertised interface. */
-export function crewBuilderModelArgs(choice: ModelChoice<ThinkingLevel> | undefined, buildHelp = ""): string[] {
-	if (!choice) return [];
-	const args = ["--model-id", `${choice.model.provider}/${choice.model.id}`];
-	if (choice.thinkingLevel === ThinkingLevel.Inherit) return args;
-	if (!/^\s*(?:-\w,\s*)?--effort(?=[\s=,]|$)/m.test(buildHelp)) {
-		throw new Error(
-			"Installed Crew does not support --effort. Upgrade Crew or remove the effort from modelRoles.crew-builder.",
-		);
-	}
-	args.push("--effort", choice.thinkingLevel);
-	return args;
+	return { role: "crew-builder", model: base, effort: ThinkingLevel.Inherit, args: ["--model-id", base] };
 }

@@ -39,7 +39,7 @@ import {
 	type ObservationRef,
 	type ProgressNotice,
 } from "./handoffs";
-import { crewBuilderModelArgs, resolveCrewBuilderModel, resolveProjectManagerModel } from "./models";
+import { ProjectModelSelectionError, resolveCrewBuilderModel, resolveProjectManagerModel } from "./models";
 import { NativeHandoffObservations } from "./native-observations";
 import { projectManagerHosts, projectManagerSessionOptions, type ProjectManagerHost } from "./native";
 import { parseProjectManagerOperator, projectManagerId, type ProjectManagerInput } from "./routing";
@@ -180,18 +180,9 @@ class ProjectManager {
 			crewCapacity: () => adapters.crewCapacity(),
 			resolveModel: async role => {
 				if (role !== "crew-builder") return;
-				const choice = resolveCrewBuilderModel(ctx.modelRegistry, host.settings);
-				if (!choice) return;
-				const usage =
-					choice.thinkingLevel === "inherit"
-						? ""
-						: (await host.command("crew", ["build", "--help"], this.#life.signal)).stdout;
-				return {
-					role,
-					model: `${choice.model.provider}/${choice.model.id}`,
-					effort: choice.thinkingLevel,
-					args: crewBuilderModelArgs(choice, usage),
-				};
+				const intent = resolveCrewBuilderModel(host.settings);
+				await adapters.requireCrewPipelinePin();
+				return intent;
 			},
 			board: profile.workBoard
 				? new InflightWorkBoard(
@@ -659,7 +650,12 @@ class ProjectManager {
 						})
 						.then(
 							result => this.#helperSettled(helper, result),
-							() => this.#helperSettled(helper),
+							error =>
+								this.#helperSettled(
+									helper,
+									undefined,
+									error instanceof ProjectModelSelectionError ? error : undefined,
+								),
 						)
 						.catch(() => this.show("Could not record a native helper result."));
 					return pmText("Native helper accepted.");
@@ -671,7 +667,11 @@ class ProjectManager {
 		return { status: "accepted", ref };
 	}
 
-	async #helperSettled(helper: NativeProjectHelper, result?: SingleResult): Promise<void> {
+	async #helperSettled(
+		helper: NativeProjectHelper,
+		result?: SingleResult,
+		selectionError?: ProjectModelSelectionError,
+	): Promise<void> {
 		const { ref } = helper.observation;
 		const succeeded = result?.exitCode === 0 && !result.error && !result.aborted && !!result.output.trim();
 		const origin = result?.resolvedModelIdentity
@@ -690,7 +690,7 @@ class ProjectManager {
 				? `Native report available${origin}; waiting for receipt by ${helper.owner}`
 				: result?.aborted
 					? "Native helper was interrupted; outcome unknown"
-					: "Native helper did not return a usable report",
+					: (selectionError?.message ?? "Native helper did not return a usable report"),
 		};
 		await writeNativeProjectHelper(this.#profileDir, helper);
 		await this.#store.recordEvent({

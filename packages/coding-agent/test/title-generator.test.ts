@@ -285,7 +285,10 @@ describe("title generator", () => {
 				? { stopReason: "stop", content: primaryContent }
 				: textReply("<title>Fix resolver errors</title>"),
 		);
-		const settings = Settings.isolated({ modelRoles: { tiny: ref(primary), smol: ref(fallback) } });
+		const settings = Settings.isolated({
+			modelRoles: { tiny: ref(primary) },
+			"retry.fallbackChains": { tiny: [ref(fallback)] },
+		});
 
 		expect(await generateSessionTitle("Investigate resolver errors", registry([primary, fallback]), settings)).toBe(
 			"Fix resolver errors",
@@ -311,7 +314,10 @@ describe("title generator", () => {
 					: "<title>Fix resolver errors</title>",
 			),
 		);
-		const settings = Settings.isolated({ modelRoles: { tiny: ref(primary), smol: ref(fallback) } });
+		const settings = Settings.isolated({
+			modelRoles: { tiny: ref(primary) },
+			"retry.fallbackChains": { tiny: [ref(fallback)] },
+		});
 
 		expect(await generateSessionTitle("Investigate resolver errors", registry([primary, fallback]), settings)).toBe(
 			"Fix resolver errors",
@@ -429,7 +435,7 @@ describe("title generator", () => {
 		expect(userContent).toContain("pick provider then theme");
 	});
 
-	it("resolves the model roles in precedence order: tiny -> commit -> smol", async () => {
+	it("uses tiny, fast, then default, never a role assigned to commits", async () => {
 		const tiny = anthropic("claude-haiku-4-5");
 		const commit = sonnet();
 		const smol = anthropic("claude-opus-4-8");
@@ -437,7 +443,8 @@ describe("title generator", () => {
 
 		for (const [roles, expected] of [
 			[{ tiny: ref(tiny), commit: ref(commit), smol: ref(smol) }, tiny],
-			[{ commit: ref(commit), smol: ref(smol) }, commit],
+			[{ commit: ref(commit), smol: ref(smol) }, smol],
+			[{ commit: ref(commit), default: ref(tiny) }, tiny],
 			[{ smol: ref(smol) }, smol],
 		] as const) {
 			complete.mockClear();
@@ -450,6 +457,58 @@ describe("title generator", () => {
 		}
 	});
 
+	it("tries an approved title fallback for a missing online model, never for a missing local worker", async () => {
+		const fallback = sonnet();
+		const complete = mockComplete("<title>Approved Fallback</title>");
+		for (const tiny of ["missing/online", "local/missing", "LOCAL/missing"]) {
+			const settings = Settings.isolated({
+				modelRoles: { tiny },
+				"retry.modelFallback": true,
+				"retry.fallbackChains": { tiny: [ref(fallback)], "LOCAL/missing": [ref(fallback)] },
+			});
+			await generateSessionTitle("Investigate routing", registry([fallback]), settings);
+		}
+		expect(complete.mock.calls.map(([model]) => model)).toEqual([fallback]);
+	});
+
+	it("does not insert the global title primary ahead of an overridden role's approved fallback", async () => {
+		const global = sonnet();
+		const fallback = anthropic("claude-haiku-4-5");
+		const complete = mockComplete("<title>Approved Fallback</title>");
+		const host = Settings.isolated({
+			modelRoles: { tiny: ref(global) },
+			"retry.modelFallback": true,
+			"retry.fallbackChains": { tiny: [ref(fallback)] },
+		});
+		const settings = host.overlay({ modelRoles: { tiny: "missing/online" } }, { derived: true });
+		await generateSessionTitle("Investigate routing", registry([global, fallback]), settings);
+		expect(complete.mock.calls.map(([model]) => model)).toEqual([fallback]);
+	});
+
+	it("honors exact and wildcard chains before role fallbacks for missing title models", async () => {
+		const exact = sonnet();
+		const wildcard = anthropic("claude-haiku-4-5");
+		const role = bundled("openai", "gpt-4o-mini");
+		const complete = mockComplete("<title>Approved Fallback</title>");
+		const cases: [Record<string, string[]>, boolean, Model<Api>[]][] = [
+			[{ "missing/online": [], "missing/*": [ref(wildcard)] }, true, []],
+			[{ "missing/*": [] }, true, []],
+			[{ "missing/online": [ref(exact)], "missing/*": [ref(wildcard)] }, true, [exact]],
+			[{ "missing/*": [ref(wildcard)] }, true, [wildcard]],
+			[{ "missing/online": [ref(exact)] }, false, []],
+		];
+		for (const [chains, enabled, expected] of cases) {
+			complete.mockClear();
+			const settings = Settings.isolated({
+				modelRoles: { tiny: "missing/online" },
+				"retry.modelFallback": enabled,
+				"retry.fallbackChains": { tiny: [ref(role)], ...chains },
+			});
+			await generateSessionTitle("Investigate routing", registry([exact, wildcard, role]), settings);
+			expect(complete.mock.calls.map(([model]) => model)).toEqual(expected);
+		}
+	});
+
 	it("does not attempt the current model when no registry models are available", async () => {
 		const model = sonnet();
 		const complete = mockComplete("<title>Unexpected</title>");
@@ -458,7 +517,7 @@ describe("title generator", () => {
 		expect(complete).not.toHaveBeenCalled();
 	});
 
-	it("preserves routed current-model title fallback for distinct @upstream routes", async () => {
+	it("uses a different upstream only when approved as a fallback for titles", async () => {
 		const base = bundled("openrouter", "google/gemini-3.5-flash");
 		const route = (upstream: string) =>
 			resolveModelOverride([`openrouter/google/gemini-3.5-flash@${upstream}`], {
@@ -474,6 +533,7 @@ describe("title generator", () => {
 		);
 		const settings = Settings.isolated({
 			modelRoles: { tiny: "openrouter/google/gemini-3.5-flash@cerebras" },
+			"retry.fallbackChains": { tiny: [formatModelStringWithRouting(openaiRouted)] },
 			"retry.modelFallback": true,
 		});
 

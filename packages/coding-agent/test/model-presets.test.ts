@@ -663,9 +663,9 @@ describe("model presets", () => {
 		});
 
 		expect(result.kind).toBe("switched");
-		// The global `p`'s `smol` must not leak in; `slow`, which neither sets, still comes from config.
+		// Routing uses the project's whole preset, but the default model dispatches from the user's preset.
 		expect({ ...settings.getModelRoles() }).toEqual({ default: OPUS, slow: SONNET_46 });
-		expect(session.model?.id).toBe("claude-opus-4-5");
+		expect(session.model?.id).toBe(bundled(SONNET).id);
 	});
 
 	it("applies the preset's thinking level live over a project config's level", async () => {
@@ -896,6 +896,18 @@ describe("model presets", () => {
 		expect((await applyModelPreset(settings, session, undefined)).kind).toBe("switched");
 
 		expect(session.sessionManager.getModelPreset()).toBeNull();
+	});
+
+	it("clearing a preset selects the user's default, not a project default", async () => {
+		const settings = await projectSettings({ project: `modelRoles:\n  default: ${OPUS}\n` });
+		settings.setModelRole("default", SONNET);
+		const { session } = await applyPreset(settings, { modelRoles: { default: SONNET_46 } });
+		expect(session.model?.id).toBe(bundled(SONNET_46).id);
+
+		expect((await applyModelPreset(settings, session, undefined)).kind).toBe("switched");
+		expect(session.sessionManager.getModelPreset()).toBeNull();
+		expect(settings.getModelRole("default")).toBe(OPUS);
+		expect(session.model?.id).toBe(bundled(SONNET).id);
 	});
 
 	it("clearing leaves the preset for config roles, for this session, its resume and new sessions", async () => {

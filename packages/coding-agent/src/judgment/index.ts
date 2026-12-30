@@ -65,6 +65,7 @@ import { cfgJudgmentAttemptTimeoutMs } from "../config/model-settings";
 import {
 	formatModelStringWithRouting,
 	resolveModelRoleValue,
+	hasConfiguredRoleChoice,
 	resolveRoleChain,
 	type RoleChainCandidate,
 } from "../config/model-resolver";
@@ -120,9 +121,8 @@ export interface JudgeDeps {
 	/** The session tree's cost gate: refuses each candidate attempt at the cap and adds billed attempts' cost. */
 	costGate?: CostGateApi;
 	/**
-	 * Model selector tried first, as an explicit candidate, before the `judge` role chain
-	 * (which follows without duplicates). Resolved against the judge role's candidate pool
-	 * with role-value syntax; a selector matching nothing is logged once and ignored.
+	 * An explicit selection for this judge only. Resolved against the compatible role pool.
+	 * An unavailable selection is reported instead of sending the request to another model.
 	 */
 	leadModel?: string;
 }
@@ -252,15 +252,6 @@ function withSessionFallback(
 		return candidates;
 	}
 	return [...candidates, { model: sessionModel, explicit: false }];
-}
-
-/** `lead` first as an explicit candidate, then `roleChain` without `lead`'s routed identity. */
-function leadRoleChain(roleChain: RoleChainCandidate[], lead: Model): RoleChainCandidate[] {
-	const identity = formatModelStringWithRouting(lead);
-	return [
-		{ model: lead, explicit: true },
-		...roleChain.filter(candidate => formatModelStringWithRouting(candidate.model) !== identity),
-	];
 }
 
 /** Which backend a judge-role candidate routes to: native System One decisions, on-device keywords, or a chat model. */
@@ -839,14 +830,14 @@ export class ChainJudge implements Judge {
 		const resolved = resolveModelRoleValue(selector, cached.pool, { settings });
 		if (!resolved.model && !this.#leadWarned) {
 			this.#leadWarned = true;
-			logger.warn("judgment lead model matched no judge candidate; using the judge role chain", {
+			logger.warn("judgment lead model is unavailable", {
 				leadModel: selector,
 				purpose,
 				warning: resolved.warning,
 			});
 		}
-		const roleChain = resolved.model ? leadRoleChain(cached.roleChain, resolved.model) : cached.roleChain;
-		const list = resolved.model ? textJudgeRoleChain(roleChain) : cached.list;
+		const roleChain = resolved.model ? [{ model: resolved.model, explicit: true }] : [];
+		const list = textJudgeRoleChain(roleChain);
 		this.#lead = { source: cached, roleChain, list };
 		return this.#lead;
 	}
@@ -866,6 +857,9 @@ export class ChainJudge implements Judge {
 			return roleChain.filter(
 				candidate => nativeJudgmentSupportsBoxes(candidate.model) && nativeTakesImages(candidate.model, images),
 			);
+		}
+		if (hasConfiguredRoleChoice("judge", this.#deps.settings) || this.#deps.leadModel || roleChain.length) {
+			return images.length ? imageJudgeRoleChain(roleChain, images) : chain;
 		}
 		if (images.length > 0) return withSessionFallback(imageJudgeRoleChain(roleChain, images), sessionModel, true);
 		if (restricted) return withSessionFallback(chain, sessionModel);

@@ -172,11 +172,11 @@ describe("imageGenTool catalog routing", () => {
 		expect(requests.map(req => req.url)).toEqual(["https://openrouter.example/v1/images"]);
 	});
 
-	it("tries the session model's image swap before the default chain", async () => {
+	it("asks for a compatible image model rather than substituting a catalog model", async () => {
 		const openai = catalogModel("openai", "gpt-image-2", "openai-responses");
 		const { run, requests } = imageClient({ models: [openai, xai, active], activeModel: active });
-		expect((await run()).details?.provider).toBe("xai");
-		expect(requests.map(req => req.url)).toEqual([xaiGenerate]);
+		await expect(run()).rejects.toThrow("No compatible image model selected");
+		expect(requests).toEqual([]);
 	});
 
 	it.each([
@@ -284,6 +284,11 @@ describe("imageGenTool catalog routing", () => {
 			activeModel: factory.find(model => model.id === "kimi-k3"),
 			settings: explicit && chosen ? imageRole(chosen) : undefined,
 		});
+		if (!explicit) {
+			await expect(run()).rejects.toThrow("No compatible image model selected");
+			expect(requests).toEqual([]);
+			return;
+		}
 		expect((await run()).details?.model).toBe(id);
 		expect(requests.map(req => [req.url, req.body.model])).toEqual([
 			[alternate ? xaiGenerate : "https://api.factory.ai/api/llm/o/v1/images/generations", id],

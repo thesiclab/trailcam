@@ -317,12 +317,9 @@ describe("TurnRecovery replay-unsafe output classification", () => {
 		expect(rec().isRetryableError(createProviderErrorMessage(model, new Error("fetch failed")))).toBe(true);
 	});
 
-	it("keeps only output-free Fireworks Fast failures eligible for Fast→base fallback", () => {
+	it("a Fast model does not switch tiers without an approved chain", () => {
 		const fast = bundled("fireworks", "kimi-k3-fast");
-		const recovery = rec({}, fast);
-		expect(recovery.isFireworksFastFallbackEligible(msg([TEXT], {}, fast))).toBe(false);
-		expect(recovery.isFireworksFastFallbackEligible(msg([], {}, fast))).toBe(true);
-		expect(recovery.isFireworksFastFallbackEligible(msg([{ type: "text", text: "   \n" }], {}, fast))).toBe(true);
+		expect(rec({}, fast).isHardErrorFallbackEligible(msg([], {}, fast))).toBe(false);
 	});
 
 	const OMLX =

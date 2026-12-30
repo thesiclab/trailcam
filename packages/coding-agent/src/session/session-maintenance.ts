@@ -81,9 +81,10 @@ import * as fs from "node:fs/promises";
 import { writeArtifact } from "./artifacts";
 import { closedSources, closureRevision, filterClosureEntries } from "./source-closure";
 import { cfgOffline } from "../config/auxiliary-model-policy";
+import { disabledProviderIds, formatModelStringWithRouting, resolveExactModelIdentity } from "../config/model-resolver";
 import type { PromptCacheStatus } from "../modes/view-model/status-line/host";
 import type { ModelRegistry } from "../config/model-registry";
-import { CHAT_MODEL_ROLE_IDS } from "../config/model-roles";
+import { expandOnlineTinyModelFallbacks } from "../tiny/online-candidates";
 import type { Settings } from "../config/settings";
 import type { ExtensionRunner, SessionBeforeCompactResult } from "../extensibility/extensions";
 import type { CompactOptions, ContextUsage } from "../extensibility/extensions/types";
@@ -1642,17 +1643,7 @@ export class SessionMaintenance {
 					case "shake":
 						return compactMode?.name === "shake";
 					case "smolscan":
-						// The `smol` role has no default: without one, `/compact` falls through to a soft
-						// summary, while `/compact smolscan` still reports the missing role.
-						return (
-							compactMode?.name === "smolscan" ||
-							resolveRoleModelFull(
-								this.#host.settings,
-								"smol",
-								this.#host.modelRegistry.getAvailable(),
-								activeModel,
-							).model !== undefined
-						);
+						return compactMode?.name === "smolscan" || !!this.#smolscanSelection(activeModel).model;
 				}
 			};
 			// Every chain starts runnable (soft, or a mode's pinned method) and nested passes start at a
@@ -4462,7 +4453,9 @@ export class SessionMaintenance {
 
 		const configured = resolveContextPromotionConfiguredTarget(currentModel, availableModels);
 		// Judge the window this session would actually run the target with.
-		const candidate = configured && this.#host.modelRegistry.fitContextWindow(configured, this.#host.settings);
+		const candidate =
+			configured?.provider === currentModel.provider &&
+			this.#host.modelRegistry.fitContextWindow(configured, this.#host.settings);
 		if (!candidate) return undefined;
 		if (modelsAreEqual(candidate, currentModel)) return undefined;
 		if (candidate.contextWindow == null || candidate.contextWindow <= contextWindow) return undefined;
@@ -4494,7 +4487,7 @@ export class SessionMaintenance {
 		// and compact with the window this session's settings select.
 		const registry = this.#host.modelRegistry;
 		const settings = this.#host.settings;
-		availableModels = availableModels.map(model => registry.fitContextWindow(model, settings));
+		const disabled = disabledProviderIds(settings);
 		const candidates: Model[] = [];
 		const seen = new Set<string>();
 		const activeProvider = this.#model?.provider;
@@ -4504,36 +4497,25 @@ export class SessionMaintenance {
 			offline && (!activeProvider || model.provider !== activeProvider);
 
 		const addCandidate = (model: Model | undefined): void => {
-			if (!model || offlineBlocked(model)) return;
-			const key = `${model.provider}/${model.id}`;
+			if (!model || disabled.has(model.provider) || offlineBlocked(model)) return;
+			const key = formatModelStringWithRouting(model);
 			if (seen.has(key)) return;
 			seen.add(key);
-			// `seen` still tracks rejected models so the largest-context fallback
-			// scan below doesn't reintroduce them; the filter just suppresses
-			// inclusion in this caller's candidate chain.
 			if (filter && !filter(model)) return;
 			candidates.push(model);
 		};
 
-		if (preferredModel) {
-			addCandidate(resolveCompactionConfiguredTarget(preferredModel, availableModels));
+		if (this.#host.modelFallbackDisabled?.()) {
+			addCandidate(this.#model ?? undefined);
+			return candidates;
 		}
-		addCandidate(preferredModel ?? undefined);
-		for (const role of CHAT_MODEL_ROLE_IDS) {
-			addCandidate(
-				resolveRoleModelFull(this.#host.settings, role, availableModels, preferredModel ?? undefined).model,
-			);
-		}
-
-		const sortedByContext = [...availableModels].sort((a, b) => (b.contextWindow ?? 0) - (a.contextWindow ?? 0));
-		for (const model of sortedByContext) {
-			// Offline skips other providers' models without consuming the single
-			// largest-context slot; a caller-filter rejection still consumes it.
-			if (offlineBlocked(model)) continue;
-			if (!seen.has(`${model.provider}/${model.id}`)) {
-				addCandidate(model);
-				break;
-			}
+		if (!preferredModel) return [];
+		availableModels = availableModels.map(model => registry.fitContextWindow(model, settings));
+		const primary = preferredModel.compactionModel?.trim()
+			? resolveCompactionConfiguredTarget(preferredModel, availableModels)
+			: preferredModel;
+		if (primary) {
+			for (const model of expandOnlineTinyModelFallbacks(primary, settings, availableModels)) addCandidate(model);
 		}
 
 		return candidates;
@@ -4548,7 +4530,7 @@ export class SessionMaintenance {
 		}
 		return new Error(
 			`Compaction requires usable credentials for ${currentModel.provider}/${currentModel.id}. ` +
-				`Configure ${currentModel.provider} credentials or assign an authenticated fallback role such as modelRoles.smol.`,
+				`Configure ${currentModel.provider} credentials or an explicit retry.fallbackChains entry.`,
 		);
 	}
 
@@ -7778,7 +7760,31 @@ export class SessionMaintenance {
 	 * Returns `"fallback"` when the caller should advance to the next configured
 	 * method; returns a check result when shake handled the maintenance itself.
 	 */
-	/** Run `@smol` extract-and-mark compaction using the configured `smol` role model. */
+	/** Resolve the smolscan model without redirecting a pinned worker to a role or another route. */
+	#smolscanSelection(activeModel: Model | undefined) {
+		const { settings, modelRegistry } = this.#host;
+		const disabled = disabledProviderIds(settings);
+		if (this.#host.modelFallbackDisabled?.()) {
+			const eligible =
+				activeModel && !disabled.has(activeModel.provider)
+					? resolveExactModelIdentity(formatModelStringWithRouting(activeModel), modelRegistry)
+					: undefined;
+			return {
+				model:
+					activeModel && eligible?.api === activeModel.api && eligible.baseUrl === activeModel.baseUrl
+						? activeModel
+						: undefined,
+				thinkingLevel: this.#host.thinkingLevel(),
+			};
+		}
+		const offline = cfgOffline.get(settings);
+		const available = modelRegistry
+			.getAvailable()
+			.filter(model => !disabled.has(model.provider) && (!offline || model.provider === activeModel?.provider));
+		return resolveRoleModelFull(settings, "smol", available, activeModel);
+	}
+
+	/** Run extract-and-mark compaction using the pinned model or the configured `smol` role. */
 	async #executeSmolscan(
 		activeModel: Model | undefined,
 		query: string | undefined,
@@ -7792,11 +7798,14 @@ export class SessionMaintenance {
 			if (manager.getSessionId() !== sessionId || closureRevision(manager) !== revision)
 				throw new CompactionCancelledError("Working memory changed; retry compaction with the current selection.");
 		};
-		const available = this.#host.modelRegistry.getAvailable();
-		const resolved = resolveRoleModelFull(this.#host.settings, "smol", available, activeModel);
+		const resolved = this.#smolscanSelection(activeModel);
 		const smolModel = resolved.model;
 		if (!smolModel) {
-			throw new Error("smolscan requires a configured @smol model");
+			throw new Error(
+				this.#host.modelFallbackDisabled?.()
+					? "smolscan: the pinned model route is unavailable"
+					: "smolscan requires an available @smol model",
+			);
 		}
 		const apiKey = await this.#host.modelRegistry.getApiKey(smolModel, this.#host.sessionId());
 		requireCurrent();
@@ -7819,6 +7828,14 @@ export class SessionMaintenance {
 			targetTokens: this.#compactionSettings.targetTokens,
 			saveArtifact: text => this.#host.sessionManager.saveArtifact(text),
 			signal,
+			completeImpl: async (model, context, options) => {
+				const stream = await this.#host.sideStreamFn(
+					model,
+					context,
+					this.#host.modelFallbackDisabled?.() ? { ...options, disableServerSideFallback: true } : options,
+				);
+				return stream.result();
+			},
 			onAttempt: message => journal?.(message),
 		});
 		requireCurrent();

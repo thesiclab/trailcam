@@ -31,7 +31,6 @@ import {
 	findScopedModelIndex,
 	formatModelStringWithRouting,
 	getModelMatchPreferences,
-	pickDefaultAvailableModel,
 	type ResolvedModelRoleValue,
 	resolveImplicitDefaultRole,
 	resolveModelOverride,
@@ -89,11 +88,12 @@ export function resolveRoleModelCycle(
 	const matchPreferences = getModelMatchPreferences(settings);
 	const models: ResolvedRoleModel[] = [];
 	for (const role of roleOrder) {
-		const configuredRole = settings.getModelRole(role);
+		const configuredRole =
+			role === "default" ? settings.grantAuthority().getModelRole(role) : settings.getModelRole(role);
 		const resolved =
 			role === "default" && !configuredRole
 				? resolveImplicitDefaultRole(currentModel, availableModels, matchPreferences)
-				: resolveModelRoleValue(configuredRole, availableModels, { settings, matchPreferences });
+				: resolveModelRoleValue(configuredRole && `@${role}`, availableModels, { settings, matchPreferences });
 		if (!resolved.model) continue;
 		models.push({
 			role,
@@ -561,32 +561,16 @@ export class ModelControls {
 		return filterAvailableModelsByEnabledPatterns(all, patterns, this.#host.settings, roleLookup);
 	}
 
-	/**
-	 * Adopt a default model when the session has none: the configured `default`
-	 * role resolved within the `enabledModels` scope, else the first credentialed
-	 * available model — preferring `preferredProvider`'s models so a fresh sign-in
-	 * lands on the provider just authenticated rather than an ambient one (an
-	 * `amazon-bedrock`/`google-vertex` transport self-resolving stray credentials,
-	 * issue #9967). No-op when a model is already selected or nothing usable is
-	 * available. Applies session-only (never persists).
-	 */
-	async adoptDefaultModel(preferredProvider?: string): Promise<Model | undefined> {
+	/** Adopt only the user's configured default after sign-in, within enabledModels. */
+	async adoptDefaultModel(_preferredProvider?: string): Promise<Model | undefined> {
 		if (this.#model) return undefined;
 		const candidates = this.getAvailableModels();
-		const role = resolveModelRoleValue(this.#host.settings.getModelRole("default"), candidates, {
+		const role = resolveModelRoleValue("@default", candidates, {
 			settings: this.#host.settings,
 			matchPreferences: getModelMatchPreferences(this.#host.settings),
 		});
-		const preferred = preferredProvider
-			? candidates.filter(candidate => candidate.provider === preferredProvider)
-			: [];
-		const pool = preferred.length > 0 ? preferred : candidates;
-		const pick =
-			role.model ??
-			pickDefaultAvailableModel(
-				pool.filter(candidate => this.#host.modelRegistry.hasConfiguredAuth(candidate)),
-				provider => this.#host.modelRegistry.hasConcreteAuth(provider),
-			);
+		// Signing in supplies a credential, not permission to select that provider's model.
+		const pick = role.model;
 		if (!pick) return undefined;
 		try {
 			await this.setModel(pick, "default");

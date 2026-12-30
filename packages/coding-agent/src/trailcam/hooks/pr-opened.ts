@@ -3,12 +3,14 @@ import { ThinkingLevel } from "@thesiclab/trailcam-agent-core/thinking";
 import * as vcs from "@thesiclab/trailcam-natives/vcs";
 import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { expandTilde } from "@thesiclab/trailcam-utils/path";
-import { resolveModelOverride } from "../../config/model-resolver";
+import { disabledProviderIds, normalizeModelPatternList, resolveModelOverride } from "../../config/model-resolver";
+import { MODEL_ROLES } from "../../config/model-roles";
 import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "../../extensibility/extensions/types";
 import { formatTaskResultSummary } from "../../task/result-summary";
 import { reserveStructuredSubagentId, runStructuredSubagent } from "../../task/structured-subagent";
 import type { ToolSession } from "../../tools";
 import type { EventBus } from "../../utils/event-bus";
+import { cfgSubagentsModel } from "../guard-settings";
 import { prHelper, prHelperTask } from "./pr-helper-guard";
 import { runCommands, skipOptions, unreadable } from "./shell";
 import { shippedHook } from "./shipped";
@@ -103,7 +105,7 @@ async function checkout({ url, folder }: Opened, env: NodeJS.ProcessEnv): Promis
 	return { branch, remote: (await repository.configGet(`branch.${branch}.remote`)) || "origin" };
 }
 
-/** Starts the helper as a background agent of `session`, on the saved model and no other. */
+/** Start on the hook's explicit choices or inherit the user's task/default role when omitted. */
 async function startHelper(
 	session: ToolSession,
 	agentDir: string,
@@ -111,12 +113,25 @@ async function startHelper(
 	env: NodeJS.ProcessEnv,
 ): Promise<void> {
 	const { model: saved } = shippedHook(agentDir, hook).settings;
-	if (typeof saved !== "string" || !saved) throw new Error("no model is chosen for it. Choose one in /hooks");
+	const authority = session.settings.grantAuthority();
+	const pin = (saved === "" ? undefined : saved) ?? (cfgSubagentsModel.get(authority).trim() || undefined);
+	const selection =
+		pin ?? authority.getModelRole("pr-helper") ?? authority.getModelRole("task") ?? authority.getModelRole("default");
+	if (typeof selection !== "string" || !selection) throw new Error("no model is chosen for it. Choose one in /hooks");
 	const { modelRegistry, asyncJobManager } = session;
 	if (!modelRegistry || !asyncJobManager) throw new Error("this session cannot run background agents");
 	await modelRegistry.awaitBackgroundRefresh();
-	const { model, thinkingLevel } = resolveModelOverride([saved], modelRegistry, session.settings, { exactOnly: true });
-	if (!model) throw new Error(`its model ${saved} is not available. Choose another in /hooks`);
+	const disabled = disabledProviderIds(session.settings);
+	const candidates = modelRegistry
+		.getAvailable()
+		.filter(model => MODEL_ROLES.task.accepts(model) && !disabled.has(model.provider));
+	const { model, thinkingLevel } = resolveModelOverride(
+		pin ? [selection] : normalizeModelPatternList(selection),
+		{ getAvailable: () => candidates },
+		authority,
+		{ exactOnly: true },
+	);
+	if (!model) throw new Error(`its model ${selection} is not available. Choose another in /hooks`);
 	const task = prHelperTask({ url: opened.url, ...(await checkout(opened, env)) });
 	const id = await reserveStructuredSubagentId(session, { label: `PullRequest${opened.url.split("/").at(-1)}` });
 	asyncJobManager.register(

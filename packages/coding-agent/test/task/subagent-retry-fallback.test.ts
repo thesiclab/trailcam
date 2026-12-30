@@ -389,7 +389,7 @@ describe("subagent runtime model resolution", () => {
 		expect(options?.model).toBeUndefined();
 		expect(options).toMatchObject({
 			modelPattern: ["openai-codex/gpt-5.5:auto"],
-			modelPatternParentFallback: "openai-codex/gpt-5.5",
+
 			modelPatternFallbackRole: "subagent:deferred",
 			modelPatternDefaultFallbackChain: ["openai-codex/gpt-5.6-sol"],
 		});
@@ -445,7 +445,12 @@ describe("subagent runtime fallback on a real provider error", () => {
 	 * Spawns a real `pinned-worker` child whose role shares the `default` model. The primary
 	 * fails every request with a retryable error; `default`'s chain names a fallback that yields.
 	 */
-	async function runPinnedWorker(id: string, roleChain: string[] | undefined) {
+	async function runPinnedWorker(
+		id: string,
+		roleChain: string[] | undefined,
+		defaultChain = [FALLBACK],
+		failure = OVERLOADED,
+	) {
 		const authStorage = createInMemoryAuthStorage();
 		authStorage.keys.setRuntime("primary", "test-key");
 		authStorage.keys.setRuntime("fallback", "test-key");
@@ -453,15 +458,12 @@ describe("subagent runtime fallback on a real provider error", () => {
 		const primary = createMockModel({
 			provider: "primary",
 			id: "bad-runtime-model",
-			handler: () => ({ throw: OVERLOADED }),
+			handler: () => ({ throw: failure }),
 		});
 		const fallback = createMockModel({
 			provider: "fallback",
 			id: "working-model",
-			handler: context =>
-				context.messages.at(-1)?.role === "toolResult"
-					? { content: ["ok"] }
-					: { content: [{ type: "toolCall", name: "yield", arguments: { type: "result", data: "recovered" } }] },
+			handler: () => ({ content: ["recovered"] }),
 		});
 		const mocks = [primary, fallback];
 		const find = modelRegistry.find.bind(modelRegistry);
@@ -489,12 +491,13 @@ describe("subagent runtime fallback on a real provider error", () => {
 					"task.agentIdleTtlMs": 0,
 					"compaction.enabled": false,
 					"retry.baseDelayMs": 1,
-					"retry.maxRetries": 2,
+					"retry.maxRetries": failure === OVERLOADED ? 2 : 0,
+					"retry.waitForUsageReset": false,
 					"todo.enabled": false,
 					"todo.reminders": false,
 					"advisor.enabled": false,
 					modelRoles: { default: PRIMARY, "pinned-worker": PRIMARY },
-					"retry.fallbackChains": { default: [FALLBACK], ...(roleChain ? { "pinned-worker": roleChain } : {}) },
+					"retry.fallbackChains": { default: defaultChain, ...(roleChain ? { "pinned-worker": roleChain } : {}) },
 				}),
 				enableLsp: false,
 				enableMCP: false,
@@ -505,6 +508,18 @@ describe("subagent runtime fallback on a real provider error", () => {
 			authStorage.close();
 		}
 	}
+
+	it("does not replay an assignment to another signed-in provider on HTTP 429 without a fallback", async () => {
+		const { result, primaryRequests, fallbackRequests } = await runPinnedWorker(
+			"RateLimited",
+			undefined,
+			[],
+			"429 rate limit exceeded",
+		);
+		expect(result.exitCode).not.toBe(0);
+		expect(primaryRequests).toBeGreaterThan(0);
+		expect(fallbackRequests).toBe(0);
+	});
 
 	it("surfaces the primary's error without a fallback request when the role chain is explicitly empty", async () => {
 		const { result, primaryRequests, fallbackRequests } = await runPinnedWorker("EmptyRoleChain", []);
@@ -518,7 +533,7 @@ describe("subagent runtime fallback on a real provider error", () => {
 	it("recovers on the inherited default fallback when the role has no chain", async () => {
 		const { result, fallbackRequests } = await runPinnedWorker("UnsetRoleChain", undefined);
 		expect(fallbackRequests).toBeGreaterThan(0);
-		expect(result.exitCode).toBe(0);
+		expect(result.exitCode, result.error ?? result.output).toBe(0);
 		expect(result.resolvedModel).toBe(FALLBACK);
 		expect(result.resolvedModelIsFallback).toBe(true);
 	});

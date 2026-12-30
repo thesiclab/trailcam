@@ -2,7 +2,8 @@ import type { Model } from "@thesiclab/trailcam-ai";
 import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
 import { getProviderHooks } from "@thesiclab/trailcam-ai/provider-hooks";
 import { cfgOffline } from "../config/auxiliary-model-policy";
-import { resolveModelOverride, rolePriorityDefaults } from "../config/model-resolver";
+import { disabledProviderIds, normalizeModelPatternList, resolveModelOverride } from "../config/model-resolver";
+import { MODEL_ROLES } from "../config/model-roles";
 import type { Settings } from "../config/settings";
 import type { ExtensionContext } from "../extensibility/extensions/types";
 import { privateChatBaseUrl } from "../session/private-chat-reference";
@@ -42,18 +43,20 @@ export function sameCompany(model: Model, chat: Model | undefined, settings?: Se
 
 export type ModelContext = Pick<ExtensionContext, "model" | "modelRegistry">;
 
-/** A small model among `own`, the usable models of the chat model's company. */
-export function smallModel(own: Model[]): Model | undefined {
-	return resolveModelOverride(rolePriorityDefaults("smol"), { getAvailable: () => own }).model;
-}
-
-/**
- * The small model of the chat model's own company, else the chat model; undefined when its address is not verified, or
- * when only Ollama's cloud is left with `models.offline` on.
- */
-export function ownSmallModel(ctx: ModelContext, settings?: Settings): Model | undefined {
+/** Private helpers never change company. A configured but unusable choice pauses the request. */
+export function ownSmallModel(ctx: ModelContext, settings?: Settings, purpose?: string): Model | undefined {
 	const chat = ctx.model;
-	if (!chat || !verifiedAddress(chat)) return;
-	const own = ctx.modelRegistry.getAvailable().filter(model => sameCompany(model, chat, settings));
-	return smallModel(own) ?? (sameCompany(chat, chat, settings) ? chat : undefined);
+	if (!chat || !verifiedAddress(chat) || disabledProviderIds(settings).has(chat.provider)) return;
+	const authority = settings?.grantAuthority();
+	const selected =
+		(purpose && authority?.getModelRole(purpose)) ??
+		authority?.getModelRole("smol") ??
+		authority?.getModelRole("default");
+	if (!selected) return sameCompany(chat, chat, settings) ? chat : undefined;
+	const own = ctx.modelRegistry
+		.getAvailable()
+		.filter(model => MODEL_ROLES.smol.accepts(model) && sameCompany(model, chat, settings));
+	return resolveModelOverride(normalizeModelPatternList(selected), { getAvailable: () => own }, authority, {
+		exactOnly: true,
+	}).model;
 }

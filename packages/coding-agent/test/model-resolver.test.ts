@@ -365,7 +365,7 @@ describe("role priorities and chains", () => {
 		expect(rolePriorityDefaults("widget")).toEqual(rolePriorityDefaults("smol"));
 	});
 
-	test("built-in smol priorities match `*-mini` ids but not gemini or minimax ids", () => {
+	test("an unassigned chat role does not choose a provider from the catalog", () => {
 		const settings = Settings.isolated({});
 		const large = [
 			rc("custom", "google/gemini-3.1-pro-preview"),
@@ -374,34 +374,32 @@ describe("role priorities and chains", () => {
 		];
 		expect(resolveModelRoleValue("@smol", large, { settings }).model).toBeUndefined();
 		const withMini = [...large, rc("openai", "o4-mini")];
-		expect(resolveModelRoleValue("@smol", withMini, { settings }).model?.id).toBe("o4-mini");
+		expect(resolveModelRoleValue("@smol", withMini, { settings }).model).toBeUndefined();
 	});
 
-	test("appends non-explicit web defaults after a configured primary", () => {
+	test("keeps a configured web primary on the selected provider", () => {
 		expect(chainOf("web", roles({ web: "web/exa" }), [exa, parallel, rc("web", "duckduckgo")])).toEqual([
 			["web/exa", true],
-			["web/parallel", false],
-			["web/duckduckgo", false],
 		]);
 	});
 
 	test.each<[Roles, Model<Api>[], (string | undefined)[]]>([
-		[{ web: "web/exa-pro" }, [exa, parallel], ["web/exa-pro", undefined]],
+		[{ web: "web/exa-pro" }, [exa, parallel], []],
 		[{ web: "web/exa" }, [exa], [undefined]],
 		[{ web: "web/exa-pro,web/exa" }, [exa], ["web/exa-pro"]],
 		[{ web: "missing,web/exa-pro,web/exa" }, [exa], ["web/exa-pro"]],
-		[{ web: "@search", search: "web/exa-pro" }, [parallel], ["web/exa-pro"]],
+		[{ web: "@search", search: "web/exa-pro" }, [parallel], []],
 	])("marks only the candidate replacing an unresolved configured selector (%j)", (modelRoles, models, expected) => {
 		expect(resolveRoleChain("web", roles(modelRoles), models).map(candidate => candidate.replaces)).toEqual(expected);
 	});
 
-	test("a default primary is explicit when a fallback names it or the role key is present but empty", () => {
-		for (const settings of [
-			Settings.isolated({ "retry.fallbackChains": { web: ["web/parallel"] } }),
-			roles({ web: "" }),
-		]) {
-			expect(chainOf("web", settings, [parallel])).toEqual([["web/parallel", true]]);
-		}
+	test("an unavailable chosen chat model can use only a configured fallback", () => {
+		const settings = Settings.isolated({
+			modelRoles: { default: "missing/primary" },
+			"retry.fallbackChains": { task: [SONNET] },
+		});
+		expect(chainOf("task", settings, allModels)).toEqual([[SONNET, true]]);
+		expect(chainOf("smol", settings, allModels)).toEqual([]);
 	});
 
 	test("an explicitly empty retry chain disables role-default fallbacks", () => {
@@ -420,22 +418,11 @@ describe("role priorities and chains", () => {
 		]);
 	});
 
-	test("judge defaults follow the @tiny/@smol/@default roles instead of matching Vertex `@default` ids", () => {
-		const models = [rc("google-vertex", "claude-opus-4-8@default"), rc("local", "qwen-small"), rc("local", "big")];
-		const settings = roles({ tiny: "local/qwen-small", default: "local/big" });
-		expect(resolveRoleChain("judge", settings, models).map(candidate => route(candidate.model))).toEqual([
-			"local/qwen-small",
-			"local/big",
-		]);
-	});
-
-	test("tiny inherits configured smol without kind roles inheriting configured default", () => {
-		const smol = rc("local", "smol-model");
-		const defaultModel = rc("local", "default-model");
-		const settings = roles({ default: "local/default-model", smol: "local/smol-model" });
-		expect(resolveRoleChain("tiny", settings, [defaultModel, smol])[0]?.model).toBe(smol);
-		const image = rc("openai", "gpt-image-2");
-		expect(resolveRoleChain("image", settings, [defaultModel, image])[0]?.model).toBe(image);
+	test("specialists inherit the default only within the supplied capability pool", () => {
+		const settings = roles({ default: "local/big", tiny: "local/tiny" });
+		const selected = rc("local", "big");
+		expect(resolveRoleChain("judge", settings, [selected]).map(candidate => candidate.model)).toEqual([selected]);
+		expect(resolveRoleChain("image", settings, [rc("openai", "gpt-image-2")])).toEqual([]);
 	});
 });
 
@@ -530,20 +517,20 @@ describe("agent prewalk and advisor selection", () => {
 });
 
 describe("resolveAgentModelPatterns", () => {
-	test("pairs the first non-empty source's role with its patterns, skipping aliases with no patterns", () => {
+	test("pairs the first non-empty source's role with its patterns, without falling through on an unresolved explicit alias", () => {
 		const settings = roles({ empty: "", override: "openai/gpt-4o", definition: SONNET });
 		const select = (requestModel: string, settingsOverride: string) =>
 			resolveAgentModelSelection({ requestModel, settingsOverride, agentModel: ["@definition"], settings });
 
 		expect(select("", "@override")).toEqual({ patterns: ["openai/gpt-4o"], role: "override" });
-		expect(select("@empty", ",,")).toEqual({ patterns: [SONNET], role: "definition" });
+		expect(select("@empty", ",,")).toEqual({ patterns: [], role: "empty" });
 		// An explicit selector carries no role identity, even when a role names the same model.
 		expect(select("openai/gpt-4o", "@override")).toEqual({ patterns: ["openai/gpt-4o"], role: undefined });
 	});
 
 	test.each<[string, string | undefined, Roles, string[]]>([
-		// @task unset falls back to the active session model; a configured task role wins over it.
-		["@task", "openai/gpt-4o", { default: SONNET }, ["openai/gpt-4o"]],
+		// A task inherits the saved default, not a different model currently active in the parent.
+		["@task", "openai/gpt-4o", { default: SONNET }, [SONNET]],
 		["@task", "openai/gpt-4o", { default: "openai/gpt-4o", task: `${SONNET}:high` }, [`${SONNET}:high`]],
 		["@task", undefined, { task: [SONNET, "zai/glm-5.2:high"] }, [SONNET, "zai/glm-5.2:high"]],
 		// Unconfigured roles inherit default / smol / slow before priority defaults.
@@ -562,34 +549,35 @@ describe("resolveAgentModelPatterns", () => {
 		expect(resolveAgentModelPatterns({ agentModel, settings, activeModelPattern })).toEqual(expected);
 	});
 
-	test("unconfigured roles keep their built-in chains through default fallbacks and alias cycles", () => {
-		const builtin = (agentModel: string) => resolveAgentModelPatterns({ agentModel, settings: Settings.isolated() });
-		const patterns = (agentModel: string, modelRoles: Roles) =>
-			resolveAgentModelPatterns({ agentModel, settings: roles(modelRoles) });
-		// Advisor stays on the built-in slow chain instead of inheriting default.
-		expect(patterns("@advisor", { default: "local/default" })).toEqual(builtin("@advisor"));
-		// default: @tiny would cycle tiny → smol → default → tiny; the cycle breaks onto the built-in chain.
-		const smolChain = builtin("@smol");
-		expect(smolChain.length).toBeGreaterThan(0);
-		expect(patterns("@tiny", { default: "@tiny" })).toEqual(smolChain);
-		expect(patterns("@smol", { default: "@tiny" })).toEqual(smolChain);
-		expect(patterns("@tiny", { smol: "@tiny:high" })).toEqual(smolChain.map(pattern => `${pattern}:high`));
+	test("a cycle cannot turn into a provider priority list or the active parent", () => {
+		expect(
+			resolveAgentModelPatterns({
+				agentModel: "@tiny",
+				settings: roles({ default: "@tiny" }),
+				activeModelPattern: SONNET,
+			}),
+		).toEqual([]);
 	});
 
-	test("slow priority falls forward to Opus 4.8 before older Opus aliases", () => {
+	test("a project default cannot block a child inheriting an explicit parent model", () => {
 		const settings = Settings.isolated();
-		const patterns = resolveAgentModelPatterns({ agentModel: "@slow", settings });
-		for (const [provider, older, newer] of [
-			["github-copilot", "claude-opus-4.7", "claude-opus-4.8"],
-			["anthropic", "claude-opus-4-7", "claude-opus-4-8"],
-		]) {
-			const resolved = resolveModelOverride(
-				patterns,
-				lookup([opus(provider, older), opus(provider, newer)]),
-				settings,
-			);
-			expect(route(resolved.model)).toBe(`${provider}/${newer}`);
-		}
+		settings.setProjectModelRole("default", "other/project");
+		expect(resolveAgentModelPatterns({ agentModel: "@default", settings, activeModelPattern: SONNET })).toEqual([
+			SONNET,
+		]);
+	});
+
+	test("inheritance follows the trusted default's aliases, not a project edit", () => {
+		const settings = Settings.isolated();
+		settings.setModelRole("default", "@preferred");
+		settings.setModelRole("preferred", SONNET);
+		settings.setProjectModelRole("preferred", "other/private");
+		settings.setProjectModelRole("default", "other/project");
+		expect(resolveAgentModelPatterns({ agentModel: "@task", settings })).toEqual([SONNET]);
+		expect(resolveAgentModelPatterns({ requestModel: "mock/run", settingsOverride: "mock/job", settings })).toEqual([
+			"mock/run",
+		]);
+		expect(resolveAgentModelPatterns({ settingsOverride: "mock/job", settings })).toEqual(["mock/job"]);
 	});
 });
 
@@ -645,90 +633,43 @@ describe("resolveModelOverride", () => {
 });
 
 describe("resolveModelOverrideWithAuthFallback", () => {
-	// A subagent model without working credentials falls back to the parent session's active model.
-	const parent = mk("deepseek", "deepseek-v4-pro", { api: "openai-completions" });
-	const task = mk("opencode-zen", "qwen3.6-plus-free", { api: "openai-completions" });
-	const shared = mk("deepseek", "shared-id", { api: "openai-completions" });
-	const PARENT = "deepseek/deepseek-v4-pro";
-	const TASK = "opencode-zen/qwen3.6-plus-free";
-	const KEY = "sk-test";
-	const registry = (
-		keys: Record<string, string>,
-		models = [parent, task],
-	): Pick<ModelRegistry, "getAvailable" | "getApiKey"> => ({
-		getAvailable: () => models,
-		getApiKey: async (model: Model<Api>) => keys[model.provider],
+	const task = mk("local", "chosen");
+	const other = mk("remote", "other");
+	const lookup = (key: string | undefined, calls: string[] = []) => ({
+		getAvailable: () => [task, other],
+		getApiKey: async (model: Model<Api>, sessionId?: string) => {
+			calls.push(`${model.provider}:${sessionId}`);
+			return model === task ? key : "test-key";
+		},
 	});
-
-	test.each<[string, string | undefined, Record<string, string>, string, boolean]>([
-		["falls back to the parent", PARENT, { deepseek: KEY }, PARENT, true],
-		["keeps an authenticated subagent model", PARENT, { deepseek: KEY, "opencode-zen": KEY }, TASK, false],
-		["keeps the primary when the parent lacks auth too", PARENT, {}, TASK, false],
-		["keeps the primary without a parent model", undefined, { deepseek: KEY }, TASK, false],
-		// #1008: keyless providers (Ollama, llama.cpp) return kNoAuth and are never rerouted to the parent.
-		["treats keyless providers as authenticated", PARENT, { deepseek: KEY, "opencode-zen": kNoAuth }, TASK, false],
-	])("%s", async (_, parentModel, keys, expected, authFallbackUsed) => {
-		const result = await resolveModelOverrideWithAuthFallback(["qwen3.6-plus-free"], parentModel, registry(keys));
-		expect(route(result.model)).toBe(expected);
-		expect(result.authFallbackUsed).toBe(authFallbackUsed);
+	test("never sends a missing or unauthenticated choice to another provider", async () => {
+		expect((await resolveModelOverrideWithAuthFallback(["local/missing"], lookup(undefined))).model).toBeUndefined();
+		expect((await resolveModelOverrideWithAuthFallback(["local/chosen"], lookup(undefined))).model).toBe(task);
 	});
-
-	test("tries configured authenticated fallbacks before the parent and never falls back to the same model", async () => {
-		const chainRegistry = registry({ deepseek: KEY }, [task, shared, parent]);
-		const chained = await resolveModelOverrideWithAuthFallback(
-			[TASK, "deepseek/shared-id:high"],
-			PARENT,
-			chainRegistry,
-		);
-		expect(chained).toMatchObject({ model: shared, thinkingLevel: Effort.High, authFallbackUsed: false });
-		const SHARED = "deepseek/shared-id";
-		const same = await resolveModelOverrideWithAuthFallback([SHARED], SHARED, registry({}, [shared]));
-		expect(same).toMatchObject({ model: shared, authFallbackUsed: false });
-	});
-
-	test("forwards sessionId to getApiKey for the primary and the fallback model", async () => {
-		// Session-sticky OAuth credentials only resolve with a session id.
-		const run = async (authed: string, sessionId: string) => {
-			const seen: string[] = [];
-			const result = await resolveModelOverrideWithAuthFallback(
-				["qwen3.6-plus-free"],
-				PARENT,
-				{
-					getAvailable: () => [parent, task],
-					getApiKey: async (model: Model<Api>, sid?: string) => {
-						seen.push(`${model.provider}:${sid}`);
-						return sid && model.provider === authed ? KEY : undefined;
-					},
-				},
-				undefined,
-				sessionId,
-			);
-			return [seen, route(result.model), result.authFallbackUsed];
-		};
-		expect(await run("opencode-zen", "s1")).toEqual([["opencode-zen:s1"], TASK, false]);
-		expect(await run("deepseek", "s2")).toEqual([["opencode-zen:s2", "deepseek:s2"], PARENT, true]);
-	});
-
-	test("preserves the requested model warning when auth falls back", async () => {
-		const result = await resolveModelOverrideWithAuthFallback(
-			["qwen3.6-plus-free:invalid"],
-			PARENT,
-			registry({ deepseek: KEY }),
-		);
-		expect(result.authFallbackUsed).toBe(true);
-		expect(result.warning).toBe(
-			'Invalid thinking level "invalid" in pattern "qwen3.6-plus-free:invalid". Using default instead.',
-		);
-	});
-
-	test("skips an authenticated model from a disabled provider", async () => {
-		const result = await resolveModelOverrideWithAuthFallback(
-			[TASK, PARENT],
-			undefined,
-			registry({ "opencode-zen": KEY, deepseek: KEY }),
-			Settings.isolated({ disabledProviders: ["opencode-zen"] }),
-		);
-		expect(result.model).toBe(parent);
+	test("only explicitly listed candidates are considered, with session-sticky auth", async () => {
+		const calls: string[] = [];
+		const selectors = ["local/chosen", "remote/other"];
+		expect(
+			(await resolveModelOverrideWithAuthFallback(selectors, lookup(undefined, calls), undefined, "s1")).model,
+		).toBe(other);
+		expect(calls).toEqual(["local:s1", "remote:s1"]);
+		expect((await resolveModelOverrideWithAuthFallback(selectors, lookup(kNoAuth))).model).toBe(task);
+		expect(
+			(
+				await resolveModelOverrideWithAuthFallback(
+					selectors,
+					lookup(undefined),
+					Settings.isolated({ disabledProviders: ["remote"] }),
+				)
+			).model,
+		).toBe(task);
+		expect(
+			(
+				await resolveModelOverrideWithAuthFallback(["remote/other"], lookup(kNoAuth), undefined, undefined, {
+					allowedProvider: "local",
+				})
+			).model,
+		).toBeUndefined();
 	});
 });
 
@@ -1197,9 +1138,9 @@ describe("role alias helpers", () => {
 		expect(resolveExplicitModelRole(["openai/gpt-4o", "@reviewer:high"], settings)).toBe("reviewer");
 	});
 
-	test("expandRoleAlias expands @vision only when the vision role is configured", () => {
+	test("expandRoleAlias prefers a vision override and otherwise inherits the default", () => {
 		expect(expandRoleAlias("@vision", roles({ vision: "openai/gpt-4o" }))).toBe("openai/gpt-4o");
-		expect(expandRoleAlias("@vision", roles({ default: SONNET }))).toBe("@vision");
+		expect(expandRoleAlias("@vision", roles({ default: SONNET }))).toBe(SONNET);
 	});
 
 	test.each<[string, Roles | undefined, string[] | undefined, Level]>([

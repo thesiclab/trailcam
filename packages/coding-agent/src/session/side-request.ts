@@ -93,8 +93,7 @@ function roleChain({ settings, modelRegistry, getSessionProvider }: SideRequestO
 /**
  * Sends a side request. Tries each model of the role's chain with a usable
  * credential in order: the primary (configured, or resolved like the role's
- * alias), then `retry.fallbackChains.<role>`, else the role's built-in
- * defaults. A request with `localBoundary` whose primary is a local model
+ * alias), then the explicitly configured retry chain. A request with `localBoundary` whose primary is a local model
  * tries only that model; one with `avoidCappedProviders` skips capped
  * providers. Stops at the first reply that is not an error, so one request
  * may reach several models. Every attempt passes the cost gate and reaches

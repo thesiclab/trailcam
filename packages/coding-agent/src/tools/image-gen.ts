@@ -15,14 +15,18 @@ import { ToolError } from "./tool-errors";
 import { getEffectiveTokenCost } from "@thesiclab/trailcam-catalog/models";
 import { isEnoent, logger, parseImageMetadata, prompt, ptree, truncate, untilAborted } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../config/auxiliary-model-policy";
-import { type RoleChainCandidate, resolveModelRoleValue, resolveRoleChain } from "../config/model-resolver";
-import { roleCandidatePool } from "../config/model-roles";
+import {
+	disabledProviderIds,
+	resolveModelRoleValue,
+	hasConfiguredRoleChoice,
+	resolveRoleChain,
+} from "../config/model-resolver";
+import { getRoleInfo } from "../config/model-roles";
 import { isAuthenticated, type ModelRegistry } from "../config/model-registry";
 import { settings } from "../config/settings";
 import type { CustomTool } from "../extensibility/custom-tools/types";
 import imageGenDescription from "../prompts/tools/image-gen.md" with { type: "text" };
 import { journalCompletion } from "../session/model-usage-journal";
-import { resolveConfiguredModelTarget } from "../session/role-models";
 import { saveImagesToTemp } from "../utils/image-temp";
 import { resolveReadPath, specialFileKind } from "./path-utils";
 
@@ -135,33 +139,6 @@ function resolveHostedImageCarrier(
 }
 
 /**
- * Default image candidates: explicit role entries first, then the session's
- * own provider (its `imageModel` swap, then the session model itself when it
- * carries the hosted image tool), then the remaining built-in chain.
- */
-function defaultImageCandidates(chain: RoleChainCandidate[], sessionModel: Model | undefined, pool: Model[]): Model[] {
-	const sessionCandidates = sessionModel
-		? [
-				resolveConfiguredModelTarget(sessionModel.imageModel, sessionModel, pool),
-				sessionModel.hostedImage ? sessionModel : undefined,
-			]
-		: [];
-	const ordered = [
-		...chain.filter(candidate => candidate.explicit).map(candidate => candidate.model),
-		...sessionCandidates,
-		...chain.filter(candidate => !candidate.explicit).map(candidate => candidate.model),
-	];
-	const seen = new Set<string>();
-	return ordered.filter((model): model is Model => {
-		if (!model) return false;
-		const key = `${model.provider}/${model.id}`;
-		if (seen.has(key)) return false;
-		seen.add(key);
-		return true;
-	});
-}
-
-/**
  * `image` at the requested `WIDTHxHEIGHT`: providers treat the size as a hint (gpt-image returns its native
  * sizes), so a different one is resampled to what was asked for.
  */
@@ -240,7 +217,11 @@ export const imageGenTool: CustomTool<typeof imageGenSchema, ImageGenToolDetails
 			const requestSignal = ptree.combineSignals(signal, IMAGE_TIMEOUT);
 			const effectiveSettings = ctx.settings ?? settings;
 			const registry = ctx.modelRegistry;
-			const pool = roleCandidatePool("image", effectiveSettings, registry);
+			const disabled = disabledProviderIds(effectiveSettings);
+			const imageRole = getRoleInfo("image", effectiveSettings);
+			const pool = registry
+				.getAvailable("all")
+				.filter(model => !disabled.has(model.provider) && (imageRole.accepts(model) || model.hostedImage));
 			let candidates: Model[];
 			if (params.model) {
 				const selected = resolveModelRoleValue(params.model, pool, { settings: effectiveSettings }).model;
@@ -248,9 +229,19 @@ export const imageGenTool: CustomTool<typeof imageGenSchema, ImageGenToolDetails
 					throw new Error(`Image model selector did not match an available image model: ${params.model}`);
 				candidates = [selected];
 			} else {
-				candidates = defaultImageCandidates(resolveRoleChain("image", effectiveSettings, pool), ctx.model, pool);
+				const chain = resolveRoleChain("image", effectiveSettings, pool);
+				const active = ctx.model;
+				candidates =
+					hasConfiguredRoleChoice("image", effectiveSettings) || chain.length
+						? chain.map(candidate => candidate.model)
+						: active?.hostedImage &&
+							  pool.some(model => model.provider === active.provider && model.id === active.id)
+							? [active]
+							: [];
 			}
 
+			if (!candidates.length)
+				throw new Error("No compatible image model selected. Choose a model for this run or set modelRoles.image.");
 			const failures: ProviderHttpError[] = [];
 			const skipped: string[] = [];
 			const offline = cfgOffline.get(effectiveSettings);

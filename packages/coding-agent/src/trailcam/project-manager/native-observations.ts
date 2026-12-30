@@ -5,7 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { isRecord } from "@thesiclab/trailcam-utils";
 import { trustedDirectory } from "../essence/trusted-path";
-import type { CrewPipelineReceipt } from "./domain";
+import { type CrewPipelineReceipt, isCrewModelId } from "./domain";
 import {
 	type CrewCapacity,
 	type DispatchResult,
@@ -26,8 +26,9 @@ export type NativeHandoffRunner = (tool: "crew" | "gh", argv: readonly string[])
 
 const PR = /^https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+\/pull\/[1-9]\d{0,9}$/;
 const SHA = /^[a-f0-9]{40}$/;
-const CREW_MODEL = /^openai-codex\/[A-Za-z0-9_./-]+$/;
-const CREW_PENDING = /^(pm-[a-f0-9]{24})~pipeline~(default|openai-codex\/[A-Za-z0-9_./-]+)$/;
+const CREW_PENDING = /^(pm-[a-f0-9]{24})~(pipeline(?:-v2)?)~([^~\s]+)$/;
+// Unpinned receipts from previous releases only ever authorized the Codex lane.
+const LEGACY_DEFAULT_MODEL = /^openai-codex\/[A-Za-z0-9_./-]+$/;
 const PIPELINE_SUFFIX = /^-\d{8}-\d{6}-[a-z0-9_]{8}$/;
 const BUILDER_SUFFIX = /^-\d{8}-\d{6}-crew-b\d+-\d+$/;
 const RUN_UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
@@ -76,12 +77,17 @@ async function readCrewFile(file: string, uid: number, limit: number, mode?: num
 	const handle = await fs.open(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
 	try {
 		const stat = await handle.stat();
-		if (!stat.isFile() || stat.nlink !== 1 || !owned(stat, uid) || (mode !== undefined && (stat.mode & 0o7777) !== mode))
+		if (
+			!stat.isFile() ||
+			stat.nlink !== 1 ||
+			!owned(stat, uid) ||
+			(mode !== undefined && (stat.mode & 0o7777) !== mode)
+		)
 			return;
 		if (!stat.size || (!tail && stat.size > limit)) return;
 		const start = tail ? Math.max(0, stat.size - limit) : 0;
 		const bytes = Buffer.allocUnsafe(stat.size - start);
-		for (let offset = 0; offset < bytes.length; ) {
+		for (let offset = 0; offset < bytes.length;) {
 			const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, start + offset);
 			if (!bytesRead) return;
 			offset += bytesRead;
@@ -116,7 +122,7 @@ export class NativeHandoffObservations {
 		private readonly buildsRoot?: string,
 	) {}
 
-	/** Durable exact selector, not proof of acceptance. An effort pin requires the final broker receipt. */
+	/** Durable exact selector, not proof of acceptance. */
 	launchReference(request: MainSessionRequest): ObservationRef | undefined {
 		if (request.kind === "check" || request.kind === "review" || request.kind === "merge") {
 			const { resource, revision } = request.target;
@@ -125,9 +131,29 @@ export class NativeHandoffObservations {
 		}
 		if (request.kind !== "build" && request.kind !== "fix") return;
 		const intent = request.modelIntent;
-		if (intent && (intent.role !== "crew-builder" || intent.effort !== "inherit" || !CREW_MODEL.test(intent.model)))
+		if (
+			intent?.role !== "crew-builder" ||
+			!isCrewModelId(intent.model) ||
+			intent.effort !== "inherit" ||
+			intent.args?.length !== 2 ||
+			intent.args[0] !== "--model-id" ||
+			intent.args[1] !== intent.model
+		)
 			return;
-		return { source: "crew", id: `${crewLabel(request)}~pipeline~${intent?.model ?? "default"}` };
+		return { source: "crew", id: `${crewLabel(request)}~pipeline-v2~${intent.model}` };
+	}
+
+	/** Older Crew builds accepted --model-id for the builder only, leaving other recipients implicit. */
+	async requireCrewPipelinePin(): Promise<void> {
+		const help = await this.run("crew", ["build", "--help"]);
+		if (
+			help.status !== 0 ||
+			!/^\s*--model-id\s+\S+\s+pin\s+builder,\s+reviewers\s+and\s+judge\b/m.test(help.stdout)
+		) {
+			throw new Error(
+				"Installed Crew does not advertise a full-pipeline --model-id pin. Upgrade Crew before sending the spec.",
+			);
+		}
 	}
 
 	async crewCapacity(): Promise<CrewCapacity> {
@@ -135,7 +161,7 @@ export class NativeHandoffObservations {
 		if (boss.status !== 0) throw new Error("Crew Boss status is unavailable");
 		const locks = await this.run("crew", ["status"]);
 		if (locks.status !== 0) throw new Error("Crew slot status is unavailable");
-		const count = /^builders: (\d+); reviewers: \d+ \([a-zA-Z0-9_-]+ lane\)$/m.exec(locks.stdout);
+		const count = /^builders: (\d+); reviewers: \d+(?: \([a-zA-Z0-9_-]+ lane\))?$/m.exec(locks.stdout);
 		const slots = [...locks.stdout.matchAll(/^(crew-b\d+) (free|busy(?: .*)?)$/gm)].map(([, id, state]) => ({
 			id,
 			free: state === "free",
@@ -189,42 +215,23 @@ export class NativeHandoffObservations {
 			};
 		}
 		const intent = request.modelIntent;
-		const flags: string[] = [];
-		if (intent) {
-			if (
-				intent.role !== "crew-builder" ||
-				!CREW_MODEL.test(intent.model) ||
-				intent.args?.[0] !== "--model-id" ||
-				intent.args[1] !== intent.model
-			) {
-				return { status: "rejected", detail: "The configured Crew model has no verified native selector" };
-			}
-			flags.push("--model-id", intent.model);
-			if (
-				intent.effort === "inherit"
-					? intent.args.length !== 2
-					: intent.args.length !== 4 || intent.args[2] !== "--effort" || intent.args[3] !== intent.effort
-			) {
-				return { status: "rejected", detail: "The configured Crew effort has no verified native option" };
-			}
-			if (intent.effort !== "inherit") flags.push("--effort", intent.effort);
+		const provisional = this.launchReference(request);
+		if (!intent || !provisional) {
+			return { status: "rejected", detail: "Crew requires an exact --model-id provider/id with no effort pin" };
 		}
 		const label = crewLabel(request);
-		const provisional = this.launchReference(request);
 		const unknown: DispatchResult = {
 			status: "unknown",
 			detail: `Crew pipeline receipt not confirmed for ${label}; inspect the original run, do not retry`,
 			ref: provisional,
 			// A returned command that disagrees with its durable receipt is not a lost host.
 			// Don't let a later disk-only read erase the failed acceptance audit.
-			quarantine: provisional ? true : undefined,
+			quarantine: true,
 		};
 		let result: NativeHandoffResult;
 		try {
 			result = await this.run("crew", [
 				"build",
-				"--model",
-				"codex",
 				"--src",
 				target.resource,
 				"--ref",
@@ -233,16 +240,21 @@ export class NativeHandoffObservations {
 				request.crewSpec,
 				"--name",
 				label,
-				...flags,
+				"--model-id",
+				intent.model,
 			]);
 		} catch {
 			// A returned tool failure is not an abruptly lost host.
 			return unknown;
 		}
+		if (result.status !== 0) {
+			return {
+				...unknown,
+				detail: `Crew did not confirm the build for ${intent.model} (exit ${result.status}); inspect the original run and broker policy before continuing`,
+			};
+		}
 		const receipt = parseJson(lastLine(result.stdout));
 		if (
-			!provisional ||
-			result.status !== 0 ||
 			!isRecord(receipt) ||
 			!pipelineStatus(receipt.status) ||
 			receipt.exit !== result.status ||
@@ -258,7 +270,7 @@ export class NativeHandoffObservations {
 		)
 			return unknown;
 		const audit = { folder, status: receipt.status };
-		const evidence = await this.#pipeline(label, intent?.model, target.resource, target.revision, audit);
+		const evidence = await this.#pipeline(label, intent.model, target.resource, target.revision, audit);
 		if (!evidence) return { ...unknown, quarantine: undefined, crewReceipt: audit };
 		return {
 			status: "accepted",
@@ -270,10 +282,11 @@ export class NativeHandoffObservations {
 
 	async #pipeline(
 		label: string,
-		requestedModel: string | undefined,
+		requestedModel: string,
 		source: string,
 		revision: string,
 		receipt?: CrewPipelineReceipt,
+		legacy = false,
 	) {
 		try {
 			const uid = process.getuid?.();
@@ -328,6 +341,14 @@ export class NativeHandoffObservations {
 				typeof row.build_output !== "string"
 			)
 				return;
+			if (!legacy) {
+				const { models } = row;
+				if (
+					!isRecord(models) ||
+					!["build", "codex", "codex-security", "judge"].every(role => models[role] === requestedModel)
+				)
+					return;
+			}
 			if (row.status === "skipped") {
 				if (row.review !== "skipped" || !isRecord(row.rounds) || Object.keys(row.rounds).length) return;
 			} else if (
@@ -355,16 +376,17 @@ export class NativeHandoffObservations {
 				return;
 			const builderDir = await fs.lstat(output);
 			const markdown = await fs.lstat(path.join(directory, "pipeline.md"));
-			if (!builderDir.isDirectory() || !owned(builderDir, uid) || !markdown.isFile() || !owned(markdown, uid)) return;
+			if (!builderDir.isDirectory() || !owned(builderDir, uid) || !markdown.isFile() || !owned(markdown, uid))
+				return;
 			const log = await readCrewFile(path.join(directory, "build.log"), uid, LOG_TAIL_BYTES, undefined, true);
 			if (!log) return;
 			const line = lastLine(log.bytes.toString("utf8"));
-			const build =
-				/^exit=0 model=(\S+) commit=(\S+) patch=(.*) files=\d+ applies=yes summary=(.*) dir=(.*)$/.exec(line);
+			const build = /^exit=0 model=(\S+) commit=(\S+) patch=(.*) files=\d+ applies=yes summary=(.*) dir=(.*)$/.exec(
+				line,
+			);
 			if (
 				!build ||
-				!CREW_MODEL.test(build[1]) ||
-				(requestedModel && build[1] !== requestedModel) ||
+				(requestedModel === "default" ? !LEGACY_DEFAULT_MODEL.test(build[1]) : build[1] !== requestedModel) ||
 				build[2] !== revision ||
 				build[3] !== path.join(output, "patch.diff") ||
 				build[4] !== path.join(output, "summary.md") ||
@@ -383,7 +405,9 @@ export class NativeHandoffObservations {
 			const liveRoot = await fs.lstat(root);
 			if (liveRoot.dev !== rootStat.dev || liveRoot.ino !== rootStat.ino || !owned(liveRoot, uid)) return;
 			const id = createHash("sha256")
-				.update(JSON.stringify([name, row.run, source, revision, row.status, row.build, row.final, row.patch, line]))
+				.update(
+					JSON.stringify([name, row.run, source, revision, row.status, row.build, row.final, row.patch, line]),
+				)
 				.digest("hex");
 			if (receipt?.proof && receipt.proof !== id) return;
 			return { id, status: row.status, model: build[1] };
@@ -398,6 +422,9 @@ export class NativeHandoffObservations {
 			const pending = CREW_PENDING.exec(ref.id);
 			// Raw builder references (including those from older launches) cannot prove a pipeline.
 			if (!pending || !context || context.request.status !== "open") return;
+			const [, label, version, model] = pending;
+			const legacy = version === "pipeline";
+			if (legacy ? model !== "default" && !LEGACY_DEFAULT_MODEL.test(model) : !isCrewModelId(model)) return;
 			const { step, request } = context;
 			const { resource, revision } = step.target;
 			const current = request.currentTargets?.find(target => target.resource === resource);
@@ -411,13 +438,7 @@ export class NativeHandoffObservations {
 				(current && current.revision !== revision)
 			)
 				return;
-			const evidence = await this.#pipeline(
-				pending[1],
-				pending[2] === "default" ? undefined : pending[2],
-				resource,
-				revision,
-				step.crewReceipt,
-			);
+			const evidence = await this.#pipeline(label, model, resource, revision, step.crewReceipt, legacy);
 			if (!evidence) return;
 			return {
 				id: evidence.id,

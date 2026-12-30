@@ -999,8 +999,8 @@ describe("persisted subagent revival", () => {
 	});
 
 	it.each([
-		// A custom role re-resolves with the persisted model as fallback; the default role pins it.
-		{ modelRole: "review-fast", pattern: ["@review-fast", "anthropic/claude-sonnet-4-5"] },
+		// A custom role re-resolves without a backup; the default role pins the saved model.
+		{ modelRole: "review-fast", pattern: "@review-fast" },
 		{ modelRole: "default", pattern: "anthropic/claude-sonnet-4-5" },
 	] as Array<{ modelRole: string; pattern: string | string[] }>)(
 		"restores the persisted $modelRole model role before reopening the session",
@@ -1008,7 +1008,7 @@ describe("persisted subagent revival", () => {
 			const created = stubCreate();
 			await revivePersisted({ restrictToolNames: false, modelRole });
 			expect(created.options?.modelPattern).toEqual(pattern);
-			expect(created.options?.modelPatternParentFallback).toBe("anthropic/claude-sonnet-4-5");
+			expect(created.options?.modelPatternParentFallback).toBeUndefined();
 		},
 	);
 

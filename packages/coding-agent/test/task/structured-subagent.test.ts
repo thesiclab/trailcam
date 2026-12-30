@@ -85,6 +85,7 @@ function session(options: SessionOptions = {}): ToolSession {
 		settings:
 			options.settings ??
 			Settings.isolated({
+				modelRoles: { default: "mock/parent" },
 				"task.maxRecursionDepth": 2,
 				"task.isolation.enabled": false,
 				"isolation.backend": "rcopy",
@@ -251,7 +252,6 @@ describe("structured subagent policy", () => {
 		["role: definition alias", roles({}), DEFINITION],
 		["role: definition past an empty selector", roles({ model: "" }), DEFINITION],
 		["role: definition past an empty override", roles({}, override("")), DEFINITION],
-		["role: definition past an empty alias", roles({}, EMPTY_ALIAS), DEFINITION],
 		["role: suffixed alias", roles({}, {}, "@definition:high"), { modelRole: "definition" }],
 		["auto-apply (task)", { call: isolated() }, { applyChanges: true }],
 		["capture when apply is off", { call: isolated(NO_APPLY) }, { applyChanges: false }],
@@ -290,6 +290,7 @@ describe("structured subagent policy", () => {
 	});
 
 	it.each<[string, PolicyCase, string]>([
+		["an unresolved explicit override rather than using the definition", roles({}, EMPTY_ALIAS), "No model selected"],
 		[
 			"an untagged pseudonym",
 			{ session: tagged, call: { agent: "m9" } },
@@ -365,7 +366,9 @@ describe("structured subagent policy", () => {
 	});
 
 	it("reloads project task, retry, and service-tier policy before each launch", async () => {
-		await using live = await liveSettings("task:\n  enableEffort: true\nretry:\n  modelFallback: true\n");
+		await using live = await liveSettings(
+			"modelRoles:\n  default: mock/parent\ntask:\n  enableEffort: true\nretry:\n  modelFallback: true\n",
+		);
 		await Bun.write(
 			path.join(live.projectDir, ".omp", "config.yml"),
 			"task:\n  agentModelOverrides:\n    hot-worker: xai-oauth/grok-4.6:medium\n  enableEffort: false\nretry:\n  modelFallback: false\n",
@@ -383,7 +386,10 @@ describe("structured subagent policy", () => {
 		expect(cfgRetryModelFallback.get(live.settings)).toBe(false);
 		mockDiscovery();
 		for (const tier of ["priority", "none"] as const) {
-			await Bun.write(live.configPath, `task:\n  agentServiceTierOverrides:\n    worker: ${tier}\n`);
+			await Bun.write(
+				live.configPath,
+				`modelRoles:\n  default: mock/parent\ntask:\n  agentServiceTierOverrides:\n    worker: ${tier}\n`,
+			);
 			const reloaded = await resolveEffectiveSubagentPolicy(request({ session: liveSession }));
 			expect(reloaded.serviceTierOverride).toBe(tier);
 		}
@@ -1031,6 +1037,17 @@ describe("per-call model preflight", () => {
 		],
 	])("%s", async (_name, perCallCase, expected) => {
 		expect(await resolvePerCall(perCallCase)).toMatchObject(expected);
+	});
+
+	it("refuses a request conflicting with subagents.model instead of dispatching it on the locked provider", async () => {
+		await expect(
+			resolveEffectiveSubagentPolicy(
+				request({
+					session: session({ config: { "subagents.model": "mock/locked" } }),
+					perCallModel: "other/private",
+				}),
+			),
+		).rejects.toThrow("conflicts with the user's subagents.model");
 	});
 
 	// `off` refuses every kind and `eval` refuses task calls; `@smol` is invalid on purpose: the disabled

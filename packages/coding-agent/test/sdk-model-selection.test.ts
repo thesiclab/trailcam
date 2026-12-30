@@ -354,14 +354,15 @@ describe("createAgentSession deferred model pattern resolution", () => {
 		},
 		{
 			// Regression: the startup fallback picked the first anthropic model in catalog order.
-			name: "prefers the provider default over catalog order in the startup fallback",
+			name: "having credentials and an allow-list does not choose a default",
 			keyed: ["anthropic"],
 			values: { enabledModels: ["anthropic/*"] },
-			model: `anthropic/${DEFAULT_MODEL_PER_PROVIDER.anthropic}`,
+			message: "No default model selected. Choose a model with /model or --model.",
 		},
 		{
 			// Regression: devin/swe-1-6 reasons without an effort ladder, so `high` must resolve away.
-			name: "resolves the default thinking level against the startup fallback model",
+			name: "resolves the default thinking level against an explicitly selected model",
+			roles: { default: "devin/swe-1-6" },
 			keyed: ["devin"],
 			values: { enabledModels: ["devin/swe-1-6"], defaultThinkingLevel: Effort.High },
 			model: "devin/swe-1-6",
@@ -1122,9 +1123,9 @@ describe("createAgentSession deferred model pattern resolution", () => {
 
 	test.each([
 		// Not in the catalog at all.
-		["anthropic/claude-sonnet-9-9", "not found"],
+		["anthropic/claude-sonnet-9-9", "is unavailable"],
 		// In the catalog, but its provider has no credentials here.
-		["google/gemini-2.5-pro", "is unavailable (no credentials, or not in enabledModels)"],
+		["google/gemini-2.5-pro", "is unavailable"],
 	] as const)(
 		"names a configured default %s that does not resolve instead of switching silently",
 		async (configured, reason) => {
@@ -1132,9 +1133,9 @@ describe("createAgentSession deferred model pattern resolution", () => {
 				...authed(["anthropic"]),
 				settings: withRoles({ default: configured }),
 			});
-			expect(session.model).toBeDefined();
+			expect(session.model).toBeUndefined();
 			expect(modelFallbackMessage).toContain(`Default model ${configured} ${reason}`);
-			expect(modelFallbackMessage).toContain(`${modelKey(session.model)}`);
+			expect(modelFallbackMessage).toContain("/model");
 		},
 	);
 
@@ -1246,7 +1247,7 @@ describe("createAgentSession deferred model pattern resolution", () => {
 			name: "keeps the restore failure when the settings default is also stale on interactive resume",
 			hasUI: true,
 			staleDefault: true,
-			parts: [RESTORE_FAILED, "Default model anthropic/claude-sonnet-9-9 not found"],
+			parts: [RESTORE_FAILED, "Default model anthropic/claude-sonnet-9-9 is unavailable"],
 		},
 		{ name: "honors an explicit model instead of the unavailable saved model", explicitModel: true },
 		{ name: "honors an explicit modelPattern instead of the unavailable saved model", modelPattern: SONNET },
@@ -1254,13 +1255,14 @@ describe("createAgentSession deferred model pattern resolution", () => {
 		const { session, modelFallbackMessage } = await start({
 			...resumeOptions(),
 			hasUI,
+			allowSessionModelFallback: hasUI,
 			modelPattern,
 			...(explicitModel ? { model: sonnet() } : {}),
 			...(staleDefault
 				? { settings: Settings.isolated({ modelRoles: { default: "anthropic/claude-sonnet-9-9" } }) }
 				: {}),
 		});
-		if (staleDefault) expect(session.model).toBeDefined();
+		if (staleDefault) expect(session.model).toBeUndefined();
 		else expect(modelKey(session.model)).toBe(SONNET);
 		if (parts) for (const part of parts) expect(modelFallbackMessage).toContain(part);
 		else expect(modelFallbackMessage).toBeUndefined();
@@ -1338,8 +1340,8 @@ describe("createAgentSession deferred model pattern resolution", () => {
 		},
 	);
 
-	test("switches a UI session to an unavailable saved model with a restore warning", async () => {
-		const { session } = await start({ ...switchOptions(), hasUI: true });
+	test("a host explicitly authorizing session fallback receives a restore warning", async () => {
+		const { session } = await start({ ...switchOptions(), hasUI: true, allowSessionModelFallback: true });
 		const notices: string[] = [];
 		session.subscribe(event => {
 			if (event.type === "notice") notices.push(`${event.level}: ${event.message}`);

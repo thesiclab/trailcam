@@ -19,12 +19,11 @@ import { $env, APP_NAME, isTerminalHeadless, isWsl, logger, prompt } from "@thes
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { ModelRegistry } from "../config/model-registry";
 import { roleCandidatePool } from "../config/model-roles";
-import { formatModelStringWithRouting } from "../config/model-resolver";
+import { disabledProviderIds } from "../config/model-resolver";
 import { collectOnlineTinyCandidates, expandOnlineTinyModelFallbacks } from "../tiny/online-candidates";
 import type { Settings } from "../config/settings";
 import titleMarkerInstruction from "../prompts/system/title-marker-instruction.md" with { type: "text" };
 import titleSystemPrompt from "../prompts/system/title-system.md" with { type: "text" };
-import { cfgRetryModelFallback } from "../session/settings";
 import { isLowSignalTitleInput, isNoTitleSentinel, normalizeGeneratedTitle } from "../tiny/text";
 import { tinyTitleClient } from "../tiny/title-client";
 import { DEFAULT_TITLE_SPINNER_INTERVAL_MS, SPINNER_INTERVAL_STATIC } from "../config/spinner-interval";
@@ -175,37 +174,20 @@ function getTitleModels(registry: ModelRegistry, settings: Settings, currentMode
 	const availableModels = roleCandidatePool("tiny", settings, registry);
 	if (availableModels.length === 0) return [];
 
-	const models = collectOnlineTinyCandidates(["tiny", "commit", "smol"], settings, availableModels).map(
-		candidate => candidate.model,
+	const disabled = disabledProviderIds(settings);
+	const pool = availableModels.filter(
+		model => !disabled.has(model.provider) && (!offline || model.provider === currentModel?.provider),
 	);
-	if (offline) {
-		const seen = new Set(models.map(formatModelStringWithRouting));
-		const sameProviderModels = availableModels.filter(model => model.provider === currentModel?.provider);
-		for (const { model } of collectOnlineTinyCandidates(["tiny", "commit", "smol"], settings, sameProviderModels)) {
-			const key = formatModelStringWithRouting(model);
-			if (seen.has(key)) continue;
-			seen.add(key);
-			models.push(model);
-		}
-	}
 	if (
-		currentModel &&
-		(models.length === 0 ||
-			(offline && !models.some(model => model.provider === currentModel.provider)) ||
-			cfgRetryModelFallback.get(settings) !== false) &&
-		!models.some(model => formatModelStringWithRouting(model) === formatModelStringWithRouting(currentModel))
+		settings.getModelRole("tiny") ||
+		settings.getModelRole("smol") ||
+		settings.grantAuthority().getModelRole("default")
 	) {
-		// Append currentModel and expand its own chain separately — never merge it
-		// into the tiny/commit/smol role collection (that would apply role defaults).
-		const seen = new Set(models.map(formatModelStringWithRouting));
-		for (const model of expandOnlineTinyModelFallbacks(currentModel, settings, availableModels)) {
-			const key = formatModelStringWithRouting(model);
-			if (seen.has(key)) continue;
-			seen.add(key);
-			models.push(model);
-		}
+		return collectOnlineTinyCandidates(["tiny"], settings, pool).map(candidate => candidate.model);
 	}
-	return offline ? models.filter(model => model.provider === currentModel?.provider) : models;
+	return currentModel && pool.some(model => model.provider === currentModel.provider && model.id === currentModel.id)
+		? expandOnlineTinyModelFallbacks(currentModel, settings, pool, "tiny")
+		: [];
 }
 
 /**

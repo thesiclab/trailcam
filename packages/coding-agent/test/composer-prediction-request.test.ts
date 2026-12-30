@@ -42,8 +42,8 @@ describe("the model that guesses", () => {
 		return picked && `${picked.provider}/${picked.id}`;
 	};
 
-	it("is the small model of the chat model's own company, and the chat model when there is none", () => {
-		expect(chosen([chat, haiku, other])).toBe("anthropic/claude-haiku-5-5");
+	it("uses the chat model without a role and never picks an unrequested catalog favorite", () => {
+		expect(chosen([chat, haiku, other])).toBe("anthropic/claude-opus-5-5");
 		expect(chosen([chat, other])).toBe("anthropic/claude-opus-5-5");
 		// Another company's small model is not used, whatever its name.
 		expect(chosen([chat, model("elsewhere", "claude-haiku-5-5")])).toBe("anthropic/claude-opus-5-5");
@@ -56,10 +56,23 @@ describe("the model that guesses", () => {
 		expect(chosen(all, { modelRoles: { tiny: "elsewhere/small" } })).toBe("elsewhere/small");
 		expect(chosen(all, { modelRoles: { tiny: "elsewhere/gone,elsewhere/small" } })).toBe("elsewhere/small");
 		for (const tiny of ["small", "@smol", "elsewhere/gone"])
-			expect(chosen(all, { modelRoles: { tiny, smol: "elsewhere/small" } })).toBe("anthropic/claude-haiku-5-5");
-		expect(chosen(all, { modelRoles: { tiny: "elsewhere/small" }, "models.offline": true })).toBe(
+			expect(chosen(all, { modelRoles: { tiny, smol: "elsewhere/small" } })).toBeUndefined();
+		expect(chosen(all, { modelRoles: { tiny: "elsewhere/small" }, "models.offline": true })).toBeUndefined();
+		expect(
+			chosen(all, { modelRoles: { tiny: "elsewhere/small" }, disabledProviders: ["elsewhere"] }),
+		).toBeUndefined();
+	});
+
+	it("uses an exact private role before the default and pauses on an unavailable selection", () => {
+		const custom = model("anthropic", "custom");
+		const all = [chat, haiku, custom, other];
+		const target = "anthropic/custom";
+		expect(chosen(all, { modelRoles: { default: target } })).toBe(target);
+		expect(chosen(all, { modelRoles: { default: target, smol: "anthropic/claude-haiku-5-5" } })).toBe(
 			"anthropic/claude-haiku-5-5",
 		);
+		expect(chosen(all, { modelRoles: { default: target, smol: "anthropic/gone" } })).toBeUndefined();
+		expect(chosen(all, { modelRoles: { default: "elsewhere/small" } })).toBeUndefined();
 	});
 
 	it("is an Ollama cloud model only for a cloud chat or when the user names it, and never offline", () => {
@@ -77,9 +90,25 @@ describe("the model that guesses", () => {
 		const offline = { "models.offline": true };
 		expect(chosen(all, {}, local)).toBe("ollama/qwen3:32b");
 		expect(chosen(all, named, local)).toBe("ollama/gemini-3.5-flash:cloud");
-		expect(chosen(all, { ...named, ...offline }, local)).toBe("ollama/qwen3:32b");
+		expect(chosen(all, { ...named, ...offline }, local)).toBeUndefined();
+		expect(
+			chosen(all, { ...offline, modelRoles: { tiny: `${named.modelRoles.tiny},ollama/qwen3:32b` } }, local),
+		).toBe("ollama/qwen3:32b");
 		expect(chosen([cloud], {}, cloud)).toBe("ollama/gemini-3.5-flash:cloud");
 		expect(chosen([cloud], { ...named, ...offline }, cloud)).toBeUndefined();
+	});
+
+	it("uses only the active route for offline predictions at an unverifiable address", () => {
+		const redirected = { ...other, id: "redirected", baseUrl: "https://different.invalid" };
+		const active = { ...other, baseUrl: "https://active.invalid" };
+		const pick = (modelRoles: Record<string, string>) =>
+			predictionModel(
+				session(Settings.isolated({ modelRoles, "models.offline": true }), [haiku, redirected, active], active),
+			);
+		expect(pick({ tiny: "anthropic/claude-haiku-5-5,elsewhere/redirected" })).toBeUndefined();
+		expect(pick({ tiny: "elsewhere/small" })).toBe(active);
+		expect(pick({ default: "elsewhere/small" })).toBe(active);
+		expect(pick({ smol: "elsewhere/redirected" })).toBeUndefined();
 	});
 
 	it("is never named by a project", async () => {
@@ -90,7 +119,7 @@ describe("the model that guesses", () => {
 		await Bun.write(`${getProjectAgentDir(cwd)}/config.yml`, tiny);
 		const id = async () =>
 			predictionModel(session(await Settings.loadReadOnly({ agentDir, cwd }), [chat, haiku, other]))?.id;
-		expect(await id()).toBe("claude-haiku-5-5");
+		expect(await id()).toBe(chat.id);
 		await Bun.write(`${agentDir}/config.yml`, tiny);
 		expect(await id()).toBe("small");
 	});
@@ -118,7 +147,7 @@ describe("what is sent", () => {
 
 	it("is one request to the small model with only the question", async () => {
 		const complete = vi.spyOn(ai, "completeSimple").mockResolvedValue(createAssistantMessage("yes"));
-		const from = session(Settings.isolated({}), [chat, haiku]);
+		const from = session(Settings.isolated({ modelRoles: { tiny: `anthropic/${haiku.id}` } }), [chat, haiku]);
 		const text = question([typed("fix the bug"), reply("Fixed. Shall I run the tests?")])!;
 
 		await requestPrediction(from, predictionModel(from)!, text, false, new AbortController().signal, () => {});

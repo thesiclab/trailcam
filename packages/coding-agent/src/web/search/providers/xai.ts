@@ -2,12 +2,11 @@ import { type Api, type AuthStorage, type Model, withAuth } from "@thesiclab/tra
 import { resolveXaiBaseUrl, XAI_DEFAULT_BASE_URL } from "@thesiclab/trailcam-ai/providers/xai-base-url";
 import { buildModelProviderPriorityRank } from "@thesiclab/trailcam-catalog/identity";
 import type { ModelRegistry } from "../../../config/model-registry";
-import { pickDefaultAvailableModel, resolveRoleChain } from "../../../config/model-resolver";
+import { resolveRoleChain } from "../../../config/model-resolver";
 import { roleCandidatePool } from "../../../config/model-roles";
 import { cfgModelProviderOrder } from "../../../config/model-settings";
 import type { Settings } from "../../../config/settings";
 import type { XAIHttpTransport } from "../../../lib/xai-http";
-import { resolveConfiguredModelTarget } from "../../../session/role-models";
 import { isXHost, xHandle } from "../../x";
 import type { SearchCitation, SearchResponse, SearchSource, SearchUsage } from "../types";
 import { SearchProviderError } from "../../../web/search/types";
@@ -595,23 +594,13 @@ export function rankXAIProviders<T>(items: readonly T[], modelOf: (item: T) => M
 
 /**
  * xAI models for X reads and X-only searches, in attempt order: the `web` role
- * chain's xAI-grounded candidates plus the provider default swapped to its
- * cheaper `webSearchModel`, ranked by {@link rankXAIProviders}. Empty without
- * xAI credentials.
+ * chain's selected xAI-grounded candidates only. Credentials alone do not choose a model.
  */
 export function xaiModelChain(modelRegistry: ModelRegistry, settings: Settings): Model<Api>[] {
 	const pool = roleCandidatePool("web", settings, modelRegistry);
-	const chain = resolveRoleChain("web", settings, pool)
+	return resolveRoleChain("web", settings, pool)
 		.map(candidate => candidate.model)
 		.filter(model => model.webSearch === "xai");
-	const grounded = pool.filter(model => model.webSearch === "xai");
-	const fallback = pickDefaultAvailableModel(grounded);
-	const runner = fallback && (resolveConfiguredModelTarget(fallback.webSearchModel, fallback, grounded) ?? fallback);
-	const models =
-		runner && !chain.some(model => model.provider === runner.provider && model.id === runner.id)
-			? [...chain, runner]
-			: chain;
-	return rankXAIProviders(models, model => model, settings);
 }
 
 /** Execute xAI Responses API web and X search. */

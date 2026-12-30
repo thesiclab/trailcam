@@ -74,7 +74,6 @@ export async function runRenderSystemCommand(cmd: RenderSystemCommandArgs): Prom
 		modelRegistry,
 		settings,
 		hasUI: interactive,
-		allowSessionModelFallback: interactive,
 		settingsApproval: interactive,
 		tuiTranscript: interactive,
 		printMode: !interactive,

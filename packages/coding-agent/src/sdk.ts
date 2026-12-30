@@ -83,7 +83,6 @@ import {
 	getStartupModelRoleSelector,
 	modelSelectorProviderHint,
 	parseModelPattern,
-	pickDefaultAvailableModel,
 	providerModelHint,
 	resolveAllowedModels,
 	resolveCliModel,
@@ -1161,7 +1160,7 @@ export interface CreateAgentSessionOptions {
 	 * true and `retry.modelFallback` is on; otherwise `createAgentSession` and
 	 * `switchSession` throw `Could not restore model <provider/id>`. Hosts whose
 	 * `hasUI` only enables tool dialogs and cannot show the warning (rpc-ui) set
-	 * this to false. Default: true.
+	 * this to false. Default: false; an interactive session alone is not authorization.
 	 */
 	allowSessionModelFallback?: boolean;
 	/**
@@ -2242,11 +2241,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 	const hydrateFullStartupModelCaches = () => (fullStartupModelCaches ??= startStartupModelCacheHydration());
 	// Start local cache I/O while cwd discovery runs, but wait for the journal
 	// before naming resume providers. Unknown or unqualified selectors widen.
-	const startupDefaultRole = settings.getModelRole("default");
+	const startupDefaultRole = settings.grantAuthority().getModelRole("default");
 	const startupProvider = options.model
 		? options.hydrateStartupModelCaches && options.model.provider.toLowerCase()
 		: !hasExplicitModel && cfgEnabledModels.get(settings).length === 0
-			? getStartupModelRoleSelector(startupDefaultRole, settings)?.provider
+			? getStartupModelRoleSelector(startupDefaultRole, settings.grantAuthority())?.provider
 			: undefined;
 	// With a caller-supplied model and no CLI work to reuse, start only the
 	// broad pass. In particular, worker mirrors need one owner RPC, not two.
@@ -2582,10 +2581,12 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			? getRestorableSessionModels(existingSession.models, sessionManager.getLastModelChangeRole())
 			: [];
 	const modelMatchPreferences = getModelMatchPreferences(settings);
-	const defaultRoleValue = settings.getModelRole("default");
+	const defaultRoleValue = settings.grantAuthority().getModelRole("default");
 	const hasModelScope = cfgEnabledModels.get(settings).length > 0;
 	const defaultSelector =
-		!hasExplicitModel && !hasModelScope ? getStartupModelRoleSelector(defaultRoleValue, settings) : undefined;
+		!hasExplicitModel && !hasModelScope
+			? getStartupModelRoleSelector(defaultRoleValue, settings.grantAuthority())
+			: undefined;
 	if (options.model) {
 		if (startupProviderHydration) await startupProviderHydration;
 	} else if (hasModelScope || hasExplicitModel || fullStartupModelCaches) {
@@ -2636,7 +2637,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			});
 			defaultRoleSpec = logger.time("resolveDefaultModelRole", () =>
 				resolveModelRoleValue(defaultRoleValue, allowedModels, {
-					settings,
+					settings: settings.grantAuthority(),
 					matchPreferences: modelMatchPreferences,
 				}),
 			);
@@ -2670,7 +2671,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 
 	// If still no model, try settings default.
 	// Skip settings fallback when an explicit model was requested.
-	if (!hasExplicitModel && !model && defaultRoleSpec.model) {
+	if (!hasExplicitModel && !model && defaultRoleSpec.model && !sessionModelStrings.length) {
 		const settingsDefaultModel = defaultRoleSpec.model;
 		logger.time("resolveSettingsDefaultModel", () => {
 			// defaultRoleSpec.model already comes from modelRegistry.getAvailable(),
@@ -3749,7 +3750,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		if (
 			sessionModelStrings.length > 0 &&
 			restoredSessionModelIndex < 0 &&
-			(!options.hasUI || options.allowSessionModelFallback === false || !cfgRetryModelFallback.get(settings))
+			(!options.hasUI || options.allowSessionModelFallback !== true || !cfgRetryModelFallback.get(settings))
 		) {
 			throw new SessionModelRestoreError(sessionModelStrings[0]);
 		}
@@ -3826,15 +3827,19 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 							pattern,
 							retryFallback: undefined,
 						}));
-						if (!resolved.configuredRole || !cfgRetryModelFallback.get(settings)) {
+						if (
+							!resolved.configuredRole ||
+							options.disableModelFallback ||
+							!cfgRetryModelFallback.get(settings)
+						) {
 							return primaryPatterns;
 						}
 						const fallbackContext: RetryFallbackResolutionContext = {
-							chains: expandDefaultRetryFallbackChains(cfgRetryFallbackChains.get(settings), [
+							chains: expandDefaultRetryFallbackChains(cfgRetryFallbackChains.get(settings.grantAuthority()), [
 								...Object.keys(settings.getModelRoles()),
 								resolved.configuredRole,
 							]),
-							getModelRole: role => settings.getModelRole(role),
+							getModelRole: role => settings.grantAuthority().getModelRole(role),
 							modelLookup: modelRegistry,
 						};
 						const originalSelector = resolved.configuredPatterns[0];
@@ -3863,7 +3868,13 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 							...primaryPatterns,
 							...findRetryFallbackCandidates(fallbackContext, chainKey, originalSelector, originalModel, {
 								allowMissingPrimary: true,
-							}).map(candidate => ({ pattern: candidate.raw, retryFallback })),
+							})
+								.filter(
+									candidate =>
+										!cfgOffline.get(settings) ||
+										candidate.provider === (originalModel?.provider ?? parsedOriginal?.provider),
+								)
+								.map(candidate => ({ pattern: candidate.raw, retryFallback })),
 						];
 					}
 					if (resolved.model) {
@@ -3883,6 +3894,33 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					}));
 				}),
 			);
+			// An unresolved child selector may use its inherited, explicitly configured chain after discovery.
+			const childRole = options.modelPatternFallbackRole;
+			const inherited = options.modelPatternDefaultFallbackChain;
+			if (
+				childRole &&
+				inherited?.length &&
+				cfgRetryModelFallback.get(settings) &&
+				!options.disableModelFallback &&
+				expandedModelPatterns.length === 1
+			) {
+				const originalSelector = expandedModelPatterns[0].pattern;
+				const context: RetryFallbackResolutionContext = {
+					chains: { [childRole]: inherited },
+					getModelRole: () => originalSelector,
+					modelLookup: modelRegistry,
+				};
+				const parsed = parseModelString(originalSelector);
+				for (const candidate of findRetryFallbackCandidates(context, childRole, originalSelector, undefined, {
+					allowMissingPrimary: true,
+				})) {
+					if (cfgOffline.get(settings) && candidate.provider !== parsed?.provider) continue;
+					expandedModelPatterns.push({
+						pattern: candidate.raw,
+						retryFallback: { role: childRole, originalSelector, originalThinkingLevel: parsed?.thinkingLevel },
+					});
+				}
+			}
 			const resolutionModels = expandedModelPatterns.some(
 				({ pattern }) => parseModelPattern(pattern, availableModels, matchPreferences).model,
 			)
@@ -3982,7 +4020,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					selectedExplicitThinkingLevel = true;
 				}
 				let authFallbackUsed = false;
-				if (options.modelPatternParentFallback) {
+				if (options.modelPatternParentFallback && !options.disableModelFallback && !cfgOffline.get(settings)) {
 					const primaryKey = await modelRegistry.getApiKey(primary.model);
 					if (primaryKey !== kNoAuth && !isAuthenticated(primaryKey)) {
 						const fallback = parseModelPattern(
@@ -4064,9 +4102,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				modelFallbackMessage = `Model ${requested} not found${hint ? `.${hint}` : ""}`;
 				// A subagent whose own patterns match nothing runs on its parent's model
 				// rather than starting with none; the message names the substitution.
-				const parentFallback = options.modelPatternParentFallback
-					? parseModelPattern(options.modelPatternParentFallback, availableModels, matchPreferences)
-					: undefined;
+				const parentFallback =
+					options.modelPatternParentFallback && !options.disableModelFallback && !cfgOffline.get(settings)
+						? parseModelPattern(options.modelPatternParentFallback, availableModels, matchPreferences)
+						: undefined;
 				if (parentFallback?.model) {
 					model = parentFallback.model;
 					if (parentFallback.explicitThinkingLevel) restoredSessionThinkingLevel = parentFallback.thinkingLevel;
@@ -4077,28 +4116,15 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			}
 		}
 
-		// Fall back to first available model with a valid API key, honoring the
-		// path-scoped `enabledModels` allow-list when configured. Skip when the
-		// user explicitly requested a model via --model that wasn't found.
+		// Retry the chosen default after extensions register. Do not choose a provider for the user.
 		if (!model && deferredModelPatterns.length === 0) {
 			await hydrateFullStartupModelCaches();
-			// Retry the configured default role against the current catalog,
-			// setting `model` (+ thinking level) when it resolves. Extension
-			// factories register providers AFTER the early `defaultRoleSpec`
-			// resolution, and configured discovery providers may still be
-			// mid-discovery, so a role pointing at such a model (an openai-compat
-			// plugin's `posthog/claude-opus-4-8`, a models.yml `openai-models-list`
-			// endpoint) returned `undefined` there. Without this retry the
-			// `pickDefaultAvailableModel` fallback below happily replaces the
-			// user's configured default with a bundled provider's default whenever
-			// a stray `OPENAI_API_KEY`/`ANTHROPIC_API_KEY` is in the environment.
-			// (issues #3569, #6162)
 			const tryResolveDefaultRole = async (): Promise<boolean> => {
 				if (hasExplicitModel) return false;
 				// Re-resolve the allowed set: extension factories and discovery
 				// refreshes above may have registered models not visible earlier.
 				const fallbackCandidates = await resolveAllowedModels(modelRegistry, settings, modelMatchPreferences);
-				const reResolvedRoleSpec = resolveModelRoleValue(settings.getModelRole("default"), fallbackCandidates, {
+				const reResolvedRoleSpec = resolveModelRoleValue("@default", fallbackCandidates, {
 					settings,
 					matchPreferences: modelMatchPreferences,
 				});
@@ -4106,7 +4132,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				defaultRoleSpec = reResolvedRoleSpec;
 				const resolvedDefaultModel = reResolvedRoleSpec.model;
 				model = resolvedDefaultModel;
-				modelFallbackMessage = undefined;
+				if (!sessionModelStrings.length) modelFallbackMessage = undefined;
 				// Recompute the thinking level against the now-real model.
 				// `pickInitialThinkingLevel` closes over `defaultRoleSpec`,
 				// so the role's explicit selector (e.g. `:max`) now applies.
@@ -4116,9 +4142,9 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			};
 
 			const tryResolveDefaultRoleFallback = (fallbackCandidates: Model[]): boolean => {
-				const originalSelector = settings.getModelRole("default");
+				const originalSelector = settings.grantAuthority().getModelRole("default");
 				if (hasExplicitModel || !originalSelector || !cfgRetryModelFallback.get(settings)) return false;
-				const chains = expandDefaultRetryFallbackChains(cfgRetryFallbackChains.get(settings), [
+				const chains = expandDefaultRetryFallbackChains(cfgRetryFallbackChains.get(settings.grantAuthority()), [
 					...Object.keys(settings.getModelRoles()),
 					"default",
 				]);
@@ -4128,7 +4154,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				if (!Object.values(chains).some(chain => Array.isArray(chain) && chain.length > 0)) return false;
 				const fallbackContext: RetryFallbackResolutionContext = {
 					chains,
-					getModelRole: role => settings.getModelRole(role),
+					getModelRole: role => settings.grantAuthority().getModelRole(role),
 					modelLookup: modelRegistry,
 				};
 				const parsedOriginal = parseModelString(originalSelector, {
@@ -4176,6 +4202,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 						);
 					}
 					if (!resolved.model || !hasModelAuth(resolved.model)) continue;
+					if (cfgOffline.get(settings) && resolved.model.provider !== parsedOriginal?.provider) continue;
 					model = resolved.model;
 					initialRetryFallback = retryFallback;
 					modelFallbackMessage = undefined;
@@ -4192,69 +4219,25 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			};
 
 			await tryResolveDefaultRole();
-
-			if (!model) {
-				let fallbackCandidates = await resolveAllowedModels(modelRegistry, settings, modelMatchPreferences);
-				let pick = pickDefaultAvailableModel(fallbackCandidates.filter(hasModelAuth), provider =>
-					modelRegistry.hasConcreteAuth(provider),
-				);
-
-				// Cold-cache discovery race (issues #6114, #6162): a discovery
-				// provider (models.yml openai-models-list, LM Studio/Ollama/
-				// llama.cpp, or an openai-compat proxy) ships no static models, so
-				// the static+cached catalog resolved nothing above. Background
-				// discovery in main.ts fires only AFTER createAgentSession returns,
-				// so on a cache-cold boot the configured default stays unresolved.
-				// Await one cache-aware discovery pass before choosing either its
-				// configured retry fallback or an unrelated provider default.
-				const defaultRoleConfigured = Boolean(settings.getModelRole("default"));
-				if (
-					!hasExplicitModel &&
-					(defaultRoleConfigured || !pick) &&
-					modelRegistry.getDiscoverableProviders().length > 0
-				) {
+			const configured = settings.grantAuthority().getModelRole("default");
+			if (!model && configured) {
+				if (modelRegistry.getDiscoverableProviders().length > 0) {
 					await logger.time("resolveModelDiscoveryFallback", () => modelRegistry.refresh("online-if-uncached"));
-					if (!(await tryResolveDefaultRole()) && !model) {
-						fallbackCandidates = await resolveAllowedModels(modelRegistry, settings, modelMatchPreferences);
-						pick = pickDefaultAvailableModel(fallbackCandidates.filter(hasModelAuth), provider =>
-							modelRegistry.hasConcreteAuth(provider),
-						);
-					}
+					await tryResolveDefaultRole();
 				}
-
-				if (!model && !tryResolveDefaultRoleFallback(fallbackCandidates) && pick) {
-					model = pick;
-					adoptThinkingForModel(pick);
-					// A configured default that no longer resolves (a renamed or retired
-					// id) must not be replaced silently; the suffix below names `pick`.
-					// The checks above ran against usable models only, so tell a model
-					// the catalog lacks apart from one without credentials or scope.
-					const configuredDefault = settings.getModelRole("default");
-					if (configuredDefault && !hasExplicitModel) {
-						const inCatalog = resolveModelRoleValue(configuredDefault, modelRegistry.getAll(), {
-							settings,
-							matchPreferences: modelMatchPreferences,
-						}).model;
-						const defaultReason = inCatalog
-							? `Default model ${configuredDefault} is unavailable (no credentials, or not in enabledModels)`
-							: `Default model ${configuredDefault} not found`;
-						// Keep an earlier diagnostic (a saved session model that could not be restored).
-						modelFallbackMessage = modelFallbackMessage
-							? `${modelFallbackMessage}. ${defaultReason}`
-							: defaultReason;
-					}
+				if (!model) {
+					tryResolveDefaultRoleFallback(
+						await resolveAllowedModels(modelRegistry, settings, modelMatchPreferences),
+					);
 				}
 			}
-			if (model) {
-				if (modelFallbackMessage) {
-					modelFallbackMessage += `. Using ${model.provider}/${model.id}`;
-				}
-			} else {
-				const patterns = cfgEnabledModels.get(settings);
-				modelFallbackMessage =
-					patterns && patterns.length > 0
-						? `No model available matching enabledModels (${patterns.join(", ")}) with usable credentials. Configure auth for an allowed provider or adjust enabledModels.`
-						: "No default model selected. Use /login, set an API key environment variable, or select a local model with /model or --model.";
+			if (!model) {
+				const reason = configured ? `Default model ${configured} is unavailable.` : "No default model selected.";
+				modelFallbackMessage = [modelFallbackMessage, reason, "Choose a model with /model or --model."]
+					.filter(Boolean)
+					.join(" ");
+			} else if (modelFallbackMessage) {
+				modelFallbackMessage += `. Using ${formatModelStringWithRouting(model)}`;
 			}
 		}
 
@@ -6312,7 +6295,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			skillsReloadable: options.skills === undefined,
 			skillsSettings: cfgSkills.get(settings),
 			modelRegistry,
-			allowSessionModelFallback: options.hasUI === true && options.allowSessionModelFallback !== false,
+			allowSessionModelFallback: options.hasUI === true && options.allowSessionModelFallback === true,
 			interactivePrompts: options.interactivePrompts,
 			rebindModelAfterDiscovery: options.model === undefined || options.rebindModelAfterDiscovery === true,
 			toolRegistry,

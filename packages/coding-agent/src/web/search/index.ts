@@ -19,14 +19,19 @@ import { modelKind } from "@thesiclab/trailcam-catalog/types";
 import { formatAge, formatCount, prompt, truncate } from "@thesiclab/trailcam-utils";
 import { cfgOffline } from "../../config/auxiliary-model-policy";
 import { ModelRegistry } from "../../config/model-registry";
-import { type RoleChainCandidate, resolveModelRoleValue, resolveRoleChain } from "../../config/model-resolver";
+import {
+	type RoleChainCandidate,
+	disabledProviderIds,
+	hasConfiguredRoleChoice,
+	resolveModelRoleValue,
+	resolveRoleChain,
+} from "../../config/model-resolver";
 import { roleCandidatePool } from "../../config/model-roles";
 import { settings, type Settings } from "../../config/settings";
 import type { CustomTool, CustomToolContext } from "../../extensibility/custom-tools/types";
 import webSearchSystemPrompt from "../../prompts/system/web-search.md" with { type: "text" };
 import webSearchDescription from "../../prompts/tools/web-search.md" with { type: "text" };
 import { journalCompletion, type ModelUsageLedger } from "../../session/model-usage-journal";
-import { resolveConfiguredModelTarget } from "../../session/role-models";
 import { discoverSessionAuthStorage as discoverAuthStorage } from "../../session/auth-broker-config";
 import type { ToolSession } from "../../tools";
 import { throwIfAborted } from "../../tools/tool-errors";
@@ -40,7 +45,7 @@ import {
 	type SearchProvider,
 	type SearchProviderFailure,
 } from "./provider";
-import { rankXAIProviders, targetsX, xaiModelChain, xSearchAvailable } from "./providers/xai";
+import { xSearchAvailable } from "./providers/xai";
 import { applyQueryConstraints, parseSearchQuery, scopeConstraints } from "./query";
 import {
 	DEFAULT_WEB_SEARCH_TIMEOUT_SECONDS,
@@ -272,54 +277,13 @@ function isHostedPlaceholder(model: Model<Api>): boolean {
 	return model.provider === "web" && model.id === "hosted";
 }
 
-/**
- * Expand the `web/hosted` placeholder into models on the session's own
- * provider, which bill the credential the session already uses: first the
- * session model's cheaper `webSearchModel` swap, then the session model itself.
- * A swap the host does not expose is skipped; a failing swap falls through to
- * the session model. Left unexpanded when neither can search.
- */
+/** A hosted search uses the session's selected model, never a catalog-selected substitute. */
 function expandHostedCandidate(
 	candidate: RoleChainCandidate,
 	sessionModel: Model<Api> | undefined,
-	pool: Model<Api>[],
 ): RoleChainCandidate[] {
-	if (!isHostedPlaceholder(candidate.model) || !sessionModel) return [candidate];
-	const swap = resolveConfiguredModelTarget(sessionModel.webSearchModel, sessionModel, pool);
-	const distinctSwap = swap?.provider === sessionModel.provider && swap.id === sessionModel.id ? undefined : swap;
-	const models = [distinctSwap, sessionModel].filter((model): model is Model<Api> => !!model?.webSearch);
-	if (models.length === 0) return [candidate];
-	return models.map(model => ({ ...candidate, model }));
-}
-
-/**
- * Move the chain's xAI-grounded candidates to the front, keeping their order,
- * or prepend {@link xaiModelChain} when the chain has none. Unchanged without
- * xAI credentials.
- */
-function preferXAI(
-	chain: RoleChainCandidate[],
-	modelRegistry: ModelRegistry,
-	activeSettings: Settings,
-): RoleChainCandidate[] {
-	const xai = chain.filter(candidate => candidate.model.webSearch === "xai");
-	if (xai.length > 0) return [...xai, ...chain.filter(candidate => candidate.model.webSearch !== "xai")];
-	return [...xaiModelChain(modelRegistry, activeSettings).map(model => ({ model, explicit: false })), ...chain];
-}
-
-function isHackerNewsEngine(model: Model<Api>): boolean {
-	return model.provider === "web" && model.id === "hackernews";
-}
-
-/**
- * Move the chain's `web/hackernews` candidate to the front, or prepend the
- * pool's as an automatic candidate when the chain has none.
- */
-function preferHackerNews(chain: RoleChainCandidate[], pool: Model<Api>[]): RoleChainCandidate[] {
-	const listed = chain.filter(candidate => isHackerNewsEngine(candidate.model));
-	if (listed.length > 0) return [...listed, ...chain.filter(candidate => !isHackerNewsEngine(candidate.model))];
-	const model = pool.find(isHackerNewsEngine);
-	return model ? [{ model, explicit: false }, ...chain] : chain;
+	if (!isHostedPlaceholder(candidate.model)) return [candidate];
+	return sessionModel?.webSearch ? [{ ...candidate, model: sessionModel }] : [];
 }
 
 /** Execute web search */
@@ -333,7 +297,8 @@ async function executeSearch(
 	const activeSettings = options.settings ?? settings;
 	const modelRegistry =
 		options.modelRegistry ?? new ModelRegistry(authStorage, undefined, { settings: activeSettings });
-	const pool = roleCandidatePool("web", activeSettings, modelRegistry);
+	const disabled = disabledProviderIds(activeSettings);
+	const pool = roleCandidatePool("web", activeSettings, modelRegistry).filter(model => !disabled.has(model.provider));
 	const selector = options.model || undefined;
 	// A CLI `model` selector wins over `provider`. The argument is honored only while the user opted
 	// in; otherwise (or for `auto`) the whole configured chain runs.
@@ -344,8 +309,6 @@ async function executeSearch(
 		cfgProvidersWebSearchProviderChoice.get(activeSettings)
 			? params.provider
 			: undefined;
-	// A pinned request names its backend; the X/HN chain reorders do not apply.
-	const pinned = selector !== undefined || family !== undefined;
 	const offline = cfgOffline.get(activeSettings);
 	let candidates: RoleChainCandidate[];
 	if (selector) {
@@ -355,6 +318,15 @@ async function executeSearch(
 			: [];
 	} else {
 		candidates = resolveRoleChain("web", activeSettings, pool);
+		const current = options.sessionModel;
+		if (
+			!candidates.length &&
+			!hasConfiguredRoleChoice("web", activeSettings) &&
+			current?.webSearch &&
+			pool.some(model => model.provider === current.provider && model.id === current.id)
+		) {
+			candidates = [{ model: current, explicit: true }];
+		}
 		if (family !== undefined) {
 			// The chain is the allowlist: a family pin narrows it, falling back only within the family.
 			candidates = candidates.filter(candidate => searchFamilyOf(candidate.model) === family);
@@ -366,18 +338,11 @@ async function executeSearch(
 		}
 	}
 	const parsedQuery = parseSearchQuery(params.query);
-	let expanded = rankXAIProviders(
-		candidates.flatMap(candidate => expandHostedCandidate(candidate, options.sessionModel, pool)),
-		candidate => candidate.model,
-		activeSettings,
-	);
-	// Only xAI reaches X posts; X-only queries try it first even when the role prefers another engine.
-	if (!pinned && targetsX(parsedQuery)) expanded = preferXAI(expanded, modelRegistry, activeSettings);
-	// General engines index HN threads sparsely and late; a query whose every
-	// `site:` is Hacker News (with or without a path) tries the HN Search API first.
-	const hnOnly =
-		parsedQuery.sites.length > 0 && parsedQuery.sites.every(site => site.split("/", 1)[0] === "news.ycombinator.com");
-	if (!pinned && hnOnly) expanded = preferHackerNews(expanded, pool);
+	const expanded = candidates
+		.flatMap(candidate => expandHostedCandidate(candidate, options.sessionModel))
+		.filter(candidate => !disabled.has(candidate.model.provider));
+	if (!expanded.length && candidates.some(candidate => isHostedPlaceholder(candidate.model)))
+		return searchError("The selected session model has no web search grounding.");
 
 	let timeoutMs = DEFAULT_WEB_SEARCH_TIMEOUT_SECONDS * 1_000;
 	try {
