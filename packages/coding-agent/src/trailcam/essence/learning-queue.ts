@@ -358,6 +358,18 @@ export class LearningQueue {
 			);
 		});
 	}
+	/** Under the profile lock, before a new destination is saved. Leave the original
+	 * journal proofs and sent marks intact. No old ready row may drain on the new route. */
+	holdForChoice(revision: string): void {
+		this.#access(db => {
+			if (!db.run("UPDATE control SET generation=generation+1 WHERE revision=?", [revision]).changes)
+				throw new Error("consent_changed");
+			db.run(
+				"UPDATE work SET state='failed',reason='consent_changed',version=version+1 WHERE revision=? AND state='ready' AND sent=0",
+				[revision],
+			);
+		});
+	}
 	captureGeneration(revision: string): number | undefined {
 		return this.#access(
 			db =>
@@ -432,6 +444,41 @@ export class LearningQueue {
 				if (changed.changes) return;
 			}
 			this.#insert(db, { ...ref, start, firstId: idAt(start), proof });
+		});
+	}
+	/** Unlike forward-only capture, catch-up can fill gaps before retained work.
+	 * Every retained interval is covered, regardless of its state or eligibility for retry. */
+	enqueueCatchUp(ref: RangeRef, idAt: (n: number) => string): number {
+		if (!validRef(ref)) throw new Error("invalid_source");
+		return this.#access(db => {
+			if (!db.query("SELECT 1 FROM control WHERE revision=? AND paused=0").get(ref.revision))
+				throw new Error("Learning is no longer active; run catch-up again.");
+			const covered = db
+				.query<{ start: number; end: number }, [string, string, string, string, string, number, number]>(
+					"SELECT start,end FROM work WHERE revision=? AND storeId=? AND profileId=? AND sessionId=? AND branchId=? AND start<=? AND end>=? ORDER BY start",
+				)
+				.all(ref.revision, ref.storeId, ref.profileId, ref.sessionId, ref.branchId, ref.end, ref.start);
+			let start = ref.start;
+			let inserted = 0;
+			const insertThrough = (end: number) => {
+				if (start > end) return;
+				this.#insert(db, {
+					...ref,
+					start,
+					end,
+					firstId: idAt(start),
+					lastId: idAt(end),
+					proof: ref.proof.slice((start - ref.start) * HASH_SIZE, (end - ref.start + 1) * HASH_SIZE),
+				});
+				inserted++;
+			};
+			for (const row of covered) {
+				if (!integer(row.start, 0) || !integer(row.end, row.start)) throw new Error("invalid_source");
+				insertThrough(row.start - 1);
+				start = Math.max(start, row.end + 1);
+			}
+			insertThrough(ref.end);
+			return inserted;
 		});
 	}
 	#insert(db: Database, ref: RangeRef, reason: Hold | null = null): void {

@@ -878,7 +878,7 @@ export class LearningRuntime {
 			return;
 		}
 		const a = this.#active;
-		const current = a && a.grant.revision === (saved.learning && saved.learning.revision) ? a : undefined;
+		const current = a && sameGrant(saved, a.store, a.grant) ? a : undefined;
 		const choices = current
 			? [
 					"Preview next range",
@@ -946,8 +946,20 @@ export class LearningRuntime {
 			current.floor = new SessionFloor(ctx.sessionManager, queue.captureGeneration(grant.revision));
 		this.schedule();
 	}
-	/** The Enable learning dialog: provider/model, review or automatic, owners, confirm. Saves and returns the consent; undefined when canceled. */
-	async enable(ctx: ExtensionContext, saved: Consent, engine: Description): Promise<Consent | undefined> {
+	/** An explicit chat-model switch may change the learning destination, never its policy or hook owners. */
+	async chooseOnSwitch(ctx: ExtensionContext, saved: Consent, engine: Description) {
+		const active = this.#active;
+		if (!active || saved.mode !== "fresh" || !saved.learning || !sameGrant(saved, active.store, active.grant)) return;
+		const next = await this.enable(ctx, saved, engine, true);
+		if (next && active === this.#active) await this.start(ctx, next, engine);
+	}
+	/** The Enable learning dialog. A model-only change keeps the existing grant's other choices. */
+	async enable(
+		ctx: ExtensionContext,
+		saved: Consent,
+		engine: Description,
+		modelOnly = false,
+	): Promise<Consent | undefined> {
 		const epoch = this.#epoch;
 		if (saved.mode !== "fresh" || !available(engine)) {
 			ctx.ui.notify(unavailableText, "warning");
@@ -966,11 +978,21 @@ export class LearningRuntime {
 			);
 			return;
 		}
-		const label = await ctx.ui.select(
-			"Which provider and model may receive a session slice and store excerpts?",
-			models.map(m => `${m.provider}/${m.id}`),
+		const prior = modelOnly && saved.learning;
+		const chat = ctx.model;
+		const preferred = models.find(
+			m => m.provider === chat?.provider && m.id === chat.id && m.baseUrl === chat.baseUrl && m.api === chat.api,
 		);
-		const m = models.find(m => `${m.provider}/${m.id}` === label);
+		const ordered = preferred ? [preferred, ...models.filter(m => m !== preferred)] : models;
+		const labels = ordered.map(m => `${m.provider}/${m.id}`);
+		const keep = prior && `Keep current learning choice: ${prior.provider}/${prior.id}`;
+		const label = await ctx.ui.select(
+			prior
+				? `Chat model changed. Which model should learn?\n${preferred ? "" : "The new chat model is not eligible. "}The model receives parts of your chat and memory.`
+				: "Which provider and model may receive a session slice and store excerpts?",
+			keep ? (preferred ? [...labels, keep] : [keep, ...labels]) : labels,
+		);
+		const m = ordered[labels.indexOf(label ?? "")];
 		if (!m) return;
 		let route;
 		try {
@@ -979,27 +1001,52 @@ export class LearningRuntime {
 			ctx.ui.notify(`Essence: ${e instanceof Error ? e.message : "unresolved synthesis route"}`, "warning");
 			return;
 		}
-		const policy = await ctx.ui.select("What happens to validated proposals?", [
-			"Review first",
-			"Apply automatically",
-			"Cancel",
-		]);
+		if (
+			prior &&
+			m.provider === prior.provider &&
+			m.id === prior.id &&
+			m.baseUrl === prior.baseUrl &&
+			JSON.stringify(route) === JSON.stringify(prior.route)
+		)
+			return;
+		const policy = prior
+			? prior.policy === "review"
+				? "Review first"
+				: "Apply automatically"
+			: await ctx.ui.select("What happens to validated proposals?", [
+					"Review first",
+					"Apply automatically",
+					"Cancel",
+				]);
 		if (policy !== "Review first" && policy !== "Apply automatically") return;
-		const owners = await this.owners.choose(ctx.ui);
+		const owners = prior ? prior.owners : await this.owners.choose(ctx.ui);
 		if (!owners) return;
 		if (
 			!(await ctx.ui.confirm(
-				"Enable learning?",
-				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). Past text will not be sent. ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
+				prior ? "Change learning model?" : "Enable learning?",
+				`New visible conversation text, one short line per tool call (never its output), and selected store excerpts will go to ${label} (wire model ${route.wireModel}) at ${route.endpoint}, using the current credential and routing headers (fingerprint ${route.headerHash.slice(0, 12)}). ${saved.learning ? "Earlier queued ranges are held for explicit retry, not automatically sent to the new destination." : "Past text will not be sent."} ${policy}. Turning learning off cannot recall text already sent.${lanNote(m.baseUrl)}`,
 			))
 		)
 			return;
-		const next: Consent = {
-			...saved,
-			learning: this.#grant(saved, m, route, policy === "Review first" ? "review" : "automatic", owners),
-		};
 		if (epoch !== this.#epoch) return;
-		await this.profile.save(saved, next);
+		const grant = this.#grant(saved, m, route, policy === "Review first" ? "review" : "automatic", owners);
+		const next: Consent = { ...saved, learning: grant };
+		const previous = saved.learning;
+		if (previous && previous.storeId === grant.storeId && previous.scope === grant.scope) {
+			// The proof on each queued entry includes its revision. Keep that lineage, but
+			// publish a distinct choice so an older tab cannot dispatch or commit a late result.
+			grant.choiceId = grant.revision;
+			grant.revision = previous.revision;
+			await this.profile.save(saved, next, async () => {
+				if (epoch !== this.#epoch) throw new EssenceError("conflict");
+				const active = this.#active;
+				if (active && sameGrant(saved, active.store, active.grant))
+					this.capture(ctx, this.owners.native("SessionEnd") ? "SessionEnd" : "PreCompact");
+				const queue = new LearningQueue(path.dirname(this.profile.file), this.profile.learningKey());
+				queue.bind(previous.revision);
+				queue.holdForChoice(previous.revision);
+			});
+		} else await this.profile.save(saved, next);
 		return next;
 	}
 	/** Learning is on by default: grant the chat model, applying automatically, when it can do synthesis. */

@@ -378,6 +378,81 @@ test("Learning removes the signal, keeps the person's other words, and distingui
 	});
 });
 
+test("a model switch holds earlier work across restart even when only PreCompact is native", async () => {
+	const receipt = owners.declare("SessionEnd", "legacy/1", "legacy")!;
+	if (!saved.learning) throw new Error("expected grant");
+	saved.learning.owners = { [receipt]: "compatibility" };
+	await enable();
+	expect(owners.native("SessionEnd")).toBeFalse();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	append("Earlier failed range");
+	runtime.capture(ctx, "PreCompact");
+	q.finish(q.next("epoch-one")!, "ready", "unavailable", "route");
+	append("Ready before the switch");
+	runtime.capture(ctx, "PreCompact");
+	const stale = q.next("epoch-one")!;
+	append("Not yet compacted");
+
+	const other = { ...ctx.modelRegistry.getAvailable()[0], id: "other" };
+	const registry = { ...ctx.modelRegistry, getAvailable: () => [other], find: () => other };
+	const switched = { ...ctx, model: other, modelRegistry: registry } as unknown as ExtensionContext;
+	const select = ctx.ui.select;
+	answer({ "Chat model changed": "fixture/other" });
+	await runtime.chooseOnSwitch(switched, saved, engine);
+	ctx.ui.select = select;
+	const current = profile.read()!;
+	expect(current).toMatchObject({ learning: { id: "other", policy: "review" } });
+	expect(q.attempt(stale)).toBeUndefined();
+	runtime.stop();
+	await runtime.start(switched, current, engine);
+	idle = true;
+	await runtime.drainIdle();
+	expect(bodies).toEqual([]);
+	expect(q.list("epoch-one", "failed")).toHaveLength(2);
+
+	append("After the switch");
+	runtime.capture(switched, "PreCompact");
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(bodies[0]).toContain("After the switch");
+	expect(bodies[0]).not.toContain("Ready before");
+	let accept = false;
+	ctx.ui.confirm = async (_title, message) => {
+		expect(message).toContain("Destination: fixture/other");
+		return accept;
+	};
+	await runtime.retry(switched, current);
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	accept = true;
+	await runtime.retry(switched, current);
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(2);
+	expect(bodies[1]).toContain("Ready before the switch");
+	expect(bodies[1]).toContain("Not yet compacted");
+	expect(bodies[1]).not.toContain("Earlier failed range");
+});
+
+test("renewing consent retains delivery marks and cannot replay a possibly sent range", async () => {
+	await enable();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	append("Already attempted");
+	runtime.capture(ctx, "PreCompact");
+	const attempt = q.attempt(q.next("epoch-one")!)!;
+	const select = ctx.ui.select;
+	answer({ "Which provider and model": "fixture/example", "What happens": "Review first" });
+	const renewed = (await runtime.enable(ctx, saved, engine))!;
+	ctx.ui.select = select;
+	await runtime.start(ctx, renewed, engine);
+	expect(q.list("epoch-one", "attempted")[0].sent).toBe(1);
+	expect(q.retry(attempt)).toBeFalse();
+	await runtime.retry(ctx, renewed);
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual(["proposal.status"]);
+	expect(bodies).toEqual([]);
+});
+
 test("a queued range with a revoked grant never reaches a provider", async () => {
 	await enable();
 	append("Not authorized anymore");

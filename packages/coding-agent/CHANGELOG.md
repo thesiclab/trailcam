@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- When you switch chat models, Essence asks which model should learn. Earlier ranges wait for your confirmation. [#864](https://github.com/thesiclab/trailcam/issues/864)
+
 ## [6.2.0] - 2026-12-30
 
 ### Added

@@ -1,7 +1,7 @@
 /**
  * Queue Essence learning ranges missed since a cutoff. Run with Trailcam closed.
  *
- * 1. Before re-consent, save the possibly sent ranges (re-consent clears the old queue):
+ * 1. Save the possibly sent ranges to exclude them from the catch-up plan:
  *      bun scripts/essence-learning-catchup.ts --export-sent ~/essence-sent.json
  * 2. In Trailcam, /essence → Learning → Change learning consent. Quit Trailcam.
  * 3. Plan, confirm, queue:
@@ -15,6 +15,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 import { getActiveProfile } from "@thesiclab/trailcam-utils/dirs";
+import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
 import { EssenceClient } from "../src/trailcam/essence/client";
 import { EssenceProfile } from "../src/trailcam/essence/consent";
 import { applyCatchUp, planCatchUp, type SentRange, sentRanges } from "../src/trailcam/essence/learning-catchup";
@@ -60,13 +61,12 @@ const client = new EssenceClient(async request => {
 	return reply;
 });
 const sent: SentRange[] = JSON.parse(fs.readFileSync(opt.sent, "utf8"));
-const queue = new LearningQueue(dir, profile.learningKey());
-function stopIfPaused() {
-	if (!queue.paused(grant.revision)) return;
-	console.error("Learning is paused, so nothing was queued. /essence → Learning → Resume turns it back on.");
+const queue = await withFileLock(profile.file, async () => new LearningQueue(dir, profile.learningKey()));
+const paused = "Learning is paused, so nothing was queued. /essence → Learning → Resume turns it back on.";
+if (queue.paused(grant.revision)) {
+	console.error(paused);
 	process.exit(1);
 }
-stopIfPaused();
 console.log(`Planning: ${sessions.length} sessions, ${sent.length} possibly sent ranges, entries after ${opt.since}.`);
 const plan = await planCatchUp({
 	client,
@@ -85,9 +85,18 @@ const tally = (xs: { status: string }[]) =>
 console.log(`Possibly sent ranges, never queued again: ${tally(plan.sent)}.`);
 console.log(`Missed ranges: ${tally(plan.ranges)}. Only "unseen" ones are queued.`);
 console.log(
-	`${plan.ranges.filter(r => r.status === "unseen").length} ranges will be sent to ${grant.provider}/${grant.id}.`,
+	`Only uncovered entries from ${plan.ranges.filter(r => r.status === "unseen").length} unseen ranges will be queued for ${grant.provider}/${grant.id}.`,
 );
 console.log("Undo: /essence → Learning → Cancel queued ranges, or undo a saved change in /essence → Changes.");
 if (prompt("Queue them? [y/N]")?.trim().toLowerCase() !== "y") process.exit(1);
-stopIfPaused();
-console.log(`Queued ${applyCatchUp(queue, plan)} ranges. Start Trailcam to learn them.`);
+const result = await withFileLock(profile.file, async () => {
+	if (JSON.stringify(profile.read()) !== JSON.stringify(consent))
+		return "Profile consent changed, so nothing was queued. Run catch-up again.";
+	if (queue.paused(grant.revision)) return paused;
+	return applyCatchUp(queue, plan);
+});
+if (typeof result === "string") {
+	console.error(result);
+	process.exit(1);
+}
+console.log(`Queued ${result} ranges. Start Trailcam to learn them.`);
