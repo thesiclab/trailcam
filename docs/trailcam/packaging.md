@@ -47,7 +47,7 @@ bash scripts/trailcam/essence-run-pair.sh "$cli_tgz" "$native_tgz" "$legacy_tgz"
 
 `new_dir` must not exist. For an unpublished native candidate only, append `--candidate-registry`: a temporary loopback registry seeds its packument and is stopped **before** the CLI-only install. This exercises optional dependency resolution, not public availability or provenance. Never use that option for publication. The installed-pair gate checks an edited historical store after interactive startup, pending edits and disabled rules after reinstall, and deterministic loopback chat and learning, not live inference. Missing inputs are a release failure; ordinary development can skip these tests.
 
-The `extensions/item17/` directory contains the optional operator extension. Trailcam does not load it automatically. The [native Item 17 installer](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md) is a separate, explicit Linux/systemd operation. Neither first launch nor a normal npm install downloads the framework or enables system services.
+The `extensions/item17/` directory contains the optional [operator setup](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#upgrade-an-existing-operator). Installations that did not opt in stay off. For an enabled standard operator, the running CLI supplies the code and the approved directory supplies the site settings. The [native Item 17 installer](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md) is a separate, explicit Linux/systemd operation. Neither first launch nor a normal npm install downloads the framework or enables system services.
 
 Offline options:
 

@@ -2917,6 +2917,12 @@ export interface Extension {
  * instances without evaluating its module graph again.
  */
 export interface PreparedExtension {
+	/** Refuse the session rather than continue without a selected guard. */
+	required?: boolean;
+	/** Directory fingerprint the parent actually used, never an approval in its own right. */
+	item17Approval?: string;
+	/** Received from another thread: prepare against the receiving session's cwd at bind time. */
+	importInCwd?: (cwd: string) => Promise<PreparedExtension>;
 	path: string;
 	resolvedPath: string;
 	factory: ExtensionFactory | null;

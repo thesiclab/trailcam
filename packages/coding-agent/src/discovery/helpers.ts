@@ -30,6 +30,8 @@ import {
 import type { Skill, SkillFrontmatter } from "../capability/skill";
 import type { CustomTool } from "../capability/tool";
 import type { LoadContext, LoadResult, SourceMeta } from "../capability/types";
+import { productCliEntry } from "../extensibility/executable-policy";
+import { item17Package } from "../trailcam/item17-operator";
 import type { MCPRequestIdFormat } from "../mcp/types";
 import { type ConfiguredThinkingLevel } from "../utils/render-utils";
 import { parseConfiguredThinkingLevel } from "../thinking/levels";
@@ -930,7 +932,14 @@ export async function discoverExtensionModulePaths(_ctx: LoadContext, dir: strin
 				resolvedExtPath = pluginFilePath ? path.join(resolvedExtPath, pluginFilePath) : resolvedExtPath;
 			}
 			const content = await readFile(resolvedExtPath);
-			if (content !== null) {
+			// A vanished operator guard must reach admission too: it skips a new source but
+			// stops the session if this was a previously approved operator directory.
+			if (
+				content !== null ||
+				(productCliEntry &&
+					resolvedExtPath === path.resolve(subdirPath, "index.ts") &&
+					item17Package(resolvedExtPath)?.declaresIndex)
+			) {
 				discovered.add(resolvedExtPath);
 			}
 		}
