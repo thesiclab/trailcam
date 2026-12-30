@@ -1,5 +1,8 @@
 import { expect, it, spyOn } from "bun:test";
 import { createModeHarness } from "../helpers/tcodingagen19";
+import { assistantMessage } from "../helpers/tcodingagen17";
+import { pressKey } from "../helpers/mode-terminal";
+import { SessionManager } from "../../src/session/session-manager";
 import * as windows from "../../src/modes/interactive/other-windows";
 import { LiveWorkspace } from "../../src/modes/interactive/live-workspace";
 import { cfgDisplaySplitToolDetails } from "../../src/modes/settings";
@@ -12,6 +15,7 @@ it("Kiosk Enter reveals the live decision and returns focus without approving it
 		await h.mode.init({ suppressWelcomeIntro: true });
 		const places = h.term.frame.places.peek()!;
 		places.go("chat");
+		h.mode.composer.setText("Unsent draft");
 		let settled = false;
 		const answer = h.mode
 			.showHookConfirm("Use the sample?", "Only the synthetic fixture changes.", { signal: stop.signal })
@@ -24,9 +28,16 @@ it("Kiosk Enter reveals the live decision and returns focus without approving it
 		await h.term.waitFor(
 			rows => rows.some(r => r.includes("Waiting on you")) && rows.some(r => r.includes("Reply in Chat")),
 		);
+		const folded = h.term.frame.woodsFolded.peek();
+		h.term.feed("\x1bOR");
+		await h.term.waitFor(() => h.term.frame.woodsFolded.peek() !== folded);
+		h.term.type("y");
+		h.term.paste("yes");
+		expect(places.place()).toBe("kiosk");
 		h.term.press("enter");
 		await h.term.waitFor(rows => places.place() === "chat" && rows.some(r => r.includes("Use the sample?")));
 		expect(settled).toBe(false);
+		expect(h.mode.composer.text()).toBe("Unsent draft");
 		h.term.feed("\x1b[1;2S");
 		await h.term.waitFor(rows => rows.some(r => r.includes("Reply in Chat")));
 		h.term.press("enter");
@@ -35,6 +46,60 @@ it("Kiosk Enter reveals the live decision and returns focus without approving it
 		expect(await answer).toBe(true);
 		h.term.feed("\x1b[1;2S");
 		await h.term.waitFor(rows => rows.some(r => r.includes("No unanswered questions.")));
+	} finally {
+		stop.abort();
+		await h.dispose();
+	}
+});
+
+it.each([
+	{
+		kind: "field",
+		html: "<input><label>First field<input name='first'></label><label>Second field<input name='second'></label>",
+	},
+	{
+		kind: "card",
+		html: "<booldeck><card name='first'>First card</card><card name='second'>Second card</card></booldeck>",
+	},
+])("Kiosk opens the selected live $kind without submitting", async ({ kind, html: controls }) => {
+	const html = `<form>${controls}</form>`;
+	const h = await createModeHarness({
+		startTerminal: true,
+		sessionManager: dir => {
+			const manager = SessionManager.create(dir, dir);
+			manager.appendMessage(
+				assistantMessage([{ type: "toolCall", name: "ask", id: "pair", arguments: { html } }], {
+					stopReason: "toolUse",
+				}),
+			);
+			return manager;
+		},
+	});
+	const stop = new AbortController();
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		let draft: unknown;
+		const answer = h.mode.getToolUIContext()!.formDialog!(html, {
+			askCallId: "pair",
+			signal: stop.signal,
+			onAbandon: given => {
+				draft = given.data;
+			},
+		});
+		await h.term.waitFor(() => h.mode.shell.dock.slot("ask").occupied());
+		h.term.feed("\x1b[1;2S");
+		await h.term.waitFor(rows => places.place() === "kiosk" && rows.some(r => r.includes(`Second ${kind}`)));
+		pressKey(h.mode.shell, "down");
+		pressKey(h.mode.shell, "enter");
+		await h.term.waitFor(() => places.place() === "chat");
+		expect(h.mode.shell.dock.slot("ask").occupied()).toBe(true);
+		pressKey(h.mode.shell, kind === "card" ? "right" : "x");
+		stop.abort();
+		expect(await answer).toBeUndefined();
+		expect(draft).toEqual({ second: kind === "card" ? true : "x" });
 	} finally {
 		stop.abort();
 		await h.dispose();

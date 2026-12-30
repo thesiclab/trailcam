@@ -2100,7 +2100,8 @@ export class InteractiveMode implements InteractiveModeContext {
 				if (key.kind !== "release") {
 					if (key.id === "escape") {
 						if (!this.#kiosk.back()) this.#places.go("chat");
-					} else if (!this.#places.navigate(key) && !this.#kiosk.key?.(key)) this.#places.key(key);
+					} else if (!this.#foldWoods(key) && !this.#places.navigate(key) && !this.#kiosk.key?.(key))
+						this.#places.key(key);
 				}
 				return true;
 			}),
@@ -2837,10 +2838,11 @@ export class InteractiveMode implements InteractiveModeContext {
 			const call = this.#details.trail
 				.steps()
 				.flatMap(s => s.calls)
-				.find(
-					c =>
-						wait?.callIds?.includes(c.id) ||
-						(!wait?.callIds && c.name === "ask" && ["running", "pending"].includes(c.status())),
+				.find(c =>
+					q.callId
+						? c.id === q.callId
+						: wait?.callIds?.includes(c.id) ||
+							(!wait?.callIds && c.name === "ask" && ["running", "pending"].includes(c.status())),
 				);
 			if (call) {
 				const block = this.shell.transcript.blocks().find(b => {
@@ -2849,7 +2851,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				});
 				if (block) this.shell.transcript.reveal(block);
 			}
-			if (!this.focusAsk()) {
+			if (!this.#extensionUiController.focusAsk(q.control) && !q.callId) {
 				const approval = this.shell.dock.slot("approval").view();
 				if (approval) this.shell.focus(approval as UiNode);
 			}
@@ -3464,7 +3466,10 @@ export class InteractiveMode implements InteractiveModeContext {
 			}),
 			this.session.subscribe(event => {
 				this.#followTrayMain(event);
-				if (event.type === "message_end" || event.type === "agent_end") this.#kioskRevision.update(n => n + 1);
+				if (event.type === "message_end") {
+					// message_end can reach the board before the journal append, while the form is already waiting.
+					void this.session.settleInFlightMessagePersistence().then(() => this.#kioskRevision.update(n => n + 1));
+				} else if (event.type === "agent_end") this.#kioskRevision.update(n => n + 1);
 				if (event.type === "model_changed") this.session.prewarmModelConnection();
 				if (event.type === "config_warnings_changed") this.#syncHeaderExtras();
 				// A terminal provider failure is not a loop yield: resubmitting would only append turns.
@@ -8009,6 +8014,16 @@ export class InteractiveMode implements InteractiveModeContext {
 	ensureWorkingRow(): void {
 		this.#working.ensureTurn();
 		this.syncComposerState();
+	}
+
+	get kioskCoversDialog(): boolean {
+		return (
+			this.splitToolDetails &&
+			!this.collabGuest &&
+			!this.#tutorial.peek() &&
+			this.#places.place() === "kiosk" &&
+			!!this.#dialogQuestion()
+		);
 	}
 
 	interceptInput(handler: InputInterceptor): () => void {

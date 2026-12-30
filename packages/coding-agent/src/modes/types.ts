@@ -499,6 +499,8 @@ export interface InteractiveModeContext {
 	 * double-tap detection, enhanced paste). `shell.input(event)` routes an event the same way.
 	 */
 	interceptInput(handler: InputInterceptor): () => void;
+	/** A covered dialog and its guarded draft must not consume the board's input. */
+	readonly kioskCoversDialog?: boolean;
 	/**
 	 * Handle keys nothing on the focus path consumed (app-wide shortcuts such as the debug key);
 	 * newest handler first until one returns true. Returns its removal.

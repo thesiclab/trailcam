@@ -29,6 +29,8 @@ export interface Question {
 	entry?: string;
 	dialog?: boolean;
 	callId?: string;
+	/** Index in the original form's fields (or its deck's cards), including unnamed controls. */
+	control?: number;
 }
 export interface KioskChat {
 	id: string;
@@ -62,6 +64,13 @@ function decision(entry: SessionEntry): Decision | undefined {
 				(isRecord(m.details) && m.details.__interrupted === true && m.details.execution === "started"))
 		)
 			return;
+		if (
+			isRecord(m.details) &&
+			m.details.timedOut === true &&
+			Array.isArray(m.details.answers) &&
+			!m.details.answers.length
+		)
+			return;
 		return { settledCall: m.toolCallId };
 	}
 	if (m.role !== "assistant") return;
@@ -78,14 +87,15 @@ function decision(entry: SessionEntry): Decision | undefined {
 			const form = parseHtmlForm(html);
 			const fields = fieldQuestions(form);
 			const labels = [
-				...form.fields.filter(f => f.name).map(f => fields.get(f) ?? f.name!),
-				...form.cards.filter(c => c.name).map(cardQuestion),
+				...form.fields.flatMap((f, control) => (f.name ? [{ label: fields.get(f) ?? f.name, control }] : [])),
+				...form.cards.flatMap((c, control) => (c.name ? [{ label: cardQuestion(c), control }] : [])),
 			];
-			for (const [i, label] of labels.entries())
+			for (const [i, { label, control }] of labels.entries())
 				asks.push({
 					id: `${entry.id}:ask:${call.id}:${i}`,
 					entry: entry.id,
 					callId: call.id,
+					control,
 					text: cleanLabel(label),
 				});
 		}
@@ -145,7 +155,7 @@ export async function savedKioskChat(path: string): Promise<Saved | undefined> {
 	let chat: Saved | undefined;
 	const nodes = new Map<
 		string,
-		{ parent: string | null; event: Decision | undefined; turn: boolean; plan?: WorkFact[]; results?: WorkFact[] }
+		{ parent: string | null; event: Decision | undefined; plan?: WorkFact[]; results?: WorkFact[] }
 	>();
 	let leaf: string | null = null;
 	await visitEntriesFromFile(path, e => {
@@ -160,6 +170,11 @@ export async function savedKioskChat(path: string): Promise<Saved | undefined> {
 			};
 		} else if (chat) {
 			leaf = sessionEntryLeafId(e);
+			// Resume matches copies against the whole journal, even across /clear or a change of branch.
+			if (movesConversation(e)) {
+				chat.latestTurn = e.id;
+				if (chat.continuationOf) chat.turns.add(e.id);
+			}
 			const phases = canonicalTodoPhases(e);
 			const m = e.type === "message" ? e.message : undefined;
 			const results =
@@ -183,7 +198,6 @@ export async function savedKioskChat(path: string): Promise<Saved | undefined> {
 					: undefined;
 			nodes.set(e.id, {
 				parent: e.parentId,
-				turn: movesConversation(e),
 				event: decision(e),
 				plan: phases && localWork(phases, []),
 				results,
@@ -197,10 +211,6 @@ export async function savedKioskChat(path: string): Promise<Saved | undefined> {
 		const n = nodes.get(at);
 		if (!n) break;
 		nodes.delete(at);
-		if (chat && n.turn) {
-			chat.latestTurn ??= at;
-			if (chat.continuationOf) chat.turns.add(at);
-		}
 		events.push(n.event);
 		if (n.event?.reset) break;
 		plan ??= n.plan;

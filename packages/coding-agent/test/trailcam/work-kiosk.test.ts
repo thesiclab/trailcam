@@ -337,6 +337,24 @@ it("keeps questions on unrelated follow-ups and repeated answers, even when only
 		),
 	).toEqual([]);
 });
+it("keeps real requests, not a self-answered question or a sample question", () => {
+	const message = assistant(
+		"asks",
+		null,
+		[
+			"Which branch did I use? I used main.",
+			"Example:\n\n- Which branch should I use?\n- Is red or blue better?",
+			"Build complete. Which branch should I deploy? Both passed staging.",
+			"Please let me know: staging or production?",
+			"**Still waiting on you:**\n- Send me the release date.",
+		].join("\n\n"),
+	);
+	expect(pendingQuestions([message], true).map(q => q.text)).toEqual([
+		"Which branch should I deploy?",
+		"Please let me know: staging or production?",
+		"Send me the release date.",
+	]);
+});
 it.skipIf(process.platform === "win32")(
 	"reads only the selected custom bucket, and only hides a parent whose latest turn the copy contains",
 	async () => {
@@ -361,6 +379,11 @@ it.skipIf(process.platform === "win32")(
 		const history = new KioskHistory();
 		const read = () => history.read(dir, undefined, new AbortController().signal, () => {});
 		expect((await read()).map(c => c.id)).toEqual(["copy"]);
+		const reset: SessionEntry = { type: "reset_boundary", id: "clear", parentId: "start", timestamp: date };
+		await seed(copy, "copy", [first, reset], "parent");
+		expect(await read()).toEqual([]);
+		await seed(copy, "copy", [first, reset, assistant("after", "clear", "Which frame should I use?")], "parent");
+		expect((await read()).flatMap(c => c.questions?.map(q => q.text))).toEqual(["Which frame should I use?"]);
 		await seed(parent, "parent", [first, assistant("own", "start", "Which map should I use?")]);
 		const divergent = await read();
 		expect(divergent.map(c => c.id).sort()).toEqual(["copy", "parent"]);
@@ -378,11 +401,11 @@ it("recovers only a genuine unanswered ask call, keeps its source and never recr
 			type: "toolCall",
 			name: "ask",
 			id: "form",
-			arguments: { html: "<form><label>Which palette?<input name='palette'></label></form>" },
+			arguments: { html: "<form><label>Which palette?<input name='palette' required></label></form>" },
 		},
 		{ type: "toolCall", name: "bash", id: "grant", arguments: { command: "not executed" } },
 	];
-	const result = (name: string, call: string, text: string, error: boolean) => ({
+	const result = (name: string, call: string, text: string, error: boolean, details?: unknown) => ({
 		type: "message",
 		id: "result-" + call,
 		parentId: call === "form" ? "result-grant" : "asked",
@@ -393,6 +416,7 @@ it("recovers only a genuine unanswered ask call, keeps its source and never recr
 			toolCallId: call,
 			content: [{ type: "text", text }],
 			isError: error,
+			details,
 			timestamp: 2,
 		},
 	});
@@ -409,7 +433,7 @@ it("recovers only a genuine unanswered ask call, keeps its source and never recr
 				.join("\n") + "\n",
 		);
 	await seed();
-	const expected = [{ id: "asked:ask:form:0", entry: "asked", callId: "form", text: "Which palette?" }];
+	const expected = [{ id: "asked:ask:form:0", entry: "asked", callId: "form", control: 0, text: "Which palette?" }];
 	expect((await savedKioskChat(file))?.questions).toEqual(expected);
 	await seed(
 		result(
@@ -420,6 +444,15 @@ it("recovers only a genuine unanswered ask call, keeps its source and never recr
 		),
 	);
 	expect((await savedKioskChat(file))?.questions).toEqual(expected);
+	await seed(result("ask", "form", "No answer was given.", false, { timedOut: true, answers: [] }));
+	expect((await savedKioskChat(file))?.questions).toEqual(expected);
+	await seed(
+		result("ask", "form", "Default accepted.", false, {
+			timedOut: true,
+			answers: [{ name: "palette", question: "Which palette?", answer: "Blue" }],
+		}),
+	);
+	expect((await savedKioskChat(file))?.questions).toEqual([]);
 	await seed(result("ask", "form", "Palette: Blue", false));
 	expect((await savedKioskChat(file))?.questions).toEqual([]);
 });

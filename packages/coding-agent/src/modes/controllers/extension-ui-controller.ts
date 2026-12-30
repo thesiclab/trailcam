@@ -166,6 +166,7 @@ interface MountedAsk {
 	setFocused?(focused: boolean): void;
 	/** Its keys on one line, for the composer under it to show while the ask holds them. */
 	keyHints?(): string;
+	revealControl?(index: number): void;
 }
 
 /** A collab guest's answer, an explicit guest cancel, or no guest to ask (collab teardown, relay drop, abort). */
@@ -1038,8 +1039,11 @@ export class ExtensionUiController {
 	}
 
 	/** Gives the keys to the ask waiting above the composer; false when none waits. */
-	focusAsk(): boolean {
+	focusAsk(control?: number): boolean {
+		const ask = this.#ask.peek();
+		if (control !== undefined && !ask?.revealControl) return false;
 		this.#releaseDraft?.();
+		if (control !== undefined) ask?.revealControl?.(control);
 		return this.#focusAsk();
 	}
 
@@ -1116,12 +1120,13 @@ export class ExtensionUiController {
 		cancel: () => void,
 		setFocused?: (focused: boolean) => void,
 		keyHints?: () => string,
+		revealControl?: (index: number) => void,
 	): () => void {
 		this.ctx.closeLinkBrowser();
 		const slot = this.ctx.shell.dock.slot("ask");
 		let node: UiNode | undefined;
 		slot.set(() => (node = singleNode(view())));
-		const ask: MountedAsk = { node: node!, cancel, setFocused, keyHints };
+		const ask: MountedAsk = { node: node!, cancel, setFocused, keyHints, revealControl };
 		this.#ask.set(ask);
 		this.ctx.statusLine.setAwaitingAnswer(true);
 		if (this.ctx.composer.text().trim()) setFocused?.(false);
@@ -1207,6 +1212,12 @@ export class ExtensionUiController {
 				() => settle(undefined),
 				focused => model.focused.set(focused),
 				() => htmlFormKeyHints(model),
+				index => {
+					model.saveNote();
+					model.hidden.set(false);
+					model.scroll.set(0);
+					model.open(index);
+				},
 			);
 			// Option notes and free-text answers (a text field, a choice's Other) take pasted images while open.
 			const askNode = this.#ask.peek()?.node;
@@ -1283,6 +1294,10 @@ export class ExtensionUiController {
 				() => settle(undefined),
 				focused => model.focused.set(focused),
 				() => swipeDeckKeyHints(model),
+				index => {
+					model.hidden.set(false);
+					model.go(index);
+				},
 			);
 			return () => {
 				// Closed by its signal (a message sent instead, the turn aborted): the cards swiped so far go along.
@@ -2029,7 +2044,7 @@ export class ExtensionUiController {
 	addExtensionTerminalInputListener(handler: TerminalInputHandler): () => void {
 		const entry = { active: true, unsubscribe: () => {} };
 		const unsubscribe = this.ctx.interceptInput(event => {
-			if (!entry.active || this.#privateDialogActive) return false;
+			if (!entry.active || this.#privateDialogActive || this.ctx.kioskCoversDialog) return false;
 			const data =
 				event.type === "key"
 					? event.key.raw
@@ -2296,7 +2311,7 @@ export class ExtensionUiController {
 		this.#keysHeld.set(true);
 		const paused = setTimeout(() => this.#keysHeld.set(false), APPROVE_ARM_MS);
 		const stop = this.ctx.interceptInput(event => {
-			if (event.type !== "key" && event.type !== "paste") return false;
+			if (this.ctx.kioskCoversDialog || (event.type !== "key" && event.type !== "paste")) return false;
 			if (event.type === "key" && event.key.kind === "release") return false;
 			const now = Date.now();
 			if (now - last >= APPROVE_ARM_MS) {

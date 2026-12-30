@@ -42,11 +42,29 @@ test.skipIf(process.platform === "win32")(
 						? "Blue recorded."
 						: "Birch answered.\n\nWhich label should birch use?"
 					: "Cedar answered.";
+				const deck = context.includes("Review fixture cards") && !messages.some(m => m.role === "tool");
+				const call = {
+					index: 0,
+					id: "fixture-deck",
+					type: "function",
+					function: {
+						name: "ask",
+						arguments: JSON.stringify({
+							html: "<form><booldeck><card name='birch'>Keep birch?</card><card name='cedar'>Keep cedar?</card></booldeck></form>",
+						}),
+					},
+				};
 				const chunk = {
 					id: "reply",
 					object: "chat.completion.chunk",
 					model,
-					choices: [{ index: 0, delta: { content: answer }, finish_reason: "stop" }],
+					choices: [
+						{
+							index: 0,
+							delta: deck ? { role: "assistant", tool_calls: [call] } : { content: answer },
+							finish_reason: deck ? "tool_calls" : "stop",
+						},
+					],
 				};
 				return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
 					headers: { "Content-Type": "text/event-stream" },
@@ -233,7 +251,22 @@ test.skipIf(process.platform === "win32")(
 			await until(() => has("Cedar answered.") && !kiosk(), "the original chat after Kiosk");
 			terminal.write("\x1b[19;2~"); // Back to the resumed child for the exit checks.
 			await until(() => has("Blue recorded.") && !kiosk(), "the resumed child after answering");
-			terminal.write("/quit\r");
+			terminal.write("Review fixture cards\r");
+			await until(() => has("1 of 2") && has("Keep birch?"), "the live deck in its owner");
+			terminal.write("\x1b[18;2~");
+			await until(() => has("Cedar answered.") && !has("1 of 2"), "the other chat");
+			terminal.write(back);
+			await until(() => kiosk() && has("Keep cedar?"), "both named cards on the other chat's Kiosk");
+			const cardRow = screen().findLastIndex(line => line.includes("Keep cedar?"));
+			const cardCol = screen()[cardRow]!.indexOf("Keep cedar?") + 1;
+			terminal.write(`\x1b[<0;${cardCol};${cardRow + 1}M\x1b[<0;${cardCol};${cardRow + 1}m`);
+			await until(
+				() => !kiosk() && has("2 of 2") && has("Keep cedar?"),
+				"the selected live card after switching chats",
+			);
+			terminal.write("\t/quit"); // Give the composer the keys; quit without deciding either card.
+			await until(() => has("/quit"), "the quit command in the composer");
+			terminal.write("\r");
 			await until(() => has("Cedar answered.") && !has("Birch answered."), "the original chat after History closes");
 			terminal.write("/quit\r");
 			expect(await proc.exited).toBe(0);
