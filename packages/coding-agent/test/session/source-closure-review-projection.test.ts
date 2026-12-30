@@ -112,6 +112,54 @@ describe("source projection preserves unrelated working context", () => {
 		expect(buildBranchContext(projected).messages).toContainEqual(tail);
 	});
 
+	it("omits native inspections of a closed video file read and retains inspections of a different file", () => {
+		const records = (id: string) => {
+			const path = `${root}/${id}.mp4`;
+			const read: ToolCall = { type: "toolCall", name: "read", id: `read-${id}`, arguments: { path: `${id}.mp4` } };
+			const details = {
+				resolvedPath: path,
+				meta: { source: { type: "path", value: path } },
+			} satisfies ReadToolDetails;
+			const reference: ToolResultMessage = {
+				...result(read, details),
+				content: [{ type: "video", videoId: id, mimeType: "video/mp4", sourcePath: `local://${id}` }],
+			};
+			const frame: ToolCall = {
+				type: "toolCall",
+				name: "video_read",
+				id: `frame-${id}`,
+				arguments: { action: "read", video_id: id, start_seconds: 0, end_seconds: 1, modalities: ["frames"] },
+				providerMetadata: {
+					type: "video_read",
+					execution: "client",
+					providerItemId: `item-${id}`,
+					videoId: id,
+					startSeconds: 0,
+					endSeconds: 1,
+					modalities: ["frames"],
+				},
+			};
+			const inspection: ToolResultMessage = {
+				...result(frame, { action: "read", videoId: id }),
+				providerMetadata: { type: "video_read", execution: "client", output: { frames: [] } },
+			};
+			return [assistant(read), reference, assistant(frame), inspection];
+		};
+		const policy = close(SessionManager.inMemory(root), fileSource(`${root}/first.mp4`));
+		const open = records("second");
+		const projected = filterClosedMessages([...records("first"), ...open], policy);
+		expect(
+			projected.flatMap(m =>
+				m.role === "assistant" ? m.content.flatMap(b => (b.type === "toolCall" ? [b.id] : [])) : [],
+			),
+		).toEqual(["read-second", "frame-second"]);
+		expect(projected.flatMap(m => (m.role === "toolResult" ? [m.toolCallId] : []))).toEqual([
+			"read-second",
+			"frame-second",
+		]);
+		expect(projected).toContainEqual(open[3]);
+	});
+
 	it("preserves a separate open video's native frame result when a text file is closed", () => {
 		const chat = SessionManager.inMemory(root);
 		const policy = close(chat, closedFile);

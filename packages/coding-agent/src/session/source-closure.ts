@@ -281,7 +281,15 @@ function projection(messages: readonly AgentMessage[], policy: Closed): SourcePr
 		}
 	}
 	for (const m of messages) {
-		if (
+		// An ordinary read can introduce a native video under a kept URL rather than the
+		// file's path. Bind its typed reference to the read tool's recorded source.
+		if (m.role === "toolResult" && m.toolName === "read") {
+			const source = resolvedReadSource(m.details);
+			if (source && closed.has(source.id))
+				for (const block of m.content) {
+					if (block.type === "video") closedVideos.add(block.videoId);
+				}
+		} else if (
 			m.role === "custom" &&
 			m.customType === "video-attachment" &&
 			isRecord(m.details) &&
@@ -317,7 +325,11 @@ function projection(messages: readonly AgentMessage[], policy: Closed): SourcePr
 			m.role === "toolResult" &&
 			m.toolName !== "ask" &&
 			(closed.has(callSource({ name: m.toolName, id: m.toolCallId, arguments: {} }).id) ||
-				m.content.some(b => b.type !== "text" && media.has(mediaKey(b))))
+				m.content.some(b => b.type !== "text" && media.has(mediaKey(b))) ||
+				(m.toolName === "video_read" &&
+					isRecord(m.details) &&
+					typeof m.details.videoId === "string" &&
+					closedVideos.has(m.details.videoId)))
 		) {
 			ids.add(m.toolCallId);
 		} else if (m.role === "toolResult" && m.toolName === "grep" && hasFile) {
