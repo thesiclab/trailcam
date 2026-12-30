@@ -237,6 +237,57 @@ test("Anthropic OAuth authorizes the beta path and sends the previewed bytes", a
 	expect(paths).toEqual(["/v1/messages?beta=true"]);
 });
 
+test("only the verified Claude account and tenant survive bearer refresh on the exact issuer route", async () => {
+	const { model: fixture, call: template } = input();
+	const model = buildModel({
+		...fixture,
+		api: "anthropic-messages",
+		provider: "anthropic",
+		baseUrl: "https://api.anthropic.com",
+		compat: undefined,
+		isOAuth: true,
+	});
+	const call = { ...template, provider: model.provider, origin: model.baseUrl };
+	const first = { apiKey: "fixture-token-before", anthropicPrincipal: "a".repeat(64) };
+	const next = { ...first, apiKey: "fixture-token-after" };
+	const granted = await runSynthesis(model, first, call);
+	if (granted.kind !== "preview") throw new Error("expected offline preview");
+	const scoped = { ...call, route: granted.payload.route };
+	await expect(runSynthesis(model, next, scoped)).resolves.toMatchObject({
+		kind: "preview",
+		payload: { route: scoped.route },
+	});
+	expect(JSON.stringify(granted.payload)).not.toContain(first.apiKey);
+	expect(JSON.stringify(granted.payload)).not.toContain(first.anthropicPrincipal);
+	for (const credential of [
+		next.apiKey,
+		{ ...next, anthropicPrincipal: "b".repeat(64) },
+		{ apiKey: next.apiKey, commandKey: true as const },
+	]) {
+		await expect(runSynthesis(model, credential, scoped)).rejects.toMatchObject({ code: "unavailable" });
+	}
+	for (const changed of [
+		{ ...model, headers: { "x-tenant": "other" } },
+		{ ...model, requestModelId: "other" },
+		{ ...model, baseUrl: `${model.baseUrl}/other` },
+	]) {
+		await expect(runSynthesis(changed, next, scoped)).rejects.toMatchObject({ code: "unavailable" });
+	}
+	const legacy = await runSynthesis(model, first.apiKey, call);
+	if (legacy.kind !== "preview") throw new Error("expected offline preview");
+	const oldGrant = { ...call, route: legacy.payload.route };
+	await expect(runSynthesis(model, first, oldGrant)).resolves.toMatchObject({ kind: "preview" });
+	await expect(runSynthesis(model, next, oldGrant)).rejects.toMatchObject({ code: "unavailable" });
+	const proxy = { ...model, baseUrl: server.url.origin };
+	const proxyCall = { ...call, origin: proxy.baseUrl };
+	const proxyGrant = await runSynthesis(proxy, first, proxyCall);
+	if (proxyGrant.kind !== "preview") throw new Error("expected offline preview");
+	await expect(runSynthesis(proxy, next, { ...proxyCall, route: proxyGrant.payload.route })).rejects.toMatchObject({
+		code: "unavailable",
+	});
+	expect(bodies).toEqual([]);
+});
+
 test.each(["encoded", "oversize", "stalled"])(
 	"refuses a %s raw HTTP response before accepting a proposal",
 	async kind => {
@@ -281,25 +332,27 @@ test.each(["encoded", "oversize", "stalled"])(
 
 test("a command-backed key re-minted after consent keeps the route; other header changes still refuse", async () => {
 	const { model, call } = input();
-	const preview = await runSynthesis(model, "minted-1", { ...call, commandKey: true });
+	const preview = await runSynthesis(model, { apiKey: "minted-1", commandKey: true }, call);
 	if (preview.kind !== "preview") throw new Error("expected preview");
 	const authorized = {
 		...call,
-		commandKey: true,
 		route: preview.payload.route,
 		claim: (send: () => Promise<Response>) => send(),
 	};
-	await expect(runSynthesis(model, "minted-2", authorized)).resolves.toEqual({ kind: "output", output: proposal });
+	await expect(runSynthesis(model, { apiKey: "minted-2", commandKey: true }, authorized)).resolves.toEqual({
+		kind: "output",
+		output: proposal,
+	});
 	expect(auths).toEqual(["Bearer minted-2"]);
 	await expect(
 		runSynthesis(
 			{ ...model, headers: { ...model.headers, "OpenAI-Organization": "other-tenant" } },
-			"minted-2",
+			{ apiKey: "minted-2", commandKey: true },
 			authorized,
 		),
 	).rejects.toThrow("unavailable");
 	// A literal key stays bound by value.
-	await expect(runSynthesis(model, "minted-2", { ...authorized, commandKey: false })).rejects.toThrow("unavailable");
+	await expect(runSynthesis(model, "minted-2", authorized)).rejects.toThrow("unavailable");
 	expect(bodies).toHaveLength(1);
 });
 

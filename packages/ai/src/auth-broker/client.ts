@@ -445,7 +445,8 @@ export class AuthBrokerClient {
 		credential: AuthCredential,
 		signal?: AbortSignal,
 	): Promise<CredentialUploadResponse> {
-		const body: CredentialUploadRequest = { provider, credential };
+		const body: CredentialUploadRequest = { provider, credential: { ...credential } };
+		if (body.credential.type === "oauth") delete body.credential.anthropicIdentityProof;
 		return this.#request<CredentialUploadResponse>("POST", "/v1/credential", {
 			body,
 			schema: "credentialUploadResponseSchema",

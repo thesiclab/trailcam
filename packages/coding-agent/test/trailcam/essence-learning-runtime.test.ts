@@ -247,9 +247,7 @@ beforeEach(async () => {
 		modelRegistry: {
 			find: () => model,
 			getAvailable: () => [model],
-			hasCommandBackedApiKey: () => false,
-			authStorage: { credentials: { list: () => [] } },
-			peekApiKey: async () => "fixture",
+			peekApiKeyWithBinding: async () => ({ apiKey: "fixture" }),
 		},
 	} as unknown as ExtensionContext;
 });
@@ -746,8 +744,8 @@ test.each(["rewrite", "replacement", "malformed", "branch"])(
 test.each(["before confirmation", "during confirmation", "during dispatch"])(
 	"an unsent failed range with a journal rewrite %s is not sent",
 	async when => {
-		const peek = ctx.modelRegistry.peekApiKey;
-		ctx.modelRegistry.peekApiKey = async () => {
+		const peek = ctx.modelRegistry.peekApiKeyWithBinding;
+		ctx.modelRegistry.peekApiKeyWithBinding = async () => {
 			throw new Error(`Could not resolve private fixture credential at ${session}`);
 		};
 		await enable();
@@ -760,7 +758,7 @@ test.each(["before confirmation", "during confirmation", "during dispatch"])(
 		]);
 		const q = new LearningQueue(dir(), profile.learningKey());
 		expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable@credential", count: 1 }]);
-		ctx.modelRegistry.peekApiKey = peek;
+		ctx.modelRegistry.peekApiKeyWithBinding = peek;
 		idle = false;
 		const rewrite = () => {
 			fs.writeFileSync(session, fs.readFileSync(session, "utf8").replace("Original authorized text", "Changed"));
@@ -1107,7 +1105,9 @@ test("a command-backed key on a LAN model turns learning on, with a note that th
 	const fresh = profile.read()!;
 	const lan = { ...ctx.modelRegistry.find("fixture", "example")!, baseUrl: "http://192.168.6.56:11434/v1" };
 	Object.assign(ctx, { model: lan });
-	Object.assign(ctx.modelRegistry, { hasCommandBackedApiKey: () => true, peekApiKey: async () => "door-minted" });
+	Object.assign(ctx.modelRegistry, {
+		peekApiKeyWithBinding: async () => ({ apiKey: "door-minted", commandKey: true }),
+	});
 	const next = await runtime.enableAutomatic(ctx, fresh, engine);
 	expect(next).toMatchObject({ learning: { provider: "fixture", id: "example", baseUrl: lan.baseUrl } });
 	expect(notices).toEqual([
