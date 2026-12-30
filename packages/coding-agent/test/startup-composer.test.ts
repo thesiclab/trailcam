@@ -575,7 +575,7 @@ describe("startup prepaint frame", () => {
 			term.feed("\x1b[15;2~");
 			const { mode } = await adopt(lease, {}, "test", true);
 			const warn = vi.spyOn(mode, "showWarning");
-			const go = vi.spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+			const go = vi.spyOn(LiveWorkspace.prototype, "go").mockReturnValue(true);
 			await mode.init({ suppressWelcomeIntro: true, deferStartupSubmissions: true });
 			const unavailable = () => warn.mock.calls.filter(([text]) => text.includes("New live chats are unavailable"));
 			expect(unavailable()).toHaveLength(0);

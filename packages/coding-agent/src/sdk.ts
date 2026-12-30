@@ -506,6 +506,7 @@ import {
 import { cfgEditRecoverInlineEdits } from "./edit/settings";
 import { cfgGoalEnabled } from "./goals/settings";
 import {
+	cfgDisplaySplitToolDetails,
 	cfgImagesEvictionStep,
 	cfgImagesNoAutoResize,
 	cfgImagesBlockImages,
@@ -1160,6 +1161,8 @@ export interface CreateAgentSessionOptions {
 	 */
 	settingsManager?: Settings | Promise<Settings>;
 
+	/** Live workspace actions supplied by the interactive launcher, absent in single-session hosts. */
+	liveWorkspace?: Pick<ToolSession, "requestNewChat">;
 	/** Whether UI is available (enables interactive tools like ask). Default: false */
 	hasUI?: boolean;
 	/**
@@ -3009,6 +3012,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			advertiseVibeTools: options.advertiseVibeTools === true && isSubagentSession,
 			settingsApproval: options.settingsApproval === true && !isSubagentSession,
 			tuiTranscript,
+			get requestNewChat() {
+				return tuiTranscript && cfgDisplaySplitToolDetails.get(settings)
+					? options.liveWorkspace?.requestNewChat
+					: undefined;
+			},
 			replyFormats,
 			timedPromotion: options.timedPromotion ?? (options.printMode !== true || cfgAsyncPrintWake.get(settings)),
 			backgroundLifecycle: options.backgroundLifecycle ?? "externalHost",
@@ -6153,6 +6161,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			requireYieldTool: false,
 			// Subagent-only settings (e.g. `task.peerMessaging`) bind advisors too, though they share the primary's depth.
 			advisor: true,
+			requestNewChat: undefined,
 			getSessionId: () => {
 				const id = sessionManager.getSessionId?.();
 				return id ? `${id}-advisor` : null;
@@ -6653,6 +6662,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 		});
 		if (!restrictToolNames) {
 			cfgSessionToolGates.listen(session, () => reconcileGatedTools());
+			if (tuiTranscript && options.liveWorkspace)
+				cfgDisplaySplitToolDetails.listen(session, () => reconcileGatedTools());
 			// `find.enabled: auto` follows the judge role; a role change only touches
 			// the prompt when it actually adds or removes `find`.
 			cfgModelRoles.listen(session, () => reconcileGatedTools({ refreshPrompt: false }));

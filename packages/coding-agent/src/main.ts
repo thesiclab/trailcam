@@ -709,6 +709,12 @@ function rebuildScopedModelsInBackground(
  */
 const ORPHAN_HANGUP_GRACE_MS = 150_000;
 
+interface LiveChatLaunch {
+	argv: string[];
+	/** Bound only after the real renderer attaches; the tool roster is selected at ordinary session startup. */
+	requestNewChat?: () => boolean;
+}
+
 async function runInteractiveMode(
 	session: AgentSession,
 	version: string,
@@ -733,7 +739,7 @@ async function runInteractiveMode(
 	startupRestore?: () => Promise<RestoreOutcome>,
 	modelFallbackMessage?: string,
 	initialAudios?: AudioContent[],
-	workspaceArgs?: string[],
+	workspace?: LiveChatLaunch,
 	workspaceChild = false,
 ): Promise<void> {
 	// Captured before setup: the setup wizard may replace the model the fallback warning describes.
@@ -837,7 +843,7 @@ async function runInteractiveMode(
 				}),
 			);
 		const waitForPrivateDialogs =
-			automaticTutorial || workspaceArgs ? await captureStartupPrivateDialogs(init) : undefined;
+			automaticTutorial || workspace ? await captureStartupPrivateDialogs(init) : undefined;
 		if (!waitForPrivateDialogs) await init();
 
 		if (setupWizard && setupScenes.length > 0) await setupWizard.runSetupWizard(mode, setupScenes);
@@ -904,8 +910,14 @@ async function runInteractiveMode(
 		mode.collabController.startupComplete();
 		if (waitForPrivateDialogs && workspaceReady) await waitForPrivateDialogs();
 		const attached =
-			workspaceReady && joinLink === undefined && workspaceArgs && mode.enableLiveWorkspace(workspaceArgs);
+			workspaceReady && joinLink === undefined && workspace && mode.enableLiveWorkspace(workspace.argv);
 		if (workspaceChild && !attached) throw new CliUsageError("This chat could not attach to its live workspace.");
+		if (workspace) {
+			workspace.requestNewChat = attached ? () => mode.requestNewLiveChat() : undefined;
+			if (!attached && session.getAllToolNames().includes("new_chat")) {
+				await session.reconcileBuiltinTools({ refreshPrompt: false });
+			}
+		}
 		const offerTutorial = automaticTutorial && workspaceReady && !mode.composer.hasStartupSubmissions();
 		mode.releaseStartupSubmissions(workspaceReady && (joinLink === undefined || !!mode.collabGuest));
 		if (offerTutorial) mode.startTutorial({ requireEmptyDraft: true });
@@ -2621,7 +2633,13 @@ export async function runRootCommand(
 
 		const preloadProviderRegistrations =
 			isInteractive && autoResumed ? extensionsResult.runtime.pendingProviderRegistrations.slice() : [];
+		// --tools is validated before the renderer attaches. Reserve the eligible name, but refuse calls until then.
+		const workspace: LiveChatLaunch | undefined = workspaceArgs && {
+			argv: workspaceArgs,
+			requestNewChat: () => false,
+		};
 		const startupContext = {
+			liveWorkspace: workspace,
 			eventBus,
 			subagentEventBus,
 			preloadedExtensions: extensionsResult,
@@ -2908,7 +2926,7 @@ export async function runRootCommand(
 						: undefined,
 					modelFallbackMessage,
 					initialAudios,
-					workspaceArgs,
+					workspace,
 					workspaceChild,
 				);
 			} finally {
