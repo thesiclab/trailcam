@@ -85,7 +85,7 @@ On a page, **F7** and **F8** pick the previous or next thing in the photo, and t
 
 In the default fullscreen view, you can run multiple sessions in one terminal. Each is a chat you steer directly; helpers work on tasks within a chat. The chats share your profile and Mabus identity, but each keeps its own draft, history, tool activity and pending questions. Opening or switching chats keeps the current screen visible until the next chat draws.
 
-Press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another chat. Click a tree in Chat or use **Shift+F7** (previous) and **Shift+F8** (next) to switch. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a tree does not approve anything.
+Press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another chat. Click a landmark in Chat or use **Shift+F7** (previous) and **Shift+F8** (next) to switch. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a chat does not approve anything.
 
 There is no ten-chat limit. To jump straight to a chat, select it on Home.
 
