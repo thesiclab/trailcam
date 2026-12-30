@@ -228,6 +228,20 @@ describe("TerminalImages: kitty", () => {
 		expect(ids(sent, "p")).toEqual([idB!]);
 	});
 
+	it("deletes the previous owner's virtual placements by ID with the first replacement frame", () => {
+		const source = rig();
+		source.placeholders.set(true);
+		const block = paint(source.images, image("a"), { maxColumns: 2, fallback: "[a]" });
+		const { rows } = frame(source.images, [block]);
+		const shown = take(source.images, "alternate", rows[0]!.rows);
+		const idsToRetire = ids(shown, "p");
+		expect(idsToRetire).toHaveLength(1);
+		const next = rig();
+		next.images.enteredAlternate(source.images.alternateImageIds);
+		expect(take(next.images, "alternate", ["new chat"])).toBe(kittyDeleteAll() + kittyDelete(idsToRetire[0]!));
+		expect(take(next.images, "alternate", ["new chat"])).toBe("");
+	});
+
 	it("keeps kitty rows reserved and transmits nothing until the terminal is ready", () => {
 		const ready = signal(false);
 		const { images } = rig({}, { kittyReady: ready });

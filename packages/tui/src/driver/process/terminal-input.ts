@@ -275,7 +275,6 @@ export class ProcessTerminalInput implements TerminalInput {
 
 	// Keyboard negotiation.
 	#kittyFlags: number | null = null;
-	#kittyMainPushed = false;
 	#modifyOtherKeys = false;
 	#win32Input = false;
 	// Modes enabled after DECRQM confirmed them, restored on stop.
@@ -439,8 +438,10 @@ export class ProcessTerminalInput implements TerminalInput {
 		return () => this.#helloSettledListeners.delete(listener);
 	}
 
-	async start(): Promise<void> {
+	async start(inheritedVs16Wide?: boolean): Promise<void> {
 		if (this.#started) return;
+		this.#alternate = inheritedVs16Wide !== undefined;
+		if (inheritedVs16Wide !== undefined) this.#setVs16Wide(inheritedVs16Wide);
 		this.#started = true;
 		this.#lastIdempotentRestore = "";
 		this.#lastPopRestore = "";
@@ -618,7 +619,6 @@ export class ProcessTerminalInput implements TerminalInput {
 		}
 
 		this.#kittyFlags = null;
-		this.#kittyMainPushed = false;
 		this.#modifyOtherKeys = false;
 		this.#win32Input = false;
 		this.#decoder.kitty = false;
@@ -751,12 +751,12 @@ export class ProcessTerminalInput implements TerminalInput {
 		this.#alternate = alternate;
 		const scroll = this.#alternateScroll ? (alternate ? ALTERNATE_SCROLL_ON : ALTERNATE_SCROLL_OFF) : "";
 		if (this.#kittyFlags !== null) {
-			// Kitty has one stack per screen. A reply can arrive after we entered the alternate screen.
-			if (alternate) return { before: "", after: `\x1b[>${this.#kittyFlags}u${scroll}` };
-			// Re-assert the main screen flags when already pushed (some ConPTY builds drop them on ?1049l).
-			const main = this.#kittyMainPushed ? `\x1b[=${this.#kittyFlags};1u` : `\x1b[>${this.#kittyFlags}u`;
-			this.#kittyMainPushed = true;
-			return { before: `\x1b[<u${scroll}`, after: main };
+			// Kitty keeps one stack per screen. Own a push only on the active screen, so a
+			// fullscreen handoff can balance it without briefly visiting the shell.
+			return {
+				before: `\x1b[<u${alternate ? "" : scroll}`,
+				after: `\x1b[>${this.#kittyFlags}u${alternate ? scroll : ""}`,
+			};
 		}
 		// modifyOtherKeys is one global flag: re-assert on entry, never reset on exit.
 		if (alternate) return { before: "", after: `${this.#modifyOtherKeys ? "\x1b[>4;2m" : ""}${scroll}` };
@@ -1105,7 +1105,7 @@ export class ProcessTerminalInput implements TerminalInput {
 
 	/** Whether to measure the U+FE0F advance: an unknown profile that 2027 did not settle, still in startup. */
 	#emojiProbeNeeded(): boolean {
-		if (!this.#startup || insideMultiplexer(this.#env)) return false;
+		if (!this.#startup || this.#alternate || insideMultiplexer(this.#env)) return false;
 		if (TERMINAL_PROFILES[this.#identity.id].emojiVs16 !== "probe") return false;
 		return this.#graphemeStatus === null || this.#graphemeStatus === 0;
 	}
@@ -1183,7 +1183,6 @@ export class ProcessTerminalInput implements TerminalInput {
 		const flags = (this.#conpty ? 1 : 5) | (reported & 2);
 		out += `\x1b[>${flags}u`;
 		this.#kittyFlags = flags;
-		this.#kittyMainPushed = !this.#alternate;
 		this.#decoder.kitty = true;
 		this.#port.write(out);
 		this.#update({ kittyKeyboard: true });

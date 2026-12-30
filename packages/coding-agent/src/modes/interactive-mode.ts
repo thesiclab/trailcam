@@ -151,7 +151,7 @@ import {
 import { type AiuTotals, sessionAiu } from "../session/aiu-billing";
 import { formatScheduledStatus, scheduledStatusRefreshMs } from "../session/scheduled-prompts";
 import type { TranscriptEntryLike } from "../session/transcript/transcript-entry";
-import { shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
+import { collabGuestConnected, shouldHidePrivateTurnHistory } from "../session/collab-private-turn";
 import { findDraftReplyEntry } from "../session/transcript/reply";
 import {
 	type BashExecutionMessage,
@@ -341,11 +341,22 @@ import type { ConversationPosition } from "./utils/conversation-position";
 import { feedback, type ShowStatusOptions } from "./view-model/chrome/status-notice";
 import { DEFAULT_FIGURE_CELL, type FigureCell, figureMaxRows } from "../ui/transcript/figures/svg";
 import {
+	findSessionContinuation,
 	isForeignSession,
 	listRecentSessions,
 	readSessionInfo,
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
+import { readBoard } from "../trailcam/work-kiosk-board";
+import {
+	cleanLabel,
+	localWork,
+	pendingQuestions,
+	KioskHistory,
+	type KioskJump,
+	type Question,
+} from "../trailcam/work-kiosk";
+import { KioskPage } from "../ui/scene/kiosk-page";
 import { ChangesPage } from "../ui/scene/changes-page";
 import { helperFacts, HelpersPage } from "../ui/scene/helpers-page";
 import { HomePage, type OpenJob } from "../ui/scene/home-page";
@@ -354,7 +365,9 @@ import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
-import { LiveWorkspace, type ChatSummary, type WorkspaceDraft } from "./interactive/live-workspace";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
+import { isWorkspaceMember } from "./interactive/workspace-screen";
+import { LiveWorkspace, type ChatSummary } from "./interactive/live-workspace";
 import { stepTitle, treeOf, viewStep } from "../ui/scene/steps";
 import { memoryPages } from "../trailcam/essence/pages";
 import { readOtherWindows } from "./interactive/other-windows";
@@ -875,9 +888,44 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #places: Places;
 	readonly #workspace = signal<LiveWorkspace | undefined>(undefined);
 	readonly #liveRun = signal(false);
+	#kiosk!: KioskPage;
+	#kioskReturn?: string;
+	readonly #kioskRevision = signal(0);
+	readonly #journalQuestions = computed(() => {
+		this.#liveIdentityRevision();
+		this.#kioskRevision();
+		return pendingQuestions(this.sessionManager.getBranchView(), !shouldHidePrivateTurnHistory(this.sessionManager));
+	});
+	readonly #dialogQuestion = computed((): Question | undefined => {
+		const blocked = waitingOnUser();
+		const review = this.#extensionUiController?.kioskReview();
+		if (!blocked && !review) return;
+		return {
+			id: `dialog:${Bun.randomUUIDv7()}`,
+			dialog: true,
+			text: cleanLabel(
+				this.session.obfuscator?.obfuscate(blocked?.msg || review || "") ||
+					blocked?.msg ||
+					review ||
+					(blocked?.kind === "question" ? "Answer the open question" : "Review the approval"),
+			),
+		};
+	});
+	readonly #kioskQuestions = computed(() => {
+		const d = this.#dialogQuestion();
+		const questions = this.#journalQuestions();
+		const calls = waitingOnUser()?.callIds;
+		// The durable question is the same row before, during and after a live form.
+		if (d && questions.some(q => q.callId && calls?.includes(q.callId)))
+			return questions.map(q => (q.callId && calls?.includes(q.callId) ? { ...q, dialog: true } : q));
+		return d ? [d, ...questions] : questions;
+	});
+	readonly #kioskWork = computed(() =>
+		localWork(this.#frame.workShelf.todo.phases(), this.#frame.workShelf.helpers()),
+	);
 	readonly #liveIdentityRevision = signal(0);
 	readonly #chatRows = computed<readonly ChatSummary[]>(() => {
-		const here = this.#openJob(false);
+		const here = { ...this.#openJob(false), questions: this.#kioskQuestions(), work: this.#kioskWork() };
 		const reported = this.#workspace()?.chats();
 		return reported?.some(row => row.id === here.id)
 			? reported.map(row => (row.id === here.id ? here : row))
@@ -2008,6 +2056,19 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.trail.set(this.#details.trail);
 		this.#places = this.#makePlaces();
 		this.#frame.places.set(this.#places);
+		this.#frame.onPageKey = key => {
+			if (key.kind === "release" || this.#tutorial.peek()) return;
+			if (this.#workspaceKey(key) || this.#places.navigate(key) || this.#places.key(key) || this.#foldWoods(key))
+				return;
+			if (this.#places.place() === "item17" && this.#inputController.runItem17Shortcut(key)) return;
+			if (this.keybindings.matches(key, "app.clear")) this.#inputController.handleCtrlC(false);
+			else if (this.keybindings.matches(key, "app.exit")) this.#inputController.handleCtrlD();
+			else if (
+				this.keybindings.matches(key, "app.interrupt") &&
+				(this.working === "turn" || this.session.isStreaming)
+			)
+				this.#inputController.handleInterrupt();
+		};
 		this.#effect(() => {
 			const { dock } = this.shell;
 			const request = dock.slot("approval").view() ?? dock.slot("ask").view();
@@ -2038,6 +2099,25 @@ export class InteractiveMode implements InteractiveModeContext {
 							: this.#places.key(key)) ||
 						this.#foldWoods(key)),
 			),
+		);
+		// While the board covers a waiting control, a navigation key must never become its answer.
+		this.#eventBusUnsubscribers.push(
+			this.shell.interceptInput(event => {
+				if (this.#tutorial.peek() || !this.splitToolDetails || !this.#dialogQuestion() || this.collabGuest)
+					return false;
+				if (event.type === "key" && event.key.id === "shift+f4") return this.#workspaceKey(event.key);
+				if (this.#places.place() !== "kiosk") return false;
+				if (event.type === "paste") return true;
+				if (event.type !== "key") return false;
+				const key = event.key;
+				if (key.kind !== "release") {
+					if (key.id === "escape") {
+						if (!this.#kiosk.back()) this.#places.go("chat");
+					} else if (!this.#foldWoods(key) && !this.#places.navigate(key) && !this.#kiosk.key?.(key))
+						this.#places.key(key);
+				}
+				return true;
+			}),
 		);
 		// The input would select text with these before the pane saw them; without a pinned call it still does.
 		this.composer.addKeyHandler(
@@ -2201,8 +2281,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#cleanseController = new CleanseCommandController(this);
 		this.#extensionUiController = new ExtensionUiController(this);
 		this.#extensionUiController.changes = {
-			shown: () => this.#places.place() !== "changes" && this.#places.pages.changes.stand.count() > 0,
-			open: () => this.#places.go("changes"),
+			shown: () => this.#places.place() !== "kiosk" && this.#kiosk.changes.stand.count() > 0,
+			open: () => {
+				this.#kiosk.showDiff();
+				this.#places.go("kiosk");
+			},
 		};
 		this.#eventController = new EventController(this);
 		this.#commandController = new CommandController(this);
@@ -2437,7 +2520,38 @@ export class InteractiveMode implements InteractiveModeContext {
 	}
 
 	#makePlaces(): Places {
-		const { composer, shell } = this;
+		const { shell } = this;
+		const archive = new KioskHistory();
+		this.#kiosk = new KioskPage(
+			{
+				live: () => (this.collabGuest ? [] : this.#chatRows()),
+				request: () =>
+					(this.shell.dock.slot("approval").view() ?? this.shell.dock.slot("ask").view()) as UiNode | undefined,
+				board: signal =>
+					this.collabGuest
+						? Promise.resolve({ config: {}, facts: [] })
+						: readBoard(this.settings.getAgentDir(), signal),
+				saved: (signal, publish) =>
+					this.collabGuest
+						? Promise.resolve([])
+						: archive.read(
+								this.sessionManager.getSessionDir(),
+								this.sessionManager.getSessionFile(),
+								signal,
+								publish,
+							),
+				chat: (chat, question, helper) =>
+					void this.#openFromHome(
+						{ id: chat.id, path: chat.path ?? "" },
+						{ page: "chat", from: this.sessionManager.getSessionId(), question, helper },
+					),
+				link: url => this.openInBrowser(url),
+			},
+			new ChangesPage(
+				() => this.#details.trail.steps().flatMap(step => step.calls),
+				() => this.viewSession.sessionManager.getCwd(),
+			),
+		);
 		return new Places(
 			{
 				home: new HomePage({
@@ -2451,13 +2565,21 @@ export class InteractiveMode implements InteractiveModeContext {
 					open: session => void this.#openFromHome(session),
 					refuse: name => this.showStatus(`"${name}" is open in another window. Go there to work on it.`),
 				}),
-				changes: new ChangesPage(
-					() => this.#details.trail.steps().flatMap(step => step.calls),
-					() => this.viewSession.sessionManager.getCwd(),
-				),
+				kiosk: this.#kiosk,
 				item17: item17ScenePage(this),
 				memory: new MemoryPage(
-					() => memoryPages(this.sessionManager.getCwd()),
+					() => {
+						const session = this.sessionManager.getSessionId();
+						return memoryPages(
+							this.sessionManager.getCwd(),
+							undefined,
+							undefined,
+							() =>
+								this.sessionManager.getSessionId() === session &&
+								!this.collabGuest &&
+								!collabGuestConnected(this.sessionManager),
+						);
+					},
 					() => {
 						const used = new Set<string>();
 						for (const step of this.#details.trail.steps())
@@ -2469,6 +2591,13 @@ export class InteractiveMode implements InteractiveModeContext {
 							}
 						return used;
 					},
+					(title, text, signal) =>
+						this.#extensionUiController.showHookEditor(
+							title,
+							text,
+							{ hostOnly: true, signal },
+							{ document: true },
+						),
 				),
 				helpers: new HelpersPage(
 					this.#frame.workShelf.helpers,
@@ -2484,8 +2613,8 @@ export class InteractiveMode implements InteractiveModeContext {
 					},
 				),
 			},
-			() => shell.focused() === composer.field && composer.text() === "" && composer.pendingImages.length === 0,
-			this.splitToolDetails && this.session.messages.length === 0 ? "home" : "chat",
+			() => shell.focused() === this.#frame.pageField,
+			this.splitToolDetails && this.session.messages.length === 0 && !isWorkspaceMember() ? "home" : "chat",
 			this.#conversationStand,
 		);
 	}
@@ -2547,8 +2676,16 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (this.#workspace.peek()) return true;
 		const workspace = new LiveWorkspace(
 			{
-				suspend: run => this.suspend(run),
-				showChat: () => this.#places.go("chat"),
+				woodsFolded: this.#frame.woodsFolded,
+				suspend: async (run, retainedScreen) => {
+					if (this.#places.place() === "kiosk") this.#places.dispose();
+					try {
+						await this.suspend(run, retainedScreen);
+					} finally {
+						if (this.#places.place() === "kiosk") this.#places.begin();
+					}
+				},
+				showChat: jump => void this.#showChat(jump),
 				showHome: () => this.#places.go("home"),
 				error: message => this.showError(message),
 				draft: (draft, send) => {
@@ -2615,7 +2752,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 		this.#effect(() => {
 			const chat = this.#openJob(false);
-			// Deliberately no dialog, transcript, tool arguments or result bytes in the directory.
+			// Private inherited IPC only: labels and stable targets, never controls or tool payloads.
 			workspace.update({
 				id: chat.id,
 				name: chat.name,
@@ -2630,6 +2767,8 @@ export class InteractiveMode implements InteractiveModeContext {
 							? "Working"
 							: "Idle",
 				question: chat.question,
+				questions: this.#kioskQuestions(),
+				work: this.#kioskWork(),
 				waitingSince: chat.waitingSince,
 				helpers: chat.helpers,
 			});
@@ -2650,19 +2789,37 @@ export class InteractiveMode implements InteractiveModeContext {
 		else this.#activeWorkspace()?.go({ id });
 	}
 
-	#newLiveChat(draft?: WorkspaceDraft): void {
+	// Until startup decides whether this launch supports live chats, remember an explicit new-chat key.
+	#startupWorkspace: "pending" | "requested" | undefined = "pending";
+
+	#newLiveChat(): void {
 		const workspace = this.#activeWorkspace();
-		if (workspace) workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd(), draft } });
+		if (workspace) workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd() } });
 		else {
-			if (draft) this.composer.setRichText(draft.rich, draft.images, draft.links, draft.audios, draft.audioLinks);
 			this.showWarning("New live chats are unavailable for this launch. Your current chat is unchanged.");
 		}
 	}
 
 	#workspaceKey(key: KeyEvent): boolean {
+		if (key.kind !== "release" && key.id === "shift+f4" && !this.collabGuest) {
+			const back = this.#kioskReturn;
+			if (
+				back &&
+				back !== this.sessionManager.getSessionId() &&
+				this.#activeWorkspace() &&
+				this.#chatRows().some(row => row.id === back)
+			)
+				this.#activeWorkspace()!.go({ id: back, jump: { page: "kiosk" } });
+			else {
+				this.#kiosk.back();
+				this.#places.go("kiosk");
+			}
+			return true;
+		}
 		if (key.kind === "release" || key.id !== "shift+f5" || !["chat", "home"].includes(this.#places.place()))
 			return false;
-		this.#newLiveChat();
+		if (!this.#activeWorkspace() && this.#startupWorkspace) this.#startupWorkspace = "requested";
+		else this.#newLiveChat();
 		return true;
 	}
 
@@ -2688,7 +2845,69 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 	}
 
-	async #openFromHome(session: SavedSession | undefined): Promise<boolean> {
+	async #showChat(jump?: KioskJump): Promise<void> {
+		if (jump?.page === "kiosk") {
+			this.#kioskReturn = undefined;
+			this.#kiosk.back();
+			this.#places.go("kiosk");
+			return;
+		}
+		this.#places.go("chat");
+		this.#kioskReturn = jump?.from;
+		if (!jump) return;
+		if (this.viewSession !== this.session) await this.unfocusSession();
+		if (jump.helper) {
+			this.#focusSubagentFromHud(jump.helper);
+			return;
+		}
+		if (!jump.question) return;
+		const q = this.#kioskQuestions().find(p => p.id === jump.question?.id);
+		if (!q) {
+			this.showStatus("That request is no longer pending. Shift+F4 returns to Kiosk.");
+			return;
+		}
+		this.#details.showTranscript();
+		if (q.dialog) {
+			const wait = waitingOnUser();
+			const call = this.#details.trail
+				.steps()
+				.flatMap(s => s.calls)
+				.find(c =>
+					q.callId
+						? c.id === q.callId
+						: wait?.callIds?.includes(c.id) ||
+							(!wait?.callIds && c.name === "ask" && ["running", "pending"].includes(c.status())),
+				);
+			if (call) {
+				const block = this.shell.transcript.blocks().find(b => {
+					const e = this.#presenter.transcriptEntry(b);
+					return e?.kind === "tool" && e.tool.call?.id === call.id;
+				});
+				if (block) this.shell.transcript.reveal(block);
+			}
+			if (!this.#extensionUiController.focusAsk(q.control) && !q.callId) {
+				const approval = this.shell.dock.slot("approval").view();
+				if (approval) this.shell.focus(approval as UiNode);
+			}
+		} else {
+			const id = this.sessionManager.getSessionId();
+			const entry = q.entry;
+			if (!entry) return;
+			const target = this.#selectorController.replyTargetOf(id, entry);
+			if (!target) return;
+			this.composer.replyTarget.set({ ...target, excerpt: q.text, decisionId: q.id });
+			this.#selectorController.focusActiveEditorArea();
+			if (!this.#presenter.revealReply(id, entry, q.callId)) {
+				// Compaction may have hidden the original. Expand this replay only, never change the user’s setting.
+				await this.renderInitialMessages({ expandCompacted: true });
+				if (this.#places.place() === "chat" && this.viewSession.sessionManager.getSessionId() === id)
+					if (!this.#presenter.revealReply(id, entry, q.callId))
+						this.showStatus("Source not visible in this transcript; the reply is targeted to its saved message.");
+			}
+		}
+	}
+
+	async #openFromHome(session: Pick<SavedSession, "id" | "path"> | undefined, jump?: KioskJump): Promise<boolean> {
 		if (!session) {
 			this.#places.go("chat");
 			return true;
@@ -2699,22 +2918,22 @@ export class InteractiveMode implements InteractiveModeContext {
 				session.id === this.sessionManager.getSessionId() ||
 				(workspace && this.#chatRows().some(chat => chat.id === session.id))
 			) {
-				this.#selectChat(session.id);
+				if (session.id === this.sessionManager.getSessionId()) await this.#showChat(jump);
+				else workspace!.go({ id: session.id, jump });
 				return true;
 			}
-			if (!workspace) {
-				if (this.collabGuest || !(await this.#mayLeaveChat())) return false;
-				const opened = await this.#selectorController.handleResumeSession(session.path, {
-					followContinuation: true,
-				});
-				if (opened) this.#places.go("chat");
-				return opened;
+			if (!session.path) {
+				this.showWarning("That chat is no longer open.");
+				return false;
 			}
-			const elsewhere = await readOtherWindows([session.id]);
+			if (this.collabGuest) return false;
+			const continuation = await findSessionContinuation(session.path);
+			const target = continuation?.session ?? session;
+			const elsewhere = await readOtherWindows([target.id]);
 			if (
 				!elsewhere.open ||
-				elsewhere.open.has(session.id) ||
-				elsewhere.hosts.some(host => host.sessionId === session.id)
+				elsewhere.open.has(target.id) ||
+				elsewhere.hosts.some(host => host.sessionId === target.id)
 			) {
 				this.showWarning(
 					elsewhere.open
@@ -2723,7 +2942,13 @@ export class InteractiveMode implements InteractiveModeContext {
 				);
 				return false;
 			}
-			workspace.go({ id: session.id, open: { cwd: this.sessionManager.getCwd(), file: session.path } });
+			if (!workspace) {
+				if (!(await this.#mayLeaveChat())) return false;
+				const opened = await this.#selectorController.handleResumeSession(target.path, { continuation });
+				if (opened) await this.#showChat(jump);
+				return opened;
+			}
+			workspace.go({ id: target.id, jump, open: { cwd: this.sessionManager.getCwd(), file: target.path } });
 			return true;
 		} catch (error) {
 			this.showError(errorMessage(error));
@@ -2731,53 +2956,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		}
 	}
 
-	/** Typing at Home starts real work in a new owner; the draft travels over its private IPC, not argv. */
-	#submitFromPages(): void {
-		const submit = this.composer.onSubmit;
-		this.composer.onSubmit = (text, richText) => {
-			const home = untrack(this.#places.place) === "home";
-			const command = /^\s*(?:[/!]|\$\s)/.test(text);
-			if (
-				!home ||
-				command ||
-				this.collabGuest ||
-				this.approvalOwnsComposer ||
-				(!this.#inputPending() && !this.session.isStreaming && this.session.messages.length === 0)
-			) {
-				this.#places.go("chat");
-				return submit?.(text, richText);
-			}
-			const c = this.composer;
-			const draft: WorkspaceDraft = {
-				rich: richText,
-				images: c.pendingImages.splice(0),
-				links: c.pendingImageLinks.splice(0),
-				audios: c.pendingAudios.splice(0),
-				audioLinks: c.pendingAudioLinks.splice(0),
-			};
-			if (this.#activeWorkspace()) return this.#newLiveChat(draft);
-			void (async () => {
-				const before = this.sessionManager.getSessionId();
-				try {
-					if (await this.#mayLeaveChat()) await this.handleNewCommand();
-				} catch (error) {
-					this.showError(errorMessage(error));
-				}
-				if (this.sessionManager.getSessionId() === before)
-					return c.setRichText(draft.rich, draft.images, draft.links, draft.audios, draft.audioLinks);
-				this.#places.go("chat");
-				c.pendingImages.push(...draft.images);
-				c.pendingImageLinks.push(...draft.links);
-				c.pendingAudios.push(...draft.audios);
-				c.pendingAudioLinks.push(...draft.audioLinks);
-				submit?.(text, richText);
-			})();
-		};
-	}
-
 	#foldWoods(key: KeyEvent): boolean {
 		if (key.kind === "release" || key.id !== "f3") return false;
 		this.#frame.woodsFolded.update(folded => !folded);
+		this.#workspace.peek()?.woodsToggled();
 		return true;
 	}
 
@@ -2827,7 +3009,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			host.onFrame(frame => {
 				const privateDialog =
 					!!this.#tutorial.peek() ||
-					untrack(this.#places.place) === "memory" ||
+					["memory", "kiosk"].includes(untrack(this.#places.place)) ||
 					this.#privatePlanReview ||
 					this.#extensionUiController.privateDialogActive;
 				// Keep private rows out of snapshots, recording seeds and the first public frame's outgoing history.
@@ -3122,7 +3304,6 @@ export class InteractiveMode implements InteractiveModeContext {
 
 		this.#inputController.setupKeyHandlers();
 		this.#inputController.setupEditorSubmitHandler();
-		this.#submitFromPages();
 		this.#frame.releaseStartupInput({ replay: true });
 		if (this.#eventBus) {
 			this.#observerRegistry.subscribeToEventBus(this.#eventBus, this.#subagentEventBus ?? this.#eventBus);
@@ -3274,6 +3455,10 @@ export class InteractiveMode implements InteractiveModeContext {
 			}),
 			this.session.subscribe(event => {
 				this.#followTrayMain(event);
+				if (event.type === "message_end") {
+					// message_end can reach the board before the journal append, while the form is already waiting.
+					void this.session.settleInFlightMessagePersistence().then(() => this.#kioskRevision.update(n => n + 1));
+				} else if (event.type === "agent_end") this.#kioskRevision.update(n => n + 1);
 				if (event.type === "model_changed") this.session.prewarmModelConnection();
 				if (event.type === "config_warnings_changed") this.#syncHeaderExtras();
 				// A terminal provider failure is not a loop yield: resubmitting would only append turns.
@@ -3351,7 +3536,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			this.loopModeEnabled ||
 			this.goalModeEnabled ||
 			this.#pendingSubmittedInput !== undefined ||
-			shell.focused() !== composer.field ||
+			shell.focused() !== this.#frame.defaultField() ||
 			(options?.requireEmptyDraft &&
 				(composer.text().length ||
 					composer.waitingForAttachments() ||
@@ -3376,17 +3561,22 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	/** Dispatch each early Enter only while its settled launch destination still owns input. */
 	releaseStartupSubmissions(destinationReady: boolean): void {
+		const requestedChat = this.#startupWorkspace === "requested";
+		this.#startupWorkspace = undefined;
+		if (requestedChat) this.#newLiveChat();
 		const composer = this.composer;
+		// Enter was pressed in Chat; visiting another tab does not revoke that submission.
+		const inputFree = () => this.shell.focused() === this.#frame.defaultField();
 		const guest = this.collabGuest;
 		const session = this.sessionManager.getSessionId();
 		const cwd = this.sessionManager.getCwd();
 		void composer.releaseStartupSubmissions(async () => {
 			await this.waitForSubmissionDispatches();
-			if (destinationReady && this.isInitialized && this.shell.focused() !== composer.field) {
+			if (destinationReady && this.isInitialized && !inputFree()) {
 				const { promise, resolve } = Promise.withResolvers<void>();
 				const stop = createRoot(dispose => {
 					effect(() => {
-						if (this.shell.focused() !== composer.field) return;
+						if (!inputFree()) return;
 						dispose();
 						resolve();
 					});
@@ -3404,7 +3594,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				this.collabGuest === guest &&
 				this.sessionManager.getSessionId() === session &&
 				this.sessionManager.getCwd() === cwd &&
-				this.shell.focused() === composer.field
+				inputFree()
 			);
 		});
 	}
@@ -4897,7 +5087,6 @@ export class InteractiveMode implements InteractiveModeContext {
 			const keys = this.#extensionUiController.askKeyHints();
 			return keys === undefined ? ASK_COMPOSER_HINT : [{ t: keys, s: "dim" }];
 		}
-		if (this.splitToolDetails && this.#places.place() === "home") return [{ t: "Start a new job", s: "dim" }];
 		return resolveComposerHint({
 			runningAgents:
 				this.#frame.splitDetails() && this.hud.subagents.entries().length ? 0 : this.#runningSubagentCount,
@@ -7820,6 +8009,20 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.syncComposerState();
 	}
 
+	get chatInputHidden(): boolean {
+		return this.#frame.defaultField() === this.#frame.pageField;
+	}
+
+	get kioskCoversDialog(): boolean {
+		return (
+			this.splitToolDetails &&
+			!this.collabGuest &&
+			!this.#tutorial.peek() &&
+			this.#places.place() === "kiosk" &&
+			!!this.#dialogQuestion()
+		);
+	}
+
 	interceptInput(handler: InputInterceptor): () => void {
 		return this.shell.interceptInput(handler);
 	}
@@ -7828,14 +8031,17 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.shell.addGlobalKeyHandler(handler);
 	}
 
-	async suspend<R>(run: () => Promise<R>): Promise<R> {
+	async suspend<R>(
+		run: (screen?: RetainedScreen) => Promise<R>,
+		retainedScreen?: () => RetainedScreen | undefined,
+	): Promise<R> {
 		const host = this.shell.host;
 		if (!host) return await run();
 		try {
-			return await host.suspend(async () => {
+			return await host.suspend(async screen => {
 				setTerminalTitleHandoff(true);
-				return await run();
-			});
+				return await run(screen);
+			}, retainedScreen);
 		} finally {
 			// The handoff left enhanced paste off with the other input modes.
 			setTerminalTitleHandoff(false);
@@ -7874,7 +8080,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				const held = focused !== null && (focused === view.node || within(focused, view.node));
 				if (frame.editorArea.peek() === view.node) {
 					frame.editorArea.set(undefined);
-					this.shell.setHome(this.composer.field);
+					this.shell.setHome(frame.defaultField());
 				}
 				view.dispose();
 				if (held) this.shell.focus(null);
@@ -8455,7 +8661,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		const idle =
 			!this.session.isStreaming &&
 			!this.shell.overlays.open() &&
-			this.shell.focused() === this.composer.field &&
+			this.shell.focused() === this.#frame.defaultField() &&
 			untrack(this.composer.text).trim() === "";
 		if (!idle) {
 			this.#wrappedOfferTimer = setTimeout(() => this.#offerWrappedWhenIdle(report), WRAPPED_OFFER_RETRY_MS).unref();

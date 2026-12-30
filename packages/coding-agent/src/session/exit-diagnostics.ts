@@ -370,6 +370,9 @@ export function sessionExitFollowsLastMessage(entries: readonly SessionEntry[]):
 	return false;
 }
 
+export const PROCESS_EXIT_TOOL_RESULT =
+	"Previous Trailcam process exited before this tool returned; its outcome is unknown.";
+
 /** Pairs unresolved calls at the end of an interrupted turn with result messages. */
 export function createInterruptedToolResults(
 	entries: readonly SessionEntry[],
@@ -412,7 +415,7 @@ export function createInterruptedToolResults(
 					text:
 						context === "fork"
 							? "Owned by the parent session, which may still be running this tool; its outcome is unknown."
-							: "Previous Trailcam process exited before this tool returned; its outcome is unknown.",
+							: PROCESS_EXIT_TOOL_RESULT,
 				},
 			],
 			isError: true,

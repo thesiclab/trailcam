@@ -1627,6 +1627,8 @@ export interface ProviderInputTransformation {
 
 /** Snapshot of the session entry being replied to. */
 export interface MessageReplyTarget {
+	/** Local identity of the selected decision within this source entry, when replying from Kiosk. */
+	decisionId?: string;
 	/** Session entry ID of the target message or tool result. */
 	id: string;
 	/** One-line preview shown in the composer and transcript. */

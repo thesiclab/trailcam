@@ -18,6 +18,7 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 			startup: { checkUpdate: false, setupWizard: false },
 			title: { icons: "boring" },
 			composer: { shape: "borderless", predictions: false },
+			tui: { mouse: true },
 			modelRoles: { default: "local/forest" },
 		}),
 	);
@@ -92,12 +93,150 @@ async function inWorkspace(home: string, baseUrl: string, args: string[], run: (
 	}
 }
 
+test.skipIf(process.platform === "win32")(
+	"clicking between chats preserves the Forest size chosen with F3",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-forest-size-");
+		const hook = tmp.join("pause-child.ts");
+		await Bun.write(
+			hook,
+			`export default pi => pi.on("session_start", async (_, ctx) => {
+				if (process.env.TRAILCAM_WORKSPACE_CHILD !== "1") return;
+				ctx.ui.setEditorText("Waiting before workspace attachment");
+				const gate = Promise.withResolvers();
+				const off = ctx.ui.onTerminalInput(data => {
+					if (data !== "#") return;
+					gate.resolve();
+					return { consume: true };
+				});
+				await gate.promise;
+				off();
+				ctx.ui.setEditorText("");
+			});`,
+		);
+		const trust = Bun.spawn([resolve(import.meta.dir, "../../../../trailcam"), "trust", hook], {
+			cwd: tmp.path(),
+			env: { HOME: tmp.path(), PATH: process.env.PATH, TRAILCAM_NO_ESSENCE: "1" },
+			stdin: new Blob(["y\n"]),
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		if ((await trust.exited) !== 0) throw new Error(await new Response(trust.stderr).text());
+		const args = ["--trusted-extension", hook];
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", args, async ({ key, see, text }) => {
+			await see(s => s.includes("Open Chats"), "Home");
+			key("\r");
+			key("/rename Cedar\r");
+			await see(s => s.includes("Cedar") && !s.includes("/rename Cedar") && s.includes("idle"), "first tree");
+			key("draft one");
+			await see(s => s.includes("draft one"), "first draft");
+			key("\x1b[15;2~"); // Shift+F5
+			await see(s => s.includes("Waiting before workspace attachment") && s.includes("▀▀▀"), "child startup");
+			key("\x1bOR"); // F3 while startup still owns the screen
+			await see(s => s.includes("Waiting before workspace attachment") && !s.includes("▀▀▀"), "early F3");
+			key("#"); // Release session_start; only now can the child attach.
+			await see(s => s.includes("Cedar") && s.includes("switch chats") && !s.includes("draft one"), "new chat");
+			key("/rename Birch\r");
+			await see(s => s.includes("Birch") && !s.includes("/rename Birch"), "second tree");
+			key("draft two");
+
+			// Measure the actual photo between the tabs and the tree labels.
+			const names = (rows: string[]) => rows.findIndex(row => row.includes("Cedar") && row.includes("Birch"));
+			const height = (s: string) => {
+				const rows = s.split("\n");
+				const tabs = rows.findIndex(row => row.includes("Item 17") && row.includes("Memory"));
+				return tabs < 0 || names(rows) < 0 ? -1 : names(rows) - tabs - 1;
+			};
+			const click = (name: string) => {
+				const rows = text().split("\n");
+				const row = names(rows);
+				const cell = `${rows[row]!.indexOf(name) + 1};${row + 1}`;
+				key(`\x1b[<0;${cell}M\x1b[<0;${cell}m`);
+			};
+			await see(s => s.includes("draft two") && height(s) >= 0, "both trees after first focus");
+			expect(height(text())).toBe(0);
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === 0, "first chat, still minimized");
+			click("Birch");
+			await see(s => s.includes("draft two") && height(s) === 0, "second chat, still minimized");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === 0, "first chat before expanding");
+			key("\x1bOR");
+			await see(s => height(s) > 0, "explicitly expanded Forest");
+			const expanded = height(text());
+			click("Birch");
+			await see(s => s.includes("draft two") && height(s) === expanded, "second chat, still expanded");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === expanded, "first chat, still expanded");
+			click("Birch");
+			await see(s => s.includes("draft two") && height(s) === expanded, "second chat before folding again");
+			key("\x1bOR"); // This F3 comes from an already attached child.
+			await see(s => height(s) === 0, "minimized Forest");
+			click("Cedar");
+			await see(s => s.includes("draft one") && height(s) === 0, "first chat after the later F3");
+		});
+	},
+	50000,
+);
+
+test.skipIf(process.platform === "win32")(
+	"keyboard navigation between places and chats preserves the Forest size",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-forest-keys-");
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
+			const chat = (name: string, s: string) =>
+				s.split("\n")[0]!.includes(`TRAILCAM  ${name}`) && s.includes("switch chats");
+			const photoRows = (s: string) => s.split("\n").filter(line => line.startsWith("▀▀▀")).length;
+			await see(s => s.includes("Open Chats"), "Home");
+			key("\r");
+			key("/rename Cedar\r");
+			await see(s => chat("Cedar", s) && !s.includes("/rename Cedar"), "first chat");
+			key("\x1b[15;2~"); // Shift+F5
+			await see(s => s.includes("Cedar") && /Chat [0-9a-f]{5}/.test(s) && !chat("Cedar", s), "new chat");
+			key("/rename Birch\r");
+			await see(s => chat("Birch", s) && !s.includes("/rename Birch") && photoRows(s) > 0, "second chat");
+			const expanded = photoRows(text());
+			for (const expected of [expanded, 0]) {
+				if (expected === 0) key("\x1bOR"); // Only F3 should change the height.
+				await see(s => chat("Birch", s) && photoRows(s) === expected, "starting Forest size");
+				const step = async (bytes: string, isAt: (s: string) => boolean, label: string) => {
+					key(bytes);
+					await see(isAt, label);
+					expect(photoRows(text())).toBe(expected);
+				};
+				await step("\x1b[18;2~", s => chat("Cedar", s), "Shift+F7 previous chat");
+				await step("\x1b[19;2~", s => chat("Birch", s), "Shift+F8 next chat");
+				await step("\x1bOQ", s => s.includes("Waiting on you") && s.includes("In flight"), "F2 next place");
+				await step("\x1b[1;2Q", s => chat("Birch", s), "Shift+F2 previous place");
+				await step("\x1bOS", s => s.includes("Open Chats"), "F4 Home");
+				await step("\x1bOS", s => chat("Birch", s), "F4 back to Chat");
+
+				// A literal Tab acts in the composer, not on the trees or the tab strip.
+				key("/rena");
+				await see(s => s.includes("/rena"), "partial command");
+				await step("\tpreview", s => chat("Birch", s) && s.includes("/rename preview"), "Tab completes in place");
+				key("\x03");
+				await see(s => !s.includes("/rena"), "empty composer");
+				await step("\x1bOS", s => s.includes("Open Chats"), "Home list");
+				await step("\x1b[B", s => s.includes("› ✓ Birch"), "Down picks Birch");
+				await step("\x1b[A", s => s.includes("› ✓ Cedar"), "Up picks Cedar");
+				await step("\x1b[19~", s => s.includes("› ✓ Birch"), "F8 next Home tree");
+				await step("\x1b[18~", s => s.includes("› ✓ Cedar"), "F7 previous Home tree");
+				await step("\r", s => chat("Cedar", s), "Enter opens the picked chat");
+				await step("\x1b[19;2~", s => chat("Birch", s), "back to the second chat");
+			}
+		});
+	},
+	50000,
+);
+
 test.skipIf(process.platform === "win32" || process.env.TRAILCAM_TEST_TEN_CHATS !== "1")(
 	"ten real conversations remain selectable at 80 columns without sending their drafts",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-ten-chats-");
 		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, text: screen, see }) => {
-			await see(text => text.includes("Start a new job"), "composer");
+			await see(text => text.includes("Open Chats"), "Home");
+			key("\r");
 			for (let i = 1; i <= 10; i++) {
 				const title = `Grove-${i}`;
 				key(`/rename ${title}\r`);
@@ -177,7 +316,8 @@ test.skipIf(process.platform === "win32")(
 			`${server.url.origin}/v1`,
 			["--approval-mode", "always-ask", "--tools", "write"],
 			async ({ key, see }) => {
-				await see(t => t.includes("Start a new job"), "composer");
+				await see(t => t.includes("Open Chats"), "Home");
+				key("\r");
 				key("owner amber\r");
 				await see(t => t.includes("NEEDS YOU") && t.includes("amber.txt"), "first gated call");
 				key("\x1b[15;2~");
@@ -203,66 +343,39 @@ test.skipIf(process.platform === "win32")(
 	50000,
 );
 
-for (const workspace of [true, false])
-	test.skipIf(process.platform === "win32")(
-		`sending from Home starts a new chat without copying the previous conversation (workspace ${workspace})`,
-		async () => {
-			using tmp = TempDir.createSync("trailcam-home-prompt-");
-			let secondContext = "";
-			using server = Bun.serve({
-				hostname: "127.0.0.1",
-				port: 0,
-				async fetch(request) {
-					if (request.method === "GET") return Response.json({ object: "list", data: [{ id: "forest" }] });
-					const { model, messages } = (await request.json()) as {
-						model: string;
-						messages: { role: string; content: unknown }[];
-					};
-					const users = JSON.stringify(messages.filter(message => message.role === "user"));
-					const second = users.includes("tall birch");
-					if (second) secondContext = users;
-					const chunk = {
-						id: "reply",
-						object: "chat.completion.chunk",
-						model,
-						choices: [
-							{
-								index: 0,
-								delta: { content: second ? "Birch receipt." : "Pine receipt." },
-								finish_reason: "stop",
-							},
-						],
-					};
-					return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
-						headers: { "Content-Type": "text/event-stream" },
-					});
-				},
-			});
-			await inWorkspace(
-				tmp.path(),
-				`${server.url.origin}/v1`,
-				workspace ? [] : ["--no-session"],
-				async ({ key, see }) => {
-					await see(text => text.includes("Start a new job"), "first Home");
-					key("short pine\r");
-					await see(text => text.includes("Pine receipt."), "first chat reply");
-					key("\x1bOS"); // F4
-					await see(text => text.includes("Start a new job"), "Home");
-					key("tall birch\r");
-					await see(text => text.includes("Birch receipt."), "new Home request");
-					expect(secondContext).toContain("tall birch");
-					expect(secondContext).not.toContain("short pine");
-					if (!workspace) return;
-					key("\x1b[18;2~");
-					await see(
-						text => text.includes("Pine receipt.") && !text.includes("Birch receipt."),
-						"original chat intact",
-					);
-				},
+test.skipIf(process.platform === "win32")(
+	"Home and tab navigation never edit or send the hidden Chat draft",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-directory-");
+		await inWorkspace(tmp.path(), "http://127.0.0.1:9/v1", [], async ({ key, see, text }) => {
+			await see(s => s.includes("Open Chats"), "directory");
+			key("\r");
+			key("kept draft");
+			await see(s => s.includes("kept draft"), "Chat draft");
+			key("\x1bOS");
+			await see(s => s.includes("Open Chats"), "directory over draft");
+			expect(text()).not.toContain("kept draft");
+			key("/rename hidden\x1b[200~pasted\x1b[201~\r");
+			await see(s => s.includes("kept draft"), "Enter reopens Chat");
+			expect(text()).not.toMatch(/hidden|pasted/);
+			key("\x1bOQ");
+			await see(s => s.includes("In flight"), "Kiosk");
+			expect(text()).not.toContain("kept draft");
+			key("garbage\x1b[200~pasted\x1b[201~\x1b[1;2Q");
+			await see(s => s.includes("kept draft"), "draft back in Chat");
+			expect(text()).not.toMatch(/garbage|pasted/);
+			key("\x1bOS\x1b[15;2~");
+			await see(
+				s =>
+					/Chat [0-9a-f]{5} +Chat [0-9a-f]{5}/.test(s) && s.includes("switch chats") && !s.includes("kept draft"),
+				"new Chat from Home",
 			);
-		},
-		50000,
-	);
+			key("\x1b[18;2~");
+			await see(s => s.includes("kept draft"), "original Chat after shortcut");
+		});
+	},
+	50000,
+);
 
 test.skipIf(process.platform === "win32")(
 	"reopened chats recall their own repeated prompts without a shared history row",

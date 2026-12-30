@@ -80,6 +80,10 @@ export interface WireRequest {
 	op: Operation;
 	args: Record<string, unknown>;
 }
+/** Can a document already on disk be sent back verbatim in one Undo request? */
+export function fitsRequest(op: Operation, args: Record<string, unknown>): boolean {
+	return Buffer.byteLength(JSON.stringify({ v: 1, id: "0".repeat(36), op, args })) <= LIMIT;
+}
 type Transport = (request: WireRequest, signal?: AbortSignal) => Promise<unknown>;
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -224,11 +228,18 @@ function invoke(request: WireRequest, signal?: AbortSignal): Promise<unknown> {
 }
 export class EssenceClient {
 	constructor(readonly transport: Transport = invoke) {}
-	async request(op: Operation, args: Record<string, unknown>, signal?: AbortSignal) {
+	async request(
+		op: Operation,
+		args: Record<string, unknown>,
+		signal?: AbortSignal,
+		retry?: { signal: AbortSignal; check(): void },
+	) {
 		const request: WireRequest = { v: 1, id: crypto.randomUUID(), op, args };
 		let reply = await this.transport(request, signal);
 		for (let retries = 20; retries > 0 && busy(reply); retries--) {
-			await scheduler.wait(100, { signal });
+			await scheduler.wait(100, { signal: retry?.signal ?? signal });
+			retry?.signal.throwIfAborted();
+			retry?.check();
 			reply = await this.transport(request, signal);
 		}
 		return decodeReply(reply, request.id);

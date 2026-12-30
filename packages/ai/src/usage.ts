@@ -407,6 +407,7 @@ export interface UsageLogger {
 
 /** Credential bundle for usage endpoints. */
 export interface UsageCredential {
+	anthropicIdentityProof?: string;
 	type: "api_key" | "oauth";
 	apiKey?: string;
 	accessToken?: string;

@@ -55,7 +55,9 @@ export function sessionMessagePersistenceKey(message: AgentMessage): string | un
 		case "user":
 		case "developer": {
 			const key = `${message.role}:${message.timestamp}:${message.attribution ?? ""}`;
-			return message.role === "user" && message.replyTo ? `${key}:${message.replyTo.id}` : key;
+			if (message.role !== "user" || !message.replyTo) return key;
+			const { id, decisionId } = message.replyTo;
+			return decisionId === undefined ? `${key}:${id}` : `${key}:${id}:decision:${decisionId}`;
 		}
 		case "fileMention":
 			return `fileMention:${message.timestamp}`;

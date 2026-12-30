@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { AuthStorage, REMOTE_REFRESH_SENTINEL, SqliteAuthCredentialStore } from "@thesiclab/trailcam-ai";
 import { AuthBrokerClient, RemoteAuthCredentialStore, startAuthBroker } from "@thesiclab/trailcam-ai/auth-broker";
+import { anthropicIdentityProof } from "../src/registry/oauth/anthropic-constants";
 import { TempDir } from "@thesiclab/trailcam-utils";
 
 // MCP OAuth credentials embed refresh material (tokenUrl/clientId/clientSecret/resource) so
@@ -55,5 +56,58 @@ test("broker upload, snapshot, and upload response all preserve MCP OAuth extens
 		await handle.close();
 		serverStorage.close();
 		serverStore.close();
+	}
+});
+
+test("only the broker's issuer evidence counts, even for a same-bearer upload or an org-only update", async () => {
+	await using temp = await TempDir.create("auth-broker-upload-proof-");
+	const store = await SqliteAuthCredentialStore.open(temp.join("broker.db"));
+	const storage = new AuthStorage(store);
+	const handle = startAuthBroker({ storage, ...BROKER_OPTIONS });
+	try {
+		const access = "local-fixture",
+			accountId = "fixture-account",
+			orgId = "fixture-org";
+		const row = {
+			type: "oauth" as const,
+			access,
+			accountId,
+			orgId,
+			refresh: "local-grant",
+			expires: Date.now() + 3_600_000,
+			anthropicIdentityProof: anthropicIdentityProof(access, accountId, orgId),
+		};
+		// Seed the broker's own post-exchange row, not an upload.
+		await storage.credentials.set("anthropic", row);
+		const id = store.listAuthCredentials("anthropic")[0]!.id;
+		const peek = () => storage.keys.peekWithBinding("anthropic");
+		expect((await peek())?.anthropicPrincipal).toMatch(/^[a-f0-9]{64}$/);
+		store.updateAuthCredential(id, { ...row, orgId: "another-org" });
+		await storage.credentials.reload();
+		expect(await peek()).toEqual({ apiKey: access });
+		store.updateAuthCredential(id, row);
+		await storage.credentials.reload();
+		expect((await peek())?.anthropicPrincipal).toMatch(/^[a-f0-9]{64}$/);
+		const client = new AuthBrokerClient({ url: handle.url, token: TOKEN });
+		const snapshot = await client.fetchSnapshot();
+		if (snapshot.status !== 200) throw new Error("expected snapshot");
+		expect(snapshot.snapshot.credentials[0]?.credential).not.toHaveProperty("anthropicIdentityProof");
+		// Submit the wire fixture directly so the test exercises the server's ingress boundary.
+		const upload = await fetch(`${handle.url}/v1/credential`, {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${TOKEN}`,
+				"Content-Type": "application/json",
+			},
+			body: JSON.stringify({ provider: "anthropic", credential: row }),
+		});
+		expect(upload.status).toBe(200);
+		expect(await upload.json()).not.toHaveProperty("entries.0.credential.anthropicIdentityProof");
+		expect(store.getOAuth("anthropic")).not.toHaveProperty("anthropicIdentityProof");
+		expect(await peek()).toEqual({ apiKey: access });
+	} finally {
+		await handle.close();
+		storage.close();
+		store.close();
 	}
 });

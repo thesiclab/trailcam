@@ -38,7 +38,12 @@ function fingerprintOAuthBearer(bearer: string): string {
  */
 export function redactCredentialForWire(credential: AuthCredential): SnapshotCredential {
 	if (credential.type === "api_key") return credential;
-	const { kiroClientSecret: _kiroClientSecret, dpopKey: _dpopKey, ...withoutSecrets } = credential;
+	const {
+		kiroClientSecret: _kiroClientSecret,
+		dpopKey: _dpopKey,
+		anthropicIdentityProof: _localProof,
+		...withoutSecrets
+	} = credential;
 	return { ...withoutSecrets, refresh: REMOTE_REFRESH_SENTINEL };
 }
 
@@ -74,6 +79,8 @@ export function authCredentialEquals(left: AuthCredential, right: AuthCredential
 		left.refresh === right.refresh &&
 		left.expires === right.expires &&
 		left.accountId === right.accountId &&
+		left.orgId === right.orgId &&
+		left.anthropicIdentityProof === right.anthropicIdentityProof &&
 		left.email === right.email &&
 		left.projectId === right.projectId &&
 		left.enterpriseUrl === right.enterpriseUrl

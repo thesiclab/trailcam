@@ -247,9 +247,7 @@ beforeEach(async () => {
 		modelRegistry: {
 			find: () => model,
 			getAvailable: () => [model],
-			hasCommandBackedApiKey: () => false,
-			authStorage: { credentials: { list: () => [] } },
-			peekApiKey: async () => "fixture",
+			peekApiKeyWithBinding: async () => ({ apiKey: "fixture" }),
 		},
 	} as unknown as ExtensionContext;
 });
@@ -376,6 +374,81 @@ test("Learning removes the signal, keeps the person's other words, and distingui
 		prior: 0,
 		matched: 2,
 	});
+});
+
+test("a model switch holds earlier work across restart even when only PreCompact is native", async () => {
+	const receipt = owners.declare("SessionEnd", "legacy/1", "legacy")!;
+	if (!saved.learning) throw new Error("expected grant");
+	saved.learning.owners = { [receipt]: "compatibility" };
+	await enable();
+	expect(owners.native("SessionEnd")).toBeFalse();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	append("Earlier failed range");
+	runtime.capture(ctx, "PreCompact");
+	q.finish(q.next("epoch-one")!, "ready", "unavailable", "route");
+	append("Ready before the switch");
+	runtime.capture(ctx, "PreCompact");
+	const stale = q.next("epoch-one")!;
+	append("Not yet compacted");
+
+	const other = { ...ctx.modelRegistry.getAvailable()[0], id: "other" };
+	const registry = { ...ctx.modelRegistry, getAvailable: () => [other], find: () => other };
+	const switched = { ...ctx, model: other, modelRegistry: registry } as unknown as ExtensionContext;
+	const select = ctx.ui.select;
+	answer({ "Chat model changed": "fixture/other" });
+	await runtime.chooseOnSwitch(switched, saved, engine);
+	ctx.ui.select = select;
+	const current = profile.read()!;
+	expect(current).toMatchObject({ learning: { id: "other", policy: "review" } });
+	expect(q.attempt(stale)).toBeUndefined();
+	runtime.stop();
+	await runtime.start(switched, current, engine);
+	idle = true;
+	await runtime.drainIdle();
+	expect(bodies).toEqual([]);
+	expect(q.list("epoch-one", "failed")).toHaveLength(2);
+
+	append("After the switch");
+	runtime.capture(switched, "PreCompact");
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	expect(bodies[0]).toContain("After the switch");
+	expect(bodies[0]).not.toContain("Ready before");
+	let accept = false;
+	ctx.ui.confirm = async (_title, message) => {
+		expect(message).toContain("Destination: fixture/other");
+		return accept;
+	};
+	await runtime.retry(switched, current);
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(1);
+	accept = true;
+	await runtime.retry(switched, current);
+	await runtime.drainIdle();
+	expect(bodies).toHaveLength(2);
+	expect(bodies[1]).toContain("Ready before the switch");
+	expect(bodies[1]).toContain("Not yet compacted");
+	expect(bodies[1]).not.toContain("Earlier failed range");
+});
+
+test("renewing consent retains delivery marks and cannot replay a possibly sent range", async () => {
+	await enable();
+	const q = new LearningQueue(dir(), profile.learningKey());
+	append("Already attempted");
+	runtime.capture(ctx, "PreCompact");
+	const attempt = q.attempt(q.next("epoch-one")!)!;
+	const select = ctx.ui.select;
+	answer({ "Which provider and model": "fixture/example", "What happens": "Review first" });
+	const renewed = (await runtime.enable(ctx, saved, engine))!;
+	ctx.ui.select = select;
+	await runtime.start(ctx, renewed, engine);
+	expect(q.list("epoch-one", "attempted")[0].sent).toBe(1);
+	expect(q.retry(attempt)).toBeFalse();
+	await runtime.retry(ctx, renewed);
+	idle = true;
+	await runtime.drainIdle();
+	expect(calls).toEqual(["proposal.status"]);
+	expect(bodies).toEqual([]);
 });
 
 test("a queued range with a revoked grant never reaches a provider", async () => {
@@ -671,8 +744,8 @@ test.each(["rewrite", "replacement", "malformed", "branch"])(
 test.each(["before confirmation", "during confirmation", "during dispatch"])(
 	"an unsent failed range with a journal rewrite %s is not sent",
 	async when => {
-		const peek = ctx.modelRegistry.peekApiKey;
-		ctx.modelRegistry.peekApiKey = async () => {
+		const peek = ctx.modelRegistry.peekApiKeyWithBinding;
+		ctx.modelRegistry.peekApiKeyWithBinding = async () => {
 			throw new Error(`Could not resolve private fixture credential at ${session}`);
 		};
 		await enable();
@@ -685,7 +758,7 @@ test.each(["before confirmation", "during confirmation", "during dispatch"])(
 		]);
 		const q = new LearningQueue(dir(), profile.learningKey());
 		expect(q.counts("epoch-one")).toEqual([{ state: "failed", reason: "unavailable@credential", count: 1 }]);
-		ctx.modelRegistry.peekApiKey = peek;
+		ctx.modelRegistry.peekApiKeyWithBinding = peek;
 		idle = false;
 		const rewrite = () => {
 			fs.writeFileSync(session, fs.readFileSync(session, "utf8").replace("Original authorized text", "Changed"));
@@ -1032,7 +1105,9 @@ test("a command-backed key on a LAN model turns learning on, with a note that th
 	const fresh = profile.read()!;
 	const lan = { ...ctx.modelRegistry.find("fixture", "example")!, baseUrl: "http://192.168.6.56:11434/v1" };
 	Object.assign(ctx, { model: lan });
-	Object.assign(ctx.modelRegistry, { hasCommandBackedApiKey: () => true, peekApiKey: async () => "door-minted" });
+	Object.assign(ctx.modelRegistry, {
+		peekApiKeyWithBinding: async () => ({ apiKey: "door-minted", commandKey: true }),
+	});
 	const next = await runtime.enableAutomatic(ctx, fresh, engine);
 	expect(next).toMatchObject({ learning: { provider: "fixture", id: "example", baseUrl: lan.baseUrl } });
 	expect(notices).toEqual([

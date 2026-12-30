@@ -249,6 +249,8 @@ export function timedOutAskDialogResult(questions: ExtensionAskDialogQuestion[])
  * UI dialog options for extensions.
  */
 export interface ExtensionUIDialogOptions {
+	/** Originating ask tool call, for focusing its own live form. Not an approval grant. */
+	askCallId?: string;
 	/** Interactive select, confirm, input and editor: keep the prompt and answer on the host TUI. */
 	hostOnly?: boolean;
 	signal?: AbortSignal;

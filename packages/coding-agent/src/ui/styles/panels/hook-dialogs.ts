@@ -69,7 +69,7 @@ defineRolePainter("col", "omp.overlay.hook-editor", (node, cx): Block => {
 	const theme = cx.theme;
 	if (cx.width < 8) return EMPTY_BLOCK;
 	const inner = cx.width - 4;
-	const term = termOf<{ title: string; detail?: string; prompt: boolean; caret: boolean }>(node);
+	const term = termOf<{ title: string; detail?: string; prompt: boolean; document?: boolean; caret: boolean }>(node);
 	const editor = findNode(node, child => child.kind === "editor");
 	// The field's chrome takes two of its rows.
 	const maxLines = Math.max(1, (editor ? (propsOf<TspEditorProps>(editor).maxLines ?? 18) : 18) - 2);
@@ -112,11 +112,13 @@ defineRolePainter("col", "omp.overlay.hook-editor", (node, cx): Block => {
 		});
 	}
 	const cancel = term.prompt ? keyLabel(theme, "escape") : interruptGlyph(theme);
-	const tail = `${cancel} cancel  ${keyLabel(theme, appExternalEditorKeys()[0] ?? "ctrl+g")} external editor`;
+	const tail = term.document
+		? `${cancel} cancel`
+		: `${cancel} cancel  ${keyLabel(theme, appExternalEditorKeys()[0] ?? "ctrl+g")} external editor`;
 	const followUp = appFollowUpKeys();
 	const hint = term.prompt
 		? `${keyLabel(theme, "enter")} or ${keyLabel(theme, followUp[0]!)} submit  ${tail}`
-		: `${keyLabels(theme, followUp)} submit  ${tail}`;
+		: `${keyLabels(theme, followUp)} ${term.document ? "Save" : "submit"}  ${tail}`;
 	content.push("", ...wrap(theme.fg("dim", hint), inner), "");
 	return { rows: questionRows(theme, term.title ?? "", content, cx.width) };
 });

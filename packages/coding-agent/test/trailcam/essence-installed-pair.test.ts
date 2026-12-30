@@ -253,7 +253,7 @@ describe.skipIf(!installed)(
 				const cli = upgraded.launch(profile);
 				await cli.pick(notice, "Turn Essence off");
 				// The notice goes to Chat, not the Home page shown at startup.
-				await cli.see("Start a new job");
+				await cli.see("Open Chats");
 				cli.key("\x1bOS"); // F4
 				await cli.see("Essence is off.");
 				await cli.quit();

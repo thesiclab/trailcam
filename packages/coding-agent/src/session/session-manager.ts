@@ -46,6 +46,7 @@ import { ProjectMoveWriter } from "./project-move-writer";
 import { type BlobPutOptions, type BlobPutResult, BlobStore, lazyImageDataSync } from "./blob-store";
 import { invalidateMessageCache } from "@thesiclab/trailcam-agent-core/compaction";
 import { ColdStore, readColdTransiently } from "./cold-store";
+import { proseDecisions } from "../trailcam/work-kiosk-decisions";
 import { privateTurnId } from "./collab-private-turn";
 import type { CompactionMethod } from "./compaction";
 import {
@@ -4714,6 +4715,10 @@ export class SessionManager {
 			| FileMentionMessage,
 	): string {
 		const entry: SessionMessageEntry = { type: "message", ...this.#freshEntryFields(), message };
+		if (message.role === "assistant" && message.stopReason === "stop") {
+			const decisions = proseDecisions(message);
+			if (decisions.length) entry.kioskDecisions = decisions;
+		}
 		this.#recordEntry(entry);
 		return entry.id;
 	}

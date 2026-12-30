@@ -577,7 +577,7 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 	}
 
 	async execute(
-		_toolCallId: string,
+		toolCallId: string,
 		params: AskParams,
 		signal?: AbortSignal,
 		_onUpdate?: AgentToolUpdateCallback<AskToolDetails>,
@@ -670,6 +670,7 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 				const formDialog = extensionUi.formDialog.bind(extensionUi);
 				answered = await untilAborted(dialogSignal, () =>
 					formDialog(html, {
+						askCallId: toolCallId,
 						timeout,
 						signal: dialogSignal,
 						acceptImages: true,

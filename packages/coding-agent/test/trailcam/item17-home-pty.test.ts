@@ -192,7 +192,8 @@ export default async function operator(pi) {
 			}
 			try {
 				if (custom) {
-					await see(/Start a new job/);
+					await see(/Open Chats/);
+					tty.write("\r");
 					tty.write("/site-status\r");
 					await see(/The custom operator is active/);
 					tty.write("/item17\r");

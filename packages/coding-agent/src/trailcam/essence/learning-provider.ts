@@ -1,5 +1,6 @@
 import * as http from "node:http";
 import * as https from "node:https";
+import type { PeekedApiKey } from "@thesiclab/trailcam-ai/auth-storage";
 import { getCustomApi } from "@thesiclab/trailcam-ai/api-registry";
 import type { Api, FetchImpl, Model } from "@thesiclab/trailcam-ai";
 import { Tokenizer } from "@thesiclab/trailcam-agent-core";
@@ -195,7 +196,7 @@ export interface SynthesisRoute {
 	api: Api;
 	endpoint: string;
 	wireModel: string;
-	/** Hash of the actual header set, including tenant selectors and credential, never the headers themselves. */
+	/** Hash of the actual header set, including tenant selectors and credential binding, never the headers themselves. */
 	headerHash: string;
 }
 export interface LearningPayload {
@@ -225,9 +226,6 @@ export interface LearningCall {
 	claim?: (send: () => Promise<Response>) => Promise<Response | false>;
 	expected?: LearningPayload;
 	route?: SynthesisRoute;
-	/** The key comes from a command (an Item 17 door, a password manager, a key file) and may be re-minted:
-	 * the route fingerprints which header carries it, not its value. Every other header still counts. */
-	commandKey?: boolean;
 	/** Whole-call limit, from the POST to the last token; defaults to MAX_WIRE_MS. */
 	timeoutMs?: number;
 }
@@ -236,7 +234,13 @@ const limits = { prompt: 196_608, output: 65_536, tokens: 16_384 };
 
 /** The HTTP adapter constructs the real wire body even for preview. A preview stops at the fetch boundary,
  * before a socket opens. Dispatch uses this same boundary, rejects redirects and permits at most one POST. */
-export async function runSynthesis(model: Model<Api>, apiKey: string, call: LearningCall): Promise<LearningResult> {
+export async function runSynthesis(
+	model: Model<Api>,
+	credential: string | PeekedApiKey,
+	call: LearningCall,
+): Promise<LearningResult> {
+	const { apiKey, anthropicPrincipal, commandKey } =
+		typeof credential === "string" ? { apiKey: credential } : credential;
 	if (!supportsSynthesisModel(model) || model.provider !== call.provider || model.id !== call.model || !apiKey)
 		throw new SynthesisError("unavailable", "model");
 	if (Buffer.byteLength(call.system) + Buffer.byteLength(call.prompt) > limits.prompt)
@@ -372,22 +376,43 @@ export async function runSynthesis(model: Model<Api>, apiKey: string, call: Lear
 		}
 		headers.set("accept-encoding", "identity");
 		headers.delete("content-length");
-		const headerHash = new Bun.CryptoHasher("sha256");
-		for (const pair of headers) {
-			// The client version changes with every Trailcam release; it never selects a tenant or credential.
-			if (pair[0] === "user-agent") continue;
-			// This adapter overwrites these correlation-only headers for each auxiliary request.
-			if (
-				anthropicOAuth &&
-				((pair[0] === "x-client-request-id" && /^[\da-f-]{36}$/.test(pair[1])) ||
-					(pair[0] === "x-claude-code-session-id" && pair[1] === sessionId))
-			)
-				continue;
-			if (call.commandKey && (pair[1] === apiKey || pair[1] === `Bearer ${apiKey}`))
-				headerHash.update(JSON.stringify([pair[0], "<command key>"]));
-			else headerHash.update(JSON.stringify(pair));
+		// A proxy may assign its own tenant meaning to a bearer. Only the issuer's native
+		// messages endpoint, carrying the exact selected token, can use the issuer's identity.
+		const principal =
+			anthropicOAuth &&
+			model.provider === "anthropic" &&
+			endpoint === "https://api.anthropic.com/v1/messages?beta=true" &&
+			headers.get("authorization") === `Bearer ${apiKey}`
+				? anthropicPrincipal
+				: undefined;
+		function fingerprint(principal?: string): string {
+			const headerHash = new Bun.CryptoHasher("sha256");
+			for (const pair of headers) {
+				// The client version changes with every Trailcam release; it never selects a tenant or credential.
+				if (pair[0] === "user-agent") continue;
+				// This adapter overwrites these correlation-only headers for each auxiliary request.
+				if (
+					anthropicOAuth &&
+					((pair[0] === "x-client-request-id" && /^[\da-f-]{36}$/.test(pair[1])) ||
+						(pair[0] === "x-claude-code-session-id" && pair[1] === sessionId))
+				)
+					continue;
+				if (principal && pair[0] === "authorization")
+					headerHash.update(JSON.stringify([pair[0], "anthropic-oauth-v1", principal]));
+				else if (
+					commandKey &&
+					["authorization", "x-api-key", "api-key"].includes(pair[0]) &&
+					(pair[1] === apiKey || pair[1] === `Bearer ${apiKey}`)
+				)
+					headerHash.update(JSON.stringify([pair[0], "<command key>"]));
+				else headerHash.update(JSON.stringify(pair));
+			}
+			return headerHash.digest("hex");
 		}
-		const route = { api: model.api, endpoint, wireModel, headerHash: headerHash.digest("hex") };
+		let headerHash = fingerprint(principal);
+		// Legacy consent can still match its exact bearer. It is never upgraded by inference.
+		if (principal && call.route && call.route.headerHash !== headerHash) headerHash = fingerprint();
+		const route = { api: model.api, endpoint, wireModel, headerHash };
 		if (call.route && route.headerHash !== call.route.headerHash) refuse("unavailable", "route");
 		signal.throwIfAborted();
 		payload = { endpoint, body: text, route };

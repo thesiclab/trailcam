@@ -1,3 +1,4 @@
+import { isWorkspaceMember } from "./modes/interactive/workspace-screen";
 import * as fsSync from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -1999,7 +2000,7 @@ export async function runRootCommand(
 			!parsedArgs.print &&
 			parsedArgs.mode === undefined;
 		const isInteractive = !parsedArgs.print && !autoPrint && parsedArgs.mode === undefined;
-		const workspaceChild = process.env.TRAILCAM_WORKSPACE_CHILD === "1" && typeof process.send === "function";
+		const workspaceChild = isWorkspaceMember();
 		if (workspaceChild && !isInteractive)
 			throw new CliUsageError("A workspace chat requires an interactive terminal.");
 		// The TUI owns its Tern pane or cmux workspace; omp processes it starts keep their browser tabs out.

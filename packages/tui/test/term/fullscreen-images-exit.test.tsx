@@ -2,6 +2,7 @@
 import { describe, expect, it } from "bun:test";
 import { decodeSixelToPng } from "@thesiclab/trailcam-natives";
 import { signal } from "@thesiclab/trailcam-tui";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { emergencyTerminalRestore } from "@thesiclab/trailcam-tui/driver/session";
 import { registerBlob, releaseBlob } from "@thesiclab/trailcam-tui/native/blobs";
 import { KittyTerminal } from "kitty-vt-wasm";
@@ -17,9 +18,14 @@ const blue = Array<number>(6).fill(2);
 const pixels = png(stripes([...Array<number>(6).fill(1), ...blue]));
 const shell = "old shell output\r\npartial> ";
 
-async function session(protocol: "kitty" | "sixel" | "iterm", exitTranscript = true, placeholders = false) {
+async function session(
+	protocol: "kitty" | "sixel" | "iterm",
+	exitTranscript = true,
+	placeholders = false,
+	initialShell = shell,
+) {
 	const vt = KittyTerminal.createSync({ columns: 16, rows: 6, scrollback: 100 });
-	vt.write(shell);
+	vt.write(initialShell);
 	const tail = signal<readonly string[]>([]);
 	const sheet = signal(false);
 	const repeat = signal(false);
@@ -226,6 +232,65 @@ describe("fullscreen handoff on a real terminal grid", () => {
 		s.vt.write("continued");
 		expect(s.vt.line(1).trimEnd()).toBe("partial> continu");
 		expect(s.vt.dump({ history: true })).not.toContain("draft");
+	});
+
+	it("keeps the frame on a failed switch, restores input, then hands back the original shell on exit", async () => {
+		await using s = await session("kitty", false);
+		s.host.setMouse("drag");
+		let retained: RetainedScreen | undefined;
+		const before = s.vt.dump();
+		const mark = s.terminal.output.length;
+		await expect(
+			s.host.suspend(
+				async screen => {
+					retained = screen;
+					expect(s.vt.dump()).toBe(before);
+					expect([s.vt.mode(1002), s.vt.mode(2004)]).toEqual([0, 0]);
+					throw new Error("launch failed");
+				},
+				() => retained,
+			),
+		).rejects.toThrow("launch failed");
+		expect(s.terminal.output.slice(mark).join("")).not.toMatch(/\x1b\[\?1049[hl]/);
+		expect([s.vt.isMainScreen, s.vt.mode(1002), s.vt.mode(2004)]).toEqual([false, 1, 1]);
+		await s.stop();
+		expect(s.vt.isMainScreen).toBe(true);
+		expect(s.vt.cursor).toMatchObject({ x: 9, y: 1, visible: true });
+	});
+
+	it.each(["shell\r\n", "shell\r\npartial> "])(
+		"places exit transcripts exactly as without a switch (%j)",
+		async initial => {
+			let expected: string;
+			{
+				await using direct = await session("kitty", true, false, initial);
+				await direct.stop();
+				expected = direct.vt.dump({ history: true });
+			}
+			await using switched = await session("kitty", true, false, initial);
+			let state: RetainedScreen | undefined;
+			await switched.host.suspend(
+				async screen => {
+					state = screen;
+				},
+				() => state,
+			);
+			await switched.stop();
+			expect(switched.vt.dump({ history: true })).toBe(expected);
+		},
+	);
+
+	it("returns the shell even when the owner exits while parked", async () => {
+		await using s = await session("kitty", false);
+		await s.host.suspend(
+			async () => {
+				expect(s.vt.isMainScreen).toBe(false);
+				emergencyTerminalRestore();
+			},
+			() => undefined,
+		);
+		expect(s.vt.isMainScreen).toBe(true);
+		expect(s.vt.cursor).toMatchObject({ x: 9, y: 1, visible: true });
 	});
 
 	it("restores the shell, autowrap, cursor, mouse and paste synchronously on a crash without dumping transcript rows", async () => {

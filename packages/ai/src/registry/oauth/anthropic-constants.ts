@@ -11,3 +11,17 @@
  * display heuristic, not a wire contract.
  */
 export const ANTHROPIC_OAUTH_GRANT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Match evidence from the token exchange/bootstrap to the actual bearer, account and tenant in a row. */
+export function anthropicIdentityProof(access: string, accountId?: string, orgId?: string): string | undefined {
+	if (
+		!access ||
+		typeof accountId !== "string" ||
+		!accountId.trim() ||
+		typeof orgId !== "string" ||
+		!orgId.trim() ||
+		accountId === orgId
+	)
+		return undefined;
+	return Bun.SHA256.hash(JSON.stringify(["anthropic-oauth-v1", access, accountId, orgId]), "hex");
+}

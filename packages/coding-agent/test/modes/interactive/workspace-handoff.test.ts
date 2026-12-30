@@ -1,16 +1,22 @@
 import { afterEach, expect, it, spyOn } from "bun:test";
 import { join } from "node:path";
+import { signal } from "@thesiclab/trailcam-tui";
 import { ExtensionRuntime, loadExtensionFromFactory } from "../../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../../src/extensibility/extensions/runner";
 import type { Extension } from "../../../src/extensibility/extensions/types";
 import { EventBus } from "../../../src/utils/event-bus";
+import * as windows from "../../../src/modes/interactive/other-windows";
 import * as listing from "../../../src/session/session-listing";
 import { SessionManager } from "../../../src/session/session-manager";
 import * as picker from "../../../src/ui/overlays/pickers/session-selector";
 import { cfgDisplaySplitToolDetails } from "../../../src/modes/settings";
+import { pressKey } from "../../helpers/mode-terminal";
 import { createModeHarness } from "../../helpers/tcodingagen19";
+import { RelayScreen } from "../../../src/modes/interactive/workspace-screen";
+import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { LiveWorkspace, type ChatSummary, type WorkspaceDraft } from "../../../src/modes/interactive/live-workspace";
 
+const retained: RetainedScreen = { shell: { row: 7, partialLine: false }, vs16Wide: true, imageIds: [132] };
 const draft: WorkspaceDraft = { rich: ["new job"], images: [], links: [], audios: [], audioLinks: [] };
 const chat: ChatSummary = { id: "child", name: "Child", cwd: process.cwd(), state: "resting", said: "Idle" };
 const cleanups: (() => void)[] = [];
@@ -86,7 +92,7 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 			composer.insertText("ahead");
 			composer.setCursor(3);
 			composer.field.fieldSelection!.anchor = 1;
-			process.emit("message", { kind: "focus", draft }, undefined);
+			process.emit("message", { kind: "focus", draft, woodsFolded: false }, undefined);
 			if (outcome !== "transform veto") {
 				await gate.entered;
 				expect(receipts).toEqual([]);
@@ -105,7 +111,7 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 				else turn.resolve(false);
 			} else gate.release();
 			const receipt = await reply.promise;
-			if (receipt === "draft-declined") process.emit("message", { kind: "focus" }, undefined);
+			if (receipt === "draft-declined") process.emit("message", { kind: "focus", woodsFolded: false }, undefined);
 			expect(receipt).toBe(outcome === "admitted" ? "draft-accepted" : "draft-declined");
 			expect(prompt.mock.calls.map(([text]) => text)).toEqual(outcome === "transform veto" ? [] : ["new job"]);
 			expect(composer.text()).toBe("typeahead");
@@ -125,27 +131,136 @@ it.each(["admitted", "transform veto", "not admitted", ...(process.platform === 
 	},
 );
 
-it("opens a sibling for the second Home request while the first is still in an input hook", async () => {
-	const { h, entered, release } = await gatedMode();
+it("page input cannot send or change a draft waiting in Chat", async () => {
+	const h = await createModeHarness({ startTerminal: true });
 	try {
-		expect(h.mode.enableLiveWorkspace([])).toBe(true);
-		const open = spyOn(LiveWorkspace.prototype, "go").mockImplementation(() => {});
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
 		const prompt = spyOn(h.session, "prompt").mockResolvedValue(true);
-		const { composer } = h.mode;
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		h.mode.composer.setText("keep this");
+		for (const page of ["home", "item17", "memory", "kiosk", "helpers"] as const) {
+			places.go(page);
+			h.term.type("unlikely text");
+			h.term.feed("\x1b[200~not for Chat\x1b[201~");
+			h.term.press("enter");
+			expect(h.mode.composer.text()).toBe("keep this");
+		}
+		await h.mode.waitForSubmissionDispatches();
+		expect(prompt).not.toHaveBeenCalled();
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("Home keeps a tool approval's typing and pastes out of the hidden draft", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	const cancel = new AbortController();
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		h.mode.composer.setText("unsent chat draft");
+		places.go("home");
+		const prompt = spyOn(h.session, "prompt").mockResolvedValue(true);
+		const answer = h.mode.getToolUIContext()!.approve!(
+			{ compact: "Allow test action?", full: "Allow test action?" },
+			{ signal: cancel.signal },
+		);
+		await h.term.waitFor(() => h.mode.shell.dock.slot("approval").occupied());
+		pressKey(h.mode.shell, "x");
+		h.mode.shell.input({ type: "paste", paste: { text: "never insert" } });
+		expect(h.mode.composer.text()).toBe("unsent chat draft");
+		expect(h.mode.composerOwner?.owns()).toBe(false);
+		await Bun.sleep(550); // Explicit operator decision after the approval's arming delay.
+		pressKey(h.mode.shell, "down");
+		pressKey(h.mode.shell, "enter");
+		expect(await answer).toBe("deny");
+		expect(prompt).not.toHaveBeenCalled();
+		expect(h.mode.composer.text()).toBe("unsent chat draft");
+	} finally {
+		cancel.abort();
+		await h.dispose();
+	}
+});
+
+it("Stop on Home withdraws a Chat request before streaming begins", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		const submitted = h.mode.startPendingSubmission({ text: "cancel before admission" });
+		places.go("home");
+		pressKey(h.mode.shell, "escape");
+		expect(submitted.cancelled).toBe(true);
+		expect(h.mode.hasPendingSubmission()).toBe(false);
+		expect(h.mode.composer.text()).toBe("cancel before admission");
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("Item 17 dispatches its registered shortcuts, but not Chat-only bindings", async () => {
+	const used: string[] = [];
+	const runtime = new ExtensionRuntime();
+	const extensions: Extension[] = [];
+	const h = await createModeHarness({
+		startTerminal: true,
+		setup: async ({ dir }) => {
+			extensions.push(
+				await loadExtensionFromFactory(
+					pi => {
+						pi.registerCommand("approvals", { handler: async () => {} });
+						for (const key of ["ctrl+alt+w", "ctrl+alt+x"] as const)
+							pi.registerShortcut(key, {
+								handler: () => {
+									used.push(key);
+								},
+							});
+					},
+					dir,
+					new EventBus(),
+					runtime,
+					"item17-shortcuts",
+				),
+			);
+			extensions.push(
+				await loadExtensionFromFactory(
+					pi => {
+						pi.registerShortcut("ctrl+alt+z", {
+							handler: () => {
+								used.push("chat");
+							},
+						});
+					},
+					dir,
+					new EventBus(),
+					runtime,
+					"chat-shortcut",
+				),
+			);
+		},
+		session: ({ dir, modelRegistry, sessionManager }) => ({
+			extensionRunner: new ExtensionRunner(extensions, runtime, dir, sessionManager, modelRegistry),
+		}),
+	});
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		h.mode.composer.setText("kept");
 		const places = h.term.frame.places.peek()!;
 		places.go("home");
-		composer.setText("first job");
-		composer.submit();
-		await entered;
-		places.go("home");
-		composer.setText("second job");
-		composer.submit();
-		expect(open.mock.calls.map(([to]) => to.open?.draft?.rich)).toEqual([["second job"]]);
-		release();
-		await h.mode.waitForSubmissionDispatches();
-		expect(prompt.mock.calls.map(([text]) => text)).toEqual(["first job"]);
+		pressKey(h.mode.shell, "ctrl+alt+w");
+		places.go("item17");
+		for (const k of ["ctrl+alt+w", "ctrl+alt+x", "ctrl+alt+z", "z"]) pressKey(h.mode.shell, k);
+		await h.term.waitFor(() => used.length >= 2);
+		expect(used).toEqual(["ctrl+alt+w", "ctrl+alt+x"]);
+		expect(h.mode.composer.text()).toBe("kept");
 	} finally {
-		release();
 		await h.dispose();
 	}
 });
@@ -166,6 +281,7 @@ it("keeps the current chat when a History transcript becomes unreadable after li
 	const h = await createModeHarness({ startTerminal: true });
 	try {
 		const saved = await savedSession(h.dir);
+		spyOn(windows, "readOtherWindows").mockResolvedValue({ open: new Set(), hosts: [] });
 		spyOn(listing, "listRecentSessions").mockResolvedValue([saved]);
 		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
 		await h.mode.init({ suppressWelcomeIntro: true });
@@ -222,10 +338,11 @@ it("routes /new, /resume and an already-open picker in place after the split is 
 });
 
 /** An owned child with controllable IPC delivery and exit, independent of rendering and startup speed. */
-function start() {
+function start(outputBeforeExit?: string) {
 	const pending = Promise.withResolvers<number>();
 	const wakes = Promise.withResolvers<void>();
 	let page = "home";
+	let inherited: RetainedScreen | undefined;
 	const restores: WorkspaceDraft[] = [];
 	const sends: { kind: string; draft?: WorkspaceDraft }[] = [];
 	const stdin = process.stdin;
@@ -233,6 +350,7 @@ function start() {
 	Object.defineProperty(stdin, "setRawMode", { configurable: true, value: () => stdin });
 	const resume = spyOn(stdin, "resume").mockReturnValue(stdin);
 	const pause = spyOn(stdin, "pause").mockReturnValue(stdin);
+	const realSpawn = Bun.spawn;
 	const spawn = spyOn(Bun, "spawn").mockReturnValue({
 		exitCode: null,
 		exited: pending.promise,
@@ -241,6 +359,31 @@ function start() {
 		},
 		kill() {},
 	} as never);
+	if (outputBeforeExit !== undefined) {
+		const forwarded: string[] = [];
+		// A real subprocess writes through the workspace's real Bun.Terminal. Interrupt after the
+		// bytes of interest reached stdout, not when a second IPC channel predicts they will.
+		const reached = Promise.withResolvers<void>();
+		const stdout = spyOn(process.stdout, "write").mockImplementation(bytes => {
+			forwarded.push(String(Buffer.from(bytes as Uint8Array)));
+			if (forwarded.join("").includes(outputBeforeExit)) reached.resolve();
+			return true;
+		});
+		cleanups.push(() => stdout.mockRestore());
+		spawn.mockImplementation(((_cmd: unknown, options: { terminal: Bun.Terminal }) => {
+			const child = realSpawn(
+				[
+					process.execPath,
+					"-e",
+					`process.stdout.write(${JSON.stringify(outputBeforeExit)}); setInterval(() => {}, 60_000)`,
+				],
+				{ terminal: options.terminal },
+			);
+			void reached.promise.then(() => child.kill("SIGKILL"));
+			cleanups.push(() => child.kill());
+			return child;
+		}) as typeof Bun.spawn);
+	}
 	cleanups.push(() => {
 		spawn.mockRestore();
 		resume.mockRestore();
@@ -250,8 +393,10 @@ function start() {
 	});
 	const live = new LiveWorkspace(
 		{
-			async suspend(run) {
-				await run();
+			woodsFolded: signal(false),
+			async suspend(run, retainedScreen) {
+				await run(retained);
+				inherited = retainedScreen();
 				wakes.resolve();
 			},
 			showChat() {
@@ -273,9 +418,19 @@ function start() {
 		pending.resolve(0);
 	});
 	live.go({ id: chat.id, open: { cwd: chat.cwd, draft } });
-	const options = spawn.mock.calls[0]?.[1] as { ipc: (msg: unknown) => void } | undefined;
+	const options = spawn.mock.calls[0]?.[1] as { ipc: (msg: unknown) => void; env: Record<string, string> } | undefined;
 	if (!options?.ipc) throw new Error("child did not start");
-	return { live, page: () => page, ipc: options.ipc, sends, restores, exit: pending.resolve, woke: wakes.promise };
+	return {
+		live,
+		inherited: () => inherited,
+		spawnScreen: JSON.parse(options.env.TRAILCAM_WORKSPACE_SCREEN!),
+		page: () => page,
+		ipc: options.ipc,
+		sends,
+		restores,
+		exit: pending.resolve,
+		woke: wakes.promise,
+	};
 }
 
 it.skipIf(process.platform === "win32")(
@@ -288,6 +443,8 @@ it.skipIf(process.platform === "win32")(
 		h.exit(1);
 		await h.woke;
 		expect(h.restores).toEqual([draft]);
+		expect(h.spawnScreen).toEqual(retained);
+		expect(h.inherited()).toEqual(retained);
 		expect(h.page()).toBe("home");
 	},
 );
@@ -309,10 +466,36 @@ it.skipIf(process.platform === "win32")(
 	async () => {
 		const h = start();
 		h.ipc({ kind: "state", chat });
-		h.ipc({ kind: "draft-declined" });
+		h.ipc({ kind: "draft-declined", screen: retained });
 		await h.woke;
 		expect(h.live.otherCount).toBe(1);
 		expect(h.page()).toBe("home");
 		expect(h.restores).toEqual([draft]);
 	},
 );
+
+it.skipIf(process.platform === "win32")(
+	"does not adopt the shell when a child dies partway through re-entering fullscreen",
+	async () => {
+		const h = start("\x1b[?1049l\x1b[?1049");
+		await h.woke;
+		expect(h.inherited()).toBeUndefined();
+		expect(h.restores).toEqual([draft]);
+	},
+);
+
+it("recovers the physical screen after an interrupted editor repaint, including split PTY reads", () => {
+	const relay = new RelayScreen();
+	const feed = (s: string) => {
+		for (const byte of Buffer.from(s)) relay.observe(Uint8Array.of(byte));
+	};
+	feed("\x1b[?1049l"); // The editor has the shell.
+	feed("\x1b[?1049"); // The child died before forwarding the enable byte.
+	expect(relay.alternate).toBe(false);
+	feed("h");
+	expect(relay.alternate).toBe(true);
+	feed("\x1bPtmux;\x1b\x1b[?1049l\x1b\\"); // A quoted payload is not a physical screen switch.
+	expect(relay.alternate).toBe(true);
+	feed("\x1b[?25;1049l");
+	expect(relay.alternate).toBe(false);
+});

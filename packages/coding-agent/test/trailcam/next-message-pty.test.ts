@@ -111,7 +111,8 @@ test.skipIf(process.platform === "win32")(
 			}
 		}
 		try {
-			await see("❯");
+			await see("Open Chats");
+			terminal.write("\x1bOS");
 			// Long enough to become a chip, as any paste over ten lines.
 			const paste = Array.from({ length: 15 }, (_, i) => `pasted-line-${i}`).join("\n");
 			terminal.write(`\x1b[200~${paste}\x1b[201~`);

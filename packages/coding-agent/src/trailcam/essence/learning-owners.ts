@@ -9,7 +9,10 @@ export type CaptureEvent = "PreCompact" | "SessionEnd";
 export type OwnerEvent = CaptureEvent | "SessionStart" | "Stop";
 export type OwnerChoice = "replace" | "compatibility" | "unrelated";
 export interface LearningGrant {
+	/** Journal proofs belong to this queue revision, even when the learning model changes. */
 	revision: string;
+	/** Fence old sessions even if a person changes from A to B and back to A. */
+	choiceId?: string;
 	provider: string;
 	id: string;
 	origin: string;
@@ -25,6 +28,7 @@ export function validGrant(v: unknown): v is LearningGrant {
 	if (!v || typeof v !== "object") return false;
 	const g = v as Partial<LearningGrant>;
 	return (
+		(g.choiceId === undefined || (typeof g.choiceId === "string" && /^[\da-f-]{36}$/.test(g.choiceId))) &&
 		[g.revision, g.provider, g.id, g.origin, g.baseUrl, g.storeId].every(
 			s => typeof s === "string" && !!s && s.length <= 4096 && !/[\p{Cc}\p{Cf}]/u.test(s),
 		) &&
