@@ -29,7 +29,7 @@ import type { TSchema } from "@thesiclab/trailcam-ai";
 import { logger } from "@thesiclab/trailcam-utils";
 import type { CustomTool } from "../../extensibility/custom-tools/types";
 import { importExtensionModule } from "../../extensibility/extensions/loader";
-import type { ExtensionFactory, PreparedExtension } from "../../extensibility/extensions/types";
+import type { PreparedExtension } from "../../extensibility/extensions/types";
 import type { LocalProtocolOptions } from "../../internal-urls/local-protocol";
 import {
 	MCPManager,
@@ -216,9 +216,11 @@ interface WirePreparedExtension {
 	readonly resolvedPath: string;
 	readonly error: string | null;
 	readonly loadable: boolean;
+	readonly required?: boolean;
+	readonly item17Approval?: string;
 }
 
-/** This thread's import of each extension module, by resolved path. */
+/** This thread's ordinary imports, scoped to the module path and receiving session cwd. */
 const extensionImports = new Map<string, Promise<PreparedExtension>>();
 
 function isPreparedExtension(value: unknown): value is PreparedExtension {
@@ -233,18 +235,16 @@ function isPreparedExtension(value: unknown): value is PreparedExtension {
 	);
 }
 
-/** A factory that imports `resolvedPath` in the calling thread on first use and runs its export. */
-function threadLocalFactory(resolvedPath: string): ExtensionFactory {
-	return async api => {
-		let pending = extensionImports.get(resolvedPath);
-		if (!pending) {
-			pending = importExtensionModule(resolvedPath, resolvedPath);
-			extensionImports.set(resolvedPath, pending);
-		}
-		const prepared = await pending;
-		if (!prepared.factory) throw new Error(prepared.error ?? `Extension ${resolvedPath} exports no factory`);
-		await prepared.factory(api);
-	};
+/** Required guards recheck admission on every receiving session, including the actual project scope. */
+function threadLocalImport(data: WirePreparedExtension, cwd: string): Promise<PreparedExtension> {
+	if (data.required) return importExtensionModule(data.resolvedPath, cwd, data.item17Approval);
+	const key = JSON.stringify([data.resolvedPath, cwd]);
+	let pending = extensionImports.get(key);
+	if (!pending) {
+		pending = importExtensionModule(data.resolvedPath, cwd);
+		extensionImports.set(key, pending);
+	}
+	return pending;
 }
 
 function isWirePreparedExtension(value: unknown): value is WirePreparedExtension {
@@ -253,7 +253,10 @@ function isWirePreparedExtension(value: unknown): value is WirePreparedExtension
 		value !== null &&
 		typeof Reflect.get(value, "path") === "string" &&
 		typeof Reflect.get(value, "resolvedPath") === "string" &&
-		typeof Reflect.get(value, "loadable") === "boolean"
+		typeof Reflect.get(value, "loadable") === "boolean" &&
+		(Reflect.get(value, "required") === undefined || typeof Reflect.get(value, "required") === "boolean") &&
+		(Reflect.get(value, "item17Approval") === undefined ||
+			(Reflect.get(value, "required") === true && typeof Reflect.get(value, "item17Approval") === "string"))
 	);
 }
 
@@ -279,9 +282,17 @@ const preparedExtensionCodec: RpcCodec<PreparedExtension> = {
 	is: isPreparedExtension,
 	encode: prepared => {
 		// Only a module path can be re-imported by the receiver; an `<inline-N>` source id never can.
-		const loadable = prepared.factory !== null && isFilesystemSourcePath(prepared.resolvedPath);
+		const loadable =
+			(prepared.factory !== null || !!prepared.importInCwd) && isFilesystemSourcePath(prepared.resolvedPath);
 		if (prepared.factory !== null && !loadable) reportInlineTransfer(prepared);
-		return { path: prepared.path, resolvedPath: prepared.resolvedPath, error: prepared.error, loadable };
+		return {
+			path: prepared.path,
+			resolvedPath: prepared.resolvedPath,
+			error: prepared.error,
+			loadable,
+			required: prepared.required,
+			item17Approval: prepared.item17Approval,
+		};
 	},
 	decode: data => {
 		if (!isWirePreparedExtension(data)) throw new Error("prepared-extension: malformed wire value");
@@ -289,7 +300,10 @@ const preparedExtensionCodec: RpcCodec<PreparedExtension> = {
 			path: data.path,
 			resolvedPath: data.resolvedPath,
 			error: data.error,
-			factory: data.loadable ? threadLocalFactory(data.resolvedPath) : null,
+			factory: null,
+			required: data.required,
+			item17Approval: data.item17Approval,
+			importInCwd: data.loadable ? cwd => threadLocalImport(data, cwd) : undefined,
 		};
 	},
 };

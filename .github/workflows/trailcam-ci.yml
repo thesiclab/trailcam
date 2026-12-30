@@ -82,7 +82,9 @@ jobs:
            run: bun run ci:test:smoke
          - name: Test Item 17 setup
            run: |
-              bun test packages/coding-agent/test/trailcam/item17-install.test.ts
+              bun test packages/coding-agent/test/trailcam/item17-install.test.ts packages/coding-agent/test/trailcam/item17-operator.test.ts
+              bun test packages/coding-agent/test/trailcam/item17-home-pty.test.ts
+              TRAILCAM_TEST_NATIVE_CLI="$PWD/packages/coding-agent/dist/trailcam/cli.js" bun test packages/coding-agent/test/trailcam/item17-home-pty.test.ts
               python3 -B packages/coding-agent/test/trailcam/item17_native_test.py
          - name: Test updater and uninstall
            run: bun test packages/coding-agent/test/update-cli.test.ts packages/coding-agent/test/trailcam/uninstall.test.ts packages/coding-agent/test/trailcam/update.test.ts

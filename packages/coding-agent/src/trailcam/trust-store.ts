@@ -184,7 +184,7 @@ function hashFile(file: string, buffer: Uint8Array): string {
 }
 
 /** Hash raw file bytes, or a deterministic, symlink-free directory manifest. */
-export function fingerprint(canonical: string): Fingerprint {
+export function fingerprint(canonical: string, onFile?: (file: string, sha256: string) => void): Fingerprint {
 	const stat = fs.lstatSync(canonical);
 	const buffer = new Uint8Array(64 * 1024);
 	if (stat.isFile()) return { sha256: hashFile(canonical, buffer) };
@@ -199,7 +199,9 @@ export function fingerprint(canonical: string): Fingerprint {
 				hash.update(JSON.stringify(["dir", relative])).update("\n");
 				visit(file, `${relative}/`);
 			} else if (entry.isFile()) {
-				hash.update(JSON.stringify(["file", relative, hashFile(file, buffer)])).update("\n");
+				const sha256 = hashFile(file, buffer);
+				onFile?.(file, sha256);
+				hash.update(JSON.stringify(["file", relative, sha256])).update("\n");
 			} else {
 				throw new Error(`Directory approval cannot cover a link or special file: ${displayPath(file)}`);
 			}

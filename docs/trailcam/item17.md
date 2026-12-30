@@ -30,7 +30,7 @@ Type `/item17 jobs` for the installed jobs: what each one does, when it runs and
 
 In the fullscreen screen, the **Item 17** tab shows the same overview, and the window, Sas Mode, every door and every job stand on the photo. A light burns in what is open, on or active, and **needs you** marks what a waiting request is for. If a request fits no door or job there, the window is marked. Click a thing or press **F7**/**F8** to open its page. The tab only shows things: you approve and change them where you do now.
 
-The live state comes from the [operator extension](../../extensions/item17/README.md). Without it, the page only says whether Item 17 is installed on this computer. A value that cannot be read says **unknown**.
+The live state comes from the [operator extension](../../extensions/item17/README.md). An enabled standard operator follows the running CLI on upgrade; a custom operator can stay external or [migrate once](../../extensions/item17/README.md#upgrade-an-existing-operator). Without it, the page only says whether Item 17 is installed on this computer. A value that cannot be read says **unknown**.
 
 ## Add a door, then a job
 

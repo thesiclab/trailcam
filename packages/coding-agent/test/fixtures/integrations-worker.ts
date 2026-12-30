@@ -70,6 +70,7 @@ export interface IntegrationsProbe {
 	localRoot(options: LocalProtocolOptions): Promise<string>;
 	/** Bind prepared extensions in this thread and list the commands they registered. */
 	bindExtensions(prepared: PreparedExtension[], cwd: string): Promise<{ commands: string[]; errors: string[] }>;
+	firstTool(prepared: PreparedExtension[], cwd: string): Promise<unknown[]>;
 }
 
 function isTestGlobals(value: unknown): value is { ready(probe: IntegrationsProbe): void } {
@@ -236,6 +237,19 @@ function buildProbe(): IntegrationsProbe {
 			approvalTargets: options.customTools?.[0]?.approvalCacheTargets?.({ path: "a.txt" }),
 		}),
 		localRoot: async options => resolveLocalRoot(options),
+		firstTool: async (prepared, cwd) => {
+			const result = await bindPreparedExtensions(prepared, cwd);
+			return Promise.all(
+				result.extensions.flatMap(ext =>
+					(ext.handlers.get("tool_call") ?? []).map(guard =>
+						guard(
+							{ toolName: "read", input: { path: "report" }, toolCallId: "first" },
+							{ cwd, sessionManager: { getSessionId: () => "worker" } },
+						),
+					),
+				),
+			);
+		},
 		bindExtensions: async (prepared, cwd) => {
 			const result = await bindPreparedExtensions(prepared, cwd);
 			return {

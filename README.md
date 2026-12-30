@@ -28,7 +28,7 @@ Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows 
 
 - [**Interactive tour**](docs/trailcam/home.md#interactive-tour): Try local tool details and a practice approval without sending a prompt. Replay with `/tutorial`.
 - [**Live workspace**](docs/trailcam/home.md#live-chats): Switch between open conversations without stopping their work. Each tree has its own chat, draft, tool details and approvals.
-- [**In-app approvals**](extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window.
+- [**In-app approvals**](extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window. The [standard operator integration follows CLI upgrades](extensions/item17/README.md#upgrade-an-existing-operator) without replacing your approved site settings.
 - [**Item 17**](docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.
 - [**Built-in guards**](docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](docs/trailcam/item17.md#github-tokens), and the [access map](extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now.
 - [**Hooks**](docs/trailcam/hooks.md): Switch the shipped guards on or off and run your own commands and modules at seven moments of a session. `/hooks` lists them all.

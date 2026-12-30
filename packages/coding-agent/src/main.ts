@@ -1892,7 +1892,7 @@ export async function buildSessionOptions(
 	// Trusted extension paths are an exact allowlist for extension modules.
 	if (parsed.trustedExtensions && parsed.trustedExtensions.length > 0) {
 		options.disableExtensionDiscovery = true;
-		options.additionalExtensionPaths = resolveTrustedExtensionPaths(parsed.trustedExtensions);
+		options.additionalExtensionPaths = resolveTrustedExtensionPaths(parsed.trustedExtensions, options.cwd);
 	} else {
 		if (parsed.extensions?.length) options.additionalExtensionPaths = parsed.extensions;
 		if (parsed.noExtensions) options.disableExtensionDiscovery = true;

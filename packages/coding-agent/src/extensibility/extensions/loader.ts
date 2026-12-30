@@ -34,6 +34,8 @@ import { InternalUrlRouter } from "../../internal-urls/router";
 import { EventBus } from "../../utils/event-bus";
 import * as TypeBox from "../legacy-typebox";
 import { resolveExtensionDirectory } from "./directory-resolution";
+import { productCliEntry } from "../executable-policy";
+import { checkItem17Scope, item17Factory, item17Package } from "../../trailcam/item17-operator";
 import { moduleLoadErrorMessage } from "../module-path";
 import { installLegacyPiSpecifierShim, loadLegacyPiModule } from "../plugins/legacy-pi-compat";
 import { getEnabledPlugins, resolvePluginExtensionPaths } from "../plugins/loader";
@@ -533,13 +535,30 @@ async function runExtensionFactory(
 }
 
 /** Import one extension module and resolve its factory without binding it to a session. */
-export async function importExtensionModule(extensionPath: string, cwd: string): Promise<PreparedExtension> {
+export async function importExtensionModule(
+	extensionPath: string,
+	cwd: string,
+	expectedApproval?: string,
+): Promise<PreparedExtension> {
 	const resolvedPath = resolvePath(extensionPath, cwd);
+	// Trust failure for a selected operator is fatal: do not turn a missing guard into a load warning.
+	const operator =
+		productCliEntry || expectedApproval !== undefined
+			? await item17Factory(resolvedPath, cwd, undefined, expectedApproval)
+			: undefined;
+	// Re-admit before importing any external module. A path that ceased to be an operator
+	// or changed since the parent bound it must not fall back to a different factory.
+	if (expectedApproval !== undefined && !operator)
+		throw new Error("The parent session's reviewed Item 17 operator is no longer available.");
+	const admission = operator && { required: true, item17Approval: operator.approval };
+	if (operator?.factory)
+		return { path: extensionPath, resolvedPath, factory: operator.factory, error: null, ...admission };
 	try {
 		const module = (await withHostGuard(() => loadLegacyPiModule(resolvedPath))) as LoadedExtensionModule;
 		const factory = getExtensionFactory(module);
 
 		if (typeof factory !== "function") {
+			if (operator) throw new Error("The custom Item 17 entry does not export a factory");
 			return {
 				path: extensionPath,
 				factory: null,
@@ -548,8 +567,15 @@ export async function importExtensionModule(extensionPath: string, cwd: string):
 			};
 		}
 
-		return { path: extensionPath, factory, resolvedPath, error: null };
+		return {
+			path: extensionPath,
+			factory,
+			resolvedPath,
+			error: null,
+			...admission,
+		};
 	} catch (err) {
+		if (operator) throw err;
 		return {
 			path: extensionPath,
 			factory: null,
@@ -566,17 +592,20 @@ async function bindExtension(
 	eventBus: EventBus,
 	runtime: IExtensionRuntime,
 ): Promise<{ extension: Extension | null; error: string | null }> {
-	const factory = imported.factory;
-	if (imported.error !== null || factory === null) {
-		return { extension: null, error: imported.error };
-	}
 	try {
-		const extension = createExtension(extensionPath, imported.resolvedPath);
+		const source = imported.importInCwd ? await imported.importInCwd(cwd) : imported;
+		const factory = source.factory;
+		if (source.error !== null || factory === null) {
+			if (imported.required) throw new Error(source.error ?? "Required extension has no factory");
+			return { extension: null, error: source.error };
+		}
+		const extension = createExtension(extensionPath, source.resolvedPath);
 		const api = new ConcreteExtensionAPI(extension, runtime, cwd, eventBus);
 		await withHostGuard(() => runExtensionFactory(factory, api, runtime));
 
 		return { extension, error: null };
 	} catch (err) {
+		if (imported.required) throw err;
 		return { extension: null, error: `Failed to load extension: ${moduleLoadErrorMessage(err)}` };
 	}
 }
@@ -688,7 +717,7 @@ export interface PackageExtensionModule {
 export async function listPackageExtensionModules(
 	configuredPaths: readonly string[],
 	cwd: string,
-	options: { plugins: boolean; configuredLevel?: "user" | "project" },
+	options: { plugins: boolean; configuredLevel?: "user" | "project"; projectPaths?: ReadonlySet<string> },
 ): Promise<PackageExtensionModule[]> {
 	const modules: PackageExtensionModule[] = [];
 	if (options.plugins) {
@@ -699,8 +728,8 @@ export async function listPackageExtensionModules(
 		}
 	}
 
-	const level = options.configuredLevel ?? "user";
 	for (const configuredPath of configuredPaths) {
+		const level = options.projectPaths?.has(configuredPath) ? "project" : (options.configuredLevel ?? "user");
 		const resolved = resolvePath(configuredPath, cwd);
 
 		let stat: fs1.Stats | null = null;
@@ -711,7 +740,12 @@ export async function listPackageExtensionModules(
 		}
 
 		if (stat?.isDirectory()) {
-			for (const entry of resolveExtensionDirectory(resolved, CONFIGURED_EXTENSION_DIRECTORY_OPTIONS).files) {
+			const { files } = resolveExtensionDirectory(resolved, CONFIGURED_EXTENSION_DIRECTORY_OPTIONS);
+			const index = path.join(resolved, "index.ts");
+			// Keep a selected but missing operator entry in the list: an enabled guard must fail
+			// admission, not disappear during expansion. Disabled packages still get filtered normally.
+			if (productCliEntry && !files.includes(index) && item17Package(index)?.declaresIndex) files.push(index);
+			for (const entry of files) {
 				modules.push({ path: entry, level, toggleable: true });
 			}
 			continue;
@@ -735,6 +769,8 @@ export async function listPackageExtensionModules(
 export interface DiscoverExtensionPathOptions {
 	/** Include ambient native extensions and installed plugins. */
 	ambient?: boolean;
+	/** Configured roots selected by project settings, not by an explicit launch argument. */
+	projectPaths?: ReadonlySet<string>;
 }
 
 export async function discoverExtensionPaths(
@@ -781,8 +817,12 @@ export async function discoverExtensionPaths(
 
 	// 2–3. Installed-plugin entries (ambient only), then explicitly configured
 	// paths. Configured file paths bypass the disabled-name filter.
-	for (const module of await listPackageExtensionModules(configuredPaths, cwd, { plugins: ambient })) {
+	for (const module of await listPackageExtensionModules(configuredPaths, cwd, {
+		plugins: ambient,
+		projectPaths: options.projectPaths,
+	})) {
 		if (module.toggleable && isDisabledName(getExtensionNameFromPath(module.path))) continue;
+		if (productCliEntry && module.level === "project") checkItem17Scope(module.path, cwd, true);
 		await addPath(module.path);
 	}
 

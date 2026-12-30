@@ -6,6 +6,8 @@ import { cfgTodoBackend } from "../../tools/settings";
 import type { EventBus } from "../../utils/event-bus";
 import { cfgDisabledExtensions, cfgExtensions } from "../settings";
 import { discoverExtensionPaths, loadExtensions } from "./loader";
+import { productCliEntry } from "../executable-policy";
+import { checkItem17Scope } from "../../trailcam/item17-operator";
 import { partitionStartupExtensions, recordStartupVerdicts } from "./startup-deferral";
 import type { LoadExtensionsResult } from "./types";
 
@@ -31,12 +33,15 @@ export async function discoverSessionExtensionPaths(
 	const roots = options.extensionRoots?.();
 	const explicit = roots?.explicit ?? options.additionalExtensionPaths ?? [];
 	const explicitOnly = roots ? roots.mode === "explicit-only" : options.disableExtensionDiscovery;
-	const configuredPaths = explicitOnly
-		? [...explicit]
-		: [...explicit, ...(roots?.configured ?? cfgExtensions.get(settings))];
+	const configured = explicitOnly ? [] : (roots?.configured ?? cfgExtensions.get(settings));
+	const configuredPaths = [...explicit, ...configured];
 	const disabledExtensionIds = explicitOnly ? undefined : cfgDisabledExtensions.get(settings);
 	return discoverExtensionPaths(configuredPaths, cwd, disabledExtensionIds, {
 		ambient: !explicitOnly,
+		projectPaths:
+			!explicitOnly && (roots?.configuredLevel ?? settings.extensionsSourceLevel()) === "project"
+				? new Set(configured.filter(file => !explicit.includes(file)))
+				: undefined,
 	});
 }
 
@@ -83,8 +88,16 @@ function requireTrustedModulePath(filePath: string, canonicalize: boolean): stri
 }
 
 /** Canonicalize the CLI's exact trusted-module allowlist. */
-export function resolveTrustedExtensionPaths(paths: readonly string[]): string[] {
-	return paths.map(filePath => requireTrustedModulePath(filePath, true));
+export function resolveTrustedExtensionPaths(paths: readonly string[], cwd = process.cwd()): string[] {
+	return [
+		...new Set(
+			paths.map(filePath => {
+				const real = requireTrustedModulePath(filePath, true);
+				if (productCliEntry && filePath !== real) checkItem17Scope(filePath, cwd);
+				return real;
+			}),
+		),
+	];
 }
 
 /** Bind only the trusted files, never scanning sibling packages. */

@@ -2,6 +2,7 @@
 	"name": "trailcam-item17",
 	"private": true,
 	"type": "module",
+	"trailcamItem17": "bundled",
 	"omp": {
 		"extensions": [
 			"./index.ts"
