@@ -8,7 +8,7 @@ const launcher = resolve(import.meta.dir, "../../../../trailcam");
 const wasm = loadModuleSync(Bun.resolveSync("kitty-vt-wasm/kitty-vt.wasm", import.meta.dir));
 
 test.skipIf(process.platform === "win32")(
-	"Kiosk keeps all three headings while browsing 39 questions",
+	"Kiosk keeps both quadrant pairs while browsing 39 questions",
 	async () => {
 		using tmp = TempDir.createSync("kiosk-sections-");
 		const home = tmp.path();
@@ -59,13 +59,14 @@ test.skipIf(process.platform === "win32")(
 			join(dir, "config.yml"),
 			JSON.stringify({
 				modelRoles: { default: `fixture/${model}` },
+				tui: { mouse: true, wheelLines: 1 },
 				startup: { checkUpdate: false, setupWizard: false },
 			}),
 		);
-		using vt = KittyTerminal.createSync({ columns: 92, rows: 30, wasm });
+		using vt = KittyTerminal.createSync({ columns: 80, rows: 30, wasm });
 		let changed = Promise.withResolvers<void>();
 		await using terminal = new Bun.Terminal({
-			cols: 92,
+			cols: 80,
 			rows: 30,
 			data(_, bytes) {
 				vt.write(bytes);
@@ -123,19 +124,32 @@ test.skipIf(process.platform === "win32")(
 			finish.resolve();
 			await see(/Which label for sample 39\?/);
 			terminal.write(kiosk);
-			await see(/In flight\s+1[\s\S]*Check samples[\s\S]*Waiting on you\s+39[\s\S]*What’s running\s+0/);
-			for (let n = 0; n < 4; n++) terminal.write("\x1b[6~");
-			await see(
-				/In flight\s+1[\s\S]*Waiting on you\s+32\/39[\s\S]*› Which label for sample 32\?[\s\S]*What’s running\s+0/,
-			);
-
+			await see(/In flight\s+0[^\n]*Waiting on you\s+1\/39/);
 			const lines = () => Array.from({ length: vt.rows }, (_, i) => vt.line(i));
-			const y = lines().findIndex(line => line.includes("› Which label for sample 32?")) + 1;
-			for (let n = 0; n < 12; n++) terminal.write(`\x1b[<65;10;${y}M`);
-			await see(
-				/In flight\s+1[\s\S]*Waiting on you\s+39\/39[\s\S]*› Which label for sample 39\?[\s\S]*What’s running\s+0/,
-			);
+			const top = lines().findIndex(l => l.includes("In flight") && l.includes("Waiting on you"));
+			const bottom = lines().findIndex(l => l.includes("What’s running") && l.includes("Finished"));
+			expect(top).toBeGreaterThan(0);
+			expect(bottom).toBeGreaterThan(top);
+			expect(lines()[top]!.indexOf("Waiting on you")).toBe(lines()[bottom]!.indexOf("Finished"));
+			expect(vt.text()).not.toContain("Check samples"); // Board has no owner or explicit ticket here.
+			vt.resize(48, 24);
+			terminal.resize(48, 24);
+			process.kill(proc.pid, "SIGWINCH"); // PTY child need not own the foreground group.
+			await see(/In flight\s+0[^\n]*\n[\s\S]*Waiting on you\s+1\/39/);
+			expect(lines().find(l => l.includes("In flight"))).not.toContain("Waiting on you");
+			await capture("kiosk-narrow.txt");
+			vt.resize(80, 30);
+			terminal.resize(80, 30);
+			process.kill(proc.pid, "SIGWINCH");
+			await see(/In flight\s+0[^\n]*Waiting on you\s+1\/39/);
+			for (let n = 0; n < 4; n++) terminal.write("\x1b[6~");
+			await see(/Waiting on you\s+33\/39[\s\S]*› Which label for sample 33\?/);
+			const y = lines().findIndex(line => line.includes("› Which label for sample 33?")) + 1;
+			for (let n = 0; n < 6; n++) terminal.write(`\x1b[<65;60;${y}M`);
+			await see(/Waiting on you\s+39\/39[\s\S]*› Which label for sample 39\?/);
 			await capture("kiosk-39.txt");
+			// A visible PTY frame can still be draining in the writer. Never press against a stale hit map.
+			await Bun.sleep(60); // One quiet frame after the wheel burst.
 			const last = lines().findIndex(line => line.includes("› Which label for sample 39?"));
 			const x = lines()[last]!.indexOf("Which label") + 1;
 			terminal.write(`\x1b[<0;${x};${last + 1}M\x1b[<0;${x};${last + 1}m`);

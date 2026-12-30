@@ -132,11 +132,17 @@ test.skipIf(process.platform === "win32")(
 		});
 		const screen = () => Array.from({ length: vt.rows }, (_, row) => vt.line(row).trimEnd());
 		const capture = async (name: string) => {
-			if (process.env.TRAILCAM_TEST_SCREEN_DIR)
+			if (process.env.TRAILCAM_TEST_SCREEN_DIR) {
+				if (name === "waiting")
+					await Bun.write(
+						join(process.env.TRAILCAM_TEST_SCREEN_DIR, "kiosk-waiting.ansi"),
+						vt.dump({ ansi: true }),
+					);
 				await Bun.write(
 					join(process.env.TRAILCAM_TEST_SCREEN_DIR, `kiosk-${name}.txt`),
 					screen().join("\n") + "\n",
 				);
+			}
 		};
 		const has = (text: string) => screen().some(line => line.includes(text));
 		const headerName = () => screen()[0]!.split("TRAILCAM  ")[1]?.split("  ")[0];
@@ -229,11 +235,30 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("\x1bOR"); // F3: fold the Forest before entering Kiosk.
 			await until(() => has("Cedar answered.") && !has("▀▀▀"), "the folded Forest");
 			terminal.write(back);
-			await until(() => kiosk() && has("Which label should birch use?"), "the cross-chat question");
+			await until(() => kiosk() && has("Field Notes") && has("No unanswered questions."), "the root board");
+			expect(has("Which label should birch use?")).toBe(false);
+			await capture("root");
+			const labelRow = screen().findIndex(
+				(line, i) => i > 0 && line.includes("Field Notes") && line.includes(cedarName!),
+			);
+			expect(labelRow).toBeGreaterThan(0);
+			const labelCol = screen()[labelRow]!.indexOf("Field Notes") + 1;
+			terminal.write(`\x1b[<0;${labelCol};${labelRow + 1}M\x1b[<0;${labelCol};${labelRow + 1}m`);
+			await until(() => kiosk() && has("Which label should birch use?"), "the picked chat’s question");
+			expect(headerName()).toBe(cedarName); // Browsing did not activate the other CLI.
+			terminal.write("\x1b[18~"); // F7 returns to the previous board.
+			await until(() => kiosk() && has("No unanswered questions."), "keyboard pick of the root board");
+			expect(has("Which label should birch use?")).toBe(false);
+			terminal.write("\x1b[19~");
+			await until(() => kiosk() && has("Which label should birch use?"), "keyboard pick of the sibling board");
 			expect(has("▀▀▀")).toBe(false);
 			expect(has("1 question waiting below")).toBe(true);
 			expect(has("ALL QUIET")).toBe(false);
+			terminal.write("\x1bOR");
+			await until(() => has("▀▀▀"), "the open chat landscape");
 			await capture("waiting");
+			terminal.write("\x1bOR");
+			await until(() => !has("▀▀▀"), "the folded landscape again");
 			const y = screen().findIndex(line => line.includes("Which label should birch use?"));
 			const x = screen()[y]!.indexOf("Which label") + 1;
 			terminal.write(`\x1b[<0;${x};${y + 1}M\x1b[<0;${x};${y + 1}m`);
@@ -256,6 +281,8 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("/quit\r");
 			await until(() => !has("Birch answered.") && (has("Cedar answered.") || kiosk()), "the child closing");
 			terminal.write(back);
+			await until(() => kiosk() && has("Saved chats"), "the closed sibling in saved chats");
+			terminal.write("s");
 			await until(() => kiosk() && has("Which label should birch use?"), "the closed chat's exact question");
 			terminal.write("\r");
 			await until(() => !kiosk() && has("Replying to: Which label should birch use?"), "the resumed question");
@@ -281,6 +308,8 @@ test.skipIf(process.platform === "win32")(
 			terminal.write("\x1b[18;2~");
 			await until(() => has("Cedar answered.") && !has("1 of 2"), "the other chat");
 			terminal.write(back);
+			await until(() => kiosk() && has("Field Notes"), "the live picker");
+			terminal.write("\x1b[19~"); // F8 browses the next board, not the other CLI.
 			await until(() => kiosk() && has("Keep cedar?"), "both named cards on the other chat's Kiosk");
 			const cardRow = screen().findLastIndex(line => line.includes("Keep cedar?"));
 			const cardCol = screen()[cardRow]!.indexOf("Keep cedar?") + 1;

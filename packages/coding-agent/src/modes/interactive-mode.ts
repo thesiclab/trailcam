@@ -348,6 +348,7 @@ import {
 	readSessionInfo,
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
+import { kioskPublisher } from "../trailcam/kiosk";
 import { readBoard } from "../trailcam/work-kiosk-board";
 import {
 	cleanLabel,
@@ -933,16 +934,25 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (wait?.kind === "question" && calls?.length && !wait.msg) return questions;
 		return d ? [d, ...questions] : questions;
 	});
-	readonly #kioskWork = computed(() =>
-		localWork(
-			this.#frame.workShelf.todo.phases(),
+	readonly #kioskWork = computed(() => {
+		this.#liveIdentityRevision();
+		const phases = this.#frame.workShelf.todo.phases();
+		// The HUD may be inspecting a helper. Its plan does not belong to the root chat.
+		return localWork(
+			this.#todoPhasesOwner && this.#todoPhasesOwner !== this.session ? this.session.getTodoPhases() : phases,
 			this.#frame.workShelf.helpers(),
 			this.sessionManager.getSessionId(),
-		),
-	);
+		);
+	});
 	readonly #liveIdentityRevision = signal(0);
 	readonly #chatRows = computed<readonly ChatSummary[]>(() => {
-		const here = { ...this.#openJob(false), questions: this.#kioskQuestions(), work: this.#kioskWork() };
+		const job = this.#openJob(false);
+		const here = {
+			...job,
+			publisher: kioskPublisher(job.id),
+			questions: this.#kioskQuestions(),
+			work: this.#kioskWork(),
+		};
 		const reported = this.#workspace()?.chats();
 		return reported?.some(row => row.id === here.id)
 			? reported.map(row => (row.id === here.id ? here : row))
@@ -2545,6 +2555,8 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#kiosk = new KioskPage(
 			{
 				live: () => (this.collabGuest ? [] : this.#chatRows()),
+				current: () => this.sessionManager.getSessionId(),
+				changesOwner: () => this.viewSession.sessionManager.getSessionId(),
 				request: () =>
 					(this.shell.dock.slot("approval").view() ?? this.shell.dock.slot("ask").view()) as UiNode | undefined,
 				board: signal =>
@@ -2795,6 +2807,7 @@ export class InteractiveMode implements InteractiveModeContext {
 							: "Idle",
 				question: chat.question,
 				questions: this.#kioskQuestions(),
+				publisher: kioskPublisher(chat.id),
 				work: this.#kioskWork(),
 				waitingSince: chat.waitingSince,
 				helpers: chat.helpers,

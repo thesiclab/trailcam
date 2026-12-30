@@ -27,6 +27,8 @@ export interface WorkFact {
 	executing?: boolean;
 	/** Same observation in the optional activity feed; never matched by title or ticket. */
 	feedId?: string;
+	/** Opaque publisher identity on an observation read from the wall feed. */
+	publisher?: string;
 	refs?: string[];
 }
 export interface Question {
@@ -44,6 +46,8 @@ export interface KioskChat {
 	id: string;
 	name: string;
 	path?: string;
+	/** Private workspace correlation, not written to the wall feed. */
+	publisher?: string;
 	questions?: readonly Question[];
 	work?: readonly WorkFact[];
 }

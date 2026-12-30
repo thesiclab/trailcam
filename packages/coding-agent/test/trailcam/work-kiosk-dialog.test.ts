@@ -172,6 +172,8 @@ it.each([false, true])("refuses a saved Kiosk question owned by another window (
 		spyOn(h.mode, "showWarning").mockImplementation(text => warned.resolve(text));
 		const places = h.term.frame.places.peek()!;
 		places.go("kiosk");
+		await h.term.waitFor(rows => rows.some(r => r.includes("Saved chats")));
+		h.term.type("s");
 		await h.term.waitFor(rows => rows.some(r => r.includes("Which label should I use?")));
 		h.term.press("enter");
 		expect(await warned.promise).toContain("another window");
@@ -267,6 +269,8 @@ it("resumes a closed form at its original ask with a targeted composer and no li
 		);
 		const places = h.term.frame.places.peek()!;
 		places.go("kiosk");
+		await h.term.waitFor(rows => rows.some(r => r.includes("Saved chats")));
+		h.term.type("s");
 		await h.term.waitFor(rows => rows.some(r => r.includes("Which swatch?")));
 		h.term.press("enter");
 		await h.term.waitFor(

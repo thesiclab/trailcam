@@ -180,6 +180,7 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 						continue;
 					rows.push({
 						id: `feed:${doc.session}:${item.key}`,
+						publisher: String(doc.session),
 						title: singleLine(title).slice(0, 160),
 						refs,
 						state: exit.has(item.key) ? `${item.state} · exit ${exit.get(item.key)}` : item.state,
@@ -201,6 +202,11 @@ export async function readKioskActivity(agentDir: string, signal: AbortSignal): 
 
 // Private correlation only: the wall feed never receives a chat ID or raw helper ID.
 const publishedRuns = signal<ReadonlyMap<string, string>>(new Map());
+// Only the owning CLI knows which opaque wall-feed instance it opened.
+const publishers = signal<ReadonlyMap<string, string>>(new Map());
+export function kioskPublisher(chat: string): string | undefined {
+	return publishers().get(chat);
+}
 const helperKey = (chat: string, helper: string) => JSON.stringify([chat, helper]);
 export function publishedHelperRun(chat: string, helper: string): string | undefined {
 	return publishedRuns().get(helperKey(chat, helper));
@@ -247,6 +253,7 @@ export class KioskFeed {
 			if (st?.isFile() && safe(st, this.#uid) && st.nlink === 1 && clock() - st.mtimeMs / 1000 > DAY)
 				fs.unlinkSync(file);
 		}
+		if (chat) publishers.update(old => new Map(old).set(chat, this.#instance));
 	}
 
 	get file(): string {
@@ -492,6 +499,11 @@ export class KioskFeed {
 			}
 			this.#flush();
 		} finally {
+			if (this.chat && kioskPublisher(this.chat) === this.#instance) {
+				const next = new Map(publishers.peek());
+				next.delete(this.chat);
+				publishers.set(next);
+			}
 			for (const [helper, run] of this.#workers) this.#published(helper, run.key, false);
 			clearTimeout(this.#expiry);
 			fs.closeSync(this.#fd);

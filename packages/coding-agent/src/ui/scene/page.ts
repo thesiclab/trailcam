@@ -49,8 +49,6 @@ export function textColumns(columns: number, split: boolean): TextColumns {
 export interface StandView extends Thing {
 	readonly name: string;
 	readonly fact: string;
-	/** Tracked Kiosk work is not an executing job. */
-	readonly tracked?: boolean;
 }
 
 /** What stands on the photo, left to right. */
@@ -89,6 +87,8 @@ export interface PageBody {
 /** A page of the panel. */
 export interface ScenePage {
 	readonly stand: Stand;
+	/** A page whose scope differs from the active conversation can supply its own status strip. */
+	stamp?(): { left: string[]; right: string[]; attention?: boolean };
 	body(view: PageView): PageBody;
 	/** A key while the page is focused, before the panel's own; true when used. */
 	key?(key: KeyEvent): boolean;
