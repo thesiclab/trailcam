@@ -10,7 +10,7 @@ import type { CollabHostSnapshot } from "../../collab/registry";
 import type { SessionInfo } from "../../session/session-listing";
 import { sessionDisplayName } from "../../session/session-listing";
 import { stampTime } from "../welcome/stamp";
-import { MARKS, type StepStatus, THEME_TONES } from "./horizon";
+import { chatShape, MARKS, type StepStatus, THEME_TONES } from "./horizon";
 import type { PageBody, ScenePage, StandView } from "./page";
 import { savedTrees, type Tree } from "./steps";
 
@@ -221,7 +221,7 @@ export class HomePage implements ScenePage {
 				size: 1,
 				grown: 1,
 				lit: status === "waiting",
-				shape: "pines",
+				shape: chatShape(row.id),
 				...(trees?.length ? { trees } : {}),
 			};
 		},

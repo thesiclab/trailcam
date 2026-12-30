@@ -22,6 +22,12 @@ export type Shape =
 	| "hill";
 export type StepStatus = "running" | "waiting" | "done" | "failed" | "cancelled";
 
+/** Keep the woods mostly trees. A chat keeps its landmark across tabs, renames and reordering. */
+const LANDMARKS = ["pine", "pines", "birch", "pine", "cabin", "tower"] as const;
+export function chatShape(id: string): Shape {
+	return LANDMARKS[Number(Bun.hash(id) % BigInt(LANDMARKS.length))]!;
+}
+
 /** How a status reads in words under the photo and in lists: its mark and its color. */
 export const MARKS: Readonly<Record<StepStatus, string>> = {
 	running: "▸",
@@ -210,7 +216,7 @@ const SPRITES = { walk: WALK.map(rowsOf), facing: rowsOf(FACING), sitting: rowsO
 export const SASSY_WIDTH = 9;
 
 export interface Walker {
-	/** World column of her left edge. */
+	/** Screen column of her left edge. */
 	readonly x: number;
 	readonly pose: "walk" | "facing" | "sitting";
 	readonly frame: number;
@@ -224,7 +230,7 @@ export interface View {
 	readonly rows: number;
 	/** World column at the left edge. */
 	readonly camera: number;
-	/** World column of each thing's middle. */
+	/** Screen columns of the visible slots, shared with labels and click targets. */
 	readonly at: readonly number[];
 	readonly things: readonly Thing[];
 	readonly selected: number | undefined;
@@ -291,11 +297,11 @@ export function paintHorizon(view: View, p: Palette): string[] {
 		}
 	}
 
-	const pine = (cx: number, h: number, lit: string, dark: string): void => {
-		const half = Math.min(4, Math.max(1, Math.round(h / 3.2)));
+	const pine = (cx: number, h: number, lit: string, dark: string, room = 4): void => {
+		const half = Math.min(room, 4, Math.max(1, Math.round(h / 3.2)));
 		const crown = Math.max(1, h - 2);
 		for (let y = 0; y < crown; y++) {
-			const reach = Math.max(0, Math.round((y / crown) * half + ((y % 3) - 1) * 0.6));
+			const reach = Math.min(room, Math.max(0, Math.round((y / crown) * half + ((y % 3) - 1) * 0.6)));
 			for (let dx = -reach; dx <= reach; dx++) set(cx + dx, ground - h + y, dx > 0 || reach === 0 ? lit : dark);
 		}
 		set(cx, ground - 1, p.wood);
@@ -306,36 +312,9 @@ export function paintHorizon(view: View, p: Palette): string[] {
 	};
 
 	view.things.forEach((thing, index) => {
-		const cx = Math.round(view.at[index]! - camera);
+		const cx = Math.round(view.at[index]!);
 		if (cx < -8 || cx > width + 8) return;
 		const { shape, status, lit, trees } = thing;
-		if (trees) {
-			// A job seen from home: its steps as one stand of trees, right of where she stands.
-			top = 0;
-			const middle = cx + Math.min(4, Math.floor(view.slot / 7));
-			const gap = trees.length > 1 ? Math.min(4, (view.slot - 9) / (trees.length - 1)) : 0;
-			const chosen = view.selected === index;
-			trees.forEach((tree, i) => {
-				const x = Math.round(middle + (i - (trees.length - 1) / 2) * gap);
-				if (tree.grown === 0) {
-					// Steps to come, where there is room to tell them apart.
-					if (gap >= 2) box(x, ground - 2, 1, 2, p.faint);
-					return;
-				}
-				const full = (ground - 2) * (0.3 + 0.5 * tree.size) * (0.8 + 0.2 * noise(i + index * 7));
-				const h = Math.max(3, Math.round(full * tree.grown));
-				if (tree.failed) box(x, ground - h, 1, h, p.dead);
-				else if (tree.grown < 1) pine(x, h, p.light, mixHex(p.light, p.shade, 0.5));
-				else pine(x, h, chosen ? p.bright : p.leaf, chosen ? p.leaf : p.shade);
-			});
-			if (status === "waiting") {
-				// A lit lantern: every job that waits has one, also when she stands somewhere else.
-				const x = Math.round(middle + ((trees.length - 1) / 2) * gap) + 2;
-				box(x, ground - 5, 1, 5, p.wood);
-				box(x - 1, ground - 8, 3, 3, p.light);
-			}
-			return;
-		}
 		const busy = status === "running" || status === "waiting";
 		const leaf = busy ? p.light : view.selected === index ? p.bright : p.leaf;
 		const shade = busy ? mixHex(p.light, p.shade, 0.5) : view.selected === index ? p.leaf : p.shade;
@@ -417,12 +396,39 @@ export function paintHorizon(view: View, p: Palette): string[] {
 			box(cx - 2, ground - 4, 5, 1, leaf);
 		}
 		top = 0;
+		if (trees) {
+			// Home keeps the landmark behind the steps. Even the smallest slot leaves
+			// two columns beside it for short saplings and failed steps.
+			const right = cx + Math.ceil(view.slot / 2) - 2;
+			const gap = trees.length > 1 ? Math.min(4, (right - cx - 3) / (trees.length - 1)) : 0;
+			const start = Math.min(cx + 4, right - gap * (trees.length - 1));
+			const chosen = view.selected === index;
+			trees.forEach((tree, i) => {
+				const x = Math.round(start + i * gap);
+				if (tree.grown === 0) {
+					// Steps to come, where there is room to tell them apart.
+					if (gap >= 2) box(x, ground - 2, 1, 2, p.faint);
+					return;
+				}
+				const full = (ground - 2) * (0.3 + 0.5 * tree.size) * (0.8 + 0.2 * noise(i + index * 7));
+				const h = Math.max(3, Math.round(full * tree.grown));
+				const space = right + 1 - x;
+				if (tree.failed) box(x, ground - h, 1, h, p.dead);
+				else if (tree.grown < 1) pine(x, h, p.light, mixHex(p.light, p.shade, 0.5), space);
+				else pine(x, h, chosen ? p.bright : p.leaf, chosen ? p.leaf : p.shade, space);
+			});
+			if (status === "waiting") {
+				const x = Math.min(right, Math.round(start + (trees.length - 1) * gap) + 2);
+				box(x, ground - 5, 1, 5, p.wood);
+				box(x - 1, ground - 8, 3, 3, p.light);
+			}
+		}
 	});
 
 	if (view.walker) {
 		const { pose, frame, glow } = view.walker;
 		const art = pose === "walk" ? SPRITES.walk[frame % 2]! : SPRITES[pose];
-		const left = Math.round(view.walker.x - camera);
+		const left = Math.round(view.walker.x);
 		const from = height - 1 - art.length;
 		if (glow > 0)
 			for (let y = 0; y < height; y++)
