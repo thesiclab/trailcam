@@ -29,6 +29,7 @@ import { separateRecallCorrections } from "./recall-misses";
 import { sortScrapbook } from "./scrapbook";
 
 const MAX_LANDSCAPES = 6;
+const ROUTE_PROBE = JSON.stringify({ requestHash: "0".repeat(32) });
 type Target = { documentId: string };
 /** Failed or refused ranges in a row before `/notify` gets one learning-failed note (once per streak). */
 const STREAK = 2;
@@ -275,7 +276,7 @@ export class LearningRuntime {
 				"info",
 			);
 	}
-	capture(ctx: ExtensionContext, event: CaptureEvent) {
+	capture(ctx: ExtensionContext, event: CaptureEvent | "Handoff") {
 		const a = this.#active;
 		if (
 			!a ||
@@ -288,7 +289,9 @@ export class LearningRuntime {
 		try {
 			if (
 				!this.owners.matches(a.grant) ||
-				!this.owners.native(event) ||
+				!(event === "Handoff"
+					? this.owners.native("SessionEnd") || this.owners.native("PreCompact")
+					: this.owners.native(event)) ||
 				!sameGrant(this.profile.read(), a.store, a.grant)
 			)
 				return;
@@ -301,6 +304,9 @@ export class LearningRuntime {
 				a.queue.key,
 			);
 		} catch {
+			// Abort the locked consent save before it can replace the old capture boundary.
+			if (event === "Handoff")
+				throw new Error("Could not queue pending text. Learning choice unchanged. Retry in /essence → Learning.");
 			ctx.ui.notify("Essence: capture_failed", "warning");
 		}
 	}
@@ -952,20 +958,24 @@ export class LearningRuntime {
 			ctx.ui.notify(unavailableText, "warning");
 			return;
 		}
-		const configured = ctx.modelRegistry.getAvailable();
-		const models = configured.filter(supportsSynthesisModel);
-		if (!models.length) {
+		const prior = modelOnly && saved.learning;
+		const models: Model<Api>[] = [];
+		const reasons = new Set<string>();
+		for (const m of ctx.modelRegistry.getAvailable()) {
+			const reason =
+				synthesisRejection(m) ?? (fitsContext(m, "", ROUTE_PROBE) ? undefined : "context window too small");
+			if (reason) reasons.add(`${m.provider} (${reason})`);
+			else models.push(m);
+		}
+		if (!models.length && !prior) {
 			// Provider names and APIs come from config: no terminal control characters reach the notice.
-			const rejected = [...new Set(configured.map(m => `${m.provider} (${synthesisRejection(m)})`))]
-				.join(", ")
-				.replace(/[\p{Cc}\p{Cf}]/gu, "?");
+			const rejected = [...reasons].join(", ").replace(/[\p{Cc}\p{Cf}]/gu, "?");
 			ctx.ui.notify(
 				`Essence: no provider can receive learning. ${rejected ? `Rejected: ${rejected}.` : "No chat provider is available."} Next: fix a reason above, or add a provider learning accepts, such as a LAN Ollama provider (http://192.168.x.x:11434) or an https provider with an API key, then enable learning again.`,
 				"warning",
 			);
 			return;
 		}
-		const prior = modelOnly && saved.learning;
 		const chat = ctx.model;
 		const preferred = models.find(
 			m => m.provider === chat?.provider && m.id === chat.id && m.baseUrl === chat.baseUrl && m.api === chat.api,
@@ -1027,8 +1037,7 @@ export class LearningRuntime {
 			await this.profile.save(saved, next, async () => {
 				if (epoch !== this.#epoch) throw new EssenceError("conflict");
 				const active = this.#active;
-				if (active && sameGrant(saved, active.store, active.grant))
-					this.capture(ctx, this.owners.native("SessionEnd") ? "SessionEnd" : "PreCompact");
+				if (active && sameGrant(saved, active.store, active.grant)) this.capture(ctx, "Handoff");
 				const queue = new LearningQueue(path.dirname(this.profile.file), this.profile.learningKey());
 				queue.bind(previous.revision);
 				queue.holdForChoice(previous.revision);
@@ -1063,7 +1072,7 @@ export class LearningRuntime {
 				model: m.id,
 				origin: new URL(m.baseUrl).origin,
 				system: "",
-				prompt: JSON.stringify({ requestHash: "0".repeat(32) }),
+				prompt: ROUTE_PROBE,
 				signal: AbortSignal.timeout(5_000),
 			});
 			if (probe.kind !== "preview") throw new SynthesisError("unavailable");
