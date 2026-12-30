@@ -711,6 +711,7 @@ const ORPHAN_HANGUP_GRACE_MS = 150_000;
 
 interface LiveChatLaunch {
 	argv: string[];
+	requiresNewChat: boolean;
 	/** Bound only after the real renderer attaches; the tool roster is selected at ordinary session startup. */
 	requestNewChat?: () => boolean;
 }
@@ -914,8 +915,10 @@ async function runInteractiveMode(
 		if (workspaceChild && !attached) throw new CliUsageError("This chat could not attach to its live workspace.");
 		if (workspace) {
 			workspace.requestNewChat = attached ? () => mode.requestNewLiveChat() : undefined;
-			if (!attached && session.getAllToolNames().includes("new_chat")) {
-				await session.reconcileBuiltinTools({ refreshPrompt: false });
+			if (!attached) {
+				if (session.getAllToolNames().includes("new_chat"))
+					await session.reconcileBuiltinTools({ refreshPrompt: false });
+				if (workspace.requiresNewChat) validateToolNames(["new_chat"], session.getAllToolNames());
 			}
 		}
 		const offerTutorial = automaticTutorial && workspaceReady && !mode.composer.hasStartupSubmissions();
@@ -2636,6 +2639,7 @@ export async function runRootCommand(
 		// --tools is validated before the renderer attaches. Reserve the eligible name, but refuse calls until then.
 		const workspace: LiveChatLaunch | undefined = workspaceArgs && {
 			argv: workspaceArgs,
+			requiresNewChat: initialArgs.tools?.includes("new_chat") === true,
 			requestNewChat: () => false,
 		};
 		const startupContext = {

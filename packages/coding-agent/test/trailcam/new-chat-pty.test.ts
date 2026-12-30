@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { TempDir } from "@thesiclab/trailcam-utils";
+import { launcher, scriptedHome } from "../helpers/scripted-home";
 import { inWorkspace } from "./fixtures/live-workspace-pty";
 
 // Loopback provider: emit the real tool call only when this session advertised it.
@@ -58,6 +59,44 @@ function provider() {
 	});
 	return { server, receipt: () => JSON.stringify(receipt), secondUsers: () => secondUsers };
 }
+
+test.skipIf(process.platform === "win32")(
+	"a native renderer rejects an explicitly required new_chat before accepting a turn",
+	async () => {
+		using tmp = TempDir.createSync("trailcam-new-chat-native-");
+		const run = await scriptedHome(tmp, {}, "");
+		using _server = run.server;
+		await Bun.write(tmp.join("home", ".local/state/trailcam/item17-declined"), "");
+		let output = "";
+		let replied = false;
+		const closed = Promise.withResolvers<void>();
+		await using terminal = new Bun.Terminal({
+			cols: 80,
+			rows: 32,
+			data(tty, bytes) {
+				output += Buffer.from(bytes).toString("latin1");
+				if (!replied && output.includes("\x1b_tsp;q;")) {
+					replied = true;
+					tty.write('\x1b_tsp;r;{"r":"hello","v":1,"term":"tern","kinds":["text"]}\x1b\\');
+				}
+			},
+			exit: () => closed.resolve(),
+		});
+		const proc = Bun.spawn([launcher, "--offline", "--no-extensions", "--no-lsp", "--tools", "read,new_chat"], {
+			cwd: run.cwd,
+			env: { ...run.env, TERM_PROGRAM: "tern", PI_TUI_NATIVE: "1", OMP_TUI_NATIVE: "1" },
+			terminal,
+			timeout: 20_000,
+		});
+		const code = await proc.exited;
+		terminal.close();
+		await closed.promise;
+		expect(output).toContain("\x1b_tsp;f;"); // A native surface actually opened.
+		expect(output).toContain("Built-in tool unavailable in this session: new_chat.");
+		expect(code).toBe(2);
+	},
+	30_000,
+);
 
 for (const scenario of ["open", "denied", "no-session", "tool-list"] as const) {
 	test.skipIf(process.platform === "win32")(
