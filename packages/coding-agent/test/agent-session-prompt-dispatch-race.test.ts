@@ -190,6 +190,44 @@ describe("AgentSession concurrent prompt dispatch", () => {
 		expect(sessionManager.getEntries().some(e => e.type === "message" && e.message.role === "user")).toBe(false);
 	});
 
+	it("drops the prompt on abort without waiting for a before_agent_start confirmation", async () => {
+		const presented = Promise.withResolvers<AbortSignal | undefined>();
+		const answer = Promise.withResolvers<boolean>();
+		const laterHandler = vi.fn();
+		const { session } = await createExtensionSession(api => {
+			api.on("before_agent_start", async (_event, ctx) => {
+				const confirmed = await ctx.ui.confirm("Change learning model?", "Use the new model?");
+				return confirmed ? { systemPrompt: ["late"] } : undefined;
+			});
+			api.on("before_agent_start", laterHandler);
+		});
+		await initializeExtensions(session, {
+			mode: "tui",
+			reportSendError: () => {},
+			reportRuntimeError: () => {},
+			uiContext: {
+				...session.extensionRunner!.getUIContext(),
+				confirm: async (_title, _message, options) => {
+					presented.resolve(options?.signal);
+					return answer.promise; // Ignore cancellation; dispatch must still settle.
+				},
+			},
+		});
+
+		const outcome = rejection(session.prompt("hello", { throwOnDrop: true }));
+		const dialogSignal = await presented.promise;
+		try {
+			await session.abort();
+			expect(dialogSignal?.aborted).toBe(true);
+			expect(await outcome).toBeInstanceOf(PromptDroppedError);
+		} finally {
+			answer.resolve(true);
+		}
+		expect(laterHandler).not.toHaveBeenCalled();
+		expect(session.systemPrompt).not.toContain("late");
+		expect(session.messages.some(message => message.role === "assistant")).toBe(false);
+	});
+
 	it("rejects an idle user message when abort wins image normalization", async () => {
 		const { session, sessionManager } = create();
 		const reached = Promise.withResolvers<void>();

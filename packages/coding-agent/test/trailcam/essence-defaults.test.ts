@@ -506,7 +506,7 @@ const learnOld = buildModel({
 });
 const learnNew = { ...learnOld, id: "new" };
 const learnSmall = { ...learnOld, id: "small", contextWindow: 4096 };
-async function learningHarness(answer: "enter" | "escape" | "alternative", confirm = true) {
+async function learningHarness(answer: "enter" | "escape" | "alternative" | "keep", confirm = true) {
 	const questions: { title: string; items: string[]; selected: string }[] = [];
 	const confirmations: string[] = [];
 	const h = harness({
@@ -517,6 +517,7 @@ async function learningHarness(answer: "enter" | "escape" | "alternative", confi
 			if (title.includes("Which model picks the memory page")) return "Off: word ranking alone";
 			if (title.startsWith("Chat model changed")) {
 				questions.push({ title, items, selected });
+				if (answer === "keep") return items.find(item => item.startsWith("Keep current learning choice:"));
 				return answer === "enter" ? selected : answer === "alternative" ? "ollama/new" : undefined;
 			}
 		},
@@ -556,19 +557,18 @@ test("learning offers the explicit chat model first, after the page prompt, and 
 	expect(questions).toHaveLength(1);
 });
 
-test.each(["escape", "decline"] as const)(
+test.each(["keep", "escape", "decline"] as const)(
 	"cancel learning model change (%s) leaves original consent intact",
 	async how => {
-		const { h, switchTo, questions, confirmations } = await learningHarness(
-			how === "escape" ? "escape" : "enter",
-			false,
-		);
+		const { h, switchTo, questions, confirmations } = await learningHarness(how === "decline" ? "enter" : how, false);
 		const before = h.profile.read();
 		await switchTo(learnNew);
 		await typed(h);
 		expect(questions).toHaveLength(1);
-		expect(confirmations).toHaveLength(how === "escape" ? 0 : 1);
+		if (how === "keep") expect(questions[0]?.items).toContain("Keep current learning choice: ollama/old");
+		expect(confirmations).toHaveLength(how === "decline" ? 1 : 0);
 		expect(h.profile.read()).toEqual(before);
+		expect(h.ctx.model).toBe(learnNew);
 	},
 );
 

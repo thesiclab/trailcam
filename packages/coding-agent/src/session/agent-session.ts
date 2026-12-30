@@ -11860,7 +11860,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	/**
 	 * Stage extension results; committing them must remain synchronous with delivery validation.
 	 *
-	 * `signal` cancels awaited setup (the wait for MCP discovery) for both direct and queued turns.
+	 * `signal` cancels MCP discovery waits and extension handler waits for both direct and queued turns.
 	 * `origin` decides the disposal contract: a direct prompt admitted before {@link beginDispose}
 	 * still runs to a settled turn, while a queued turn never starts on a disposed session.
 	 */
@@ -11904,7 +11904,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		for (let attempt = 0; attempt < AGENT_START_POLICY_MAX_ATTEMPTS; attempt++) {
 			if (!isCurrent()) return cancelled;
 			const sourceBase = this.#tools.baseSystemPrompt;
-			const result = await this.#extensionRunner?.emitBeforeAgentStart(prompt, images, sourceBase, "prompt", typed);
+			const result = await this.#extensionRunner?.emitBeforeAgentStart(
+				prompt,
+				images,
+				sourceBase,
+				"prompt",
+				typed,
+				signal,
+			);
 			laps.lap("hooksMs");
 			if (!isCurrent()) return cancelled;
 			// Overrides are opaque replacements, not string patches. Re-run only policy preparation

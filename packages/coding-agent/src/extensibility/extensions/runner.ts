@@ -2394,6 +2394,7 @@ export class ExtensionRunner {
 						let result: R | undefined;
 						try {
 							const dialogBudget =
+								(event.type === "before_agent_start" && ctx.hasUI) ||
 								event.type === "tool_call" ||
 								event.type === TODO_APPLY_EVENT ||
 								SESSION_BEFORE_EVENTS[event.type] === true
@@ -3160,8 +3161,9 @@ export class ExtensionRunner {
 		systemPrompt: string[],
 		reason: BeforeAgentStartEvent["reason"] = "prompt",
 		typed?: readonly string[],
+		signal?: AbortSignal,
 	): Promise<BeforeAgentStartCombinedResult | undefined> {
-		if (!this.hasHandlers("before_agent_start")) return undefined;
+		if (signal?.aborted || !this.hasHandlers("before_agent_start")) return undefined;
 		const ctx = this.createContext();
 		const messages: NonNullable<BeforeAgentStartEventResult["message"]>[] = [];
 		let currentSystemPrompt = systemPrompt;
@@ -3186,7 +3188,10 @@ export class ExtensionRunner {
 					ctx,
 					ext,
 					extensionHandlerTimeoutMs,
+					undefined,
+					signal,
 				);
+				if (signal?.aborted) return undefined;
 
 				if (handlerResult) {
 					const result = handlerResult as BeforeAgentStartEventResult;
