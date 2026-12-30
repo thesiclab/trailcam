@@ -225,6 +225,8 @@ export interface Walker {
 }
 
 export interface View {
+	/** Home shows a session's landmark even when its status says it failed. */
+	readonly home: boolean;
 	readonly width: number;
 	/** Terminal rows of the photo. */
 	readonly rows: number;
@@ -324,7 +326,7 @@ export function paintHorizon(view: View, p: Palette): string[] {
 		const small = Math.min(room, 7);
 		// Built things rise from the ground as they progress.
 		top = ["pine", "pines", "birch"].includes(shape) ? 0 : ground - Math.max(1, Math.ceil(room * thing.grown));
-		if (status === "failed") {
+		if (status === "failed" && !view.home) {
 			// A bare, broken tree.
 			box(cx, ground - tall, 1, tall, p.dead);
 			for (const [dy, side] of [
@@ -403,6 +405,9 @@ export function paintHorizon(view: View, p: Palette): string[] {
 			const gap = trees.length > 1 ? Math.min(4, (right - cx - 3) / (trees.length - 1)) : 0;
 			const start = Math.min(cx + 4, right - gap * (trees.length - 1));
 			const chosen = view.selected === index;
+			// A short step can share its column with a later sapling or the lantern post.
+			// Paint the tallest failure in each column last, below the lantern light.
+			let failures: Map<number, number> | undefined;
 			trees.forEach((tree, i) => {
 				const x = Math.round(start + i * gap);
 				if (tree.grown === 0) {
@@ -413,15 +418,17 @@ export function paintHorizon(view: View, p: Palette): string[] {
 				const full = (ground - 2) * (0.3 + 0.5 * tree.size) * (0.8 + 0.2 * noise(i + index * 7));
 				const h = Math.max(3, Math.round(full * tree.grown));
 				const space = right + 1 - x;
-				if (tree.failed) box(x, ground - h, 1, h, p.dead);
-				else if (tree.grown < 1) pine(x, h, p.light, mixHex(p.light, p.shade, 0.5), space);
+				if (tree.failed) {
+					failures ??= new Map();
+					failures.set(x, Math.max(h, failures.get(x) ?? 0));
+				} else if (tree.grown < 1) pine(x, h, p.light, mixHex(p.light, p.shade, 0.5), space);
 				else pine(x, h, chosen ? p.bright : p.leaf, chosen ? p.leaf : p.shade, space);
 			});
-			if (status === "waiting") {
-				const x = Math.min(right, Math.round(start + (trees.length - 1) * gap) + 2);
-				box(x, ground - 5, 1, 5, p.wood);
-				box(x - 1, ground - 8, 3, 3, p.light);
-			}
+			const lantern =
+				status === "waiting" ? Math.min(right, Math.round(start + (trees.length - 1) * gap) + 2) : undefined;
+			if (lantern !== undefined) box(lantern, ground - 5, 1, 5, p.wood);
+			failures?.forEach((h, x) => box(x, ground - h, 1, h, p.dead));
+			if (lantern !== undefined) box(lantern - 1, ground - 8, 3, 3, p.light);
 		}
 	});
 
