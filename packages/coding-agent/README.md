@@ -1,6 +1,6 @@
 # @thesiclab/trailcam-coding-agent
 
-Core implementation package for the `trailcam` coding agent in the `trailcam` monorepo.
+This package implements the Trailcam coding agent. Its default fullscreen view runs [multiple sessions in one terminal](../../docs/trailcam/home.md#live-chats), so you can switch chats while work continues.
 
 For installation, setup, provider configuration, model roles, slash commands, and full CLI reference, see:
 

@@ -1,7 +1,7 @@
 {
 	"name": "@thesiclab/trailcam-coding-agent",
 	"version": "19.8.2",
-	"description": "Coding agent CLI with read, bash, edit, write tools and session management",
+	"description": "Coding agent CLI with local tools and multiple live sessions in one terminal",
 	"keywords": [
 		"agent",
 		"ai",
