@@ -46,6 +46,7 @@ import type {
 	SessionStopEvent,
 	ToolResultEvent,
 } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
+import { getExtensionUISelectOptionLabel } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
 import { ExtensionToolWrapper } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/wrapper";
 import {
 	deobfuscateToolArguments,
@@ -1439,7 +1440,7 @@ describe("ExtensionRunner", () => {
 						// Each answer takes 20s; together they exceed the 30s handler budget.
 						now += 20_000;
 						vi.advanceTimersByTime(20_000);
-						return options?.signal?.aborted ? undefined : choices[0];
+						return options?.signal?.aborted ? undefined : getExtensionUISelectOptionLabel(choices[0]!);
 					},
 				}),
 			});
@@ -1461,7 +1462,7 @@ describe("ExtensionRunner", () => {
 				ui: uiWith(runner, {
 					select: async (_title, choices, options) => {
 						signal = options?.signal;
-						return choices[0];
+						return getExtensionUISelectOptionLabel(choices[0]!);
 					},
 				}),
 			});
