@@ -67,21 +67,22 @@ function liveForm(html: string) {
 	});
 }
 
-it.each([
-	{
-		kind: "field",
-		html: [
-			"<input><label>First field<input name='first'></label>",
-			"<label>Unavailable<select name='target'><option disabled>Production</option></select></label>",
-			"<label>Second field<input name='second'></label>",
-		].join(""),
-	},
-	{
-		kind: "card",
-		html: "<booldeck><card name='first'>First card</card><card name='second'>Second card</card></booldeck>",
-	},
-])("Kiosk opens the selected live $kind without submitting", async ({ kind, html: controls }) => {
-	const html = `<form>${controls}</form>`;
+it("refuses a mixed legacy extension form without mounting any dialog", async () => {
+	const html = '<form><input name="target" value="prod"><booldeck></booldeck></form>';
+	const h = await liveForm(html);
+	try {
+		await h.mode.init({ suppressWelcomeIntro: true });
+		await expect(h.mode.getToolUIContext()!.formDialog!(html)).rejects.toThrow(/named radio group/);
+		expect(h.mode.shell.dock.slot("ask").occupied()).toBe(false);
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("Kiosk opens the selected live field without submitting", async () => {
+	const html = `<form><input><label>First field<input name="first"></label>
+		<label>Unavailable<select name="target"><option disabled>Production</option></select></label>
+		<label>Second field<input name="second"></label></form>`;
 	const h = await liveForm(html);
 	const stop = new AbortController();
 	try {
@@ -99,16 +100,16 @@ it.each([
 		});
 		await h.term.waitFor(() => h.mode.shell.dock.slot("ask").occupied());
 		h.term.feed("\x1b[1;2S");
-		await h.term.waitFor(rows => places.place() === "kiosk" && rows.some(r => r.includes(`Second ${kind}`)));
+		await h.term.waitFor(rows => places.place() === "kiosk" && rows.some(r => r.includes("Second field")));
 		expect(h.term.screen().join("\n")).not.toContain("Unavailable");
 		pressKey(h.mode.shell, "down");
 		pressKey(h.mode.shell, "enter");
 		await h.term.waitFor(() => places.place() === "chat");
 		expect(h.mode.shell.dock.slot("ask").occupied()).toBe(true);
-		pressKey(h.mode.shell, kind === "card" ? "right" : "x");
+		pressKey(h.mode.shell, "x");
 		stop.abort();
 		expect(await answer).toBeUndefined();
-		expect(draft).toEqual({ second: kind === "card" ? true : "x" });
+		expect(draft).toEqual({ second: "x" });
 	} finally {
 		stop.abort();
 		await h.dispose();

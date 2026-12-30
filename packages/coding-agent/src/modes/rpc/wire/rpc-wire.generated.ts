@@ -1534,7 +1534,7 @@ export interface AnswersUiResponse {
 export interface DataUiResponse {
 	type: "extension_ui_response";
 	id: string;
-	/** Submitted values by control `name`: a string, a number, a string array, or a `<booldeck>` card's boolean (skipped cards omitted). */
+	/** Submitted values by control `name`: a string, a number, or a string array. */
 	data: Record<string, unknown>;
 }
 

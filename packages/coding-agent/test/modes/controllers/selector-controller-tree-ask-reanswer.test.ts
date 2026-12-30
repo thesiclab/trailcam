@@ -25,7 +25,7 @@ const ASK_RESULT = {
 const ASSISTANT_MESSAGE = { role: "assistant", content: [{ type: "text", text: "hi" }], timestamp: 0 };
 
 /** Opens `/tree` on a session whose leaf carries `message` beside an assistant entry `other`, then picks `entryId`. */
-async function pick(message: object, entryId: string, navigateTreeResult: object) {
+async function pick(message: object, entryId: string, navigateTreeResult: object, withUi = false) {
 	const leaf = { type: "message", id: "leaf", parentId: null, timestamp: "", message } as unknown as SessionEntry;
 	const other = {
 		type: "message",
@@ -56,10 +56,12 @@ async function pick(message: object, entryId: string, navigateTreeResult: object
 			getEntry: (id: string) => [leaf, other].find(entry => entry.id === id),
 			getBranch: () => [leaf],
 			getSessionName: () => undefined,
+			getCwd: () => "/",
 		},
 		session: {
 			navigateTree,
 			isBusyForSnapshot: false,
+			buildAskReanswerContext: () => ({ hasUI: true, ui: {} }),
 			resumeAfterAskReanswer: vi.fn(() => order.push("resume")),
 		},
 		statusLine: { refresh: () => {} },
@@ -68,8 +70,7 @@ async function pick(message: object, entryId: string, navigateTreeResult: object
 		reloadTodos: async () => order.push("reloadTodos"),
 		showStatus: vi.fn(),
 		showError: vi.fn(),
-		// No tool UI: `#reanswerAsk` bails with "Ask tool UI is not ready"; reaching it is the point.
-		getToolUIContext: () => undefined,
+		getToolUIContext: () => (withUi ? {} : undefined),
 	} as unknown as InteractiveModeContext;
 	await new SelectorController(ctx).showTreeSelector();
 	await (picker!.onSelect(entryId, { summarize: false }) as unknown as Promise<void>);
@@ -90,6 +91,19 @@ describe("SelectorController.showTreeSelector re-answering the active ask leaf",
 		expect(ctx.showStatus).not.toHaveBeenCalledWith("Already at this point");
 		expect(navigateTree).toHaveBeenCalledWith("leaf", expect.objectContaining({ allowAskReopen: true }));
 		expect(ctx.showError).toHaveBeenCalledWith("Ask tool UI is not ready");
+	});
+
+	it("does not branch or resume a saved question when its form was retired", async () => {
+		const html = '<form><booldeck><card name="a">Keep?</card></booldeck></form>';
+		const { ctx, navigateTree, order } = await pick(
+			ASK_RESULT,
+			"leaf",
+			{ reopenAsk: { toolCallId: "call-1", html } },
+			true,
+		);
+		expect(ctx.showError).toHaveBeenCalledWith(expect.stringContaining("named radio group"));
+		expect(navigateTree).toHaveBeenCalledTimes(1);
+		expect(order).not.toContain("resume");
 	});
 
 	it("resumes the agent after rebuilding the transcript only for a committed re-answer", async () => {

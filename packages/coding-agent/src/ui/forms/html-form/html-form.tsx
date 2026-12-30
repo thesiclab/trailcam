@@ -104,7 +104,7 @@ function vimProps(model: HtmlFormModel, box: TextBox, cursor: number): { mode?: 
 	return { mode: "VISUAL", anchor: anchor <= cursor ? selection.from : selection.to };
 }
 
-/** A content block (`c<section>.<block>`, or `k<card>.<block>` of a card). */
+/** A content block (`c<section>.<block>`). */
 export function Block(props: {
 	readonly nodeKey: string;
 	readonly block: FormBlock;

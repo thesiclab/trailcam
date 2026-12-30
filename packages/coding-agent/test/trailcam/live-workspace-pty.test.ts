@@ -11,6 +11,7 @@ test.skipIf(process.platform === "win32")(
 	"open chats keep independent requests and drafts while another chat is still working",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-workspace-");
+		await Bun.write(tmp.join(".local/state/trailcam/item17-declined"), "");
 		// History only reopens a chat after the session lease daemon confirms no other window owns it.
 		const { daemon } = await TestDaemon.start();
 		await using _cleanup = { [Symbol.asyncDispose]: () => daemon.dispose() };
@@ -22,6 +23,7 @@ test.skipIf(process.platform === "win32")(
 		let changed = Promise.withResolvers<void>();
 		let cedarStarted = false;
 		let birchContext = "";
+		let submitted: string | undefined;
 		using server = Bun.serve({
 			hostname: "127.0.0.1",
 			port: 0,
@@ -29,7 +31,7 @@ test.skipIf(process.platform === "win32")(
 			async fetch(request) {
 				if (request.method === "GET") return Response.json({ object: "list", data: models });
 				const { messages } = (await request.json()) as {
-					messages: { role: string; content: string | { text: string }[] }[];
+					messages: { role: string; content: string | { text: string }[]; tool_call_id?: string }[];
 				};
 				const context = JSON.stringify(messages.filter(message => message.role === "user"));
 				const birch = context.includes("Check birch 179");
@@ -46,15 +48,23 @@ test.skipIf(process.platform === "win32")(
 						? "Blue recorded."
 						: "Birch answered.\n\nWhich label should birch use?"
 					: "Cedar answered.";
-				const deck = context.includes("Review fixture cards") && !messages.some(m => m.role === "tool");
+				const review = context.includes("Review fixture samples");
+				const reply = messages.findLast(m => m.role === "tool" && m.tool_call_id === "fixture-form");
+				if (review && reply)
+					submitted =
+						typeof reply.content === "string" ? reply.content : reply.content.map(block => block.text).join("\n");
+				const ask = review && !reply;
 				const call = {
 					index: 0,
-					id: "fixture-deck",
+					id: "fixture-form",
 					type: "function",
 					function: {
 						name: "ask",
 						arguments: JSON.stringify({
-							html: "<form><booldeck><card name='birch'>Keep birch?</card><card name='cedar'>Keep cedar?</card></booldeck></form>",
+							html: `<form><fieldset><legend>Birch label?</legend>
+								<label><input type="radio" name="birch" value="amber" checked>Amber</label>
+								<label><input type="radio" name="birch" value="red">Red</label></fieldset>
+								<label>Cedar label?<input name="cedar" placeholder="Label for cedar"></label></form>`,
 						}),
 					},
 				};
@@ -65,8 +75,10 @@ test.skipIf(process.platform === "win32")(
 					choices: [
 						{
 							index: 0,
-							delta: deck ? { role: "assistant", tool_calls: [call] } : { content: answer },
-							finish_reason: deck ? "tool_calls" : "stop",
+							delta: ask
+								? { role: "assistant", tool_calls: [call] }
+								: { content: review ? "Sample labels received." : answer },
+							finish_reason: ask ? "tool_calls" : "stop",
 						},
 					],
 				};
@@ -315,12 +327,34 @@ test.skipIf(process.platform === "win32")(
 			const cardCol = screen()[cardRow]!.indexOf("Keep cedar?") + 1;
 			terminal.write(`\x1b[<0;${cardCol};${cardRow + 1}M\x1b[<0;${cardCol};${cardRow + 1}m`);
 			await until(
-				() => !kiosk() && has("2 of 2") && has("Keep cedar?"),
-				"the selected live card after switching chats",
+				() => has("Birch label?") && has("Cedar label?") && has("1 of 2 answered"),
+				"both questions on one form",
 			);
-			terminal.write("\t/quit"); // Give the composer the keys; quit without deciding either card.
-			await until(() => has("/quit"), "the quit command in the composer");
+			await capture("multi-question-form");
+			expect(submitted).toBeUndefined(); // A preselected radio is not a submitted answer.
+			terminal.write("\x1b[18;2~");
+			await until(() => has("Cedar answered.") && !has("Birch label?"), "the other chat");
+			terminal.write(back);
+			await until(
+				() => kiosk() && has("Birch label?") && has("Cedar label?"),
+				"both fields still pending on the other chat's Kiosk",
+			);
+			const row = screen().findLastIndex(line => line.includes("Cedar label?"));
+			const col = screen()[row]!.indexOf("Cedar label?") + 1;
+			terminal.write(`\x1b[<0;${col};${row + 1}M\x1b[<0;${col};${row + 1}m`);
+			await until(
+				() => !kiosk() && has("Label for cedar") && has("1 of 2 answered"),
+				"the chosen field with the first answer preserved",
+			);
+			expect(submitted).toBeUndefined();
+			terminal.write("green\r"); // Advance to Submit without sending.
+			await until(() => has("2 of 2 answered") && has("❯ Submit"), "the completed form waiting for submission");
+			expect(submitted).toBeUndefined();
 			terminal.write("\r");
+			await until(() => has("Sample labels received."), "both answers returned to the model");
+			expect(submitted).toMatch(/"birch"\s*:\s*"amber"/);
+			expect(submitted).toMatch(/"cedar"\s*:\s*"green"/);
+			terminal.write("/quit\r");
 			await until(() => has("Cedar answered.") && !has("Birch answered."), "the original chat after History closes");
 			terminal.write("/quit\r");
 			expect(await proc.exited).toBe(0);

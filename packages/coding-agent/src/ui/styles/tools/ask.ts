@@ -156,7 +156,7 @@ class DraftRaster {
 
 const kRasters = Symbol("omp.ask.draftRasters");
 
-/** A streaming ask's tool node, holding its `<svg>` rasters by content key (`c<section>.<block>`, `k<card>.<block>`). */
+/** A streaming ask's tool node, holding its `<svg>` rasters by content key (`c<section>.<block>`). */
 interface RasterHolder {
 	[kRasters]?: Map<string, DraftRaster>;
 }
@@ -218,13 +218,6 @@ function draftRows(
 			lines.push(...rows);
 			keep = block.kind === "text" && rows.length <= CAPTION_MAX_ROWS ? "caption" : undefined;
 		});
-	});
-	form.cards.forEach((card, k) => {
-		part(false);
-		card.blocks.forEach((block, b) => {
-			lines.push(...contentLines(`k${k}.${b}`, block));
-		});
-		lines.push(`${theme.fg("error", `← ${card.no}`)}   ${theme.fg("success", `${card.yes} →`)}`);
 	});
 	return { lines, pictures };
 }

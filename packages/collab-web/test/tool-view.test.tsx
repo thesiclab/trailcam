@@ -195,6 +195,15 @@ it("outlines pending ask fields by legend and falls back to result text if no an
 	expect(missing).toContain("The form needs a named control.");
 });
 
+it("shows the rejection reason when an Ask result has an empty answers list", () => {
+	const reason = "Use one form with a named radio group for each yes/no question.";
+	const html = render("ask", {
+		args: { html: '<form><booldeck><card name="ship">Ship?</card></booldeck></form>' },
+		result: { ...result({ answers: [] }, reason), isError: true },
+	});
+	expect(html).toContain(reason);
+});
+
 it("shows timed-out ask answers, matching option notes and an explicit empty answer", () => {
 	const answers = [
 		{ name: "notes", question: "Notes & caveats", answer: "" },
