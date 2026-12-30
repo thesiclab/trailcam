@@ -1,6 +1,7 @@
 import { logger, untilAborted } from "@thesiclab/trailcam-utils";
 import * as prompt from "@thesiclab/trailcam-utils/prompt";
 import { privateChatBaseUrl, setPrivateChatReference } from "../../session/private-chat-reference";
+import { essenceSource, type WorkingSource } from "../../session/working-memory";
 import { collabGuestConnected, privateTurnId, shouldHidePrivateTurnHistory } from "../../session/collab-private-turn";
 import { withPrivateDialog } from "../../modes/controllers/private-dialog";
 import type {
@@ -253,7 +254,7 @@ export class MemoryRuntime {
 							model: target.model,
 							wireModel: target.wireModel,
 							endpoint: target.endpoint,
-							read: () => (generation === this.#generation ? this.projection(ctx) : undefined),
+							read: include => (generation === this.#generation ? this.projection(ctx, include) : undefined),
 						}
 					: undefined,
 			);
@@ -730,7 +731,7 @@ export class MemoryRuntime {
 			state.destination === destination(ctx.model)?.key
 		);
 	}
-	private projection(ctx: ExtensionContext): string | undefined {
+	private projection(ctx: ExtensionContext, include?: (source: WorkingSource) => boolean): string | undefined {
 		if (this.#pending || !this.attached(ctx)) return;
 		const state = this.#loaded!;
 		// Ephemeral, user-level text: not a transcript entry. What the agent may do with its Identity stands here, next
@@ -743,7 +744,15 @@ export class MemoryRuntime {
 		let bytes = Buffer.byteLength(content);
 		const cards = state.engine.capabilities.cards === 1;
 		const limit = (cards ? headerBudget + coreBudget + pickBudget : budget) + Buffer.byteLength(state.core.list);
-		if (state.core.list) {
+		if (
+			state.core.list &&
+			(!include ||
+				include({
+					...essenceSource("index", "Automatic"),
+					bytes: Buffer.byteLength(state.core.list.trimEnd()),
+					reason: "Landscape index",
+				}))
+		) {
 			content += `\n\n${state.core.list.trimEnd()}`;
 			bytes = Buffer.byteLength(content);
 		}
@@ -761,6 +770,31 @@ export class MemoryRuntime {
 					selection.omitted.add(id);
 					continue;
 				}
+				const partial = selection.omitted.has(id) || id.startsWith("month:");
+				const source = essenceSource(id, "Automatic", partial);
+				if (!matched && id.startsWith("landscape:")) {
+					source.closable = false;
+					source.group = "Fixed";
+					source.form = "protected";
+					source.label = "Configured action rules";
+				}
+				if (
+					include &&
+					!include({
+						...source,
+						form: source.closable && !partial ? "full" : source.form,
+						bytes: Buffer.byteLength(text),
+						reason:
+							id === "portrait"
+								? "Identity section"
+								: matched
+									? "Prompt match"
+									: id.startsWith("month:")
+										? "Recent sketches"
+										: "Configured action rules",
+					})
+				)
+					continue;
 				content += block;
 				bytes += blockBytes;
 			}
@@ -772,7 +806,11 @@ export class MemoryRuntime {
 				live.turn === privateTurnId(ctx.sessionManager) &&
 				!shouldHidePrivateTurnHistory(ctx.sessionManager)
 			) {
-				const blocks = live.project();
+				const blocks = live.project(
+					(id, partial, bytes) =>
+						!include ||
+						include({ ...essenceSource(id, "Automatic", partial), bytes, reason: "Matched during tool use" }),
+				);
 				content += blocks;
 				bytes += Buffer.byteLength(blocks);
 			}

@@ -363,6 +363,7 @@ import { HomePage, type OpenJob } from "../ui/scene/home-page";
 import { chatShape } from "../ui/scene/horizon";
 import { ITEM17_ASK, ITEM17_STATE, type Item17State } from "../trailcam/item17-home";
 import { item17ScenePage } from "../trailcam/item17-scene-page";
+import { workingMemory } from "../session/working-memory";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
@@ -526,7 +527,6 @@ import {
 	untrack,
 	type UiNode,
 } from "@thesiclab/trailcam-tui";
-import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 
 import { insideMultiplexer } from "@thesiclab/trailcam-tui/driver/mux/detect";
 import { setLinkSchemes } from "@thesiclab/trailcam-tui/term/painters/md";
@@ -2588,17 +2588,7 @@ export class InteractiveMode implements InteractiveModeContext {
 								!collabGuestConnected(this.sessionManager),
 						);
 					},
-					() => {
-						const used = new Set<string>();
-						for (const step of this.#details.trail.steps())
-							for (const { name, facts } of step.calls) {
-								const args = facts.args();
-								const done = facts.result()?.isError === false && !facts.partial();
-								if ((name === "essence_read" || name === "essence_save") && done && isRecord(args))
-									used.add(String(args.id));
-							}
-						return used;
-					},
+					() => workingMemory(this.sessionManager).last(),
 					(title, text, signal) =>
 						this.#extensionUiController.showHookEditor(
 							title,

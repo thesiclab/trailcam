@@ -91,6 +91,18 @@ When a message you type contains the word "remember", a small model first reads 
 
 A card or a line that the agent saves is in **Changes**: with automatic learning it applies at once and can be undone there; otherwise it waits for your review.
 
+## Working memory and stored pages
+
+The **Memory** tab opens on **Working memory** for the current chat. **Last sent** shows the sources identified in its most recently captured request. It groups automatic memory, manual reads, conversation and fixed inputs, and gives the reason when known. **Full text** means the whole source was identified; an **Excerpt**, **Summary** or **Reference** is not the whole source. **As supplied** does not promise the original was complete. Protected inputs are labeled without showing their contents. A partial record says so. If there is no captured request (including for an older resumed chat), nothing is inferred from the chat history or the store.
+
+Sending a steering frame updates **Last sent**. Reading the automatic response that follows it does not: no new request went out. A file outline that describes structure rather than quoting the file is labeled **Summary**. Unknown media, or media that is identical across inputs after clipping, can leave the record partial because Trailcam cannot tell which source was sent.
+
+Only the packaged `trailcam://theme-notes.md` page can be previewed. Choose **Inspect trailcam://theme-notes.md** to read the verified text from that page that was actually sent. If the request carried different excerpts from that page, their rows are numbered in receipt order, even across groups. Each opens its own text. `v` opens the first excerpt and advances to the next; `b` returns to the receipt. Trailcam does not reopen the file. Other documents, mixed tool output and old resumed rows are metadata-only; private and protected text has no preview.
+
+A **text bytes** count, when available, measures the supplied text, not the original file or a token count.
+
+Press Right to browse stored pages and Left to return. Reading a stored page here does not add it to chat or change the last-sent record.
+
 ## Browse memory
 
 In the **Memory** tab, select a landscape, stroke or the current sketchbook month with Left/Right. Choose **Edit** (Enter), change the text, then choose **Save**. Cancel leaves the page alone. If another writer changed the page, your draft stays in the editor to copy; cancel and reopen the page before editing again. **Undo edit** (Alt+U) reverses your last save on the selected page, unless a later edit touched it. If the sketchbook rotates, reopen Memory to select its new active page. Closing Memory stops pending busy retries, keeps completed edits, and discards Undo. These edits are not added to **Changes → Undo history**. The editor sends nothing to a model; normal memory-sharing settings still govern later turns.

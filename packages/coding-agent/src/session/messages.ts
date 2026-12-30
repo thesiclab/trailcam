@@ -5,6 +5,7 @@
  * and provides a transformer to convert them to LLM-compatible messages.
  */
 import { type AgentMessage, toProviderReplayMessage } from "@thesiclab/trailcam-agent-core";
+import { fileSource, attachmentSource, summarySource, withWorkingProof } from "./working-memory";
 import {
 	isUserInterruptAbort,
 	isCustomMessageContent,
@@ -1253,12 +1254,31 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 			const mediaFiles = m.files.filter(file => file.image || file.audio || file.video);
 			const out: Message[] = [];
 			if (textFiles.length > 0) {
-				out.push({
-					role: "developer",
-					content: [{ type: "text" as const, text: textFiles.map(wrap).join("\n") }],
-					attribution: "user",
-					timestamp: m.timestamp,
-				});
+				const texts = textFiles.map(wrap);
+				out.push(
+					withWorkingProof(
+						{
+							role: "developer",
+							content: [{ type: "text" as const, text: texts.join("\n") }],
+							attribution: "user",
+							timestamp: m.timestamp,
+						},
+						textFiles.flatMap((file, i) =>
+							file.skippedReason
+								? []
+								: [
+										{
+											source: {
+												...fileSource(file.path),
+												reason: "File mention",
+												bytes: Buffer.byteLength(file.content),
+											},
+											text: texts[i],
+										},
+									],
+						),
+					),
+				);
 			}
 			if (mediaFiles.length > 0) {
 				const content: UserContentBlock[] = [{ type: "text" as const, text: mediaFiles.map(wrap).join("\n") }];
@@ -1267,12 +1287,20 @@ function convertOne(m: AgentMessage, interruptedNext: boolean, obfuscator?: Secr
 					else if (file.image) content.push(file.image);
 					if (file.audio) content.push(file.audio);
 				}
-				out.push({
-					role: "user",
-					content,
-					attribution: "user",
-					timestamp: m.timestamp,
-				});
+				out.push(
+					withWorkingProof(
+						{
+							role: "user",
+							content,
+							attribution: "user",
+							timestamp: m.timestamp,
+						},
+						mediaFiles.map(file => ({
+							source: { ...fileSource(file.path), form: "attachment", reason: "Media file mention" },
+							media: file.video ?? file.image ?? file.audio,
+						})),
+					),
+				);
 			}
 			return out;
 		}
@@ -1555,6 +1583,34 @@ function convertOneCached(
 		return cached.fragment;
 	}
 	const fragment = convertOne(m, interruptedNext, obfuscator);
+	if (fragment[0] && (m.role === "compactionSummary" || m.role === "branchSummary")) {
+		const first = fragment[0].content;
+		const text = typeof first === "string" ? first : first[0]?.type === "text" ? first[0].text : undefined;
+		const native =
+			m.role === "compactionSummary" && m.providerPayload?.type === "anthropicCompaction"
+				? m.providerPayload.content
+				: undefined;
+		if (text || native)
+			fragment[0] = withWorkingProof(fragment[0], [
+				{
+					source: { ...summarySource(m.timestamp), reason: "Earlier conversation summarized" },
+					text,
+					native,
+				},
+			]);
+	} else if (fragment[0] && m.role === "user" && Array.isArray(m.content)) {
+		const proof = m.content.flatMap((block, i) =>
+			block.type === "text"
+				? []
+				: [
+						{
+							source: attachmentSource(m.timestamp, i),
+							media: block,
+						},
+					],
+		);
+		if (proof.length) fragment[0] = withWorkingProof(fragment[0], proof);
+	}
 	for (const message of fragment) {
 		copyPerCallContextMessage(message, m);
 		copySideRequestStart(message, m);
