@@ -89,6 +89,7 @@ import {
 	SwipeDeckDialog,
 	SwipeDeckModel,
 } from "../../ui/forms/html-form";
+import { isReachableField } from "../../ui/forms/html-form/layout";
 import { htmlFormKeyHints } from "../../ui/styles/forms/html-form";
 import { swipeDeckKeyHints } from "../../ui/styles/forms/swipe-deck";
 import { formatKeyHint, formatKeyHints } from "../../ui/keys/hints";
@@ -1164,7 +1165,7 @@ export class ExtensionUiController {
 		dialogOptions: ExtensionUIDialogOptions = {},
 		declinable: boolean,
 	): Promise<ExtensionFormDialogResult | ExtensionFormDismissal | undefined> {
-		const first = form.fields.find(field => field.name);
+		const first = form.fields.find(field => field.name && isReachableField(field));
 		const prompt = {
 			kind: "question",
 			msg: first && fieldQuestions(form).get(first),

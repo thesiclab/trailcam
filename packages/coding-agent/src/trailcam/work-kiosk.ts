@@ -13,6 +13,7 @@ import type { HelperView } from "../ui/dock/work-shelf";
 import { recoverAskHtml } from "../tools/ask";
 import { parseHtmlForm } from "../tools/html-form/parse";
 import { cardQuestion, fieldQuestions } from "../tools/html-form/data";
+import { isReachableField } from "../ui/forms/html-form/layout";
 import { PROCESS_EXIT_TOOL_RESULT } from "../session/exit-diagnostics";
 import { cleanLabel, proseDecisions } from "./work-kiosk-decisions";
 export { cleanLabel } from "./work-kiosk-decisions";
@@ -31,6 +32,8 @@ export interface Question {
 	callId?: string;
 	/** Index in the original form's fields (or its deck's cards), including unnamed controls. */
 	control?: number;
+	/** Serialized form answer key for a yes/no card; its label alone need not be unique. */
+	cardName?: string;
 }
 export interface KioskChat {
 	id: string;
@@ -41,10 +44,15 @@ export interface KioskChat {
 }
 export type KioskJump = { page: "kiosk" } | { page: "chat"; from: string; question?: Question; helper?: string };
 
+interface IndexedQuestion extends Question {
+	unreachable?: boolean;
+}
 interface Decision {
-	asks?: Question[];
+	asks?: IndexedQuestion[];
+	reparsedProse?: boolean;
 	answer?: { id: string; excerpt: string; decisionId?: string };
 	settledCall?: string;
+	answeredCardsOnTimeout?: Set<string>;
 	reset?: boolean;
 }
 function decision(entry: SessionEntry): Decision | undefined {
@@ -64,17 +72,23 @@ function decision(entry: SessionEntry): Decision | undefined {
 				(isRecord(m.details) && m.details.__interrupted === true && m.details.execution === "started"))
 		)
 			return;
-		if (
-			isRecord(m.details) &&
-			m.details.timedOut === true &&
-			Array.isArray(m.details.answers) &&
-			!m.details.answers.length
-		)
-			return;
+		if (isRecord(m.details) && m.details.timedOut === true && Array.isArray(m.details.answers)) {
+			if (!m.details.answers.length) return;
+			return {
+				settledCall: m.toolCallId,
+				answeredCardsOnTimeout: new Set(
+					m.details.answers.flatMap(row =>
+						isRecord(row) && typeof row.name === "string" && typeof row.answer === "string" && row.answer !== ""
+							? [row.name]
+							: [],
+					),
+				),
+			};
+		}
 		return { settledCall: m.toolCallId };
 	}
 	if (m.role !== "assistant") return;
-	const asks: Question[] = (entry.kioskDecisions ?? proseDecisions(m)).map((text, i) => ({
+	const asks: IndexedQuestion[] = (entry.kioskDecisions ?? proseDecisions(m)).map((text, i) => ({
 		id: `${entry.id}:${i}`,
 		entry: entry.id,
 		text: cleanLabel(text),
@@ -86,25 +100,29 @@ function decision(entry: SessionEntry): Decision | undefined {
 			if (!html) continue;
 			const form = parseHtmlForm(html);
 			const fields = fieldQuestions(form);
-			const labels = [
-				...form.fields.flatMap((f, control) => (f.name ? [{ label: fields.get(f) ?? f.name, control }] : [])),
-				...form.cards.flatMap((c, control) => (c.name ? [{ label: cardQuestion(c), control }] : [])),
-			];
-			for (const [i, { label, control }] of labels.entries())
-				asks.push({
-					id: `${entry.id}:ask:${call.id}:${i}`,
-					entry: entry.id,
-					callId: call.id,
-					control,
-					text: cleanLabel(label),
-				});
+			let ordinal = 0;
+			const question = (control: number, label: string): Question => ({
+				id: `${entry.id}:ask:${call.id}:${ordinal++}`,
+				entry: entry.id,
+				callId: call.id,
+				control,
+				text: cleanLabel(label),
+			});
+			for (const [control, field] of form.fields.entries()) {
+				if (!field.name) continue;
+				// Unreachable fields still count for saved IDs and ambiguous legacy quotations.
+				const q = question(control, fields.get(field) ?? field.name);
+				asks.push(isReachableField(field) ? q : { ...q, unreachable: true });
+			}
+			for (const [control, card] of form.cards.entries())
+				if (card.name) asks.push({ ...question(control, cardQuestion(card)), cardName: card.name });
 		}
-	return asks.length ? { asks } : undefined;
+	return asks.length ? { asks, reparsedProse: m.stopReason === "stop" && !entry.kioskDecisions } : undefined;
 }
 function unanswered(events: Iterable<Decision | undefined>): Question[] {
 	const pending = new Map<string, Question>();
 	// Legacy replies stored only the excerpt: two identical fields on one form were never unambiguous.
-	const quoted = new Map<string, Map<string, string | null>>();
+	const quoted = new Map<string, { ids: Map<string, string | null>; reparsed?: boolean }>();
 	for (const event of events) {
 		if (!event) continue;
 		if (event.reset) {
@@ -112,24 +130,31 @@ function unanswered(events: Iterable<Decision | undefined>): Question[] {
 			quoted.clear();
 		}
 		for (const q of event.asks ?? []) {
-			pending.set(q.id, q);
+			if (!q.unreachable) pending.set(q.id, q);
 			if (!q.entry) continue;
 			let text = quoted.get(q.entry);
-			if (!text) quoted.set(q.entry, (text = new Map()));
-			text.set(q.text, text.has(q.text) ? null : q.id);
+			if (!text) quoted.set(q.entry, (text = { ids: new Map(), reparsed: event.reparsedProse }));
+			text.ids.set(q.text, text.ids.has(q.text) ? null : q.id);
 		}
 
-		if (event.settledCall) for (const q of pending.values()) if (q.callId === event.settledCall) pending.delete(q.id);
+		if (event.settledCall)
+			for (const q of pending.values()) {
+				if (q.callId !== event.settledCall) continue;
+				if (q.cardName && event.answeredCardsOnTimeout && !event.answeredCardsOnTimeout.has(q.cardName)) continue;
+				pending.delete(q.id);
+			}
 		const reply = event.answer;
 		if (!reply) continue;
-		if (reply.decisionId !== undefined) {
-			const q = pending.get(reply.decisionId);
-			if (q && q.entry === reply.id) pending.delete(q.id);
-		} else {
-			// Old quoted decisions had no decision id: only a unique exact quotation is evidence.
-			const id = quoted.get(reply.id)?.get(reply.excerpt);
-			if (id) pending.delete(id);
-		}
+		const source = quoted.get(reply.id);
+		const exact = source?.ids.get(reply.excerpt);
+		let id = reply.decisionId;
+		// A reparsed prose index may have shifted. Prefer the original exact quotation to a different sibling.
+		if (
+			id === undefined ||
+			(exact && source?.reparsed && id.startsWith(`${reply.id}:`) && /^\d+$/.test(id.slice(reply.id.length + 1)))
+		)
+			id = exact ?? undefined;
+		if (id && pending.get(id)?.entry === reply.id) pending.delete(id);
 	}
 	return [...pending.values()];
 }
