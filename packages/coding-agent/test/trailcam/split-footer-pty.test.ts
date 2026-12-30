@@ -160,6 +160,32 @@ test.skipIf(process.platform !== "linux")(
 			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
 			expect(vt.line(rowOf("Todo · Checklist entry 0"))).toContain("…  │"); // The shelf stands under the chat.
 			capture("Tasks");
+			terminal.write("\x1b[1;5F"); // Start at the tail, then read a few rows above it.
+			await until(() => rowOf("Chat 34") >= 0 && chatArrow() === -1);
+			terminal.write("\x1b[<64;10;20M".repeat(5));
+			await until(() => chatArrow() >= 0 && rowOf("Chat 34") < 0);
+			const reading = left();
+			const expectTabOnlyFooter = () => {
+				expect(screen().at(-1)?.trim()).toBe("F2 next tab");
+				expect(rowOf("Work ·")).toBe(-1);
+				expect(rowOf("Credentials locked")).toBe(-1);
+				expect(rowOf("Hook status")).toBe(-1);
+			};
+			terminal.write("\x1bOQ"); // Chat → Kiosk, with work still active.
+			await until(() => rowOf("Waiting on you") >= 0);
+			expectTabOnlyFooter();
+			click(screen().at(-1)!.indexOf("F2"), vt.rows - 1);
+			await until(() => rowOf("/window") >= 0); // The approval window still belongs in the Item 17 page body.
+			expectTabOnlyFooter();
+			terminal.write("\x1b[1;2Q"); // The unadvertised Shift+F2 still takes the previous tab.
+			await until(() => rowOf("Waiting on you") >= 0);
+			terminal.write("\x1b[1;2Q");
+			await until(() => paneTop() >= 0 && rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
+			expect(left()).toEqual(reading);
+			scrollChatUp();
+			await until(() => rowOf("Chat 0") >= 0);
+			expect(layout()).toEqual(open);
+			expect(rowOf("Credentials locked")).toBe(footer);
 			state = { mode: "active", seconds_left: 65 };
 			await until(() => rowOf("Sas Mode") === footer);
 			expect(vt.line(footer).trimEnd()).toMatch(/Sas Mode .* left$/);

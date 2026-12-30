@@ -17,7 +17,7 @@ import type { Item17State } from "../../trailcam/item17-home";
 import { fitStamp, stampTime } from "../welcome/stamp";
 import { MARKS, type Palette, paintHorizon, paletteOf, SASSY_WIDTH, TONES, type Walker } from "./horizon";
 import { AMBER, ON_AMBER } from "./lab";
-import { type Place, PLACES, type Places, type Stand, textColumns } from "./page";
+import { hasTabOnlyFooter, type Place, PLACES, type Places, type Stand, textColumns } from "./page";
 import { type Step, stepTitle, type StepView, viewStep } from "./steps";
 
 /** The steps and which of them is picked; the tool pane keeps them. */
@@ -432,6 +432,8 @@ export interface KeysModel {
 /** A key as it is shown, what it does, and the key a click presses. */
 type KeyWord = readonly [shown: string, does: string, press?: string];
 
+const NEXT_TAB: KeyWord = ["F2", "next tab", "f2"];
+
 function keyWords(
 	model: KeysModel,
 	typing: "empty" | "draft" | "page" | undefined,
@@ -439,13 +441,12 @@ function keyWords(
 	reserveTrail = false,
 ): KeyWord[] {
 	const place = model.place();
+	if (hasTabOnlyFooter(place)) return [NEXT_TAB];
 	const pane = model.pane();
 	const chat = place === "chat";
 	const keys: KeyWord[] = [];
 	if (typing && place === "home") keys.push(["↑↓", "choose"], ["Enter", "open", "enter"]);
 	else if (chat && typing === "draft") keys.push(["Enter", "send", "enter"]);
-	else if (typing && place === "kiosk")
-		keys.push(["↑↓", "choose work"], ["← →", "action"], ["Enter", "open", "enter"]);
 	else if (typing && place === "helpers") keys.push(["Enter", "show its chat", "enter"]);
 	if (typing && (chat || place === "home")) keys.push(["Shift+F5", "new chat", "shift+f5"]);
 	if (chat) {
@@ -462,11 +463,11 @@ function keyWords(
 	} else {
 		if (place === "memory" && typing) keys.push(["← →", "previous or next file"]);
 		else if (place !== "home") keys.push(["F7/F8", "previous or next"]);
-		if (typing) keys.push([place !== "home" && place !== "kiosk" ? "↑↓ PgUp/PgDn" : "PgUp/PgDn", "scroll"]);
+		if (typing) keys.push([place === "home" ? "PgUp/PgDn" : "↑↓ PgUp/PgDn", "scroll"]);
 	}
 	const interrupt = model.interrupt();
 	if (working && interrupt) keys.push([formatKeyHint(interrupt), "stop", interrupt]);
-	keys.push(["F2", "next tab", "f2"], ["F4", place === "home" ? "back to the chat" : "home", "f4"]);
+	keys.push(NEXT_TAB, ["F4", place === "home" ? "back to the chat" : "home", "f4"]);
 	keys.push(["F3", "woods on/off", "f3"]);
 	if (chat) keys.push(["F6", pane === "over" ? "chat" : "tool calls on/off", "f6"]);
 	const clear = model.clear();

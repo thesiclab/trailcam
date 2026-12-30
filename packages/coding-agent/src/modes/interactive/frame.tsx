@@ -86,7 +86,7 @@ import {
 } from "../../ui/dock";
 import { WorkShelf } from "../../ui/dock/work-shelf";
 import { labTheme } from "../../ui/scene/lab";
-import { type Place, type Places, SPLIT_MIN, textColumns } from "../../ui/scene/page";
+import { hasTabOnlyFooter, type Place, type Places, SPLIT_MIN, textColumns } from "../../ui/scene/page";
 import { KeyRows, type KeysModel, Scene, type SceneModel, type Trail } from "../../ui/scene/scene";
 import type { Item17State } from "../../trailcam/item17-home";
 import { actionKey, activeKeyStyle, formatTooltipKey } from "../../ui/keys/hints";
@@ -816,6 +816,7 @@ export class AppFrame {
 	#mountDock(): void {
 		const { dock } = this.shell;
 		const hud = this.hud;
+		const tabOnlyFooter = () => hasTabOnlyFooter(this.place());
 		const scene: SceneModel = {
 			trail: this.trail,
 			places: this.places,
@@ -859,7 +860,7 @@ export class AppFrame {
 				this.#scenic() ? (
 					<col>
 						<KeyRows model={keys} />
-						{() => this.#statusPanel()}
+						{() => (tabOnlyFooter() ? undefined : this.#statusPanel())}
 					</col>
 				) : undefined,
 		);
@@ -872,7 +873,7 @@ export class AppFrame {
 			.set(
 				() => () =>
 					this.splitDetails() && !this.shell.native() ? (
-						this.place() === "home" ? undefined : (
+						this.place() === "home" || tabOnlyFooter() ? undefined : (
 							this.workShelf.view({ rows: this.shell.size().rows, columns: this.shell.chatColumns() })
 						)
 					) : (
