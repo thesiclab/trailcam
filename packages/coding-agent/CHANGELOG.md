@@ -9,6 +9,7 @@
 ### Fixed
 
 - Essence learning can keep using a refreshed local Claude login when Anthropic confirms the same account and organization. [#128](https://github.com/thesiclab/trailcam/issues/128)
+- Essence keeps your learning choice when the new chat model is too small or pending text cannot be queued. [#874](https://github.com/thesiclab/trailcam/issues/874)
 
 ## [6.2.0] - 2026-12-30
 
