@@ -12,6 +12,7 @@ import { SessionManager } from "../../src/session/session-manager";
 import { watchCredentialBadge } from "../../src/ui/status/credential-badge";
 import { fixtureBadgeIO } from "./badge-io";
 import { initTheme } from "../../src/ui/theme/service";
+import { ITEM17_ASK, ITEM17_STATE } from "../../src/trailcam/item17-home";
 import { EventBus } from "../../src/utils/event-bus";
 import { TASK_SUBAGENT_LIFECYCLE_CHANNEL } from "../../src/task/session-observer-registry";
 import { AgentRegistry } from "../../src/registry/agent-registry";
@@ -46,6 +47,7 @@ const frame = new AppFrame({
 	},
 });
 const bus = new EventBus();
+bus.on(ITEM17_ASK, () => bus.emit(ITEM17_STATE, { approvals: { windowUntil: null, waiting: [] } }));
 const mode = new InteractiveMode(session, "test", () => {}, undefined, undefined, bus, frame);
 await mode.init({ suppressWelcomeIntro: true });
 mode.setHookStatus("fixture", "Hook status");

@@ -71,7 +71,7 @@ Morgan line cards close individually after 5 seconds. Change **Morgan Card Timeo
 
 ## Tabs
 
-**F2** and **Shift+F2** walk through the tabs, **F4** goes home and back to the chat, and a click opens a tab. Only Chat has a conversation input. Other tabs keep their own controls and dialogs; visiting them leaves the Chat draft untouched.
+**F2** and **Shift+F2** walk through the tabs, **F4** goes home and back to the chat, and a click opens a tab. Only Chat has a conversation input. Other tabs keep their own controls and dialogs; visiting them leaves the Chat draft untouched. Kiosk and Item 17 show only **F2 next tab** in the footer. Their other shortcuts still work.
 
 - **Home** groups conversations under **Needs You**, **Running**, **Open Chats** and **History**. Click a row, or use the arrow keys and **Enter** to open a conversation. A live chat opens where you left it; a saved chat reopens with its history. Chats owned by another window are marked and cannot be opened a second time. That window's running or waiting status is known only when it shares it via `/collab`.
 - **[Kiosk](kiosk.md)** shows unanswered questions across chats, work in flight and finished outcomes. Choose **Changed files** under Finished for this chat’s diffs.

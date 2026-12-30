@@ -160,6 +160,24 @@ test.skipIf(process.platform !== "linux")(
 			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
 			expect(vt.line(rowOf("Todo · Checklist entry 0"))).toContain("…  │"); // The shelf stands under the chat.
 			capture("Tasks");
+			const expectTabOnlyFooter = () => {
+				expect(screen().at(-1)?.trim()).toBe("F2 next tab");
+				expect(rowOf("Work ·")).toBe(-1);
+				expect(rowOf("Credentials locked")).toBe(-1);
+				expect(rowOf("Hook status")).toBe(-1);
+			};
+			terminal.write("\x1bOQ"); // Chat → Kiosk, with work still active.
+			await until(() => rowOf("Waiting on you") >= 0);
+			expectTabOnlyFooter();
+			click(screen().at(-1)!.indexOf("F2"), vt.rows - 1);
+			await until(() => rowOf("/window") >= 0); // The approval window still belongs in the Item 17 page body.
+			expectTabOnlyFooter();
+			terminal.write("\x1bOS"); // F4 still opens Home without an advertised shortcut.
+			await until(() => rowOf("Open Chats") >= 0 || rowOf("Nothing needs you.") >= 0);
+			terminal.write("\x1bOS");
+			await until(() => rowOf("Todo · Checklist entry 0") >= 0 && rowOf("saved draft") >= 0);
+			expect(layout()).toEqual(open);
+			expect(rowOf("Credentials locked")).toBe(footer);
 			state = { mode: "active", seconds_left: 65 };
 			await until(() => rowOf("Sas Mode") === footer);
 			expect(vt.line(footer).trimEnd()).toMatch(/Sas Mode .* left$/);
