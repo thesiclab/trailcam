@@ -124,7 +124,8 @@ test.skipIf(process.platform === "win32")(
 		const plan = "Earlier plan: check A and B.";
 		const draft = "half-typed draft";
 		try {
-			await until(() => has("Start a new job"), "the composer");
+			await until(() => has("Open Chats"), "Home");
+			terminal.write("\r");
 			terminal.write("Make a plan.\r");
 			await until(() => has(plan) && has(FOOTER), "the first answer and its footer");
 			for (const key of draft) terminal.write(key);

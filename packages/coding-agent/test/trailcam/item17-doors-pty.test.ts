@@ -138,7 +138,8 @@ esac
 			}
 		}
 		try {
-			await see("› ");
+			await see("Open Chats");
+			terminal.write("\x1bOS");
 			terminal.write("/doors\r");
 			await see("Add a door");
 			await see("Track service · missing credential");

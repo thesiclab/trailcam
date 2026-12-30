@@ -147,7 +147,15 @@ export class Screen {
 				return /^❯(?: |$)/u.test(line) && !/^❯ {2,}\d+ /u.test(line);
 			});
 		};
-		await eventually(editor, line => line !== undefined, "Waiting for the composer");
+		const ready = await eventually(
+			() => (this.text().includes("back to the chat") && this.text().includes("Enter open") ? "home" : editor()),
+			line => line !== undefined,
+			"Waiting for Home or the composer",
+		);
+		if (ready === "home") {
+			this.key("\x1bOS"); // F4 returns to Chat without opening another directory entry.
+			await eventually(editor, line => line !== undefined, "Waiting for the Chat composer");
+		}
 		this.key(value);
 		await eventually(
 			() => editor(value),
