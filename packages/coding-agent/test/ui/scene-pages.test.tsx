@@ -402,7 +402,13 @@ describe("memory", () => {
 						return "Stored portrait.";
 					},
 				}),
-				() => last,
+				() => ({
+					last,
+					closed: new Map(),
+					change() {
+						throw Error("Inspection changed a source");
+					},
+				}),
 			);
 			const close = page.open();
 			await Bun.sleep(0);
@@ -420,6 +426,7 @@ describe("memory", () => {
 			const list = text(page, width);
 			expect(list).toContain("Conversation\nTheme notes · Excerpt");
 			expect(list.replaceAll("\n", " ")).toMatch(/theme-notes\.md\s+·\s*2\/2/);
+			expect(list.match(/Close for future requests/g)).toHaveLength(2); // Theme notes (twice) and the unrelated source.
 
 			expect(text(page)).not.toContain("*literal*");
 			buttons![1]!.run();
@@ -447,7 +454,7 @@ describe("memory", () => {
 		},
 	);
 
-	it("shows the sent request without reading stored pages", async () => {
+	it("keeps the sent request separate from controls for the next one, without reading stored pages", async () => {
 		const excerpt: WorkingSource = {
 			id: "orchard",
 			label: "Orchard",
@@ -473,6 +480,8 @@ describe("memory", () => {
 				},
 			] satisfies WorkingSource[],
 		};
+		const closed = new Map<string, { source: WorkingSource; actor: "user" | "agent" }>();
+		const changes: string[] = [];
 		const reads: string[] = [];
 		const page = new MemoryPage(
 			() => ({
@@ -482,7 +491,16 @@ describe("memory", () => {
 					return "Private fixture portrait.";
 				},
 			}),
-			() => last,
+			() => ({
+				last,
+				closed,
+				change(id, action) {
+					changes.push(`${action}:${id}`);
+					if (action === "close") closed.set(id, { source: excerpt, actor: "user" });
+					else closed.delete(id);
+					return { ok: true, message: action === "close" ? "Closed." : "Reopened." };
+				},
+			}),
 		);
 		const close = page.open();
 		await Bun.sleep(0);
@@ -495,14 +513,59 @@ describe("memory", () => {
 		expect(sent).toContain("Partial record");
 		expect(shown).not.toMatch(/private-id-do-not-display|hidden reason|Private fixture portrait/);
 		expect(page.key!(press("enter"))).toBe(false);
+		page.key!(press("n"));
+		page.key!(press("enter"));
+		expect(text(page)).toContain("Orchard · closed by you");
+		expect(text(page)).toContain("Orchard · Excerpt");
 		expect(reads).toEqual([]);
+		page.key!(press("p"));
+		page.key!(press("enter"));
+		expect(changes).toEqual(["close:orchard", "open:orchard"]);
+		expect(text(page)).toContain("No sources closed.");
 		page.stand.pick(1);
 		await Bun.sleep(0);
 		expect(text(page)).toContain("Private fixture portrait.");
 		expect(reads).toEqual(["portrait"]);
+		expect(changes).toHaveLength(2);
 		close();
 	});
 
+	it("can reopen an earlier closure without pretending the resumed chat has a captured request", () => {
+		const source: WorkingSource = {
+			id: "earlier-file",
+			label: "Earlier file",
+			group: "Manual",
+			form: "file",
+			closable: true,
+		};
+		const closed = new Map([[source.id, { source, actor: "agent" as const }]]);
+		const page = new MemoryPage(
+			() => undefined,
+			() => ({
+				closed,
+				change(id, action) {
+					expect([id, action]).toEqual([source.id, "open"]);
+					closed.delete(id);
+					return { ok: true, message: "Reopened." };
+				},
+			}),
+		);
+		const body = page.body({
+			width: 28,
+			height: 25,
+			focused: true,
+			theme: currentTheme(),
+			paint: () => ({ rows: [] }),
+		});
+		expect(text(page)).toContain("Earlier file · closed by the agent");
+		expect(text(page)).toContain("No request captured for this chat.");
+		const row = body.rows.findIndex(line => Bun.stripANSI(line).includes("Reopen"));
+		const button = body.actions?.find(action => action.row === row);
+		expect(button).toBeDefined();
+		button!.run();
+		expect(text(page)).toContain("No sources closed.");
+		expect(text(page)).toContain("No request captured for this chat.");
+	});
 	it("edits only the selected page and undoes its saved change from Memory", async () => {
 		const read = new Map([
 			["landscape:left", "Same note."],

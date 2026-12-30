@@ -62,6 +62,7 @@ export class CodexSteerPump {
 	readonly #source: LiveSteering;
 	readonly #socket: CodexSteerSocket;
 	readonly #toInput: (messages: readonly UserMessage[]) => InputItem[] | undefined;
+	readonly #beforeDispatch?: () => void;
 	readonly #stop = new AbortController();
 	readonly #accepted: CodexAcceptedSteer[] = [];
 	#responseId: string | undefined;
@@ -73,10 +74,12 @@ export class CodexSteerPump {
 		source: LiveSteering,
 		socket: CodexSteerSocket,
 		toInput: (messages: readonly UserMessage[]) => InputItem[] | undefined,
+		beforeDispatch?: () => void,
 	) {
 		this.#source = source;
 		this.#socket = socket;
 		this.#toInput = toInput;
+		this.#beforeDispatch = beforeDispatch;
 	}
 
 	/** The response this pump steers, once started. */
@@ -119,6 +122,14 @@ export class CodexSteerPump {
 				// delivers it with its next request instead.
 				const input = signal.aborted ? undefined : this.#toInput(claim.messages);
 				if (!input) {
+					claim.reject();
+					return;
+				}
+				// Preparation awaited the queue. A stale response cannot own this input;
+				// rejecting the claim leaves it for the next locally projected request.
+				try {
+					this.#beforeDispatch?.();
+				} catch {
 					claim.reject();
 					return;
 				}

@@ -238,6 +238,7 @@ import {
 import type { AgentSessionDisposeOptions } from "./session/agent-session-types";
 import { dispatchReceipts } from "@thesiclab/trailcam-ai/utils/dispatch-receipt";
 import { requestReceipt, workingMemory, type WorkingSource } from "./session/working-memory";
+import { closedSources, closureRevision, filterClosedMessages, sourceProjectionGuard } from "./session/source-closure";
 import { isLegacyImageDescription } from "./session/queued-messages";
 import type { AdvisorToolFactory } from "./session/session-advisors";
 import {
@@ -5361,12 +5362,19 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 
 		// Final convertToLlm: live provider replay drops API-level refusal errors,
 		// then applies secret obfuscation to the remaining outbound context.
-		const convertToLlmFinal = (messages: AgentMessage[], reader: Model | undefined): Message[] => {
+		const conversionGuards = new WeakMap<object, () => void>();
+		const onProviderConversionStart = (conversion: object) => {
+			conversionGuards.set(conversion, sourceProjectionGuard(sessionManager));
+		};
+		const convertProjected = (messages: AgentMessage[], reader: Model | undefined): Message[] => {
 			const converted = filterProviderReplayMessages(convertToLlmWithBlockImages(messages, reader));
 			const obfuscator = secrets.obfuscator;
 			if (!obfuscator?.hasSecrets()) return converted;
 			return obfuscateMessages(obfuscator, converted);
 		};
+
+		const convertToLlmFinal = (messages: AgentMessage[], reader: Model | undefined) =>
+			convertProjected(filterClosedMessages(messages, closedSources(sessionManager)), reader);
 
 		const transformExtensionContext = async (messages: AgentMessage[], signal?: AbortSignal) => {
 			// Descriptions recorded by older versions were made for the model active back then; the provider
@@ -5476,7 +5484,14 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					formatLocalCalendarDate(),
 					normalizePromptPath(sessionManager.getCwd()),
 				);
-				if (!offerMessageReplies || transformed.messages.some(isSideRequestStart)) return transformed;
+				// Message-reply hints quote the unfiltered transcript. They cannot be separated from
+				// closed tool results or summaries reliably; keep the person's actual messages instead.
+				if (
+					!offerMessageReplies ||
+					transformed.messages.some(isSideRequestStart) ||
+					closedSources(sessionManager).size
+				)
+					return transformed;
 				const includePrivate = !shouldHidePrivateTurnHistory(sessionManager);
 				const branch = sessionManager.getBranchView();
 				const excerpts: string[] = [];
@@ -5502,10 +5517,22 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				return { ...transformed, messages: [...transformed.messages, control] };
 			};
 		};
-		const transformProviderContext = createTransformProviderContext(
+		const assembleProviderContext = createTransformProviderContext(
 			createSessionDateCwdReminderJournal(sessionManager),
 			options.printMode !== true,
 		);
+		const projectionStamp = Symbol("working-memory-projection");
+		type ProjectedContext = Context & { [projectionStamp]?: () => void };
+		const guardProjection =
+			(assemble: typeof assembleProviderContext) =>
+			async (context: Context, model: Model, signal?: AbortSignal, conversion?: object) => {
+				const guard = (conversion && conversionGuards.get(conversion)) ?? sourceProjectionGuard(sessionManager);
+				guard();
+				const assembled = await assemble(context, model, signal);
+				guard();
+				return { ...assembled, [projectionStamp]: guard };
+			};
+		const transformProviderContext = guardProjection(assembleProviderContext);
 		const onPayload = async (payload: unknown, model?: Model, signal?: AbortSignal) => {
 			return await extensionRunner.emitBeforeProviderRequest(payload, model, signal);
 		};
@@ -5590,6 +5617,38 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			if (cfgOffline.get(settings) && streamModel.provider !== session?.model?.provider) {
 				return Promise.reject(new Error("Offline mode restricts model calls to the active session provider."));
 			}
+			// Once this chat has a source-control history, start from the local projected
+			// context. No inherited response ID, parked run, cachedContent or remote thread.
+			if (closureRevision(sessionManager))
+				streamOptions = {
+					...streamOptions,
+					sessionId: undefined,
+					promptCacheKey: undefined,
+					parentSessionId: undefined,
+					providerSessionState: undefined,
+					parentProviderSessionState: undefined,
+					statefulResponses: false,
+					preferWebsockets: false,
+					cachedContent: undefined,
+					liveSteering: undefined,
+				};
+			const guard = (context as ProjectedContext)[projectionStamp];
+			if (guard) {
+				guard();
+				const prior = streamOptions;
+				streamOptions = {
+					...prior,
+					beforeDispatch: () => {
+						guard();
+						prior?.beforeDispatch?.();
+					},
+					onPayload: async (payload, model, signal) => {
+						const replacement = await prior?.onPayload?.(payload, model, signal);
+						guard();
+						return replacement;
+					},
+				};
+			}
 			const obfuscator = secrets.obfuscator?.obfuscates() ? secrets.obfuscator : undefined;
 			const secretWire =
 				obfuscator && !streamModel.requiresGlyphTokenization
@@ -5660,7 +5719,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			cacheWarmingCap === "off"
 				? undefined
 				: new CacheWarmer({
-						stream: (model, context, streamOptions) => primaryStreamFn(model, context, streamOptions),
+						stream: (model, context, streamOptions) => {
+							if (closureRevision(sessionManager))
+								throw new Error("Not warming a superseded working-memory request.");
+							return primaryStreamFn(model, context, streamOptions);
+						},
 						getPromptTokens: () => session.lastPromptTokens(),
 						getMode: () => capCacheWarmingMode(cfgProvidersCacheWarming.get(settings), cacheWarmingCap),
 						decide: event => extensionRunner.emitCacheWarmingDecision(event),
@@ -5715,6 +5778,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			// per turn from the SessionManager.
 			cwdResolver: () => sessionManager.getCwd(),
 			convertToLlm: convertToLlmFinal,
+			onProviderConversionStart,
 			onPayload,
 			onResponse,
 			sessionId: providerSessionId,
@@ -5749,6 +5813,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 						});
 					}
 				}
+				(context as ProjectedContext)[projectionStamp]?.();
+				const closed = closedSources(sessionManager);
 				const fallbackCreditRedemption = session?.consumeActiveFallbackCreditRedemption(streamModel);
 				if (streamOptions?.promptCacheKey === undefined) session.promoteTaskSiblingCandidate(streamModel);
 				const { context: requestContext, options: merged } = session.prepareConversationRequest(
@@ -5771,6 +5837,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					streamModel,
 					message => session.emitNotice("info", message, "private-chat"),
 					source => {
+						if (source.closable && closed.has(source.id)) return false;
 						references.push(source);
 						return true;
 					},
@@ -5785,8 +5852,13 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				const stream = dispatchReceipts.run(
 					Object.assign(
 						(body: unknown, privateReference: boolean) => {
+							// A live steer is a separate delta, not the context that started this response.
 							const receipt = requestReceipt(requestContext, body);
 							if (privateReference) receipt.sources = [...receipt.sources, ...references];
+							if (closed.size) {
+								if (receipt.sources.some(source => closed.has(source.id))) receipt.exclusion = "present";
+								else if (receipt.partial) receipt.exclusion = "unverified";
+							}
 							return () => view.publish(receipt);
 						},
 						{
@@ -5801,9 +5873,10 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 							...request.instrument(merged),
 							privateChat,
 							...(fallbackCreditRedemption !== undefined ? { fallbackCreditRedemption } : {}),
-							onPayload: (payload, payloadModel, signal) => {
+							onPayload: async (payload, payloadModel, signal) => {
+								const replacement = await onPayload?.(payload, payloadModel, signal);
 								session.markPromptCacheDispatched(requestContext);
-								return onPayload?.(payload, payloadModel, signal);
+								return replacement;
 							},
 						}),
 				);
@@ -5818,7 +5891,11 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 							reply.stopReason !== "aborted" &&
 							view.last() === previousReceipt
 						)
-							view.publish({ sources: [], partial: true });
+							view.publish({
+								sources: [],
+								partial: true,
+								...(closed.size && { exclusion: "unverified" as const }),
+							});
 					})
 					.catch(() => {});
 				// A request that waited for a provider slot is checked again when it goes out.
@@ -5831,7 +5908,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 				// loop (side-channel, advisor, and maintenance requests use
 				// dedicated wrappers), so it owns the warmer. The replay omits the
 				// one-shot fallback-credit redemption; a private turn's request is never replayed.
-				if (privateTurnId(sessionManager)) cacheWarmer?.cancel();
+				if (closureRevision(sessionManager) || privateTurnId(sessionManager)) cacheWarmer?.cancel();
 				else session.startCacheWarming(streamModel, requestContext, merged);
 				return stream;
 			},
@@ -6262,7 +6339,7 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			hasNativeTool: name => extensionRunner.hasNativeTool(name),
 			mcpManagerToolNames: initialMcpManagerToolNames,
 			transformContext,
-			transformProviderContext,
+			transformProviderContext: assembleProviderContext,
 			persistentThinking,
 			createAdvisorTransformProviderContext: () => createTransformProviderContext(),
 			imageDescriptions,
@@ -6271,7 +6348,8 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 			// Side requests read the same per-request settings as main turns (thinking budgets, Kimi format).
 			sideStreamFn: primaryStreamFn,
 			advisorStreamFn: settingsAwareStreamFn,
-			convertToLlm: convertToLlmFinal,
+			convertToLlm: convertProjected,
+			onProviderConversionStart,
 			rebuildSystemPrompt,
 			systemPromptSources,
 			getToolCommandEntries: () => (toolSession.toolCommands ? toolCommandEntries(toolSession.toolCommands) : []),
@@ -7181,14 +7259,17 @@ async function createAgentSessionScoped(options: CreateAgentSessionOptions): Pro
 					cwdResolver: () => sessionManager.getCwd(),
 					convertToLlm: (messages, reader) =>
 						convertToLlmFinal(withoutPrivateTurnHistory(sessionManager, messages), reader),
+					onProviderConversionStart,
 					// Use the primary's extension context handlers without exposing private history in a shared run.
 					transformContext: (messages, signal) =>
 						transformExtensionContext(withoutPrivateTurnHistory(sessionManager, messages), signal),
 					// The primary's chain and reminder placements, so the capture matches its cached prompt.
-					transformProviderContext: createTransformProviderContext({
-						...createSessionDateCwdReminderJournal(sessionManager),
-						record: () => {},
-					}),
+					transformProviderContext: guardProjection(
+						createTransformProviderContext({
+							...createSessionDateCwdReminderJournal(sessionManager),
+							record: () => {},
+						}),
+					),
 					temperature: agent.temperature,
 					topP: agent.topP,
 					topK: agent.topK,

@@ -28,6 +28,7 @@ import {
 	type TranscriptSessionContextOptions,
 } from "./session-context";
 import { withoutPrivateTurnHistory } from "./collab-private-turn";
+import { closedSources, filterClosedMessages, sourceProjectionGuard } from "./source-closure";
 import type { SessionManager } from "./session-manager";
 
 import {
@@ -52,6 +53,7 @@ export interface SessionProviderBoundaryHost {
 	imageDescriptions: ImageDescriptions | undefined;
 	transformContext(messages: AgentMessage[], signal?: AbortSignal): AgentMessage[] | Promise<AgentMessage[]>;
 	convertToLlm(messages: AgentMessage[], model: Model | undefined): Message[] | Promise<Message[]>;
+	onProviderConversionStart?: (conversion: object) => void;
 	onPayload: SimpleStreamOptions["onPayload"] | undefined;
 	onResponse: SimpleStreamOptions["onResponse"] | undefined;
 	onSseEvent: SimpleStreamOptions["onSseEvent"] | undefined;
@@ -207,12 +209,17 @@ export class SessionProviderBoundary {
 		options?: { withImageDescriptions: boolean },
 	): Message[] {
 		const obfuscator = this.#host.obfuscator();
-		let converted = convertToLlm(withoutPrivateTurnHistory(this.#host.sessionManager, messages), reader, obfuscator);
+		let converted = convertToLlm(this.#sideMessages(messages), reader, obfuscator);
 		const descriptions = this.#host.imageDescriptions;
 		if (options?.withImageDescriptions && descriptions) {
 			converted = converted.map(message => descriptions.withDescriptions(message));
 		}
 		return obfuscator ? obfuscateMessages(obfuscator, converted) : converted;
+	}
+
+	#sideMessages(messages: AgentMessage[]): AgentMessage[] {
+		const manager = this.#host.sessionManager;
+		return filterClosedMessages(withoutPrivateTurnHistory(manager, messages), closedSources(manager));
 	}
 
 	/**
@@ -226,11 +233,7 @@ export class SessionProviderBoundary {
 
 	/** Describe the images of `messages` for `model`, a model that cannot see them. */
 	async prepareImageDescriptions(messages: AgentMessage[], model: Model, signal?: AbortSignal): Promise<void> {
-		await this.#host.imageDescriptions?.prepare(
-			convertToLlm(withoutPrivateTurnHistory(this.#host.sessionManager, messages)),
-			model,
-			signal,
-		);
+		await this.#host.imageDescriptions?.prepare(convertToLlm(this.#sideMessages(messages)), model, signal);
 	}
 
 	/** Converts session messages using the configured pre-LLM pipeline. */
@@ -238,12 +241,19 @@ export class SessionProviderBoundary {
 		messages: AgentMessage[],
 		model: Model | undefined,
 		signal?: AbortSignal,
+		conversion?: object,
 	): Promise<Message[]> {
-		const transformedMessages = await this.#host.transformContext(
-			withoutPrivateTurnHistory(this.#host.sessionManager, messages),
-			signal,
-		);
-		return await this.#host.convertToLlm(transformedMessages, model);
+		const manager = this.#host.sessionManager;
+		const guard = sourceProjectionGuard(manager);
+		const closed = closedSources(manager);
+		const input = filterClosedMessages(withoutPrivateTurnHistory(manager, messages), closed);
+		const transformed = await this.#host.transformContext(input, signal);
+		guard();
+		// Extension transforms may copy or add messages. Project first while the original
+		// resolver evidence is intact, then project any replacement they return.
+		const projected = transformed === input ? input : filterClosedMessages(transformed, closed);
+		if (conversion) this.#host.onProviderConversionStart?.(conversion);
+		return await this.#host.convertToLlm(projected, model);
 	}
 
 	/** Applies session-level stream hooks and provider defaults to a side request. */

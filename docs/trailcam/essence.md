@@ -101,7 +101,9 @@ Only the packaged `trailcam://theme-notes.md` page can be previewed. Choose **In
 
 A **text bytes** count, when available, measures the supplied text, not the original file or a token count.
 
-Press Right to browse stored pages and Left to return. Reading a stored page here does not add it to chat or change the last-sent record.
+**Next request** shows which sources are closed and who closed them, not a prediction of everything the next request will contain. Click **Close** or **Reopen**, or use `n`/`p` to select a control and Enter to apply it. One control covers all occurrences of the same source. Closing a source does not change **Last sent** or delete its stored page. Reopening makes it eligible again; it does not guarantee it will be sent. Use PgUp/PgDn to scroll.
+
+Press Right to browse stored pages and Left to return. Reading a stored page here does not add it to chat or change either list.
 
 ## Browse memory
 

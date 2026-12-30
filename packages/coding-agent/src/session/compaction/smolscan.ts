@@ -86,6 +86,8 @@ export interface RunSmolscanOptions {
 	tokenizer: Tokenizer;
 	smolModel: Model;
 	apiKey?: string;
+	/** Reject a projection invalidated while waiting for the model. */
+	beforeDispatch?: () => void;
 	/** Reasoning effort for the `@smol` call (the role's configured thinking level). */
 	reasoning?: Effort;
 	/** Entry ID of the latest compaction boundary (`firstKeptEntryId`). */
@@ -975,6 +977,7 @@ export async function runSmolscanCompaction(options: RunSmolscanOptions): Promis
 			{ messages: [{ role: "user", content: [{ type: "text", text: promptText }], timestamp: Date.now() }] },
 			{
 				apiKey: options.apiKey,
+				beforeDispatch: options.beforeDispatch,
 				reasoning: options.reasoning,
 				signal: options.signal,
 			},
@@ -994,6 +997,8 @@ export async function runSmolscanCompaction(options: RunSmolscanOptions): Promis
 		});
 	}
 
+	// A refused or superseded projection must not become a local fallback summary.
+	options.beforeDispatch?.();
 	const usedFallback = marks.size === 0;
 	if (usedFallback) marks = fallbackMarks(cells, charBudget);
 

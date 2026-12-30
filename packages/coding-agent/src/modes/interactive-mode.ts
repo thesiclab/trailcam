@@ -364,6 +364,7 @@ import { HomePage, type OpenJob } from "../ui/scene/home-page";
 import { chatShape } from "../ui/scene/horizon";
 import { ITEM17_ASK, ITEM17_STATE, type Item17State } from "../trailcam/item17-home";
 import { item17ScenePage } from "../trailcam/item17-scene-page";
+import { closedSources, changeSource } from "../session/source-closure";
 import { workingMemory } from "../session/working-memory";
 import { MemoryPage } from "../ui/scene/memory-page";
 import { Places, type Stand } from "../ui/scene/page";
@@ -2599,7 +2600,21 @@ export class InteractiveMode implements InteractiveModeContext {
 								!collabGuestConnected(this.sessionManager),
 						);
 					},
-					() => workingMemory(this.sessionManager).last(),
+					() => {
+						const manager = this.sessionManager;
+						const id = manager.getSessionId();
+						return {
+							last: workingMemory(manager).last(),
+							closed: closedSources(manager),
+							change: (source, action) => {
+								if (this.sessionManager.getSessionId() !== id)
+									return { ok: false, message: "The active chat changed. Select the source again." };
+								if (this.collabGuest || collabGuestConnected(manager))
+									return { ok: false, message: "Changing sources requires an unshared host session." };
+								return changeSource(manager, source, action, "user");
+							},
+						};
+					},
 					(title, text, signal) =>
 						this.#extensionUiController.showHookEditor(
 							title,

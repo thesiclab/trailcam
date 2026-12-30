@@ -2481,8 +2481,11 @@ class CodexStreamProcessor {
 			return;
 		}
 		this.#steerConnection = connection;
-		this.#steerPump = new CodexSteerPump(source, connection, messages =>
-			toSteerInputItems(convertMessages(this.model, { messages: [...messages] })),
+		this.#steerPump = new CodexSteerPump(
+			source,
+			connection,
+			messages => toSteerInputItems(convertMessages(this.model, { messages: [...messages] })),
+			this.options?.beforeDispatch,
 		);
 		this.#steerPump.start(responseId);
 	}

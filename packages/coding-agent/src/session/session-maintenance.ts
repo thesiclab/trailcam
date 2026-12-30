@@ -79,6 +79,7 @@ import { isRecord, logger, prompt, toError, withLoopPhase } from "@thesiclab/tra
 import * as snapcompact from "@thesiclab/trailcam-snapcompact";
 import * as fs from "node:fs/promises";
 import { writeArtifact } from "./artifacts";
+import { closedSources, closureRevision, filterClosureEntries } from "./source-closure";
 import { cfgOffline } from "../config/auxiliary-model-policy";
 import type { PromptCacheStatus } from "../modes/view-model/status-line/host";
 import type { ModelRegistry } from "../config/model-registry";
@@ -760,6 +761,12 @@ type ShapedRender = snapcompact.ArchiveView | "undrawable" | "failed";
 
 /** Owns compaction, pruning, shake, promotion, and automatic context maintenance. */
 export class SessionMaintenance {
+	/** Summarizers receive the projection; the journal and display history keep the originals. */
+	#compactionBranch(): SessionEntry[] {
+		const manager = this.#host.sessionManager;
+		return filterClosureEntries(manager.getModelBranch(), closedSources(manager));
+	}
+
 	#compactionAbortController: AbortController | undefined;
 	/** Resolves after an active manual compaction has reconnected the agent subscription. */
 	#manualCompactionCleanup: Promise<void> | undefined;
@@ -1501,7 +1508,7 @@ export class SessionMaintenance {
 		const manager = this.#host.sessionManager;
 		const snapshot = background
 			? {
-					entries: manager.getModelBranch(),
+					entries: this.#compactionBranch(),
 					sessionId: manager.getSessionId(),
 					generation: this.#host.promptGeneration(),
 					messages: this.#host.messages().slice(),
@@ -1668,7 +1675,7 @@ export class SessionMaintenance {
 			};
 
 			if (selectedMethod === "shake") {
-				const pathEntries = snapshot?.entries ?? manager.getModelBranch();
+				const pathEntries = snapshot?.entries ?? this.#compactionBranch();
 				const beforeTokens = this.#projectCurrentBranchContextTokens();
 				const result = await this.shake("elide", {
 					config: { ...AGGRESSIVE_SHAKE_CONFIG, targetTokens: compactionSettings.targetTokens },
@@ -1700,13 +1707,7 @@ export class SessionMaintenance {
 			}
 
 			if (selectedMethod === "smolscan") {
-				const pathEntries = snapshot?.entries ?? manager.getModelBranch();
-				const smolResult = await this.#executeSmolscan(
-					pathEntries,
-					activeModel,
-					customInstructions,
-					compactionSignal,
-				);
+				const smolResult = await this.#executeSmolscan(activeModel, customInstructions, compactionSignal);
 				if (!smolResult) {
 					throw new ManualCompactionNoOpError("Nothing to compact with smolscan (fewer than 2 turns)");
 				}
@@ -1765,7 +1766,7 @@ export class SessionMaintenance {
 					),
 				);
 			}
-			const pathEntries = snapshot?.entries ?? manager.getModelBranch();
+			const pathEntries = snapshot?.entries ?? this.#compactionBranch();
 			const preparation = prepareCompaction(pathEntries, effectiveSettings, activeModel, this.#tokenizer);
 			if (!preparation) {
 				// Check why we can't compact
@@ -2180,7 +2181,7 @@ export class SessionMaintenance {
 		signal: AbortSignal,
 		onCommitted: () => void,
 	): Promise<CompactionResult> {
-		const entries = this.#host.sessionManager.getModelBranch();
+		const entries = this.#compactionBranch();
 		const settings = this.#compactionSettings;
 		const preparation = prepareCompaction(entries, settings, model, this.#tokenizer);
 		if (!preparation)
@@ -2283,7 +2284,7 @@ export class SessionMaintenance {
 		const model = this.#model;
 		if (!model || this.isCompacting) return COMPACTION_CHECK_NONE;
 		const settings = this.#compactionSettings;
-		const branch = this.#host.sessionManager.getModelBranch();
+		const branch = this.#compactionBranch();
 		const preparation = prepareCompaction(branch, settings, model, this.#tokenizer);
 		if (!preparation) return COMPACTION_CHECK_BLOCK_AUTOMATIC_CONTINUATION;
 		const sourceLeafId = branch.at(-1)?.id;
@@ -2324,7 +2325,7 @@ export class SessionMaintenance {
 				const hookResult = (await this.#host.extensionRunner.emit({
 					type: "session_before_compact",
 					preparation,
-					branchEntries: this.#host.sessionManager.getModelBranch(),
+					branchEntries: this.#compactionBranch(),
 					customInstructions: undefined,
 					signal: controller.signal,
 				})) as SessionBeforeCompactResult | undefined;
@@ -2913,7 +2914,7 @@ export class SessionMaintenance {
 		if (!model) return clear();
 		const settings = this.#compactionSettings;
 		const effectiveSettings = resolveMethodSettings(settings, method);
-		const fullBranch = this.#host.sessionManager.getModelBranch();
+		const fullBranch = this.#compactionBranch();
 		// A bridge runs while a tool call is pending: summarize what preceded the call, which is exactly the
 		// prefix its warm cache entry holds; the call and its coming result stay in the kept tail.
 		const pendingEntry = run.bridge
@@ -3494,12 +3495,7 @@ export class SessionMaintenance {
 			return;
 		}
 		if (pendingMidTurnDeadEnd !== undefined) {
-			const prep = prepareCompaction(
-				this.#host.sessionManager.getModelBranch(),
-				compactionSettings,
-				model,
-				this.#tokenizer,
-			);
+			const prep = prepareCompaction(this.#compactionBranch(), compactionSettings, model, this.#tokenizer);
 			if (
 				prep === undefined ||
 				(pendingMidTurnDeadEnd !== null && prep.firstKeptEntryId === pendingMidTurnDeadEnd)
@@ -3757,7 +3753,7 @@ export class SessionMaintenance {
 			// and MUST re-arm rather than stay suppressed until provider overflow.
 			const deadEndFirstKeptId = this.#midTurnCompactionDeadEnds.get(activeMessages);
 			const prep = model
-				? prepareCompaction(this.#host.sessionManager.getModelBranch(), compactionSettings, model, this.#tokenizer)
+				? prepareCompaction(this.#compactionBranch(), compactionSettings, model, this.#tokenizer)
 				: undefined;
 			if (prep === undefined || (deadEndFirstKeptId !== null && prep.firstKeptEntryId === deadEndFirstKeptId)) {
 				return;
@@ -3807,7 +3803,7 @@ export class SessionMaintenance {
 		});
 		if (result.automaticContinuationBlocked) {
 			const deadEndFirstKeptId = model
-				? (prepareCompaction(this.#host.sessionManager.getModelBranch(), compactionSettings, model, this.#tokenizer)
+				? (prepareCompaction(this.#compactionBranch(), compactionSettings, model, this.#tokenizer)
 						?.firstKeptEntryId ?? null)
 				: null;
 			this.#midTurnCompactionDeadEnds.set(activeMessages, deadEndFirstKeptId);
@@ -3945,7 +3941,7 @@ export class SessionMaintenance {
 		// A cut point inside the failing turn is not older reclaimable history.
 		// Require a delivered assistant turn in the part being summarized;
 		// shake selects its own victims and has a no-progress guard.
-		const payloadBranch = trustedPayloadRejection ? this.#host.sessionManager.getModelBranch() : undefined;
+		const payloadBranch = trustedPayloadRejection ? this.#compactionBranch() : undefined;
 		const reclaimablePayloadHistory =
 			trustedPayloadRejection &&
 			compactionAvailable &&
@@ -4668,11 +4664,15 @@ export class SessionMaintenance {
 		convertToLlm: SummaryOptions["convertToLlm"],
 		telemetry: SummaryOptions["telemetry"],
 	): SummaryOptions {
+		const isolated = closedSources(this.#host.sessionManager).size > 0;
 		return {
 			metadata: this.#host.agent.metadataForProvider(candidate.provider),
 			convertToLlm,
-			buildProviderContext: (summarized, retained, signal, model) =>
-				this.#host.buildLiveProviderContext(summarized, retained, signal, model),
+			// A live provider context can restore the original opaque summary and warm continuation.
+			buildProviderContext: isolated
+				? undefined
+				: (summarized, retained, signal, model) =>
+						this.#host.buildLiveProviderContext(summarized, retained, signal, model),
 			isUserAuthored: isUserAuthoredMessage,
 			telemetry,
 			// Honor the user's /model thinking selection (incl. `off`). Clamped per-model
@@ -4684,15 +4684,17 @@ export class SessionMaintenance {
 				? { effort: this.#host.agent.state.thinkingLevel }
 				: undefined,
 			tools: this.#host.agent.state.tools,
-			sessionId: this.#host.sessionId(),
+			sessionId: isolated ? undefined : this.#host.sessionId(),
 			// Explicit cache keys only (never a sessionId fallback): V2
 			// treats any truthy key as provenance for x-opencode-session.
 			// Conventional summaries run on `candidate`; remote compaction
 			// may send a different api/model, so it is gated separately.
-			promptCacheKey: this.#host.getPromptCacheKeyForModel(candidate),
-			remotePromptCacheKey: this.#host.getPromptCacheKeyForModel(remoteCompactionPolicyModel(candidate)),
-			providerSessionState: this.#host.providerSessionState,
-			preferWebsockets: this.#host.preferWebsockets(candidate),
+			promptCacheKey: isolated ? undefined : this.#host.getPromptCacheKeyForModel(candidate),
+			remotePromptCacheKey: isolated
+				? undefined
+				: this.#host.getPromptCacheKeyForModel(remoteCompactionPolicyModel(candidate)),
+			providerSessionState: isolated ? undefined : this.#host.providerSessionState,
+			preferWebsockets: !isolated && this.#host.preferWebsockets(candidate),
 			textVerbosity: cfgTextVerbosity.get(this.#host.settings),
 			codexAccessPrograms: cfgProvidersOpenaiCodexDaybreak.get(this.#host.settings),
 		};
@@ -4992,11 +4994,7 @@ export class SessionMaintenance {
 			const projected =
 				this.#projectSnapcompactContextTokens(preparation, result, { excludeEncryptedReasoning: true }) +
 				pendingTokens;
-			result = this.#withRetainedPromptBudget(
-				result,
-				this.#host.sessionManager.getModelBranch(),
-				targetTokens - projected,
-			);
+			result = this.#withRetainedPromptBudget(result, this.#compactionBranch(), targetTokens - projected);
 		} else {
 			// A budget carried from the previous archive was sized for another trigger.
 			result = { ...result, preserveData: withoutRetainedPromptBudget(result.preserveData) };
@@ -5550,7 +5548,7 @@ export class SessionMaintenance {
 		// elide/image tiers below can never shrink it): rebuild the archive at
 		// a threshold-derived frame budget.
 		const frameRescue = await this.#rescueSnapcompactFrameOverflow(
-			this.#host.sessionManager.getModelBranch(),
+			this.#compactionBranch(),
 			resolveMethodSettings(this.#compactionSettings, "snapcompact"),
 			signal,
 			options.pendingTokens,
@@ -6721,7 +6719,7 @@ export class SessionMaintenance {
 				return COMPACTION_CHECK_NONE;
 			}
 
-			const pathEntries = this.#host.sessionManager.getModelBranch();
+			const pathEntries = this.#compactionBranch();
 
 			let pathEntriesForCompaction = pathEntries;
 			let preparation = prepareCompaction(pathEntriesForCompaction, effectiveSettings, this.#model, this.#tokenizer);
@@ -6765,7 +6763,7 @@ export class SessionMaintenance {
 					);
 					if (frameRescueResult) {
 						rescueRewroteHistory = true;
-						pathEntriesForCompaction = this.#host.sessionManager.getModelBranch();
+						pathEntriesForCompaction = this.#compactionBranch();
 						// A rescue for a reader of the archive's text already fits the pending prompt in the band.
 						frameRescueCreatedHeadroom = this.#compactionCreatedHeadroom();
 					}
@@ -6777,7 +6775,7 @@ export class SessionMaintenance {
 								// Only reached when a tier actually freed something, so the
 								// branch has been rewritten either way.
 								rescueRewroteHistory = true;
-								pathEntriesForCompaction = this.#host.sessionManager.getModelBranch();
+								pathEntriesForCompaction = this.#compactionBranch();
 								preparation = prepareCompaction(
 									pathEntriesForCompaction,
 									effectiveSettings,
@@ -7782,19 +7780,26 @@ export class SessionMaintenance {
 	 */
 	/** Run `@smol` extract-and-mark compaction using the configured `smol` role model. */
 	async #executeSmolscan(
-		branchEntries: SessionEntry[],
 		activeModel: Model | undefined,
 		query: string | undefined,
 		signal: AbortSignal,
 	): Promise<CompactionResult | undefined> {
+		const manager = this.#host.sessionManager;
+		const sessionId = manager.getSessionId();
+		const revision = closureRevision(manager);
+		const branchEntries = this.#compactionBranch();
+		const requireCurrent = () => {
+			if (manager.getSessionId() !== sessionId || closureRevision(manager) !== revision)
+				throw new CompactionCancelledError("Working memory changed; retry compaction with the current selection.");
+		};
 		const available = this.#host.modelRegistry.getAvailable();
 		const resolved = resolveRoleModelFull(this.#host.settings, "smol", available, activeModel);
 		const smolModel = resolved.model;
 		if (!smolModel) {
 			throw new Error("smolscan requires a configured @smol model");
 		}
-		const sessionId = this.#host.sessionId();
-		const apiKey = await this.#host.modelRegistry.getApiKey(smolModel, sessionId);
+		const apiKey = await this.#host.modelRegistry.getApiKey(smolModel, this.#host.sessionId());
+		requireCurrent();
 		if (!apiKey) {
 			throw new Error(`smolscan: no API key available for ${smolModel.provider}/${smolModel.id}`);
 		}
@@ -7802,11 +7807,12 @@ export class SessionMaintenance {
 			purpose: "compaction:smolscan",
 			usageOnly: true,
 		});
-		return await runSmolscanCompaction({
+		const result = await runSmolscanCompaction({
 			entries: branchEntries,
 			tokenizer: this.#tokenizer,
 			smolModel,
 			apiKey,
+			beforeDispatch: requireCurrent,
 			reasoning: toReasoningEffort(concreteThinkingLevel(resolved.thinkingLevel)),
 			keepBoundaryId: this.#readBoundaryId(branchEntries),
 			query,
@@ -7815,6 +7821,8 @@ export class SessionMaintenance {
 			signal,
 			onAttempt: message => journal?.(message),
 		});
+		requireCurrent();
+		return result;
 	}
 
 	async #runAutoSmolscan(
@@ -7838,8 +7846,7 @@ export class SessionMaintenance {
 		const signal = controller.signal;
 		try {
 			await emitAuto({ type: "auto_compaction_start", reason, action }, false);
-			const branchEntries = this.#host.sessionManager.getModelBranch();
-			const result = await this.#executeSmolscan(branchEntries, this.#model, followupQuery, signal);
+			const result = await this.#executeSmolscan(this.#model, followupQuery, signal);
 			if (signal.aborted) {
 				await emitAuto(
 					{ type: "auto_compaction_end", action, result: undefined, aborted: true, willRetry: false },
