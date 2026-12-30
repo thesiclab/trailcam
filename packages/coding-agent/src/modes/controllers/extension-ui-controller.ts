@@ -1890,7 +1890,7 @@ export class ExtensionUiController {
 		title: string,
 		prefill?: string,
 		dialogOptions?: ExtensionUIDialogOptions,
-		extra?: { promptStyle?: boolean; kind?: DialogKind },
+		extra?: { promptStyle?: boolean; kind?: DialogKind; document?: boolean },
 	): Promise<string | undefined> {
 		const privateEditor = dialogOptions?.hostOnly || isPrivateDialog();
 		return this.#presentDialog(
@@ -1908,6 +1908,7 @@ export class ExtensionUiController {
 							prefill,
 							options: {
 								promptStyle: extra?.promptStyle,
+								document: extra?.document,
 								externalEditor: privateEditor ? undefined : this.#editDialogExternally,
 								maxHeight: this.#dialogEditorRows(),
 								autocomplete: privateEditor ? undefined : this.ctx.composer.autocomplete(),

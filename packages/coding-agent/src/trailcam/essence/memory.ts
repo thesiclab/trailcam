@@ -35,6 +35,27 @@ function receipt(bound?: Consent) {
 		? JSON.stringify([bound.mode, bound.scope, bound.path, bound.context])
 		: undefined;
 }
+
+/** Recheck the same binding under the profile lock, not just when opening an editor. */
+export function boundContent(
+	profile: EssenceProfile,
+	bound: Exclude<Consent, { mode: "off" }>,
+	client: EssenceClient,
+	writable: boolean,
+	expectedIdentity?: string,
+	active: () => boolean = () => true,
+) {
+	const expected = receipt(bound);
+	return new Content(client, bound.path, profile.file, writing => {
+		if (!active())
+			throw new Error("The editor is no longer active. Reopen Memory in the original, unshared session.");
+		if (receipt(profile.read()) !== expected) throw new Error("Binding changed. Reopen /essence.");
+		if (expectedIdentity !== undefined && storeIdentity(bound.path) !== expectedIdentity)
+			throw new EssenceError("conflict");
+		if (writing && (!writable || bound.mode !== "fresh")) throw new Error("This binding is read-only.");
+	});
+}
+
 type Bound = Exclude<Consent, { mode: "off" }>;
 /** Chat context is on for every binding; the only stored choice is an optional action-rules landscape. */
 export type ContextGrant = { landscape?: string };
@@ -166,14 +187,7 @@ export class MemoryRuntime {
 		private settings: () => Settings | undefined = () => undefined,
 	) {}
 	store(bound: Bound, writable: boolean, expectedIdentity?: string) {
-		const profile = this.profile(),
-			expected = receipt(bound);
-		return new Content(this.client, bound.path, profile.file, writing => {
-			if (receipt(profile.read()) !== expected) throw new Error("Binding changed. Reopen /essence.");
-			if (expectedIdentity !== undefined && storeIdentity(bound.path) !== expectedIdentity)
-				throw new EssenceError("conflict");
-			if (writing && !writable) throw new Error("This binding is read-only.");
-		});
+		return boundContent(this.profile(), bound, this.client, writable, expectedIdentity);
 	}
 	private bound(ctx: ExtensionContext) {
 		if (

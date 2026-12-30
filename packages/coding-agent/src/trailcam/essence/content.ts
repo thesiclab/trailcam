@@ -1,5 +1,5 @@
 import { withFileLock } from "@thesiclab/trailcam-utils/file-lock";
-import { EssenceClient, EssenceError, type Operation } from "./client";
+import { EssenceClient, EssenceError, fitsRequest, type Operation } from "./client";
 import type { Candidate, Turn } from "./page-picker";
 
 export const kinds = {
@@ -145,6 +145,11 @@ export interface Ranking {
 	/** Return this page instead of the companion's own pick. */
 	landscape?: string;
 }
+export function isEditablePage(id: string): boolean {
+	const kind = kindOf(id);
+	return kind === "landscape" || kind === "stroke" || kind === "month";
+}
+
 export class Content {
 	constructor(
 		private client: EssenceClient,
@@ -163,11 +168,24 @@ export class Content {
 		const invoke = async () => {
 			await first?.();
 			this.check(write);
-			const value = await this.client.request(op, { ...args, path: this.path }, signal);
+			// A dispatched atomic write must finish. Closing the tab cancels only undispatched attempts.
+			const value = await this.client.request(
+				op,
+				{ ...args, path: this.path },
+				write ? undefined : signal,
+				write && signal ? { signal, check: () => this.check(true) } : undefined,
+			);
 			this.check(false);
 			return obj(value);
 		};
 		return write && this.lockFile ? withFileLock(this.lockFile, invoke) : invoke();
+	}
+	/** Inspect only the still-authorized store, including when a capability check just yielded. */
+	async inspect() {
+		this.check(false);
+		const info = await this.client.inspect(this.path);
+		this.check(false);
+		return info;
 	}
 	async list(kind: ListedKind, cursor: number) {
 		const res = await this.call("browse.list", { kind, cursor });
@@ -186,7 +204,14 @@ export class Content {
 				triggers: triggers as string[] | undefined,
 			};
 		});
-		return { items, next: next(res.nextCursor, cursor) };
+		const activeMonth = res.activeMonth;
+		if (
+			activeMonth !== undefined &&
+			activeMonth !== null &&
+			(typeof activeMonth !== "string" || kindOf(activeMonth) !== "month")
+		)
+			invalid();
+		return { items, next: next(res.nextCursor, cursor), ...(activeMonth !== undefined && { activeMonth }) };
 	}
 	/** Whole-word, case-insensitive search of the store's notes (companion `localSearch` v1). */
 	async search(query: string, cursor: number): Promise<SearchPage> {
@@ -470,12 +495,12 @@ export class Content {
 		return lines;
 	}
 	/** Read a single exact revision of a document, even when the companion paginates it. */
-	async readWhole(id: string) {
+	async readWhole(id: string, human = false) {
 		let raw = "",
 			hash: string | undefined,
 			cursor = 0;
 		for (;;) {
-			const page = await this.call("browse.read", { id, cursor });
+			const page = await this.call("browse.read", { id, cursor, ...(human && { human }) });
 			if (page.id !== id || typeof page.text !== "string") invalid();
 			const pageHash = digest(page.baseHash);
 			if (hash !== undefined && pageHash !== hash) throw new EssenceError("conflict");
@@ -485,7 +510,21 @@ export class Content {
 			if (following === null) break;
 			cursor = following;
 		}
+		if (
+			human &&
+			(!raw.trim() || !fitsRequest("browse.edit", { id, human: true, baseHash: hash, text: raw, path: this.path }))
+		)
+			throw new Error(
+				"This page cannot be edited here: its original text must be nonblank and fit in one Undo request.",
+			);
 		return { raw, hash: hash! };
+	}
+	/** A person's direct edit. Only the just-published revision authorizes changing it back. */
+	async editPage(id: string, baseHash: string, text: string, signal: AbortSignal) {
+		if (!isEditablePage(id)) invalid();
+		const res = await this.call("browse.edit", { id, baseHash, text, human: true }, true, undefined, signal);
+		if (res.id !== id) invalid();
+		return digest(res.baseHash);
 	}
 	async editPortrait(baseHash: string, text: string) {
 		const res = await this.call("browse.edit", { id: "portrait", baseHash, text }, true);
