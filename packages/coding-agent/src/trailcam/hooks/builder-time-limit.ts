@@ -3,8 +3,10 @@ import { untilAborted } from "@thesiclab/trailcam-utils";
 import { handlerScope } from "../../extensibility/extensions/handler-scope";
 import type { ExtensionAPI } from "../../extensibility/extensions/types";
 import { IrcBus } from "../../irc/bus";
+import { USER_AWAIT_ID } from "../../registry/agent-awaits";
 import { AgentRegistry } from "../../registry/agent-registry";
-import { finalText } from "../essence/transcript";
+import type { AskToolDetails } from "../../tools/details/ask";
+import { visibleText } from "../essence/transcript";
 import { askUser } from "./ask";
 import { prHelper } from "./pr-helper-guard";
 import { shippedHook, shippedHookOn } from "./shipped";
@@ -20,20 +22,58 @@ function limits(agentDir: string): { limit: number; extra: number } {
 	return { limit: minutes(settings.minutes, 30), extra: minutes(settings["extra-minutes"], 5) };
 }
 
+interface Popup {
+	answer?: string;
+	closed: boolean;
+}
+
 const inWords = (minutes: number) => `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 
-/** Whether one of these messages is a reply that names the agent `id`. */
-function reports(messages: readonly AgentMessage[], id: string): boolean {
+/**
+ * Whether the person was told about the agent `id`, in a reply or an `ask` form that names it, and whether they
+ * wrote or answered a form after that. A form that ran out of time was shown, but not answered.
+ */
+function readReport(messages: readonly AgentMessage[], id: string): { reported: boolean; answered: boolean } {
 	const named = new RegExp(`(?<![\\w.-])${RegExp.escape(id)}(?![\\w-])`, "i");
-	return messages.some(message => message.role === "assistant" && named.test(finalText(message)));
+	const forms = new Set<string>();
+	let reportedAt: number | undefined;
+	let answered = false;
+	for (const message of messages) {
+		if (message.role === "assistant") {
+			if (visibleText(message.content).some(({ text }) => named.test(text))) reportedAt ??= message.timestamp;
+			for (const part of message.content) {
+				if (part.type === "toolCall" && part.name === "ask" && named.test(String(part.arguments.html)))
+					forms.add(part.id);
+			}
+		} else if (message.role === "toolResult" && message.toolName === "ask" && !message.isError) {
+			const { answers = [], timedOut = false } = (message.details ?? {}) as Partial<AskToolDetails>;
+			// Without either the form was refused and never shown.
+			if (!answers.length && !timedOut) continue;
+			if (forms.has(message.toolCallId)) reportedAt ??= message.timestamp;
+			if (reportedAt !== undefined && !timedOut) answered = true;
+		} else if (
+			message.role === "user" &&
+			message.attribution === "user" &&
+			!message.synthetic &&
+			!message.parentIrc
+		) {
+			// One typed before the report can arrive after it.
+			if (reportedAt !== undefined && message.timestamp >= reportedAt) answered = true;
+		}
+	}
+	return { reported: reportedAt !== undefined, answered };
 }
 
 /**
  * Pauses an agent that can edit files and that another agent started, once it has worked for `minutes`: its next tool
  * call waits, so the session and its work stay as they are. The main agent has to tell the person how the build
- * stands and then write to the builder. When it cannot, the person is asked directly.
+ * stands and then write to the builder. When it cannot, or has not after `silentMs`, the person is asked directly.
  */
-export function builderTimeLimit(pi: ExtensionAPI, agentDir: string, pollMs = 1_000): void {
+export function builderTimeLimit(
+	pi: ExtensionAPI,
+	agentDir: string,
+	{ pollMs = 1_000, silentMs = 5 * 60_000 } = {},
+): void {
 	/** When the run being timed started. */
 	let run: number | undefined;
 	let due = 0;
@@ -63,39 +103,61 @@ export function builderTimeLimit(pi: ExtensionAPI, agentDir: string, pollMs = 1_
 		};
 		recordFired(agentDir, name);
 
+		const over = new AbortController();
+		let popup: Popup | undefined;
+		const askPerson = (why: string) => {
+			if (popup) return;
+			const shown: Popup = { closed: false };
+			popup = shown;
+			void askUser(`${id} has worked for ${worked} and is paused. ${why}`, [goOn, stop], over.signal)
+				.catch(() => undefined)
+				.then(answer => {
+					shown.answer = answer;
+					shown.closed = true;
+				});
+		};
+
 		let told =
 			canReport() &&
 			(await tell(
 				`[Trailcam] This note comes from Trailcam, not from ${id}. ${id} has worked for ${worked} and is paused at its next step. Its work is kept.
 1. Look at how far it is: history://${id} and the files it changed.
-2. Tell the user in this chat, naming ${id}: what is done, what is left and how long that takes.
+2. Tell the user in this chat or in an ask form, naming ${id}: what is done, what is left and how long that takes.
 3. If it is almost finished, write to agent://${id} after that. It goes on for ${inWords(extra)}, then it is paused again. If not, leave it paused and ask the user. Once they answered, a message to agent://${id} lets it go on for ${inWords(limit)}. If they want it stopped, cancel it.
 Do not wait for ${id}: it cannot finish while it is paused.`,
 			));
-		while (told && working() && canReport()) {
-			await Bun.sleep(pollMs);
-			if ((bus.lastMessageAt(parentId, id) ?? 0) <= toldAt) continue;
-			const since = (registry.get(parentId)?.session?.messages ?? []).filter(
-				message => message.timestamp >= pausedAt,
+		const report = () =>
+			readReport(
+				(registry.get(parentId)?.session?.messages ?? []).filter(message => message.timestamp >= pausedAt),
+				id,
 			);
-			if (reports(since, id)) {
-				const answered = since.some(
-					message =>
-						message.role === "user" && message.attribution === "user" && !message.synthetic && !message.parentIrc,
-				);
-				return allow(answered ? limit : extra);
+		try {
+			while (working()) {
+				if (popup?.closed) {
+					stopped = popup.answer === stop;
+					return allow(popup.answer === goOn ? limit : extra);
+				}
+				if (!told || !canReport()) askPerson("The agent that started it cannot report to you now.");
+				else if ((bus.lastMessageAt(parentId, id) ?? 0) > toldAt) {
+					const { reported, answered } = report();
+					if (reported) return allow(answered ? limit : extra);
+					told = await tell(
+						`[Trailcam] ${id} is still paused: you wrote to it, but have not told the user how it stands. Tell them first, naming ${id}, then write to agent://${id} again.`,
+					);
+				} else if (
+					!popup &&
+					Date.now() - pausedAt >= silentMs &&
+					// A form of the main agent that is open now can be the report.
+					!registry.awaits.blocksOn(parentId, USER_AWAIT_ID, Infinity) &&
+					!report().reported
+				)
+					askPerson("The agent that started it has not told you how it stands.");
+				await Bun.sleep(pollMs);
 			}
-			told = await tell(
-				`[Trailcam] ${id} is still paused: you wrote to it, but have not told the user how it stands. Tell them first, naming ${id}, then write to agent://${id} again.`,
-			);
+		} finally {
+			// Closes a popup that is no longer needed.
+			over.abort();
 		}
-		if (!working()) return;
-		const answer = await askUser(
-			`${id} has worked for ${worked} and is paused. The agent that started it cannot report to you now.`,
-			[goOn, stop],
-		);
-		stopped = answer === stop;
-		allow(answer === goOn ? limit : extra);
 	}
 
 	pi.on("tool_call", async (event, ctx) => {

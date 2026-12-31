@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent/extensibility/extensions/types";
 import { IrcBus } from "@thesiclab/trailcam-coding-agent/irc/bus";
 import type { IrcMessage } from "@thesiclab/trailcam-coding-agent/irc/irc-types";
+import { USER_AWAIT_ID } from "@thesiclab/trailcam-coding-agent/registry/agent-awaits";
 import { AgentLifecycleManager } from "@thesiclab/trailcam-coding-agent/registry/agent-lifecycle";
 import { AgentRegistry } from "@thesiclab/trailcam-coding-agent/registry/agent-registry";
 import type { AgentSessionHandle } from "@thesiclab/trailcam-coding-agent/session/agent-session-handle";
@@ -20,6 +21,9 @@ const someRounds = () => Bun.sleep(10 * pollMs);
 let dir: TempDir;
 let asked: string[];
 let answer: string | undefined;
+/** Whether the popup stays open until the hook closes it. */
+let unanswered: boolean;
+let closed: number;
 let screen: Map<string, Handler>;
 
 const settings = (...lines: string[]) =>
@@ -38,12 +42,20 @@ beforeEach(async () => {
 	resetAgents();
 	asked = [];
 	answer = undefined;
+	unanswered = false;
+	closed = 0;
 	screen = new Map();
 	bindMainScreen({ on: (name: string, handler: Handler) => screen.set(name, handler) } as unknown as ExtensionAPI);
 	const ui = {
-		select: async (title: string) => {
+		select: async (title: string, _options: string[], { signal }: { signal?: AbortSignal }) => {
 			asked.push(title);
-			return answer;
+			if (!unanswered) return answer;
+			const { promise, resolve } = Promise.withResolvers<undefined>();
+			signal?.addEventListener("abort", () => {
+				closed++;
+				resolve(undefined);
+			});
+			return promise;
 		},
 	};
 	screen.get("session_start")!({}, { hasUI: true, mode: "tui", agent: { kind: "main" }, ui });
@@ -78,10 +90,10 @@ function agent(id: string, parentId?: string, workedMinutes = 0) {
 }
 
 /** The hook in the session of `id`; returns what makes a tool call there. */
-function bind(id: string, over: object = {}, tools = ["bash", "edit"]) {
+function bind(id: string, over: object = {}, tools = ["bash", "edit"], silentMs?: number) {
 	let handler: Handler;
 	const pi = { on: (_name: string, added: Handler) => (handler = added), getActiveTools: () => tools };
-	builderTimeLimit(pi as unknown as ExtensionAPI, dir.path(), pollMs);
+	builderTimeLimit(pi as unknown as ExtensionAPI, dir.path(), { pollMs, silentMs });
 	return (toolName = "bash") => {
 		const result = handler(
 			{ toolName },
@@ -95,6 +107,21 @@ function bind(id: string, over: object = {}, tools = ["bash", "edit"]) {
 
 const says = (text: string) => ({ role: "assistant", timestamp: Date.now(), content: [{ type: "text", text }] });
 const types = (text: string) => ({ role: "user", attribution: "user", timestamp: Date.now(), content: text });
+let forms = 0;
+function form(html: string, details: object, isError = false) {
+	const id = `form-${++forms}`;
+	const timestamp = Date.now();
+	return [
+		{ role: "assistant", timestamp, content: [{ type: "toolCall", id, name: "ask", arguments: { html } }] },
+		{ role: "toolResult", toolName: "ask", toolCallId: id, timestamp, isError, details, content: [] },
+	];
+}
+const chosen = { answers: [{ question: "Go on?", answer: "Yes" }] };
+const commentary = (text: string) => ({
+	role: "assistant",
+	timestamp: Date.now(),
+	content: [{ type: "text", text, textSignature: JSON.stringify({ v: 1, id: "m", phase: "commentary" }) }],
+});
 const write = (to: string) => IrcBus.global().send({ from: "Main", to, body: "Go on." });
 async function until(ok: () => boolean) {
 	const deadline = Date.now() + 5_000;
@@ -133,16 +160,33 @@ test("a builder is paused at the limit until the main agent told the person abou
 });
 
 test.each([
-	["the extra minutes when the main agent decided alone", false],
-	["the full time when the person answered", true],
-])("a released builder gets %s", async (_name, personAnswered) => {
+	["the extra minutes when the main agent decided alone", false, () => [says("Builder is at the tests.")]],
+	["the full time when the person wrote after it", true, () => [says("Builder is at the tests."), types("Go on.")]],
+	[
+		"the extra minutes when the person wrote before it",
+		false,
+		() => [types("Weather?"), says("Builder is at the tests.")],
+	],
+	["the full time after an answered form", true, () => form("<p>Builder is at the tests.</p>", chosen)],
+	[
+		"the full time after a reply and a form",
+		true,
+		() => [says("Builder is at the tests."), ...form("Go on?", chosen)],
+	],
+	[
+		"the extra minutes after a form that ran out of time",
+		false,
+		() => form("Builder?", { ...chosen, timedOut: true }),
+	],
+	["the extra minutes after a report marked as commentary", false, () => [commentary("Builder is at the tests.")]],
+])("a released builder gets %s", async (_name, personAnswered, chat) => {
 	await settings("minutes: 10", "extra-minutes: 0.0001");
 	const main = agent("Main");
 	agent("Builder", "Main", 11);
 	const call = bind("Builder");
 	const first = call();
 	await until(() => main.received.length > 0);
-	main.session.messages.push(says("Builder is at the tests."), ...(personAnswered ? [types("Go on.")] : []));
+	main.session.messages.push(...chat());
 	await someRounds();
 	await write("Builder");
 	await first.result;
@@ -152,6 +196,57 @@ test.each([
 	await someRounds();
 	expect(next.done).toBe(personAnswered);
 	expect(main.received).toHaveLength(personAnswered ? 1 : 2);
+});
+
+test("a form that was refused, or that is about something else, is no report", async () => {
+	const main = agent("Main");
+	agent("Builder", "Main", 11);
+	const call = bind("Builder")();
+	await until(() => main.received.length > 0);
+	main.session.messages.push(
+		...form("Builder?", { answers: [] }),
+		...form("Builder?", {}, true),
+		...form("Which color?", chosen),
+	);
+	await someRounds();
+	await write("Builder");
+	await until(() => main.received.length > 1);
+	expect(call.done).toBe(false);
+});
+
+test("the person is asked when the main agent does not report, but not while a form of it is open", async () => {
+	const main = agent("Main");
+	agent("Builder", "Main", 11);
+	const close = AgentRegistry.global().awaits.hold("Main", [USER_AWAIT_ID], { interruptible: false });
+	answer = "Let it go on";
+	const call = bind("Builder", {}, undefined, 1)();
+	await until(() => main.received.length > 0);
+	await someRounds();
+	expect(asked).toEqual([]);
+	close();
+	expect(await call.result).toBeUndefined();
+	expect(asked).toHaveLength(1);
+	expect(asked[0]).toContain("has not told you how it stands");
+});
+
+test("a report prevents the popup, and a release closes one that is open", async () => {
+	const main = agent("Main");
+	agent("Builder", "Main", 11);
+	agent("Quiet", "Main", 11);
+	unanswered = true;
+	main.session.messages.push({ ...says("Quiet waits for your answer."), timestamp: Date.now() + 1_000 });
+	const quiet = bind("Quiet", {}, undefined, 1)();
+	const call = bind("Builder", {}, undefined, 1)();
+	await until(() => asked.length > 0);
+	main.session.messages.push(says("Builder is at the tests."));
+	await write("Builder");
+	expect(await call.result).toBeUndefined();
+	expect(closed).toBe(1);
+	expect(asked).toHaveLength(1);
+	expect(asked[0]).toContain("Builder has worked");
+	expect(quiet.done).toBe(false);
+	await settings("switch: off");
+	await quiet.result;
 });
 
 test("the person is asked directly when the starter waits for the builder, or is no main agent", async () => {
