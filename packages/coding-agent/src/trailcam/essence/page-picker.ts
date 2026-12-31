@@ -141,6 +141,7 @@ export async function askModel(
 	system: string,
 	question: string,
 	signal: AbortSignal,
+	maxTokens = 1_024,
 ): Promise<string | undefined> {
 	const journal = journalCompletion(ctx.sessionManager, { purpose, usageOnly: true });
 	const response = await completeSimple(
@@ -150,7 +151,7 @@ export async function askModel(
 			apiKey: ctx.modelRegistry.resolver(model, ctx.sessionManager.getSessionId()),
 			reasoning: clampThinkingLevelForModel(model, Effort.Medium),
 			// Many providers count the thinking in it; the caller's deadline bounds the time.
-			maxTokens: 1_024,
+			maxTokens,
 			cacheRetention: "none",
 			signal,
 		},

@@ -53,6 +53,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `unfinished-work`     | Sends back a reply that does not name work that failed or was cancelled    | On                     |
 | `ticket-guard`        | Requires a ticket on pull requests, for the repos you chose                | On                     |
 | `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
+| `foreman`             | Weighs whether an extra test or check is worth its time                    | Off                    |
 | `pr-opened`           | Starts an agent that gets a new pull request ready to merge                | Off                    |
 | `essence-brush-rules` | Checks edits to Essence's landscape and brush pages                        | On, when Essence is on |
 
@@ -125,6 +126,22 @@ Without a real id the edit or commit is stopped, and the agent is told what to d
 Fixes made after the review need no second one. A branch that changes only documentation needs none. The hook knows that a review was finished, not what it found.
 
 Who edited and who reviewed each branch is kept in `build-rules.json` in the agent folder, for 90 days after the last change. Work done while the hook was off is not in it. Undo, backup and monitoring are not checked.
+
+### foreman
+
+Turn it on with `/hooks`, or with `foreman: on` under `trailcam`, which you then [approve](#approval). It starts with your next session. The agent then has a `foreman` tool, and asks it during a build before it adds a test or an extra check that nobody asked for.
+
+A model weighs what the check is, what it is applied to and how important that is, how much time it adds, how bad the failure would really be, and whether another check already catches it. It answers within two minutes, and the chat of the agent that asked shows one line: do it, smaller or skip it, with the reason.
+
+- **After a yes** the agent goes ahead with a small test of what it just changed. It is told to ask you first about anything bigger, such as another round of testing or a security check.
+- **You decide.** When you ask for a test or overrule the foreman, the agent passes on your words and nothing is weighed. The line shows those words. Trailcam does not check them.
+- **A new test file** in a git repository is stopped until the foreman has cleared it, when the agent writes it with a file tool or a shell command that [`protected-files`](guards.md#files-you-protect) reads. Trailcam knows a test file by its name, such as `a.test.ts`, `a_test.go`, `test_a.py` or `ATest.java`. Changing a test file that exists is not stopped. A shell command whose path has a wildcard character or an unknown variable is not judged.
+- **Agents that a chat starts** share what was cleared: a file cleared for the chat or for one of its agents is cleared for all of them.
+- **Checks run as commands** are not recognized. There it depends on the agent asking.
+- **Without an answer** in time, or without a usable model, the build goes on under the normal rules.
+- **The model** is `modelRoles.foreman` in your own settings, or `smol`, then `default`, then the chat model if no role is set, always at your chat provider and address. It reads the request and your last message, with known secrets and secret-shaped values hidden.
+
+The foreman stays out of `/tan` chats. An agent whose tools are limited to a list without `foreman`, and the pull request helper, are not stopped.
 
 ### ticket-guard settings
 

@@ -25,7 +25,7 @@ The guards run in the main session and in every agent it starts. They work with 
 
 The credential and shell checks recognize specific shapes and commands. They are not a substitute for keeping secrets out of tool inputs and outputs or controlling access to files.
 
-[`build-rules`](hooks.md#build-rules) is a shipped hook that starts off. It asks for a real issue before a build and a separate review before it ships.
+[`build-rules`](hooks.md#build-rules) is a shipped hook that starts off. It asks for a real issue before a build and a separate review before it ships. [`foreman`](hooks.md#foreman) also starts off. It weighs whether an extra test or check is worth its time.
 
 ## Files you protect
 
