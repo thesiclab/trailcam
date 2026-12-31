@@ -890,6 +890,8 @@ export interface InteractiveModeContext {
 	runYieldCompaction(): void;
 	/** Hand a queued `/compact` and the input in the compaction queue back to the editor, saying why. */
 	restoreCompactionQueueToEditor(status?: string): void;
+	/** Stop the main turn as Esc does, for a bridge client; resolves once the turn has settled. */
+	stopTurn(): Promise<void>;
 	/** Resolves once submissions reached the session (admission or pending-submission hand-off) or finished locally. */
 	waitForSubmissionDispatches(): Promise<void>;
 	/** True while a foreground submission is accepted but not yet handed to the session. */

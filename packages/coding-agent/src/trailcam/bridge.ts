@@ -70,6 +70,9 @@ function messageText(content: unknown): string {
 		.join("\n");
 }
 
+/** How long a stop request waits for the turn to settle before it answers; clients give up after about 5 s. */
+const STOP_SETTLE_MS = 2_000;
+
 interface Reply {
 	push(text: string): void;
 	end(lostBinding?: boolean): void;
@@ -79,6 +82,8 @@ interface Pending {
 	reply: Reply;
 	binding?: string;
 	directMessage?: AgentMessage;
+	/** A stop was requested before the message started its turn. */
+	stopped?: boolean;
 	text: string;
 	/** An assistant message ended; the next text starts a new paragraph. */
 	paragraph: boolean;
@@ -87,8 +92,8 @@ interface Pending {
 interface BridgeHost {
 	sessionId(): string;
 	ready(): boolean;
-	/** Identity of the native model loop, not a clock or an extension notification. */
-	activeRun(): object | null;
+	/** The turn an interrupt would stop now, its setup and retry waits included. */
+	activeTurn(): AgentSession["interruptibleTurn"];
 	send(text: string, current: () => boolean, onDispatch: (message: AgentMessage) => void): Promise<void>;
 	interrupt(): Promise<void>;
 	subscribe(listener: AgentSessionEventListener): () => void;
@@ -105,7 +110,7 @@ export function bindBridgeSession(
 	const host: BridgeHost = {
 		sessionId: () => session.sessionManager.getSessionId(),
 		ready: () => isOwner() && session.acceptsBoundInput,
-		activeRun: () => (session.agent.state.isStreaming && !session.isAborting ? session.agent.waitForIdle() : null),
+		activeTurn: () => session.interruptibleTurn,
 		send: (text, current, onDispatch) => {
 			const claimed = Promise.withResolvers<void>();
 			void session
@@ -116,7 +121,7 @@ export function bindBridgeSession(
 						claimed.resolve();
 					},
 				})
-				.catch(claimed.reject);
+				.then(() => claimed.reject(new Error("The message started no turn")), claimed.reject);
 			return claimed.promise;
 		},
 		interrupt,
@@ -145,7 +150,9 @@ export class BridgeServer {
 	#current: Pending | undefined;
 	#binding = crypto.randomUUID();
 	#target?: string;
-	#turn?: { run: object; id: string };
+	#turn?: { generation?: number; id: string };
+	/** The current turn has its first message; the next user message starts another turn. */
+	#opened = false;
 	#unsubscribe?: () => void;
 	#closed = false;
 
@@ -211,28 +218,42 @@ export class BridgeServer {
 	}
 
 	#activeTurn(): string | null {
-		const run = this.#options.host?.activeRun();
-		if (!run) {
-			this.#turn = undefined;
+		const active = this.#options.host?.activeTurn();
+		if (!active) {
+			this.#closeTurn();
 			return null;
 		}
-		if (this.#turn?.run !== run) this.#turn = { run, id: crypto.randomUUID() };
+		// An interrupt changes the generation at once; the turn keeps its ID until it has stopped.
+		const generation = active.stopping ? undefined : active.generation;
+		if (!this.#turn || (!active.stopping && this.#turn.generation !== generation))
+			this.#turn = { generation, id: crypto.randomUUID() };
 		return this.#turn.id;
+	}
+
+	#closeTurn(): void {
+		this.#turn = undefined;
+		this.#opened = false;
+	}
+
+	/** A user message opens the turn that was being prepared, or starts a new one inside the same model loop. */
+	#userTurn(): void {
+		if (this.#opened) this.#turn = undefined;
+		this.#opened = true;
 	}
 
 	/** A message started in the session. A real user message ends the reply in progress. */
 	messageStart(message: AgentMessage): void {
 		if (message.role === "assistant") {
+			this.#opened = true;
 			if (this.#current?.text) this.#current.paragraph = true;
 			return;
 		}
 		if (!isUserAuthoredMessage(message) || (message.role === "user" && message.synthetic)) return;
+		this.#userTurn();
 		if (message.role !== "user") {
-			this.#turn = undefined;
 			if (this.#current?.binding) this.#finish();
 			return; // a custom user prompt is not a legacy [bridge] message
 		}
-		this.#turn = undefined; // a new user turn can be consumed inside the same model loop
 		this.#finish();
 		if (!this.#waiting.length) return;
 		const bound = this.#waiting.findIndex(p => p.directMessage === message);
@@ -263,6 +284,7 @@ export class BridgeServer {
 	/** The session settled; a pending agent continuation keeps the reply open. */
 	agentEnd(willContinue: boolean | undefined, awaitingAsyncWork: boolean | undefined): void {
 		if (willContinue && !awaitingAsyncWork) return;
+		this.#closeTurn();
 		this.#finish();
 	}
 
@@ -315,9 +337,11 @@ export class BridgeServer {
 			const turn = this.#activeTurn();
 			if (!turn) return Response.json({ outcome: "no_active_turn" });
 			if (body.turn_id !== turn) return Response.json({ outcome: "stale_turn" });
+			for (const pending of this.#waiting) if (pending.binding) pending.stopped = true;
 			// No await between reading the live target and initiating the terminal interrupt.
+			// A tool can take long to give up; the interrupt is in effect before that.
 			try {
-				await this.#options.host!.interrupt();
+				await Promise.race([this.#options.host!.interrupt(), Bun.sleep(STOP_SETTLE_MS)]);
 			} catch {
 				return error(503, "Could not acknowledge interrupt");
 			}
@@ -427,6 +451,10 @@ export class BridgeServer {
 		} catch (err) {
 			const index = this.#waiting.indexOf(pending);
 			if (index !== -1) this.#waiting.splice(index, 1);
+			if (pending.stopped && this.#ready() && this.#binding === binding) {
+				reply.end(); // stopped before its first word: an empty reply, not a failure
+				return response;
+			}
 			if (binding && err instanceof AgentBusyError && this.#ready() && this.#binding === binding)
 				return error(503, "Chat busy; utterance was not queued", "turn_busy");
 			return error(503, "The session did not take the message");

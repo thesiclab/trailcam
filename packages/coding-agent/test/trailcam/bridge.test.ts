@@ -1,10 +1,16 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test, vi } from "bun:test";
 import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
 import { bindBridgeSession, BRIDGE_PREFIX, BridgeServer, parseListen } from "../../src/trailcam/bridge";
 import type { AgentSession } from "../../src/session/agent-session";
 import { SessionManager } from "../../src/session/session-manager";
 import { USER_INTERRUPT_LABEL } from "../../src/session/messages";
-import { useSessionHarness } from "../helpers/agent-session-9";
+import { AsyncJobManager } from "../../src/async/job-manager";
+import { InputController } from "../../src/modes/controllers/input-controller";
+import type { InteractiveModeContext } from "../../src/modes/types";
+import { AgentRegistry } from "../../src/registry/agent-registry";
+import { Composer } from "../../src/ui/composer/composer";
+import { writeLocalUrl } from "../helpers/agent-session-8";
+import { stubTool, useSessionHarness } from "../helpers/agent-session-9";
 
 const token = "secret-token";
 let server: BridgeServer | undefined;
@@ -129,12 +135,11 @@ test("a message the session drops is an error, and the queue stays aligned", asy
 
 // In-memory sessions, scripted model streams, ephemeral loopback ports. No real bridge config, audio or provider.
 const sessions = useSessionHarness();
-function nativeBridge(session: AgentSession) {
-	const host = bindBridgeSession(
-		session,
-		() => true,
-		() => session.abort({ reason: USER_INTERRUPT_LABEL }),
-	);
+function nativeBridge(
+	session: AgentSession,
+	interrupt: () => Promise<void> = () => session.abort({ reason: USER_INTERRUPT_LABEL }),
+) {
+	const host = bindBridgeSession(session, () => true, interrupt);
 	return new BridgeServer({
 		hostname: "127.0.0.1",
 		port: 0,
@@ -396,6 +401,193 @@ test("an old stream ends incomplete and an old binding stays invalid after resta
 	}
 	await session.waitForIdle();
 	expect(mock.calls).toHaveLength(1);
+});
+
+test("stop ends a turn that waits to retry, under the turn ID it had before the failure", async () => {
+	const started = Promise.withResolvers<void>();
+	const fail = Promise.withResolvers<void>();
+	const { session, mock } = sessions.create({
+		defaultRole: true,
+		settings: {
+			"compaction.enabled": false,
+			"retry.enabled": true,
+			"retry.baseDelayMs": 30_000,
+			"retry.maxDelayMs": 60_000,
+			"retry.maxRetries": 1,
+			"retry.modelFallback": false,
+		},
+		mock: {
+			responses: [
+				async () => {
+					started.resolve();
+					await fail.promise;
+					return { throw: "503 service unavailable: overloaded" };
+				},
+				{ content: ["retried anyway"] },
+			],
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const waiting = Promise.withResolvers<void>();
+	session.subscribe(event => {
+		if (event.type === "auto_retry_start") waiting.resolve();
+	});
+	const work = session.prompt("work");
+	await started.promise;
+	const before = await snapshot(s);
+	fail.resolve();
+	await waiting.promise;
+	await session.agent.waitForIdle(); // the failed request has ended; only the retry wait is left
+	expect(await snapshot(s)).toEqual(before);
+	expect(await (await stopTurn(s, before)).json()).toEqual({ outcome: "interrupt_requested" });
+	await work;
+	await session.waitForIdle();
+	expect(mock.calls).toHaveLength(1);
+	expect(await snapshot(s)).toMatchObject({ activity: "idle", turn_id: null });
+});
+
+test("stop during preparation keeps the message from ever running", async () => {
+	const { session, mock } = sessions.create();
+	const s = (server = nativeBridge(session));
+	const preparing = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
+		preparing.resolve();
+		await release.promise;
+		return "test-key";
+	});
+	try {
+		const { binding_id } = await snapshot(s);
+		const response = chat(s, { binding_id, stream: true, messages: words("never mind") });
+		await preparing.promise;
+		const live = await snapshot(s);
+		expect(live.activity).toBe("working");
+		expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "interrupt_requested" });
+		release.resolve();
+		expect(await streamed(await response)).toEqual({ content: "", done: true });
+		await session.waitForIdle();
+		expect(mock.calls).toHaveLength(0);
+	} finally {
+		release.resolve();
+		key.mockRestore();
+	}
+});
+
+test("a background job alone neither blocks bound speech nor counts as a turn", async () => {
+	const jobs = new AsyncJobManager({});
+	const job = Promise.withResolvers<string>();
+	const { session } = sessions.create({
+		agentId: "Main",
+		agentRegistry: new AgentRegistry(),
+		asyncJobManager: jobs,
+	});
+	const s = (server = nativeBridge(session));
+	jobs.register("bash", "long build", () => job.promise, { ownerId: "Main" });
+	try {
+		await session.prompt("start the build");
+		await session.waitForIdle();
+		expect(session.isRunActive).toBe(true);
+		const info = await snapshot(s);
+		expect(info).toMatchObject({ activity: "idle", turn_id: null });
+		const response = await chat(s, { binding_id: info.binding_id, stream: true, messages: words("status?") });
+		expect(await streamed(response)).toEqual({ content: "Done", done: true });
+	} finally {
+		job.resolve("built");
+	}
+});
+
+test("a bound message refused late leaves the plan and hidden context for the next prompt", async () => {
+	const { session, mock } = sessions.create();
+	const planUrl = "local://approved-plan.md";
+	writeLocalUrl(session.sessionManager, planUrl, "# Approved Plan\n\nPLAN-MARKER\n");
+	session.setPlanReferencePath(planUrl);
+	await session.sendCustomMessage(
+		{ customType: "fixture", content: "HIDDEN-CONTEXT", display: false },
+		{ deliverAs: "nextTurn" },
+	);
+	const s = (server = nativeBridge(session));
+	const { binding_id } = await snapshot(s);
+	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
+		key.mockRestore();
+		session.agent.followUp({ role: "user", content: "typed meanwhile", timestamp: Date.now() });
+		return "test-key";
+	});
+	const refused = await chat(s, { binding_id, stream: true, messages: words("too late") });
+	expect(refused.status).toBe(503);
+	expect(await refused.json()).toMatchObject({ error: { code: "turn_busy" } });
+	await session.waitForIdle();
+	await session.prompt("go on");
+	await session.waitForIdle();
+	const request = JSON.stringify(mock.calls.at(-1)!.context.messages);
+	expect(request).toContain("PLAN-MARKER");
+	expect(request).toContain("HIDDEN-CONTEXT");
+	expect(request).not.toContain("too late");
+});
+
+test("stop returns queued input to the editor and pauses the loop, so nothing starts after it", async () => {
+	const started = Promise.withResolvers<void>();
+	const { session, mock } = sessions.create({
+		mock: {
+			responses: [
+				() => {
+					started.resolve();
+					return { content: ["working"], delayMs: 60_000 };
+				},
+			],
+			handler: { content: ["ran after stop"] },
+		},
+	});
+	const composer = new Composer();
+	const pauseLoop = vi.fn();
+	const controller = new InputController({
+		composer,
+		session,
+		viewSession: session,
+		compactionQueuedMessages: [],
+		loopModeEnabled: true,
+		pauseLoop,
+		cancelPendingSubmission: () => false,
+		updatePendingMessagesDisplay: vi.fn(),
+		locallySubmittedUserSignatures: new Set<string>(),
+	} as unknown as InteractiveModeContext);
+	const s = (server = nativeBridge(session, () => controller.stopTurn()));
+	const work = session.prompt("work");
+	await started.promise;
+	await session.sendUserMessage("and then this", { deliverAs: "steer" });
+	expect(await (await stopTurn(s, await snapshot(s))).json()).toEqual({ outcome: "interrupt_requested" });
+	await work;
+	await session.waitForIdle();
+	expect(mock.calls).toHaveLength(1);
+	expect(composer.expandedText()).toBe("and then this");
+	expect(pauseLoop).toHaveBeenCalledTimes(1);
+});
+
+// Waits out the real settle limit once: the answer crosses a real HTTP request, which fake timers cannot drive.
+test("stop answers before the client gives up although a tool ignores it", async () => {
+	const running = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		tools: [
+			stubTool("stubborn", async () => {
+				running.resolve();
+				await release.promise;
+				return { content: [{ type: "text", text: "late" }] };
+			}),
+		],
+		mock: { handler: { content: [{ type: "toolCall", id: "t1", name: "stubborn", arguments: {} }] } },
+	});
+	const s = (server = nativeBridge(session));
+	const work = session.prompt("use the tool");
+	try {
+		await running.promise;
+		const live = await snapshot(s);
+		const asked = performance.now();
+		expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "interrupt_requested" });
+		expect(performance.now() - asked).toBeLessThan(4_000);
+	} finally {
+		release.resolve();
+	}
+	await work;
 });
 
 test("parses listen addresses", () => {

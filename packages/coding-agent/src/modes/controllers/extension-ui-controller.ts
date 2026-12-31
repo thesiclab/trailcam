@@ -428,8 +428,11 @@ export class ExtensionUiController {
 
 		const session = this.ctx.session;
 		const sessionManager = this.ctx.sessionManager;
-		const interrupt = () => session.abort({ reason: USER_INTERRUPT_LABEL });
-		bindBridgeSession(session, () => this.ctx.session === session && !this.ctx.collabGuest, interrupt);
+		bindBridgeSession(
+			session,
+			() => this.ctx.session === session && !this.ctx.collabGuest,
+			() => this.ctx.stopTurn(),
+		);
 		const actions: ExtensionActions = {
 			sendMessage: this.#sendExtensionMessage,
 			sendUserMessage: this.#sendExtensionUserMessage,
@@ -461,7 +464,7 @@ export class ExtensionUiController {
 		const contextActions: ExtensionContextActions = {
 			getModel: () => session.model,
 			isIdle: () => !session.isStreaming,
-			abort: interrupt,
+			abort: () => session.abort({ reason: USER_INTERRUPT_LABEL }),
 			hasPendingMessages: () => session.queuedMessageCount > 0,
 			shutdown: () => this.ctx.requestShutdown(),
 			resolvePlanReview: (reviewId, choice, input) => this.ctx.resolvePlanReview(reviewId, choice, input),
