@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `/item17 install` sets up Item 17 in a panel above the input while the chat keeps working. The agent explains each step and never sees your password, your keys or where they are. It needs an Item 17 release that can show its steps in Trailcam. [#590](https://github.com/thesiclab/trailcam/issues/590)
+
 ## [7.0.0] - 2026-12-30
 
 ### Breaking changes
