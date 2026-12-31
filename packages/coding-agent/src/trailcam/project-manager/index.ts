@@ -24,11 +24,13 @@ import {
 } from "./artifacts";
 import {
 	currentProjectTarget,
+	heldReason,
 	type OperatorCommand,
 	type ProjectReservation,
 	type ProjectSnapshot,
 	type ProjectStepAddress,
 	type ProjectTarget,
+	stepAuthority,
 } from "./domain";
 import {
 	decodeObservationRef,
@@ -44,7 +46,7 @@ import { NativeHandoffObservations } from "./native-observations";
 import { projectManagerHosts, projectManagerSessionOptions, type ProjectManagerHost } from "./native";
 import { parseProjectManagerOperator, projectManagerId, type ProjectManagerInput } from "./routing";
 import { projectManagerProfile } from "./settings";
-import { ProjectStore } from "./store";
+import { ProjectQueueRevisionError, ProjectStore } from "./store";
 import {
 	coordinatorTools,
 	pmText,
@@ -81,8 +83,7 @@ export function formatProjectManagerStatus(snapshot: ProjectSnapshot): string {
 	if (!snapshot.requests.length) lines.push("Queue is empty.");
 	const waiting = [];
 	for (const request of snapshot.requests) {
-		const held =
-			request.hold ?? (snapshot.focus && !snapshot.focus.includes(request.id) ? "outside current focus" : undefined);
+		const held = heldReason(snapshot, request);
 		lines.push(
 			`${request.id} · ${request.title} — ${request.status}${held && request.status === "open" ? `, held: ${held}` : ""}`,
 		);
@@ -105,14 +106,7 @@ export function formatProjectManagerStatus(snapshot: ProjectSnapshot): string {
 		}
 		for (const step of request.steps) {
 			if (step.supersededBy) continue;
-			const granted = request.grants.some(grant => grant.stepId === step.id && !grant.revokedAt);
-			const authority = step.reportReady
-				? "report ready; awaiting receipt"
-				: step.state === "planned"
-					? granted
-						? "authorized"
-						: "not authorized"
-					: step.state;
+			const authority = stepAuthority(request, step);
 			lines.push(
 				`  ${step.id} (${step.kind}, ${authority}): ${step.owner} — ${step.state === "failed" ? step.failure : step.trigger.event}${step.trigger.checkAt ? ` (check ${step.trigger.checkAt})` : ""}${step.reference ? ` · ${step.reference}` : ""}`,
 			);
@@ -130,7 +124,20 @@ export function formatProjectManagerStatus(snapshot: ProjectSnapshot): string {
 	return safe(lines.join("\n"));
 }
 
-class ProjectManager {
+/** The queue controls of the Kiosk board. Grants, cancellations and proof stay with typed `/pm` commands. */
+export type ProjectBoardCommand =
+	| Extract<OperatorCommand, { type: "hold" | "focus" | "prioritize" }>
+	| { type: "answer"; requestId: string; questionId: string };
+
+/** The queue as the Kiosk board uses it. */
+export interface ProjectQueueView {
+	snapshot(): Promise<ProjectSnapshot>;
+	/** Applies the command only to the queue the operator saw. An answer is typed and confirmed in a dialog first. */
+	control(command: ProjectBoardCommand, revision: number): Promise<"saved" | "declined" | "changed">;
+	redact(text: string): string;
+}
+
+class ProjectManager implements ProjectQueueView {
 	readonly #store: ProjectStore;
 	readonly #queue;
 	readonly #handoffs: ProjectHandoffs;
@@ -234,8 +241,12 @@ class ProjectManager {
 			);
 	}
 
+	redact(text: string): string {
+		return safe(this.ctx.redactJobLabel?.(text) ?? text);
+	}
+
 	show(text: string): void {
-		if (this.live) this.ctx.ui.notify(`Project Manager · ${safe(this.ctx.redactJobLabel?.(text) ?? text)}`, "info");
+		if (this.live) this.ctx.ui.notify(`Project Manager · ${this.redact(text)}`, "info");
 	}
 
 	/** Show a failed request and keep its message in the log, so it is findable without the terminal. */
@@ -245,8 +256,63 @@ class ProjectManager {
 		this.show(message);
 	}
 
+	snapshot(): Promise<ProjectSnapshot> {
+		return this.#store.snapshot();
+	}
+
 	async status(): Promise<string> {
-		return formatProjectManagerStatus(await this.#store.snapshot());
+		return formatProjectManagerStatus(await this.snapshot());
+	}
+
+	async control(command: ProjectBoardCommand, revision: number): Promise<"saved" | "declined" | "changed"> {
+		if (!this.live) return "declined";
+		try {
+			if (command.type !== "answer") {
+				await this.#applyOperator([command], "", async () => revision);
+				this.#operatorChanged([command]);
+				return "saved";
+			}
+			const { requestId, questionId } = command;
+			const pending = async () => {
+				const snapshot = await this.#store.snapshot();
+				const question = snapshot.requests
+					.find(item => item.id === requestId && item.status === "open")
+					?.questions.find(item => item.id === questionId && !item.answer);
+				if (!question) throw new ProjectQueueRevisionError();
+				return { prompt: question.prompt, revision: snapshot.revision };
+			};
+			const { prompt } = await pending();
+			const answer = (
+				await this.ctx.ui.input(`Project Manager · ${this.redact(prompt)}`, "Your answer", {
+					hostOnly: true,
+					signal: this.#life.signal,
+				})
+			)?.trim();
+			if (!answer) return "declined";
+			const operator: OperatorCommand = { ...command, answer };
+			// Typing takes time, and other requests may move meanwhile. Only a change to this question refuses the answer.
+			const saved = await this.#applyOperator([operator], `${prompt}\n\n${answer}`, async () => {
+				const now = await pending();
+				if (now.prompt !== prompt) throw new ProjectQueueRevisionError();
+				return now.revision;
+			});
+			if (!saved) return "declined";
+			this.#operatorChanged([operator]);
+			return "saved";
+		} catch (error) {
+			if (error instanceof ProjectQueueRevisionError) return "changed";
+			throw error;
+		}
+	}
+
+	#operatorChanged(commands: readonly OperatorCommand[]): void {
+		this.#proposed.clear();
+		this.#handoffIds.clear();
+		this.#requestBoardSync();
+		this.wake(
+			false,
+			commands.some(command => command.type === "answer"),
+		);
 	}
 
 	async input(input: ProjectManagerInput): Promise<void> {
@@ -287,14 +353,8 @@ class ProjectManager {
 			const commands = parseProjectManagerOperator(text);
 			if (commands) {
 				if (!(await this.#applyOperator(commands, text))) return;
-				this.#proposed.clear();
-				this.#handoffIds.clear();
 				this.show("Queue updated.");
-				this.#requestBoardSync();
-				this.wake(
-					false,
-					commands.some(command => command.type === "answer"),
-				);
+				this.#operatorChanged(commands);
 				return;
 			}
 		}
@@ -303,7 +363,8 @@ class ProjectManager {
 		if (reply) this.show(reply);
 	}
 
-	async #applyOperator(commands: OperatorCommand[], text: string): Promise<boolean> {
+	/** `revision` is read after the confirmation, right before the change. */
+	async #applyOperator(commands: OperatorCommand[], text: string, revision?: () => Promise<number>): Promise<boolean> {
 		const grants = commands.filter(command => command.type === "grant");
 		if (!grants.length) {
 			if (
@@ -314,7 +375,7 @@ class ProjectManager {
 				}))
 			)
 				return false;
-			await this.#queue.operator(commands);
+			await this.#queue.operator(commands, await revision?.());
 			return true;
 		}
 		const snapshot = await this.#store.snapshot();
@@ -850,6 +911,12 @@ class ProjectManager {
 				.join("\n"),
 		);
 	}
+}
+
+/** The queue for the Kiosk board; undefined while the Project Manager is off. */
+export function projectManagerQueue(manager: ExtensionContext["sessionManager"]): ProjectQueueView | undefined {
+	const runtime = sessions.get(manager);
+	return runtime?.live ? runtime : undefined;
 }
 
 export function routeProjectManagerInput(manager: ExtensionContext["sessionManager"]) {

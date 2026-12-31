@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Kiosk can show the Project Manager queue. Press **P** to reorder, hold or focus requests and answer their questions. The board appears only when the Project Manager is on, and it cannot approve or start work. ([#380](https://github.com/thesiclab/trailcam/issues/380))
+
 ## [7.0.0] - 2026-12-30
 
 ### Breaking changes
