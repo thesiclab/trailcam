@@ -2810,6 +2810,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			if (!this.#handoffOnStop && !this.#restartViaOwner) workspace.dispose();
 			this.#workspace.set(undefined);
 		});
+		workspace.parkIfBehind();
 		return true;
 	}
 
@@ -2839,6 +2840,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		)
 			return false;
 		return workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd() } });
+	}
+
+	/** The agent's request: the chat in front keeps the screen, whichever chat that is. */
+	requestChatBehind(): boolean {
+		const workspace = this.#activeWorkspace();
+		if (!workspace || this.#isShuttingDown || this.session.isDisposed) return false;
+		return workspace.openBehind(this.sessionManager.getCwd());
 	}
 
 	#newLiveChat(): void {

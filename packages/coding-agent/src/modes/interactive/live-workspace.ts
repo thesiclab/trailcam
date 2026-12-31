@@ -8,7 +8,7 @@ import type { RichTextPart } from "@thesiclab/trailcam-wire";
 import { runtimeFlagsForRespawn } from "../../cli/restart-supervisor";
 import { resolveCliEntryCmd, workerEnvFromParent } from "../../subprocess/worker-client";
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
-import { isWorkspaceMember, RelayScreen } from "./workspace-screen";
+import { isWorkspaceMember, RelayScreen, startsBehind } from "./workspace-screen";
 import type { KioskChat, KioskJump } from "../../trailcam/work-kiosk";
 import type { SessionWorktree } from "../../worktree/backend";
 import type { OpenJob } from "../../ui/scene/home-page";
@@ -57,6 +57,8 @@ type ToHost =
 	| { kind: "restart"; previous: string; target: WorkspaceRestart }
 	| { kind: "woods"; folded: boolean }
 	| { kind: "parked"; to: ChatDestination; screen: RetainedScreen }
+	| { kind: "open-behind"; cwd: string }
+	| { kind: "behind-ready" }
 	| { kind: "draft-accepted" }
 	| { kind: "draft-declined"; screen: RetainedScreen }
 	| { kind: "launch-error"; reason: keyof typeof LAUNCH_ERRORS };
@@ -72,6 +74,7 @@ type Focus = {
 type ToChat =
 	| { kind: "list"; chats: ChatSummary[]; original: boolean }
 	| { kind: "slot-released" }
+	| { kind: "error"; message: string }
 	| (Focus & { woodsFolded: boolean });
 interface Child {
 	restart?: WorkspaceRestart;
@@ -81,8 +84,12 @@ interface Child {
 	send(message: ToChat): void;
 	stop(): void;
 	opening?: { from: string; jump?: KioskJump; draft?: WorkspaceDraft };
+	/** Starting without the terminal. Not selectable until it has parked. */
+	behind?: NodeJS.Timeout;
 }
 const ROOT = "root";
+/** A startup question cannot be answered off screen, so a chat that never parks is closed. */
+const BEHIND_START_MS = 60_000;
 
 export class LiveWorkspace {
 	readonly chats = signal<readonly ChatSummary[]>([]);
@@ -123,6 +130,7 @@ export class LiveWorkspace {
 	readonly #fromHost = (message: unknown): void => {
 		const msg = message as ToChat;
 		if (msg?.kind === "slot-released") this.#releaseAck?.();
+		else if (msg?.kind === "error") this.host.error(msg.message);
 		else if (msg?.kind === "list") {
 			this.originalSlot = msg.original;
 			this.chats.set(msg.chats);
@@ -186,7 +194,8 @@ export class LiveWorkspace {
 
 	#broadcast(): void {
 		const chats = Array.from(this.#slots).flatMap(key => {
-			const chat = key === ROOT && this.#here ? this.#here : this.#children.get(key)?.job;
+			const child = this.#children.get(key);
+			const chat = key === ROOT && this.#here ? this.#here : child?.behind ? undefined : child?.job;
 			return chat ? [chat] : [];
 		});
 		this.chats.set(chats);
@@ -222,6 +231,31 @@ export class LiveWorkspace {
 			},
 		);
 		return true;
+	}
+
+	/** Start a chat without giving it the terminal. Works from a parked chat too: nothing changes hands. */
+	openBehind(cwd: string): boolean {
+		if (this.#disposed || this.#closingSlot) return false;
+		if (this.member) process.send!({ kind: "open-behind", cwd } satisfies ToHost);
+		else this.#spawnBehind(cwd);
+		return true;
+	}
+	#spawnBehind(cwd: string): void {
+		try {
+			this.#spawn(this.#active, Bun.randomUUIDv7(), { cwd }, undefined, undefined, false, true);
+		} catch (error) {
+			this.#errorInFront(`Could not open chat: ${String(error)}`);
+		}
+	}
+	#errorInFront(message: string): void {
+		if (this.#active === ROOT && !this.#relayDone) this.host.error(message);
+		else this.#children.get(this.#active)?.send({ kind: "error", message });
+	}
+	/** In the new chat, once attached: wait like any parked chat until the user selects it. */
+	parkIfBehind(): void {
+		if (!startsBehind()) return;
+		this.#awaitingFocus = false;
+		this.#park(() => process.send!({ kind: "behind-ready" } satisfies ToHost), this.#disconnect);
 	}
 
 	#park(notify: (screen: RetainedScreen) => void, onError: (err: unknown) => void): void {
@@ -429,6 +463,7 @@ export class LiveWorkspace {
 		jump?: KioskJump,
 		slot?: string,
 		journalFailed = false,
+		behind = false,
 	): void {
 		// A normal new chat gets another slot; /fresh reuses the exact old key.
 		const key = slot ?? Bun.randomUUIDv7();
@@ -457,7 +492,8 @@ export class LiveWorkspace {
 			TRAILCAM_WORKSPACE_CHILD: "1",
 			TRAILCAM_WORKSPACE_SESSION_ID: id,
 			TRAILCAM_WORKSPACE_WOODS_FOLDED: this.host.woodsFolded.peek() ? "1" : "0",
-			TRAILCAM_WORKSPACE_SCREEN: this.#retainedScreen ? JSON.stringify(this.#retainedScreen) : "",
+			TRAILCAM_WORKSPACE_SCREEN: this.#retainedScreen && !behind ? JSON.stringify(this.#retainedScreen) : "",
+			TRAILCAM_WORKSPACE_BEHIND: behind ? "1" : "0",
 			TRAILCAM_WORKSPACE_FRESH: slot ? "1" : "0",
 		});
 		try {
@@ -488,7 +524,7 @@ export class LiveWorkspace {
 						child.send({ kind: "slot-released" });
 					} else if (msg?.kind === "state") {
 						const opening = child.opening;
-						if (opening && msg.chat.id !== id) {
+						if ((opening || child.behind) && msg.chat.id !== id) {
 							child.stop();
 							return;
 						}
@@ -501,6 +537,11 @@ export class LiveWorkspace {
 							this.#worktreesBySlot.delete(key);
 							this.#activate(key, { kind: "focus", draft: opening.draft, jump: opening.jump, worktrees });
 						}
+					} else if (msg?.kind === "open-behind") this.#spawnBehind(msg.cwd);
+					else if (msg?.kind === "behind-ready" && child.behind) {
+						clearTimeout(child.behind);
+						child.behind = undefined;
+						this.#broadcast();
 					} else if (msg?.kind === "draft-accepted" && child.job) child.opening = undefined;
 					else if (msg?.kind === "draft-declined" && child.job && child.opening?.draft) {
 						this.#retainedScreen = msg.screen;
@@ -515,13 +556,17 @@ export class LiveWorkspace {
 					else if (msg?.kind === "parked" && child.job && !child.opening && key === this.#active) {
 						this.#retainedScreen = msg.screen;
 						this.#route(key, msg.to);
-					} else if (msg?.kind === "launch-error" && child.opening && Object.hasOwn(LAUNCH_ERRORS, msg.reason))
+					} else if (
+						msg?.kind === "launch-error" &&
+						(child.opening || child.behind) &&
+						Object.hasOwn(LAUNCH_ERRORS, msg.reason)
+					)
 						child.error = LAUNCH_ERRORS[msg.reason];
 				},
 			});
 			const child: Child = {
 				terminal,
-				opening: { from, draft: open.draft, jump },
+				opening: behind ? undefined : { from, draft: open.draft, jump },
 				send: msg => {
 					if (proc.exitCode === null) {
 						try {
@@ -535,15 +580,23 @@ export class LiveWorkspace {
 			};
 			this.#slots.add(key);
 			this.#children.set(key, child);
-			this.#active = key;
+			if (behind) {
+				child.behind = setTimeout(() => {
+					child.error = "The new chat did not start in the background. Press Shift+F5 to open one and see why.";
+					child.stop();
+				}, BEHIND_START_MS);
+			} else this.#active = key;
 			void proc.exited.then(code => {
 				terminal.close();
+				clearTimeout(child.behind);
 				if (this.#children.get(key) !== child) return;
 				this.#children.delete(key);
 				if (!slot || !child.opening) this.#slots.delete(key);
 				if (this.#disposed) return;
 				if (child.restart && code === 0) return this.#relayDone?.(child.restart);
 				this.#broadcast();
+				if (child.behind)
+					return this.#errorInFront(child.error ?? `The new chat closed before it was ready (exit ${code}).`);
 				if (this.#active !== key || this.#recovery) return;
 				if (slot && child.opening) return this.#offerRetry(key, open.cwd, journalFailed);
 				const back = child.opening?.from;

@@ -914,7 +914,7 @@ async function runInteractiveMode(
 			workspaceReady && joinLink === undefined && workspace && mode.enableLiveWorkspace(workspace.argv);
 		if (workspaceChild && !attached) throw new CliUsageError("This chat could not attach to its live workspace.");
 		if (workspace) {
-			workspace.requestNewChat = attached ? () => mode.requestNewLiveChat() : undefined;
+			workspace.requestNewChat = attached ? () => mode.requestChatBehind() : undefined;
 			if (!attached) {
 				if (session.getAllToolNames().includes("new_chat"))
 					await session.reconcileBuiltinTools({ refreshPrompt: false });

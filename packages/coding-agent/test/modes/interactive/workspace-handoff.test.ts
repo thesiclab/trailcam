@@ -495,6 +495,78 @@ it.skipIf(process.platform === "win32")(
 	},
 );
 
+/** Two chats the agent opened, from a root that keeps the terminal. */
+function behind() {
+	const exits: ((code: number) => void)[] = [];
+	const errors: string[] = [];
+	let suspended = 0;
+	const spawn = spyOn(Bun, "spawn").mockImplementation((() => {
+		const exited = Promise.withResolvers<number>();
+		exits.push(exited.resolve);
+		return { exitCode: null, exited: exited.promise, send() {}, kill() {} };
+	}) as never);
+	const live = new LiveWorkspace(
+		{
+			woodsFolded: signal(false),
+			async suspend() {
+				suspended++;
+			},
+			showChat() {},
+			showHome() {},
+			draft() {},
+			error: message => void errors.push(message),
+		},
+		[],
+	);
+	cleanups.push(() => {
+		live.dispose();
+		for (const exit of exits) exit(0);
+		spawn.mockRestore();
+	});
+	live.update({ ...chat, id: "root" });
+	const open = () => {
+		expect(live.openBehind(chat.cwd)).toBe(true);
+		const options = spawn.mock.calls.at(-1)![1] as unknown as {
+			ipc: (msg: unknown) => void;
+			env: Record<string, string>;
+		};
+		return { ipc: options.ipc, env: options.env, id: options.env.TRAILCAM_WORKSPACE_SESSION_ID! };
+	};
+	return { live, open, exits, errors, suspended: () => suspended };
+}
+
+it.skipIf(process.platform === "win32")(
+	"opens the agent's chats without giving up the terminal, and lists each once it has parked",
+	() => {
+		const h = behind();
+		const first = h.open();
+		const second = h.open();
+		expect(first.env.TRAILCAM_WORKSPACE_BEHIND).toBe("1");
+		const ids = () => h.live.chats.peek().map(c => c.id);
+		first.ipc({ kind: "state", chat: { ...chat, id: first.id } });
+		expect(ids()).toEqual(["root"]);
+		first.ipc({ kind: "behind-ready" });
+		second.ipc({ kind: "state", chat: { ...chat, id: second.id } });
+		second.ipc({ kind: "behind-ready" });
+		expect(ids()).toEqual(["root", first.id, second.id]);
+		// A chat in front of a parked root can ask too.
+		first.ipc({ kind: "open-behind", cwd: chat.cwd });
+		expect(h.exits).toHaveLength(3);
+		expect(h.suspended()).toBe(0);
+	},
+);
+
+it.skipIf(process.platform === "win32")("reports a background chat that closes before it is ready", async () => {
+	const h = behind();
+	const child = h.open();
+	child.ipc({ kind: "launch-error", reason: "no-broker" });
+	h.exits[0]!(1);
+	await Bun.sleep(0);
+	expect(h.errors).toEqual(["Could not confirm exclusive ownership. This chat was not opened."]);
+	expect(h.live.otherCount).toBe(0);
+	expect(h.suspended()).toBe(0);
+});
+
 it("recovers the physical screen after an interrupted editor repaint, including split PTY reads", () => {
 	const relay = new RelayScreen();
 	const feed = (s: string) => {
