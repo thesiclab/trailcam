@@ -391,6 +391,41 @@ describe("extension transcript presenters", () => {
 		expect(mode.shell.surface.focused()).toBe(focus);
 	});
 
+	it("keeps the reading position when a message is sent, until the down arrow is clicked", async () => {
+		cfgDisplaySplitToolDetails.set(mode.settings, true);
+		pushIntoScrollback(() => {});
+		term.resize(160, 12);
+		await startRendered();
+		const sent = mode.getUserInput();
+		mode.shell.scrollTranscript("start");
+		await term.waitFor(rows => rows.some(row => row.includes("First reply.")));
+		// The chat's text only: the scrollbar's thumb beside it shrinks as the transcript grows.
+		const reading = () =>
+			term
+				.screen()
+				.slice(0, 4)
+				.map(row => row.slice(0, 70));
+		const before = reading();
+		term.type("My first answer");
+		term.press("enter");
+		expect((await sent).text).toBe("My first answer");
+		await term.settle();
+		expect(mode.composer.text()).toBe("");
+		expect(reading()).toEqual(before);
+		const arrow = term.screen().findIndex(row => row.includes("↓ │"));
+		expect(arrow).toBeGreaterThanOrEqual(0);
+		const row = term.screen()[arrow]!;
+		const column = Bun.stringWidth(row.slice(0, row.indexOf("↓") + 1));
+		term.feed(`\x1b[<0;${column};${arrow + 1}M\x1b[<0;${column};${arrow + 1}m`);
+		await term.waitFor(rows => rows.some(row => row.includes("My first answer")));
+		// At the end again, so the next message is followed.
+		const next = mode.getUserInput();
+		term.type("My second answer");
+		term.press("enter");
+		expect((await next).text).toBe("My second answer");
+		await term.waitFor(rows => rows.some(row => row.includes("My second answer")));
+	});
+
 	it("frames visible messages without split view or changes to saved text", async () => {
 		cfgDisplayMessageFrames.set(mode.settings, true);
 		session.sessionManager.appendMessage({ role: "user", content: "Original question", timestamp: 1 });
