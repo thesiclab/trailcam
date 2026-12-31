@@ -1,9 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
+import { AgentBusyError, type AgentMessage } from "@thesiclab/trailcam-agent-core";
 import type { ExtensionAPI, ExtensionContext } from "@thesiclab/trailcam-coding-agent";
 import { getAgentDir, isEnoent, isRecord } from "@thesiclab/trailcam-utils";
+import { isUserAuthoredMessage } from "../session/messages";
+import type { AgentSession } from "../session/agent-session";
+import type { AgentSessionEventListener } from "../session/agent-session-events";
 
 /** Marks a bridge message in the terminal transcript and tells the model where it came from. */
 export const BRIDGE_PREFIX = "[bridge] ";
@@ -69,14 +72,58 @@ function messageText(content: unknown): string {
 
 interface Reply {
 	push(text: string): void;
-	end(): void;
+	end(lostBinding?: boolean): void;
 }
 
 interface Pending {
 	reply: Reply;
+	binding?: string;
+	directMessage?: AgentMessage;
 	text: string;
 	/** An assistant message ended; the next text starts a new paragraph. */
 	paragraph: boolean;
+}
+
+interface BridgeHost {
+	sessionId(): string;
+	ready(): boolean;
+	/** Identity of the native model loop, not a clock or an extension notification. */
+	activeRun(): object | null;
+	send(text: string, current: () => boolean, onDispatch: (message: AgentMessage) => void): Promise<void>;
+	interrupt(): Promise<void>;
+	subscribe(listener: AgentSessionEventListener): () => void;
+}
+
+const hosts = new WeakMap<ExtensionContext["sessionManager"], BridgeHost>();
+
+/** Install the native owner, not a lookup of whichever chat is focused when HTTP arrives. */
+export function bindBridgeSession(
+	session: AgentSession,
+	isOwner: () => boolean,
+	interrupt: () => Promise<void>,
+): BridgeHost {
+	const host: BridgeHost = {
+		sessionId: () => session.sessionManager.getSessionId(),
+		ready: () => isOwner() && session.acceptsBoundInput,
+		activeRun: () => (session.agent.state.isStreaming && !session.isAborting ? session.agent.waitForIdle() : null),
+		send: (text, current, onDispatch) => {
+			const claimed = Promise.withResolvers<void>();
+			void session
+				.sendBoundPrompt(text, {
+					current,
+					onDispatch: message => {
+						onDispatch(message);
+						claimed.resolve();
+					},
+				})
+				.catch(claimed.reject);
+			return claimed.promise;
+		},
+		interrupt,
+		subscribe: listener => session.subscribe(listener),
+	};
+	hosts.set(session.sessionManager, host);
+	return host;
 }
 
 export interface BridgeServerOptions {
@@ -84,6 +131,7 @@ export interface BridgeServerOptions {
 	port: number;
 	token: string;
 	name: string;
+	host?: BridgeHost;
 	/** Queue a user message into the running session; rejects when the session drops it. */
 	send: (text: string) => Promise<void>;
 }
@@ -95,14 +143,27 @@ export class BridgeServer {
 	/** Sent messages the session has not started yet, oldest first. */
 	#waiting: Pending[] = [];
 	#current: Pending | undefined;
+	#binding = crypto.randomUUID();
+	#target?: string;
+	#turn?: { run: object; id: string };
+	#unsubscribe?: () => void;
+	#closed = false;
 
 	constructor(options: BridgeServerOptions) {
 		this.#options = options;
+		this.#target = options.host?.sessionId();
 		this.#server = Bun.serve({
 			hostname: options.hostname,
 			port: options.port,
 			idleTimeout: 0,
 			fetch: request => this.#fetch(request),
+		});
+		this.#unsubscribe = options.host?.subscribe(event => {
+			if (event.type === "message_start") this.messageStart(event.message);
+			if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta")
+				this.textDelta(event.assistantMessageEvent.delta);
+			if (event.type === "agent_end" || event.type === "agent_pause")
+				this.agentEnd(event.type === "agent_pause", event.type === "agent_pause" && event.awaiting);
 		});
 	}
 
@@ -114,12 +175,49 @@ export class BridgeServer {
 		return this.#options.name;
 	}
 
+	get shortBinding(): string {
+		return this.#binding.slice(0, 8);
+	}
+
 	stop(): void {
+		this.#closed = true;
+		this.#unsubscribe?.();
 		this.#server.stop(true);
-		this.#current?.reply.end();
-		for (const pending of this.#waiting) pending.reply.end();
+		this.#finish();
+		for (const pending of this.#waiting) pending.reply.end(!!pending.binding);
 		this.#current = undefined;
 		this.#waiting = [];
+	}
+
+	/** Invalidate even a switch away and back to the same persisted chat. */
+	rebind(): void {
+		this.#binding = crypto.randomUUID();
+		this.#target = this.#options.host?.sessionId();
+		this.#turn = undefined;
+		if (this.#current?.binding) {
+			this.#current.reply.end(true);
+			this.#current = undefined;
+		}
+		this.#waiting = this.#waiting.filter(pending => {
+			if (!pending.binding) return true;
+			pending.reply.end(true);
+			return false;
+		});
+	}
+
+	#ready(): boolean {
+		const host = this.#options.host;
+		return !this.#closed && !!host && host.sessionId() === this.#target && host.ready();
+	}
+
+	#activeTurn(): string | null {
+		const run = this.#options.host?.activeRun();
+		if (!run) {
+			this.#turn = undefined;
+			return null;
+		}
+		if (this.#turn?.run !== run) this.#turn = { run, id: crypto.randomUUID() };
+		return this.#turn.id;
 	}
 
 	/** A message started in the session. A real user message ends the reply in progress. */
@@ -128,15 +226,32 @@ export class BridgeServer {
 			if (this.#current?.text) this.#current.paragraph = true;
 			return;
 		}
-		if (message.role !== "user" || message.synthetic) return;
+		if (!isUserAuthoredMessage(message) || (message.role === "user" && message.synthetic)) return;
+		if (message.role !== "user") {
+			this.#turn = undefined;
+			if (this.#current?.binding) this.#finish();
+			return; // a custom user prompt is not a legacy [bridge] message
+		}
+		this.#turn = undefined; // a new user turn can be consumed inside the same model loop
 		this.#finish();
-		if (this.#waiting.length > 0 && messageText(message.content).startsWith(BRIDGE_PREFIX))
-			this.#current = this.#waiting.shift();
+		if (!this.#waiting.length) return;
+		const bound = this.#waiting.findIndex(p => p.directMessage === message);
+		const index =
+			bound >= 0
+				? bound
+				: messageText(message.content).startsWith(BRIDGE_PREFIX)
+					? this.#waiting.findIndex(p => !p.binding)
+					: -1;
+		if (index >= 0) [this.#current] = this.#waiting.splice(index, 1);
 	}
 
 	textDelta(delta: string): void {
 		const current = this.#current;
 		if (!current || !delta) return;
+		if (current.binding && !this.#ready()) {
+			this.rebind();
+			return;
+		}
 		if (current.paragraph) {
 			current.paragraph = false;
 			delta = `\n\n${delta}`;
@@ -152,7 +267,7 @@ export class BridgeServer {
 	}
 
 	#finish(): void {
-		this.#current?.reply.end();
+		this.#current?.reply.end(!!this.#current.binding && !this.#ready());
 		this.#current = undefined;
 	}
 
@@ -171,18 +286,48 @@ export class BridgeServer {
 				data: [{ id: this.#options.name, object: "model", created: 0, owned_by: "trailcam" }],
 			});
 		}
-		if (request.method === "POST" && pathname === "/v1/chat/completions") return this.#chat(request);
+		if (request.method === "GET" && pathname === "/v1/session") {
+			if (!this.#ready()) return error(503, "Session unavailable");
+			const turn = this.#activeTurn();
+			return Response.json(
+				{ binding_id: this.#binding, name: this.name, activity: turn ? "working" : "idle", turn_id: turn },
+				{ headers: { "cache-control": "no-store" } },
+			);
+		}
+		if (request.method === "POST" && (pathname === "/v1/chat/completions" || pathname === "/v1/session/stop")) {
+			let body: unknown;
+			try {
+				body = await request.json();
+			} catch {
+				return error(400, "Body must be JSON");
+			}
+			if (!isRecord(body)) return error(400, "Expected a JSON object");
+			const stop = pathname === "/v1/session/stop";
+			const bound = stop || "binding_id" in body;
+			if (bound) {
+				if (typeof body.binding_id !== "string" || !body.binding_id) return error(400, "Expected binding_id");
+				if (body.binding_id !== this.#binding) return error(409, "Session binding changed");
+				if (!this.#ready()) return error(503, "Session unavailable");
+			}
+			if (!stop) return this.#chat(body, bound ? this.#binding : undefined);
+			if (body.turn_id !== null && (typeof body.turn_id !== "string" || !body.turn_id))
+				return error(400, "Expected turn_id or null");
+			const turn = this.#activeTurn();
+			if (!turn) return Response.json({ outcome: "no_active_turn" });
+			if (body.turn_id !== turn) return Response.json({ outcome: "stale_turn" });
+			// No await between reading the live target and initiating the terminal interrupt.
+			try {
+				await this.#options.host!.interrupt();
+			} catch {
+				return error(503, "Could not acknowledge interrupt");
+			}
+			return Response.json({ outcome: "interrupt_requested" });
+		}
 		return error(404, "Not found");
 	}
 
-	async #chat(request: Request): Promise<Response> {
-		let body: unknown;
-		try {
-			body = await request.json();
-		} catch {
-			return error(400, "Body must be JSON");
-		}
-		const messages = isRecord(body) && Array.isArray(body.messages) ? body.messages : [];
+	async #chat(body: Record<string, unknown>, binding?: string): Promise<Response> {
+		const messages = Array.isArray(body.messages) ? body.messages : [];
 		const last = messages.findLast(m => isRecord(m) && m.role === "user");
 		const text = isRecord(last) ? messageText(last.content).trim() : "";
 		if (!text) return error(400, "No user message to send");
@@ -190,7 +335,7 @@ export class BridgeServer {
 		const id = `chatcmpl-${crypto.randomUUID()}`;
 		const created = Math.floor(Date.now() / 1000);
 		const model = this.#options.name;
-		const stream = isRecord(body) && body.stream === true;
+		const stream = body.stream === true;
 
 		let reply: Reply;
 		let response: Response | Promise<Response>;
@@ -230,10 +375,12 @@ export class BridgeServer {
 			);
 			reply = {
 				push: delta => chunk({ content: delta }, null),
-				end: () => {
+				end: lostBinding => {
 					if (!open) return;
-					chunk({}, "stop");
-					write("[DONE]");
+					if (!lostBinding) {
+						chunk({}, "stop");
+						write("[DONE]");
+					}
 					open = false;
 					controller.close();
 				},
@@ -245,35 +392,51 @@ export class BridgeServer {
 				push: delta => {
 					answer += delta;
 				},
-				end: () =>
+				end: lostBinding =>
 					done.resolve(
-						Response.json({
-							id,
-							object: "chat.completion",
-							created,
-							model,
-							choices: [{ index: 0, message: { role: "assistant", content: answer }, finish_reason: "stop" }],
-						}),
+						lostBinding
+							? error(409, "Session binding changed")
+							: Response.json({
+									id,
+									object: "chat.completion",
+									created,
+									model,
+									choices: [
+										{ index: 0, message: { role: "assistant", content: answer }, finish_reason: "stop" },
+									],
+								}),
 					),
 			};
 			response = done.promise;
 		}
 
-		const pending: Pending = { reply, text: "", paragraph: false };
+		const pending: Pending = { reply, binding, text: "", paragraph: false };
 		this.#waiting.push(pending);
 		try {
-			await this.#options.send(BRIDGE_PREFIX + text);
-		} catch {
+			if (binding) {
+				await this.#options.host!.send(
+					BRIDGE_PREFIX + text,
+					() => this.#ready() && this.#binding === binding,
+					message => {
+						pending.directMessage = message;
+					},
+				);
+			} else {
+				await this.#options.send(BRIDGE_PREFIX + text);
+			}
+		} catch (err) {
 			const index = this.#waiting.indexOf(pending);
 			if (index !== -1) this.#waiting.splice(index, 1);
+			if (binding && err instanceof AgentBusyError && this.#ready() && this.#binding === binding)
+				return error(503, "Chat busy; utterance was not queued", "turn_busy");
 			return error(503, "The session did not take the message");
 		}
 		return response;
 	}
 }
 
-function error(status: number, message: string): Response {
-	return Response.json({ error: { message, type: "invalid_request_error" } }, { status });
+function error(status: number, message: string, code?: string): Response {
+	return Response.json({ error: { message, type: "invalid_request_error", code } }, { status });
 }
 
 const usage = "Usage: /bridge [on [host:port] | off | token | name <model name>]";
@@ -293,12 +456,13 @@ export function bridge(pi: ExtensionAPI): void {
 				...address,
 				token: config.token,
 				name: config.name,
+				host: hosts.get(ctx.sessionManager),
 				send: text => pi.sendUserMessage(text, { deliverAs: "followUp" }),
 			});
 		} catch (err) {
 			return ctx.ui.notify(`Bridge: cannot listen on ${config.listen}: ${(err as Error).message}`, "error");
 		}
-		ctx.ui.notify(`Bridge on at ${server.url}v1 as model "${config.name}".`, "info");
+		ctx.ui.notify(`Bridge on at ${server.url}v1 as model "${config.name}" (chat ${server.shortBinding}).`, "info");
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
@@ -310,11 +474,11 @@ export function bridge(pi: ExtensionAPI): void {
 		server?.stop();
 		server = undefined;
 	});
-	pi.on("message_start", event => server?.messageStart(event.message));
-	pi.on("message_update", event => {
-		if (event.assistantMessageEvent.type === "text_delta") server?.textDelta(event.assistantMessageEvent.delta);
-	});
-	pi.on("agent_end", event => server?.agentEnd(event.willContinue, event.awaitingAsyncWork));
+	pi.on("session_before_switch", () => server?.rebind());
+	pi.on("session_switch", () => server?.rebind());
+	pi.on("session_branch", () => server?.rebind());
+	pi.on("session_tree", () => server?.rebind());
+	pi.on("session_clear", () => server?.rebind());
 
 	pi.registerCommand("bridge", {
 		description: "Talk to this session from Open WebUI: /bridge on [host:port], off, token, name <name>",
@@ -326,7 +490,7 @@ export function bridge(pi: ExtensionAPI): void {
 			if (word === "")
 				return ctx.ui.notify(
 					server
-						? `Bridge on at ${server.url}v1 as model "${server.name}". Token: jq -r .token ${bridgeConfigPath()}`
+						? `Bridge on at ${server.url}v1 as model "${server.name}" (chat ${server.shortBinding}). Token: jq -r .token ${bridgeConfigPath()}`
 						: `Bridge off (address ${config.listen}, model "${config.name}"). /bridge on to start.`,
 					"info",
 				);

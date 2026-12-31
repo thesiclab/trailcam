@@ -1,6 +1,10 @@
 import { afterEach, expect, test } from "bun:test";
 import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
-import { BRIDGE_PREFIX, BridgeServer, parseListen } from "../../src/trailcam/bridge";
+import { bindBridgeSession, BRIDGE_PREFIX, BridgeServer, parseListen } from "../../src/trailcam/bridge";
+import type { AgentSession } from "../../src/session/agent-session";
+import { SessionManager } from "../../src/session/session-manager";
+import { USER_INTERRUPT_LABEL } from "../../src/session/messages";
+import { useSessionHarness } from "../helpers/agent-session-9";
 
 const token = "secret-token";
 let server: BridgeServer | undefined;
@@ -121,6 +125,277 @@ test("a message the session drops is an error, and the queue stays aligned", asy
 	const body = (await (await response).json()) as { choices: { message: { content: string } }[] };
 	expect(body.choices[0].message.content).toBe("ok");
 	expect((await chat(s, { messages: [{ role: "assistant", content: "x" }] })).status).toBe(400);
+});
+
+// In-memory sessions, scripted model streams, ephemeral loopback ports. No real bridge config, audio or provider.
+const sessions = useSessionHarness();
+function nativeBridge(session: AgentSession) {
+	const host = bindBridgeSession(
+		session,
+		() => true,
+		() => session.abort({ reason: USER_INTERRUPT_LABEL }),
+	);
+	return new BridgeServer({
+		hostname: "127.0.0.1",
+		port: 0,
+		token,
+		name: "fixture",
+		host,
+		send: text => session.sendUserMessage(text, { deliverAs: "followUp" }),
+	});
+}
+type Snapshot = { binding_id: string; name: string; activity: string; turn_id: string | null };
+async function snapshot(s: BridgeServer): Promise<Snapshot> {
+	const response = await fetch(`${s.url}v1/session`, { headers: auth });
+	expect(response.status).toBe(200);
+	return (await response.json()) as Snapshot;
+}
+function stopTurn(s: BridgeServer, body: unknown, headers = auth) {
+	return fetch(`${s.url}v1/session/stop`, {
+		method: "POST",
+		headers: { ...headers, "content-type": "application/json" },
+		body: JSON.stringify(body),
+	});
+}
+const words = (content: string) => [{ role: "user", content }];
+
+test("bound transcript reaches its chat once; only public text leaves it", async () => {
+	const { session } = sessions.create({
+		mock: { handler: { content: [{ type: "thinking", thinking: "not for audio" }, "Public reply."] } },
+	});
+	const s = (server = nativeBridge(session));
+	expect((await fetch(`${s.url}v1/session`)).status).toBe(401);
+	const info = await snapshot(s);
+	expect(info).toEqual({ binding_id: expect.any(String), name: "fixture", activity: "idle", turn_id: null });
+	expect((await stopTurn(s, info, { authorization: "Bearer wrong" })).status).toBe(401);
+	expect((await stopTurn(s, { binding_id: info.binding_id })).status).toBe(400);
+	expect((await chat(s, { binding_id: null, messages: words("wrong") })).status).toBe(400);
+	expect((await stopTurn(s, info)).status).toBe(200);
+	const response = await chat(s, { binding_id: info.binding_id, stream: true, messages: words("yes") });
+	expect(await streamed(response)).toEqual({ content: "Public reply.", done: true });
+	expect(session.messages.filter(m => m.role === "user")).toHaveLength(1);
+	expect(JSON.stringify(session.messages.filter(m => m.role === "user"))).toContain(`${BRIDGE_PREFIX}yes`);
+});
+
+test("delayed stop cannot interrupt a successor turn or a second chat", async () => {
+	const firstStarted = Promise.withResolvers<void>();
+	const releaseFirst = Promise.withResolvers<void>();
+	const nextStarted = Promise.withResolvers<void>();
+	const otherStarted = Promise.withResolvers<void>();
+	const hold = (started: PromiseWithResolvers<void>) => () => {
+		started.resolve();
+		return { content: ["done"], delayMs: 60_000 };
+	};
+	const { session } = sessions.create({
+		mock: {
+			responses: [
+				async () => {
+					firstStarted.resolve();
+					await releaseFirst.promise;
+					return { content: ["done"] };
+				},
+				hold(nextStarted),
+			],
+		},
+	});
+	const other = sessions.create({ mock: { handler: hold(otherStarted) } }).session;
+	const s = (server = nativeBridge(session));
+	const t = nativeBridge(other);
+	try {
+		const otherTask = other.prompt("other chat");
+		const first = session.prompt("first");
+		await Promise.all([firstStarted.promise, otherStarted.promise]);
+		const old = await snapshot(s);
+		expect(old.activity).toBe("working");
+		releaseFirst.resolve();
+		await first;
+		await session.waitForIdle();
+		const next = session.prompt("second");
+		await nextStarted.promise;
+		const live = await snapshot(s);
+		expect(live.turn_id).not.toBe(old.turn_id);
+		expect(await (await stopTurn(s, old)).json()).toEqual({ outcome: "stale_turn" });
+		expect(await (await stopTurn(s, { ...live, turn_id: null })).json()).toEqual({ outcome: "stale_turn" });
+		expect((await stopTurn(t, live)).status).toBe(409);
+		expect((await snapshot(s)).turn_id).toBe(live.turn_id);
+		const otherTurn = await snapshot(t);
+		expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "interrupt_requested" });
+		await next;
+		expect(session.messages.at(-1)).toMatchObject({ role: "assistant", stopReason: "aborted" });
+		expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "no_active_turn" });
+		expect((await snapshot(t)).turn_id).toBe(otherTurn.turn_id);
+		await other.abort({ reason: USER_INTERRUPT_LABEL });
+		await otherTask;
+		expect(session.messages.filter(m => m.role === "user")).toHaveLength(2);
+	} finally {
+		releaseFirst.resolve();
+		t.stop();
+	}
+});
+
+test("a project move refuses bound input and stop instead of executing either on thaw", async () => {
+	const started = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				started.resolve();
+				return { content: ["done"], delayMs: 60_000 };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const task = session.prompt("running");
+	await started.promise;
+	const live = await snapshot(s);
+	session.holdProjectMoveInput();
+	try {
+		expect((await chat(s, { binding_id: live.binding_id, messages: words("not admitted") })).status).toBe(503);
+		expect((await stopTurn(s, live)).status).toBe(503);
+	} finally {
+		session.releaseProjectMoveInput();
+	}
+	expect((await snapshot(s)).turn_id).toBe(live.turn_id);
+	expect(session.getQueuedMessages().followUp).toEqual([]);
+	await session.abort({ reason: USER_INTERRUPT_LABEL });
+	await task;
+	expect(JSON.stringify(session.messages)).not.toContain("not admitted");
+});
+
+test("switch during direct text preparation rejects the utterance without replay; unbound text still works", async () => {
+	const { session, mock } = sessions.create();
+	const s = (server = nativeBridge(session));
+	const live = await snapshot(s);
+	const send = session.sendBoundPrompt.bind(session);
+	let switching: Promise<boolean> | undefined;
+	session.sendBoundPrompt = (...args) => {
+		const delivery = send(...args); // native normalization has already entered its first await
+		switching = session.newSession();
+		return delivery;
+	};
+	expect((await chat(s, { binding_id: live.binding_id, messages: words("not in either chat") })).status).toBe(503);
+	expect(await switching).toBe(true);
+	expect(mock.calls).toHaveLength(0);
+	expect(session.getQueuedMessages().followUp).toEqual([]);
+	expect(session.messages).toEqual([]);
+	session.sendBoundPrompt = send;
+	s.rebind();
+	expect((await chat(s, { binding_id: live.binding_id, messages: words("stale") })).status).toBe(409);
+	expect((await stopTurn(s, live)).status).toBe(409);
+	const response = await chat(s, { messages: words("legacy text"), stream: true });
+	expect(await streamed(response)).toEqual({ content: "Done", done: true });
+	expect(mock.calls).toHaveLength(1);
+});
+
+test("busy speech never creates a withdrawable stream or follows a queued terminal message into a fork", async () => {
+	const started = Promise.withResolvers<void>();
+	const manager = SessionManager.create(sessions.dir.path(), sessions.dir.join("sessions"));
+	const { session, mock } = sessions.create({
+		sessionManager: manager,
+		mock: {
+			responses: [
+				() => {
+					started.resolve();
+					return { content: ["working"], delayMs: 60_000 };
+				},
+			],
+			handler: { content: ["continued"] },
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const work = session.prompt("work");
+	await started.promise;
+	const live = await snapshot(s);
+	for (let attempt = 0; attempt < 9; attempt++) {
+		const refused = await chat(s, {
+			binding_id: live.binding_id,
+			messages: words("voice-only sentinel"),
+			stream: true,
+		});
+		expect(refused.status).toBe(503);
+		expect(await refused.json()).toMatchObject({ error: { code: "turn_busy" } });
+	}
+	await session.sendUserMessage("restore this", { deliverAs: "followUp" });
+	expect(session.popLastQueuedMessage()?.text).toBe("restore this");
+	expect(session.popLastQueuedMessage()).toBeUndefined();
+	await session.sendUserMessage("typed held message", { deliverAs: "followUp" });
+	expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "interrupt_requested" });
+	await work;
+	expect(await session.fork()).toBe(true);
+	s.rebind();
+	await session.prompt("continue in fork");
+	await session.waitForIdle();
+	expect(JSON.stringify(mock.calls.map(c => c.context.messages))).not.toContain("voice-only sentinel");
+	expect(JSON.stringify(session.messages)).not.toContain("voice-only sentinel");
+});
+
+test("native user-attributed custom input ends the voice reply and makes its stop stale in the same loop", async () => {
+	const started = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: async () => {
+				started.resolve();
+				await release.promise;
+				return { content: ["other writer's answer"] };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const attached = await snapshot(s);
+	try {
+		const response = await chat(s, { binding_id: attached.binding_id, messages: words("voice"), stream: true });
+		await started.promise;
+		const live = await snapshot(s);
+		session.agent.emitExternalEvent({
+			type: "message_start",
+			message: {
+				role: "custom",
+				customType: "collab-prompt",
+				content: "typed by a peer",
+				attribution: "user",
+				display: true,
+				timestamp: Date.now(),
+			},
+		});
+		expect(await streamed(response)).toEqual({ content: "", done: true });
+		expect((await snapshot(s)).turn_id).not.toBe(live.turn_id);
+		expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "stale_turn" });
+	} finally {
+		release.resolve();
+	}
+	await session.waitForIdle();
+});
+
+test("an old stream ends incomplete and an old binding stays invalid after restarting the same chat", async () => {
+	const started = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const { session, mock } = sessions.create({
+		mock: {
+			handler: async () => {
+				started.resolve();
+				await release.promise;
+				return { content: ["never sent to the detached client"] };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const live = await snapshot(s);
+	const body = { binding_id: live.binding_id, messages: words("one utterance"), stream: true };
+	try {
+		const response = await chat(s, body);
+		await started.promise;
+		s.rebind();
+		expect(await streamed(response)).toEqual({ content: "", done: false });
+		expect((await snapshot(s)).binding_id).not.toBe(live.binding_id);
+		s.stop();
+		const reopened = (server = nativeBridge(session));
+		expect((await chat(reopened, body)).status).toBe(409);
+		expect((await stopTurn(reopened, live)).status).toBe(409);
+	} finally {
+		release.resolve();
+	}
+	await session.waitForIdle();
+	expect(mock.calls).toHaveLength(1);
 });
 
 test("parses listen addresses", () => {

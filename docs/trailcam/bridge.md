@@ -7,7 +7,7 @@ The bridge serves a small OpenAI-compatible endpoint from the interactive termin
 - `GET /v1/models` lists one model.
 - `POST /v1/chat/completions` sends the newest user message of the request into the session and returns the session's reply, streamed (`"stream": true`) or as one answer.
 
-The message goes into the same session as the terminal. It is queued like a message typed while the agent works, so it never interrupts; it shows in the terminal as `[bridge] <text>`. The reply is the assistant text that follows it, until the session goes idle or the next message starts. Thinking and tool calls are not sent. Earlier messages in the request are ignored: the session keeps its own history.
+An unbound message goes into the same session as the terminal. It is queued like a message typed while the agent works, so it never interrupts; it shows in the terminal as `[bridge] <text>`. The reply is the assistant text that follows it, until the session goes idle or the next message starts. Thinking and tool calls are not sent. Earlier messages in the request are ignored: the session keeps its own history.
 
 ## Commands
 
@@ -20,6 +20,20 @@ The message goes into the same session as the terminal. It is queued like a mess
 | `/bridge name <name>`    | Set the model name (default `trailcam`)                                                                    |
 
 Settings live in `bridge.json` in the agent directory (`~/.trailcam/agent/bridge.json`), mode 0600. Read the token with `jq -r .token ~/.trailcam/agent/bridge.json`. Every request needs `Authorization: Bearer <token>`.
+
+## Pin a client to one chat
+
+The optional desktop voice add-on uses the same bearer token and public reply stream. No audio reaches the bridge. Leave the listener on loopback for a client on the same desktop.
+
+1. On explicit attach, `GET /v1/session`. Example: `{"binding_id":"…","name":"trailcam","activity":"working","turn_id":"…"}`. Show the configured bridge name and the first eight characters of the binding; `/bridge` shows the same short ID in the terminal. Keep the **full** binding for requests. It identifies this live attachment target, not a transcript, file path or credential.
+2. Add `"binding_id":"…"` to the usual `POST /v1/chat/completions` JSON. Bound speech starts a direct turn; it is never queued or restored to the terminal editor. If the chat is busy or holds queued input, `503` with `error.code: "turn_busy"` rejects the utterance before streaming. Stay attached, do not retry it; “stop” remains available. A mismatched binding is rejected, not sent to whichever chat is now open. Omitting the field keeps the original unbound OpenAI API. The voice client must never omit it, including on error.
+3. Poll `GET /v1/session` for activity. `working` with an opaque `turn_id` means a foreground model loop is active; `idle` with `null` means no interruptible model turn. These fields contain no tool output, approval data or reasoning. Never reuse a stale turn ID for a later stop.
+4. A finalized standalone “stop” sends `POST /v1/session/stop` with `{"binding_id":"…","turn_id":"…"}` using the turn observed for that utterance. A null turn ID is allowed and can never interrupt a turn. This endpoint calls the native terminal interrupt, not the message queue. A `200` acknowledges exactly one outcome:
+   - `{"outcome":"interrupt_requested"}`: the terminal processed the interrupt for the matching turn. This does not undo completed work or promise to kill detached jobs.
+   - `{"outcome":"no_active_turn"}`: there was no interruptible foreground turn.
+   - `{"outcome":"stale_turn"}`: a different turn was active; it was left alone.
+
+Wrong credentials get `401`, malformed input `400`, a replaced binding `409` and an unavailable target `503`. A switch, reopening the bridge, or rotating the token invalidates the binding. Losing the binding during a streamed answer can close the stream without `[DONE]`. Except for the explicit `turn_busy` refusal, on an error, connection loss, or changed binding, mute and require explicit attachment again; never retry a possibly delivered utterance or interrupt. Ordinary barge-in silences local playback only. Approvals stay in the terminal or on hardware; a spoken “yes” is ordinary text, never an approval.
 
 ## Set it up
 

@@ -833,6 +833,10 @@ interface SessionTransitionTurn {
 	childTail: Promise<void>;
 	released: boolean;
 }
+/** A bound request may start only its own direct turn; never park it on a transferable queue. */
+type BoundPrompt = { current(): boolean; onDispatch(message: AgentMessage): void };
+type DirectPromptOptions = PromptOptions & { bound?: BoundPrompt };
+
 /**
  * Marks work running inside session transitions with the innermost transition of each session on
  * the path (so one that goes through another session still counts as nested in its own), and the
@@ -8265,6 +8269,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return this.#sessionTransitionDepth > 0 || this.#queuedSessionTransitions > 0;
 	}
 
+	/** Bound input may not wait across a move, switch, or disposal and act on its successor. */
+	get acceptsBoundInput(): boolean {
+		return !this.#projectMoveInput && !this.isSessionTransitioning && !this.isDisposed;
+	}
+
 	/**
 	 * Wait until all active and requested session/transcript transitions have settled, including
 	 * rollback and the transitions they started.
@@ -10894,6 +10903,21 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return this.#admitSubmission(() => this.#prompt(text, options));
 	}
 
+	/** Like a typed prompt but fail instead of queueing, waiting for another turn, or restoring it to the editor. */
+	async sendBoundPrompt(text: string, bound: BoundPrompt): Promise<void> {
+		if (!this.acceptsBoundInput || !bound.current()) throw new PromptDroppedError();
+		if (
+			this.isStreaming ||
+			this.hasAdmittedSubmission ||
+			this.hasInterruptibleInput ||
+			this.#heldQueuedMessages.size ||
+			this.isCompacting ||
+			this.#runActive
+		)
+			throw new AgentBusyError();
+		await this.#admitSubmission(() => this.#prompt(text, { bound, expandPromptTemplates: false, throwOnDrop: true }));
+	}
+
 	/**
 	 * Resume the agent for the operator's `.`/`c` continue shortcut. A running turn
 	 * is interrupted first, as Esc would, so the continuation starts from the
@@ -10985,7 +11009,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		this.#toolChoiceQueue.removeByLabel("plan-mode-decision");
 	}
 
-	async #prompt(text: string, options?: PromptOptions): Promise<boolean> {
+	async #prompt(text: string, options?: DirectPromptOptions): Promise<boolean> {
 		// Stamp the operator's submission instant before ANY async preprocessing —
 		// command execution, image normalization, vision-model description — so the
 		// prompt→yield delta includes the whole wait, whatever path the prompt takes.
@@ -11175,11 +11199,12 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	async #dispatchPrompt(
 		text: string,
-		options: PromptOptions | undefined,
+		options: DirectPromptOptions | undefined,
 		submittedAt: number,
 		outcome: PromptDispatchOutcome,
 		followUps: PromptFollowUps | undefined,
 	): Promise<boolean> {
+		if (options?.bound && !options.bound.current()) throw new PromptDroppedError();
 		const expandPromptTemplates = options?.expandPromptTemplates ?? true;
 		// Slash/custom-command handling below rewrites `text`; keep the original
 		// so a dropped prompt is handed back exactly as the user typed it.
@@ -11266,7 +11291,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 		// A turn the agent started on its own (an IRC wake, a background delivery, a continuation)
 		// does not make a prompt that asked for a turn of its own busy: it takes the next turn.
-		if (!options?.streamingBehavior) await this.#waitOutAgentStartedRuns();
+		if (!options?.streamingBehavior && !options?.bound) await this.#waitOutAgentStartedRuns();
 
 		// A `^` mention in a non-synthetic prompt mints a new alias. The hidden
 		// session-agent notice (which tells the model about the alias) must ride
@@ -11375,7 +11400,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		}
 
 		// An agent-started run may have begun during the awaits above.
-		if (!options?.streamingBehavior) await this.#waitOutAgentStartedRuns();
+		if (!options?.streamingBehavior && !options?.bound) await this.#waitOutAgentStartedRuns();
 		// abort() bumps #promptGeneration and can land while waiting or while image
 		// normalization above is still in flight. #promptWithMessage below
 		// captures its own generation fresh at entry, so it cannot see this race and
@@ -11989,6 +12014,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			PromptOptions,
 			"toolChoice" | "images" | "skipCompactionCheck" | "solutionSpace" | "onPromptAdmitted"
 		> & {
+			bound?: BoundPrompt;
 			prependMessages?: AgentMessage[];
 			skipPostPromptRecoveryWait?: boolean;
 			acceptTerminalEmptyStop?: boolean;
@@ -12304,16 +12330,27 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				}
 			}
 			try {
-				const run = this.#recovery.promptAgentWithIdleRetry(messages, agentPromptOptions, () => {
-					// `agent.prompt` claims streaming synchronously before its
-					// first await: this callback fires exactly when THIS
-					// client-owned run goes live (never on a busy-retry that
-					// waits behind an autonomous run) — wake steers parked on
-					// the dispatch so they admit into the run they targeted.
+				if (options?.bound) {
+					// No idle retry: a later turn or another session can own the terminal after any await.
+					if (!options.bound.current()) throw new PromptDroppedError();
+					if (this.agent.state.isStreaming || this.hasInterruptibleInput || this.#heldQueuedMessages.size)
+						throw new AgentBusyError();
+					options.bound.onDispatch(message);
+					const run = this.agent.prompt(messages, agentPromptOptions);
 					this.#wakeDispatchLiveWaiters();
-					options?.followUpBatch?.release();
-				});
-				await run;
+					await run;
+				} else {
+					const run = this.#recovery.promptAgentWithIdleRetry(messages, agentPromptOptions, () => {
+						// `agent.prompt` claims streaming synchronously before its
+						// first await: this callback fires exactly when THIS
+						// client-owned run goes live (never on a busy-retry that
+						// waits behind an autonomous run) — wake steers parked on
+						// the dispatch so they admit into the run they targeted.
+						this.#wakeDispatchLiveWaiters();
+						options?.followUpBatch?.release();
+					});
+					await run;
+				}
 			} finally {
 				this.#stats.setPendingSnapshot(undefined);
 			}
@@ -13074,12 +13111,14 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 */
 	#reportDroppedPrompt(
 		text: string,
-		options: Pick<PromptOptions, "images" | "audios" | "richText" | "replyTo" | "synthetic"> | undefined,
+		options:
+			| (Pick<PromptOptions, "images" | "audios" | "richText" | "replyTo" | "synthetic"> & { bound?: BoundPrompt })
+			| undefined,
 		followUps: PromptFollowUps | undefined,
 		reason?: string,
 	): void {
 		const unsent = followUps?.handBack() ?? [];
-		if (options?.synthetic) return;
+		if (options?.synthetic || options?.bound) return;
 		this.#promptDropped?.({
 			text: this.#providerBoundary.obfuscateText(text) ?? text,
 			...(options?.richText && { richText: options.richText }),

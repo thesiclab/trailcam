@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A `/bridge` client can attach to one chat and stop its current turn. A message sent to an attached chat that is busy is refused instead of queued. [#738](https://github.com/thesiclab/trailcam/issues/738)
+
 ## [7.0.0] - 2026-12-30
 
 ### Breaking changes
