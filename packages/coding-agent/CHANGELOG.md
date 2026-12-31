@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- An agent that builds for 30 minutes is paused, without losing its work, until the main agent told you what is done and what is left. Change the times or switch it off with the hook `builder-time-limit`. [#795](https://github.com/thesiclab/trailcam/issues/795)
+
 ## [7.0.0] - 2026-12-30
 
 ### Breaking changes
