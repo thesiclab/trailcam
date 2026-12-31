@@ -6,11 +6,13 @@ import { logger, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import { errorMessage } from "@thesiclab/trailcam-utils/type-guards";
 import { findScopedSettings } from "../../config/settings";
 import type { ExtensionAPI, ExtensionContext } from "../../extensibility/extensions/types";
+import { AgentRegistry } from "../../registry/agent-registry";
 import { approvalCacheKeyForPath } from "../../tools/approval-cache";
 import { resolveToCwd } from "../../tools/path-utils";
 import { insideRepository } from "../../utils/active-repo-context";
 import { askModel, recentTurns } from "../essence/page-picker";
 import { clip, masker, ownSmallModel } from "../small-model";
+import { clearedFiles } from "./foreman-cleared";
 import questionPrompt from "./foreman-question.md" with { type: "text" };
 import toolDescription from "./foreman-tool.md" with { type: "text" };
 import systemPrompt from "./foreman.md" with { type: "text" };
@@ -88,6 +90,11 @@ const next: Record<Verdict, string> = {
 	"skip it": "Leave it out and go on with the build. Only the person can overrule this.",
 };
 
+/** The session of the chat that this agent works for; a chat's own session for the chat itself. */
+const rootOf = ({ agent, sessionManager }: ExtensionContext): string =>
+	(agent.kind === "sub" ? AgentRegistry.global().get(agent.id)?.history?.rootSessionId : undefined) ??
+	sessionManager.getSessionId();
+
 /**
  * The `foreman` tool, which weighs whether an extra check is worth its time, and the stop for a new test file it has
  * not seen. Without an answer from the model the build goes on.
@@ -95,8 +102,14 @@ const next: Record<Verdict, string> = {
 export function foreman(pi: ExtensionAPI, agentDir: string): void {
 	// Switched on later, it starts with the next session.
 	if (!shippedHookOn(agentDir, name)) return;
-	/** The new test files that may be written in this session. */
-	const cleared = new Set<string>();
+	/** Undefined where extensions cannot act, as in a `/tan` chat: the foreman stays out of those. */
+	const activeTools = () => {
+		try {
+			return pi.getActiveTools();
+		} catch {
+			return undefined;
+		}
+	};
 
 	pi.registerMessageRenderer(name, ({ content }) =>
 		typeof content === "string" ? { render: width => wrapTextWithAnsi(content, width) } : undefined,
@@ -109,21 +122,27 @@ export function foreman(pi: ExtensionAPI, agentDir: string): void {
 		approval: "read",
 		loadMode: "essential",
 		async execute(_id, params, signal, _update, ctx) {
+			if (!activeTools()) {
+				const text = "The foreman does not work in this chat. Go on under the normal rules.";
+				return { content: [{ type: "text", text }] };
+			}
 			const answer = (line: string, then: string) => {
 				// The chat folds a tool's result away, and the person must see the verdict.
 				pi.sendMessage({ customType: name, content: line, display: true }, { deliverAs: "aside" });
 				return { content: [{ type: "text" as const, text: `${line}\n${then}` }] };
 			};
-			const clear = () => {
-				for (const file of params.files ?? []) cleared.add(approvalCacheKeyForPath(resolveToCwd(file, ctx.cwd)));
-			};
+			const clear = () =>
+				clearedFiles.add(
+					rootOf(ctx),
+					(params.files ?? []).map(file => approvalCacheKeyForPath(resolveToCwd(file, ctx.cwd))),
+				);
 			if (!shippedHookOn(agentDir, name)) return answer("Foreman: off.", "Go on under the normal rules.");
 			if (params.asked?.trim()) {
-				clear();
+				await clear();
 				return answer(`Foreman: not weighed, the person said "${clip(params.asked, 200)}".`, "Go ahead.");
 			}
 			const found = await weigh(ctx, params, signal);
-			if (found?.verdict !== "skip it") clear();
+			if (found?.verdict !== "skip it") await clear();
 			if (!found) return answer("Foreman: no answer, so the normal rules apply.", "Go on with the build.");
 			const { verdict, reason } = found;
 			return answer(`Foreman: ${verdict} (${clip(params.check, 100)}). ${reason}`.trim(), next[verdict]);
@@ -132,14 +151,16 @@ export function foreman(pi: ExtensionAPI, agentDir: string): void {
 
 	pi.on("tool_call", async (event, ctx) => {
 		// An agent that cannot ask the foreman is not stopped.
-		if (ctx.agent.name === prHelper || !shippedHookOn(agentDir, name) || !pi.getActiveTools().includes(name)) return;
+		if (ctx.agent.name === prHelper || !shippedHookOn(agentDir, name) || !activeTools()?.includes(name)) return;
 		try {
-			const files = (await targetsOf(event, ctx.cwd, agentDir))
+			const created = (await targetsOf(event, ctx.cwd, agentDir))
 				.filter(target => !target.removes && !target.moved && !target.git && !target.address)
-				.filter(target => testFile.test(path.basename(target.path)) && !/[$`]/.test(target.path))
+				.filter(target => testFile.test(path.basename(target.path)))
+				// In a shell command these can stand for another name; a file tool writes exactly this path.
+				.filter(target => !target.pattern || !(wildcard.test(target.path) || /[$`]/.test(target.path)))
 				.map(targetPath)
-				.filter(file => !wildcard.test(file) && !cleared.has(file) && !fs.existsSync(file))
-				.filter(file => insideRepository(folderOf(file)));
+				.filter(file => !fs.existsSync(file) && insideRepository(folderOf(file)));
+			const files = created.length ? await clearedFiles.missing(rootOf(ctx), created) : [];
 			if (!files.length) return;
 			recordFired(agentDir, name);
 			return {

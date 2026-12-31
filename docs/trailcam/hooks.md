@@ -115,12 +115,13 @@ A model weighs what the check is, what it is applied to and how important that i
 
 - **After a yes** the agent goes ahead with a small test of what it just changed. It is told to ask you first about anything bigger, such as another round of testing or a security check.
 - **You decide.** When you ask for a test or overrule the foreman, the agent passes on your words and nothing is weighed. The line shows those words. Trailcam does not check them.
-- **A new test file** in a git repository is stopped until the foreman has cleared it, when the agent writes it with a file tool or a shell command that [`protected-files`](guards.md#files-you-protect) reads. Trailcam knows a test file by its name, such as `a.test.ts`, `a_test.go`, `test_a.py` or `ATest.java`. Changing a test file that exists is not stopped.
+- **A new test file** in a git repository is stopped until the foreman has cleared it, when the agent writes it with a file tool or a shell command that [`protected-files`](guards.md#files-you-protect) reads. Trailcam knows a test file by its name, such as `a.test.ts`, `a_test.go`, `test_a.py` or `ATest.java`. Changing a test file that exists is not stopped. A shell command whose path has a wildcard character or an unknown variable is not judged.
+- **Agents that a chat starts** share what was cleared: a file cleared for the chat or for one of its agents is cleared for all of them.
 - **Checks run as commands** are not recognized. There it depends on the agent asking.
 - **Without an answer** in time, or without a usable model, the build goes on under the normal rules.
 - **The model** is `modelRoles.foreman` in your own settings, or `smol`, then `default`, then the chat model if no role is set, always at your chat provider and address. It reads the request and your last message, with known secrets and secret-shaped values hidden.
 
-An agent whose tools are limited to a list without `foreman`, and the pull request helper, are not stopped.
+The foreman stays out of `/tan` chats. An agent whose tools are limited to a list without `foreman`, and the pull request helper, are not stopped.
 
 ### ticket-guard settings
 

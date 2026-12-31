@@ -9,7 +9,10 @@ import { TempDir } from "@thesiclab/trailcam-utils";
 import { $ } from "bun";
 import { hooksFilePath } from "../../../src/trailcam/hooks/file";
 import { foreman, readVerdict } from "../../../src/trailcam/hooks/foreman";
-import { launcher, scriptedHome, session, spawn } from "../../helpers/scripted-home";
+import { clearedFiles, foremanThreadService } from "../../../src/trailcam/hooks/foreman-cleared";
+import { type Call, launcher, scriptedHome, session, spawn } from "../../helpers/scripted-home";
+import { startServiceWorker } from "../../helpers/service-worker";
+import type { ForemanProbe } from "../../fixtures/foreman-worker";
 
 const chat = buildModel({
 	id: "claude-haiku-5-5",
@@ -56,8 +59,10 @@ interface Tool {
 	execute(...args: unknown[]): Promise<{ content: { text: string }[] }>;
 }
 
-/** The foreman of one session. */
-function open({ active = ["foreman"] } = {}) {
+let sessions = 0;
+/** The foreman of one session. `active` is undefined where extensions cannot act, as in a `/tan` chat. */
+function open({ active }: { active?: string[] } = { active: ["foreman"] }) {
+	const id = `session-${++sessions}`;
 	let handler: ((event: object, ctx: object) => Promise<{ block: boolean } | undefined>) | undefined;
 	let tool: Tool | undefined;
 	const chatLines: string[] = [];
@@ -66,7 +71,10 @@ function open({ active = ["foreman"] } = {}) {
 			on: (_name: string, given: typeof handler) => (handler = given),
 			registerTool: (given: Tool) => (tool = given),
 			registerMessageRenderer: () => {},
-			getActiveTools: () => active,
+			getActiveTools: () => {
+				if (!active) throw new Error("Extension runtime not initialized.");
+				return active;
+			},
 			sendMessage: (message: { content: string; display: boolean }) =>
 				message.display && chatLines.push(message.content),
 		} as unknown as ExtensionAPI,
@@ -77,7 +85,7 @@ function open({ active = ["foreman"] } = {}) {
 		agent: { kind: "main", id: "Main" },
 		model: chat,
 		modelRegistry: { getAvailable: () => [chat], resolver: () => "fixture" },
-		sessionManager: { getSessionId: () => "s", getBranch: () => [] },
+		sessionManager: { getSessionId: () => id, getBranch: () => [] },
 	};
 	return {
 		registered: tool !== undefined,
@@ -139,11 +147,44 @@ describe("a new test file", () => {
 		expect(await stopped("bash", { command: "echo x > new.test.ts" })).toBe(true);
 	});
 
+	test("is stopped with special characters in its path, until that path is cleared", async () => {
+		says("do it: It guards the main job.");
+		const { ask, stopped } = open();
+		const files = ["app/[id]/page.test.tsx", "app/$id.test.tsx"];
+		for (const file of files) expect(await stopped(...write(file)), file).toBe(true);
+		await ask({ ...request, files });
+		for (const file of files) expect(await stopped(...write(file)), file).toBe(false);
+	});
+
 	test("is not stopped when it exists, or when the agent cannot ask", async () => {
 		await Bun.write(dir.join("old.test.ts"), "x");
 		expect(await open().stopped(...write("old.test.ts"))).toBe(false);
 		expect(await open({ active: ["write"] }).stopped(...write("menu.test.ts"))).toBe(false);
 	});
+});
+
+test("a chat where extensions cannot act goes on without the foreman", async () => {
+	const { ask, stopped } = open({});
+	expect(await stopped("bash", { command: "echo hello" })).toBe(false);
+	expect(await stopped(...write("menu.test.ts"))).toBe(false);
+	expect(await ask()).toContain("does not work in this chat");
+	expect(model).not.toHaveBeenCalled();
+});
+
+test("an agent in a worker thread shares the cleared files of its chat", async () => {
+	const worker = await startServiceWorker<ForemanProbe>(new URL("../../fixtures/foreman-worker.ts", import.meta.url), [
+		foremanThreadService,
+	]);
+	try {
+		await clearedFiles.add("chat", ["/a.test.ts"]);
+		await worker.probe.add("chat", ["/b.test.ts"]);
+		const files = ["/a.test.ts", "/b.test.ts", "/c.test.ts"];
+		expect(await worker.probe.missing("chat", files)).toEqual(["/c.test.ts"]);
+		expect(await clearedFiles.missing("chat", files)).toEqual(["/c.test.ts"]);
+		expect(await worker.probe.missing("other", files)).toEqual(files);
+	} finally {
+		await worker.stop();
+	}
 });
 
 test("a stopped turn stops the question", async () => {
@@ -157,17 +198,20 @@ test("nothing is there while it is off", async () => {
 });
 
 test.skipIf(process.platform === "win32")(
-	"the main session and a started agent are stopped, ask, and then go on",
+	"the main session and a started agent are stopped, ask, go on, and share what was cleared",
 	async () => {
 		using tmp = TempDir.createSync("trailcam-foreman-session-");
-		const steps = (who: string) => {
-			const create = ["bash", { command: `echo x > ${who}.test.ts`, i: "Adding a test" }] as [string, object];
-			const ask = ["foreman", { ...request, files: [`${who}.test.ts`], i: "Asking" }] as [string, object];
-			return [[create], [ask], [create]];
+		const create = (file: string): Call => ["bash", { command: `echo x > ${file}`, i: "Adding a test" }];
+		const steps = (who: string, ...more: string[]): Call[][] => {
+			const file = `${who}.test.ts`;
+			return [[create(file)], [["foreman", { ...request, files: [file, ...more], i: "Asking" }]], [create(file)]];
 		};
 		const run = await scriptedHome(
 			tmp,
-			{ main: [...steps("main"), [spawn]], child: steps("child") },
+			{
+				main: [...steps("main", "shared.test.ts"), [spawn]],
+				child: [[create("shared.test.ts")], ...steps("child")],
+			},
 			"trailcam:\n  foreman: on\n",
 		);
 		using _server = run.server;
@@ -196,6 +240,8 @@ test.skipIf(process.platform === "win32")(
 			expect(run.seen[who], who).toContain("Foreman: no answer");
 			expect(await fs.readFile(path.join(run.cwd, `${who}.test.ts`), "utf8"), who).toBe("x\n");
 		}
+		expect(run.seen.child).not.toContain("shared.test.ts would be a new test file");
+		expect(await fs.readFile(path.join(run.cwd, "shared.test.ts"), "utf8")).toBe("x\n");
 	},
 	120_000,
 );
