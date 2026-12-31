@@ -48,6 +48,7 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `ai-credit`           | Blocks AI credit lines in commits and pull requests                        | Off                    |
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
+| `builder-time-limit`  | Pauses an agent that builds for 30 minutes, until you were told about it   | On                     |
 | `second-review`       | Blocks a second review of a pull request that is not merged yet            | On                     |
 | `unfinished-work`     | Sends back a reply that does not name work that failed or was cancelled    | On                     |
 | `ticket-guard`        | Requires a ticket on pull requests, for the repos you chose                | On                     |
@@ -84,6 +85,23 @@ The line **Why** is the agent's own reason, which Trailcam does not check and cu
 A file that you also list in `protected-files` asks once per change, not twice.
 
 The hook covers the write, edit, `ast_edit`, Essence and managed-skill tools, and the shell commands that [`protected-files`](guards.md#files-you-protect) reads, such as redirections, heredocs, `tee`, `cp`, `mv` and `sed -i`. It fills in shell variables that the command sets or the environment holds; a path it still cannot read is not judged. Trailcam's session files, `local://` files, saved tool output and what you type yourself are not notes. It judges by file type and place, so a script can still write elsewhere.
+
+### builder-time-limit
+
+When an agent that another agent started has worked for 30 minutes, its next step waits. Its session and its work stay as they are. The main agent is asked to look at the work and to tell you what is done, what is left and how long that takes. The builder goes on only after a reply in the chat that names it, followed by a message to it.
+
+- If you wrote in the chat since the pause, the builder gets the full time again. If the main agent decided alone, because the work is almost finished, the builder gets 5 minutes and is then paused again.
+- If the main agent cannot report, a popup asks you instead. That happens when it waits for that builder, or when another started agent started the builder. **Let it go on** gives the full time. **Stop it** makes the builder finish and report. Closing the popup gives 5 minutes.
+- A builder is a started agent that has the edit tool. Reviewers and scouts are not paused. Neither are the `pr-opened` helper and your own `/tan` copies.
+- The pause comes between two steps. A command that is already running is not cut off, and a builder can always hand over its result.
+- Without a person at the terminal, such as with `-p`, nothing is paused.
+
+```yaml
+trailcam:
+  builder-time-limit:
+    minutes: 30
+    extra-minutes: 5
+```
 
 ### build-rules
 
