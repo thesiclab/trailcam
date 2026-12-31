@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `foreman`, off by default, weighs whether an extra test or check is worth its time during a build, and stops a new test file it has not seen. Turn it on with `/hooks`. [#922](https://github.com/thesiclab/trailcam/issues/922)
+
 ## [7.0.0] - 2026-12-30
 
 ### Breaking changes

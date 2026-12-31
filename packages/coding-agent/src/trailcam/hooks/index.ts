@@ -17,6 +17,7 @@ import { approvalGuard, hookApproved, hookIsOn, hookModule, reviewHooks } from "
 import { bindMainScreen } from "./ask";
 import { buildRules } from "./build-rules";
 import type { HookWhen } from "./file";
+import { foreman } from "./foreman";
 import { hookReasons } from "./hook-reasons";
 import { registerHooksMenu } from "./menu";
 import { notesGuard } from "./notes-guard";
@@ -173,6 +174,7 @@ export async function bindToolHooks(
 			prOpened(pi, agentDir, treeBus);
 		}, "<trailcam-guards>"),
 		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
+		await bind(pi => foreman(pi, agentDir), "<trailcam-foreman>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();
