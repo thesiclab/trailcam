@@ -5,6 +5,9 @@
 ### Changed
 
 - Sending a message no longer jumps the chat to the bottom. Scroll up, answer, press **Enter**, and keep reading from the same place. Click the **↓** or press **Ctrl+End** to return to the newest output. `!` commands still go to the bottom, because they can ask you something there. [#920](https://github.com/thesiclab/trailcam/issues/920)
+### Added
+
+- An agent that builds for 30 minutes is paused, without losing its work, until the main agent told you what is done and what is left. Change the times or switch it off with the hook `builder-time-limit`. [#795](https://github.com/thesiclab/trailcam/issues/795)
 
 ## [7.0.0] - 2026-12-30
 
