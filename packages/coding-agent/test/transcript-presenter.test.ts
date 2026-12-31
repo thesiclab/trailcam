@@ -426,6 +426,22 @@ describe("extension transcript presenters", () => {
 		await term.waitFor(rows => rows.some(row => row.includes("My second answer")));
 	});
 
+	it("brings a `!` command into view, because it can ask for input", async () => {
+		pushIntoScrollback(() => {});
+		cfgDisplaySplitToolDetails.set(mode.settings, true);
+		term.resize(160, 12);
+		const finish = Promise.withResolvers<void>();
+		stubShell(() => finish.promise);
+		await startRendered();
+		mode.shell.scrollTranscript("start");
+		await term.waitFor(rows => rows.some(row => row.includes("First reply.")));
+		term.type("!ask-me");
+		term.press("enter");
+		await term.waitFor(rows => rows.some(row => row.includes("$ ask-me")));
+		finish.resolve();
+		await term.waitFor(rows => rows.some(row => row.includes("LIVE-OUT")));
+	});
+
 	it("frames visible messages without split view or changes to saved text", async () => {
 		cfgDisplayMessageFrames.set(mode.settings, true);
 		session.sessionManager.appendMessage({ role: "user", content: "Original question", timestamp: 1 });

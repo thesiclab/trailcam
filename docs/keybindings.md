@@ -80,7 +80,7 @@ app.history.search: []
 
 ## Answer a long reply while you read it
 
-In fullscreen mode, sending a message does not move the transcript. Scroll up, answer, press `Enter`, and keep reading from the same place. To return to the newest output, click the `↓` at the bottom of the scrollbar or press `Ctrl+End`. If you are already at the end, the transcript keeps following new output.
+In fullscreen mode, sending a message does not move the transcript. Scroll up, answer, press `Enter`, and keep reading from the same place. To return to the newest output, click the `↓` at the bottom of the scrollbar or press `Ctrl+End`. If you are already at the end, the transcript keeps following new output. A `!` command does go to the end, because it can ask you something there.
 
 ## Copy a wrapped transcript command
 
