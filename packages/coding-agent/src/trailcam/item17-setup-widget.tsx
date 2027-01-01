@@ -11,8 +11,11 @@ import { type SetupChoice, type SetupState, setupLogNotice, setupNotice, setupSt
 
 const KEY = "item17";
 const POLL_MS = 1000;
-/** How long a held or doubled Enter or click does not count for what came on screen meanwhile. */
-const QUIET_MS = 500;
+/**
+ * How long a held or doubled Enter or click does not count for what came on screen meanwhile. Longer than a keyboard
+ * waits before it repeats a held key.
+ */
+const QUIET_MS = 800;
 const MAX_WIDTH = 90;
 const ADDRESS = /^Item 17 setup steps: (http:\/\/127\.0\.0\.1:\d+)(\/s\/[\w-]+\/)$/;
 
@@ -83,6 +86,8 @@ class Item17Setup {
 	#pressed: string | undefined;
 	/** When the buttons on screen came there. */
 	#shownAt = 0;
+	/** The step whose log the agent already got. */
+	#logged: number | undefined;
 	#busy = false;
 	/** The step that was answered: its buttons stay, but press nothing. */
 	readonly #answered = signal<number | undefined>(undefined);
@@ -202,10 +207,16 @@ class Item17Setup {
 
 	async press({ id, label }: SetupChoice): Promise<void> {
 		const state = this.state.peek();
-		if (this.#busy || this.#answered.peek() === state.seq || Date.now() - this.#shownAt < QUIET_MS) return;
+		if (this.#busy || this.#answered.peek() === state.seq) return;
+		// Also after a press that does not count: the same key may still be held.
 		if (this.#onButtons()) quiet(this.#ctx, this.#onButtons);
+		if (Date.now() - this.#shownAt < QUIET_MS) return;
 		if (id === "close") return closeItem17Setup(this.#ctx);
-		if (id === "log") return this.#tell(setupLogNotice(state));
+		if (id === "log") {
+			if (this.#logged !== state.seq) this.#tell(setupLogNotice(state));
+			this.#logged = state.seq;
+			return;
+		}
 		this.#busy = true;
 		try {
 			const fields = state.screen === "phone" && id === "yes" ? await this.#phoneFields(state) : {};

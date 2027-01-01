@@ -45,7 +45,7 @@ async function answered(choice) {
   const ok = (await Bun.spawn(["/bin/sh", "-c", ask]).exited) === 0;
   if (state.final) return;
   if (ok) end("done", { phone: false, keys: 1, undo: "/undo" });
-  else show("failed", { what: "install" });
+  else show("failed", { what: "install" }, { log: ["fixture log line"] });
 }
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -170,7 +170,7 @@ async function open(stack: AsyncDisposableStack, flags = "--no-session", delay =
 	const pressed = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
 	/** Longer than the time in which a second Enter does not count. */
 	const enter = async () => {
-		await Bun.sleep(700);
+		await Bun.sleep(1000);
 		terminal.write("\r");
 	};
 	await see("Open Chats");
@@ -196,7 +196,10 @@ test.skipIf(!supported)(
 		expect(pressed()).toBe("");
 
 		// A held Enter presses the button once, not the ones of the steps that follow.
-		terminal.write(TO_BUTTONS);
+		await Bun.sleep(1000);
+		terminal.write(`${TO_BUTTONS}\r`);
+		// Keyboards wait before they repeat.
+		await Bun.sleep(650);
 		for (let i = 0; i < 20; i++) {
 			terminal.write("\r");
 			await Bun.sleep(100);
@@ -301,15 +304,17 @@ test.skipIf(!supported)(
 	"a button press costs the chat no keys, presses nothing on the next step, and Stop after a failure can be closed",
 	async () => {
 		await using stack = new AsyncDisposableStack();
-		const { enter, output, pressed, see, terminal, until, vt } = await open(stack, "--no-session", 1500);
+		const { asked, enter, output, pressed, see, terminal, until, vt } = await open(stack, "--no-session", 1500);
 		terminal.write("/item17 install\r");
 		await see("Set up Item 17 on this computer");
 		terminal.write(TO_BUTTONS);
 		await enter();
-		// The next step takes its time; an Enter just as it shows was not meant for it.
+		// The next step takes its time; an Enter that is held as it shows was not meant for it.
 		await see("Keys saved in plain files");
-		terminal.write("\r");
-		await Bun.sleep(900);
+		for (let i = 0; i < 15; i++) {
+			terminal.write("\r");
+			await Bun.sleep(100);
+		}
 		expect(pressed()).toBe("welcome yes\n");
 
 		await enter();
@@ -327,7 +332,16 @@ test.skipIf(!supported)(
 		terminal.write("wrong\r");
 		await see("That step didn't work");
 		await see("[ Stop ]");
-		terminal.write(`${TO_BUTTONS}\x1b[C\x1b[C`);
+		// The agent gets the log once, however often the button is pressed.
+		const logs = () => asked.at(-1)?.split("fixture log line").length ?? 0;
+		expect(logs()).toBe(1);
+		terminal.write(`${TO_BUTTONS}\x1b[C`);
+		await enter();
+		await until("the log at the agent", () => logs() > 1);
+		await enter();
+		await Bun.sleep(700);
+		expect(logs()).toBe(2);
+		terminal.write("\x1b[C");
 		await enter();
 		await see("[ Close ]");
 		expect(vt.text()).not.toContain("[ Try again ]");
@@ -345,7 +359,7 @@ test.skipIf(!supported)(
 		const { pressed, see, terminal, vt } = await open(stack);
 		terminal.write("/item17 install\r");
 		await see("[ Start ]");
-		await Bun.sleep(700);
+		await Bun.sleep(1000);
 		const lines = vt.text().split("\n");
 		const row = lines.findIndex(line => line.includes("[ Start ]"));
 		const at = `${lines[row]!.indexOf("[ Start ]") + 4};${row + 1}`;
@@ -353,7 +367,7 @@ test.skipIf(!supported)(
 		terminal.write(click);
 		await see("Keys saved in plain files");
 		terminal.write(click);
-		await Bun.sleep(900);
+		await Bun.sleep(1200);
 		expect(pressed()).toBe("welcome yes\n");
 		// A click of its own counts.
 		terminal.write(click);
