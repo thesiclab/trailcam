@@ -349,6 +349,7 @@ import {
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
 import { kioskPublishers } from "../trailcam/kiosk";
+import { projectManagerQueue } from "../trailcam/project-manager";
 import { readBoard } from "../trailcam/work-kiosk-board";
 import {
 	cleanLabel,
@@ -2564,6 +2565,11 @@ export class InteractiveMode implements InteractiveModeContext {
 				historyScope: () => (this.collabGuest ? "" : this.sessionManager.getSessionDir()),
 				changesOwner: () => this.viewSession.sessionManager.getSessionId(),
 				request,
+				// Like typed `/pm` commands, the queue stays out of shared sessions.
+				projects: () =>
+					this.collabGuest || this.collabHost || this.statusLine.facts().collab
+						? undefined
+						: projectManagerQueue(this.sessionManager),
 				board: signal =>
 					this.collabGuest
 						? Promise.resolve({ config: {}, facts: [] })
@@ -2717,6 +2723,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				showChat: jump => void this.#showChat(jump),
 				showHome: () => this.#places.go("home"),
 				error: message => this.showError(message),
+				warning: message => this.showWarning(message),
 				draft: (draft, send) => {
 					const c = this.composer;
 					if (!send) {
@@ -2810,6 +2817,7 @@ export class InteractiveMode implements InteractiveModeContext {
 			if (!this.#handoffOnStop && !this.#restartViaOwner) workspace.dispose();
 			this.#workspace.set(undefined);
 		});
+		workspace.parkIfBehind();
 		return true;
 	}
 
@@ -2839,6 +2847,13 @@ export class InteractiveMode implements InteractiveModeContext {
 		)
 			return false;
 		return workspace.go({ id: Bun.randomUUIDv7(), open: { cwd: this.sessionManager.getCwd() } });
+	}
+
+	/** The agent's request: the chat in front keeps the screen, whichever chat that is. */
+	requestChatBehind(): boolean {
+		const workspace = this.#activeWorkspace();
+		if (!workspace || this.#isShuttingDown || this.session.isDisposed) return false;
+		return workspace.openBehind(this.sessionManager.getCwd());
 	}
 
 	#newLiveChat(): void {
@@ -7787,12 +7802,18 @@ export class InteractiveMode implements InteractiveModeContext {
 		const owned: SessionWorktree[] = [];
 		const workspace = this.#workspace.peek();
 		const others = workspace?.member
-			? workspace.chats.peek().filter(chat => chat.id !== this.sessionManager.getSessionId())
+			? [
+					...workspace.chats
+						.peek()
+						.filter(chat => chat.id !== this.sessionManager.getSessionId())
+						.map(chat => chat.cwd),
+					...workspace.starting,
+				]
 			: [];
 		for (const worktree of this.#ownedWorktrees) {
 			if (this.#worktreesInHook.has(worktree)) {
 				this.showWarning(`Kept worktree ${shortenPath(worktree.path)}: its post-checkout hook is still running.`);
-			} else if (others.some(chat => pathIsWithin(worktree.path, chat.cwd))) {
+			} else if (others.some(cwd => pathIsWithin(worktree.path, cwd))) {
 				this.showWarning(`Kept worktree ${shortenPath(worktree.path)}: another open chat is using it.`);
 			} else {
 				owned.push(worktree);
