@@ -442,6 +442,26 @@ describe("extension transcript presenters", () => {
 		await term.waitFor(rows => rows.some(row => row.includes("LIVE-OUT")));
 	});
 
+	it.each([
+		["isStreaming", "!cd ..", "Wait for the current response"],
+		["isBashRunning", "!echo hi", "A bash command is already running"],
+	] as const)("shows why a `!` command was refused while %s", async (state, command, warning) => {
+		pushIntoScrollback(() => {});
+		cfgDisplaySplitToolDetails.set(mode.settings, true);
+		term.resize(160, 12);
+		await startRendered();
+		mode.shell.scrollTranscript("start");
+		await term.waitFor(rows => rows.some(row => row.includes("First reply.")));
+		Object.defineProperty(session, state, { configurable: true, get: () => true });
+		try {
+			term.type(command);
+			term.press("enter");
+			await term.waitFor(rows => rows.some(row => row.includes(warning)), 2000);
+		} finally {
+			Reflect.deleteProperty(session, state);
+		}
+	});
+
 	it("frames visible messages without split view or changes to saved text", async () => {
 		cfgDisplayMessageFrames.set(mode.settings, true);
 		session.sessionManager.appendMessage({ role: "user", content: "Original question", timestamp: 1 });

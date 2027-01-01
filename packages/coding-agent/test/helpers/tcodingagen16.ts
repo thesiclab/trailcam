@@ -154,6 +154,7 @@ export function createInputContext<C extends object = object, S extends object =
 			input: (event: InputEvent) => input.dispatch(ctx, event),
 			overlays: { open: () => overlayVisible },
 			paste: vi.fn((_text: string) => true),
+			scrollTranscript: vi.fn(() => true),
 			host: { replayHistory: vi.fn(), driver: { writeRaw: vi.fn((_data: string) => {}) } },
 		},
 		working: undefined as string | undefined,

@@ -1755,8 +1755,6 @@ export class CommandController {
 		this.ctx.bashRun = run;
 		// Provisional until the session records the run.
 		const presentation = this.ctx.presentExecRun(run, { deferred: isDeferred });
-		// The command may ask something and then takes the keys: its output has to be in view.
-		this.ctx.shell.scrollTranscript("end");
 		let detachInput: (() => void) | undefined;
 		let finished = false;
 
