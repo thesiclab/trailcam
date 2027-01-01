@@ -5,6 +5,8 @@ import { type BoardConfig, workLinks } from "../../trailcam/work-kiosk-board";
 import { chatShape } from "./horizon";
 import type { OpenJob } from "./home-page";
 import type { PageBody, ScenePage, Stand, StandView } from "./page";
+import { ProjectBoard } from "./project-board";
+import type { ProjectQueueView } from "../../trailcam/project-manager";
 
 type Chat = KioskChat & Partial<Pick<OpenJob, "state">>;
 interface Source {
@@ -13,6 +15,8 @@ interface Source {
 	historyScope?: Accessor<string>;
 	changesOwner: Accessor<string>;
 	request?: Accessor<UiNode | undefined>;
+	/** The Project Manager's queue; undefined while it is off. */
+	projects?: Accessor<ProjectQueueView | undefined>;
 	saved(signal: AbortSignal, publish: (chats: readonly KioskChat[]) => void): Promise<readonly KioskChat[]>;
 	board(signal: AbortSignal): Promise<{ config: BoardConfig; facts: WorkFact[]; warning?: string }>;
 	chat(chat: KioskChat, question?: Question, helper?: string): void;
@@ -58,6 +62,15 @@ export class KioskPage implements ScenePage {
 	readonly #pick = signal("");
 	readonly #action = signal(0);
 	readonly #diff = signal(false);
+	readonly #projects = new ProjectBoard(
+		() => this.source.projects?.(),
+		() => {
+			const here = this.source.live().find(c => c.id === this.source.current());
+			return !!here?.questions?.some(q => q.dialog);
+		},
+	);
+	readonly #projectsOpen = signal(false);
+	readonly #onProjects = () => this.#projectsOpen() && this.#projects.available();
 	readonly #titleTop = signal(0);
 	#titleWindow = { id: "", top: 0, lines: 0, max: 0 };
 	#overflows = false;
@@ -69,9 +82,10 @@ export class KioskPage implements ScenePage {
 	readonly holds = () => this.source.request?.();
 	showDiff = () => this.#diff.set(true);
 	back = () => {
-		if (!this.#diff.peek()) return false;
-		this.#diff.set(false);
-		return true;
+		// The diffs cover the board.
+		const open = this.#diff.peek() ? this.#diff : this.#onProjects() ? this.#projectsOpen : undefined;
+		open?.set(false);
+		return !!open;
 	};
 	readonly #rows = computed((): Row[] => {
 		const chat = this.#chat();
@@ -235,6 +249,7 @@ export class KioskPage implements ScenePage {
 		},
 		pick: i => {
 			if (this.#diff()) return this.changes.stand.pick(i);
+			this.#projectsOpen.set(false);
 			const chat = this.#chats()[i];
 			if (!chat || chat.id === this.#chat()?.id) return;
 			this.#chooseChat(chat.id, this.#archive());
@@ -242,6 +257,7 @@ export class KioskPage implements ScenePage {
 	};
 	stamp = () => {
 		if (this.#diff()) return { left: ["Changed files"], right: ["F7/F8 files · Esc back", "Esc back"] };
+		if (this.#onProjects()) return this.#projects.stamp();
 		const [flight, waiting, running] = this.#groups().map(group => group.length);
 		const blocked = this.#chat()?.state === "waiting";
 		const label = waiting
@@ -311,13 +327,15 @@ export class KioskPage implements ScenePage {
 		this.#loading.set(true);
 		this.#board.set({ config: {}, facts: [] });
 		void read();
+		const closeProjects = this.#projects.open();
 		return () => {
+			closeProjects();
 			ctl.abort();
 			clearTimeout(timer);
 		};
 	}
 	scroll = (by: number) => {
-		if (this.#diff() || this.#overflows || !by) return false;
+		if (this.#diff() || this.#onProjects() || this.#overflows || !by) return false;
 		const rows = this.#rows();
 		const at = this.#at();
 		const current = this.#titleWindow;
@@ -337,7 +355,14 @@ export class KioskPage implements ScenePage {
 		return true;
 	};
 	key: ScenePage["key"] = key => {
-		if (this.#diff()) return (key.id === "escape" || key.id === "backspace") && this.back();
+		if (this.#diff() || this.#onProjects()) {
+			if (key.id === "escape" || key.id === "backspace") return this.back();
+			return !this.#diff() && !!this.#projects.key(key);
+		}
+		if (key.id === "p" && this.#projects.available()) {
+			this.#projectsOpen.set(true);
+			return true;
+		}
 		if (key.id === "s" && this.#closed().length) {
 			this.#toggleArchive();
 			return true;
@@ -371,15 +396,29 @@ export class KioskPage implements ScenePage {
 				actions: [{ row: 0, col: 0, width, run: () => this.back() }],
 			};
 		}
+		if (this.#onProjects()) {
+			const { rows, actions = [], reveal } = this.#projects.body(view);
+			return {
+				rows: [quiet(truncate("‹ Kiosk   ·   Project Manager   ·   Esc back", width)), "", ...rows],
+				actions: [
+					{ row: 0, col: 0, width, run: () => this.back() },
+					...actions.map(action => ({ ...action, row: action.row + 2 })),
+				],
+				reveal: reveal && [reveal[0] + 2, reveal[1] + 2],
+			};
+		}
 		const rows: string[] = [],
 			actions: NonNullable<PageBody["actions"]>[number][] = [];
 		const list = this.#rows();
 		const at = this.#at();
 		const picked = list[at];
 		this.#titleWindow = { id: "", top: 0, lines: 0, max: 0 };
-		const notes = [this.#error(), this.#board().warning, this.#loading() && "Reading work sources…"].filter(
-			(s): s is string => !!s,
-		);
+		const notes = [
+			this.#error(),
+			this.#projects.problem(),
+			this.#board().warning,
+			this.#loading() && "Reading work sources…",
+		].filter((s): s is string => !!s);
 		const groups = this.#groups();
 		const grid = width >= 56;
 		const gap = 3;
@@ -387,11 +426,21 @@ export class KioskPage implements ScenePage {
 		const selected = picked ? sections.indexOf(picked.section) : -1;
 		const detail = picked ? wrap(cleanLabel(picked.detail), Math.max(1, cellWidth - 4)) : [];
 		const title = picked ? wrap(cleanLabel(picked.title), Math.max(1, cellWidth - 2)) : [];
-		const archiveLink = this.#closed().length > 0;
+		const links: { text: string; run(): void }[] = [];
+		if (this.#projects.available())
+			links.push({
+				text: `P · Project Manager (${this.#projects.summary()})`,
+				run: () => this.#projectsOpen.set(true),
+			});
+		if (this.#closed().length)
+			links.push({
+				text: this.#archive() ? "S · Back to live chats" : `S · Saved chats (${this.#closed().length})`,
+				run: () => this.#toggleArchive(),
+			});
 		const bands = grid ? 2 : 4;
 		// Optional status never displaces a heading or the selected title.
 		const spare = Math.max(0, view.height - bands - 1);
-		const foot = Math.min(spare, notes.length + Number(archiveLink));
+		const foot = Math.min(spare, notes.length + links.length);
 		const separator = grid && view.height - foot >= 8 ? 1 : 0;
 		const height = Math.max(bands + 1, view.height - foot - separator);
 		const slots = [0, 0, 0, 0];
@@ -483,15 +532,9 @@ export class KioskPage implements ScenePage {
 			if (i === 0 && separator)
 				rows.push(quiet("─".repeat(cellWidth + 1) + "┼" + "─".repeat(width - cellWidth - 2)));
 		}
-		if (archiveLink && rows.length < view.height) {
-			const link = this.#archive() ? "S · Back to live chats" : `S · Saved chats (${this.#closed().length})`;
-			actions.push({
-				row: rows.length,
-				col: 0,
-				width: Math.min(link.length, width),
-				run: () => this.#toggleArchive(),
-			});
-			rows.push(quiet(truncate(link, width)));
+		for (const { text, run } of links.slice(0, Math.max(0, view.height - rows.length))) {
+			actions.push({ row: rows.length, col: 0, width: Math.min(text.length, width), run });
+			rows.push(quiet(truncate(text, width)));
 		}
 		rows.push(...notes.slice(0, Math.max(0, view.height - rows.length)).map(s => quiet(truncate(s, width))));
 		// Below the minimum board height, the pane's own pager and wheel reveal the overflow.

@@ -9,6 +9,14 @@ Open **Kiosk** with the tab bar or **Shift+F4**. Each open chat has one named tr
 - **What’s running** shows the selected chat while it executes, its live helpers, and jobs from its own enabled activity feed. A running helper reported by both its chat and the feed appears once. A plan or ticket marked “in progress” is not evidence of a running job.
 - **Finished** shows observed outcomes. **Changed files** is available when the selected chat owns the local diff view, and opens its original per-file diffs; **F7/F8** browse files and **Esc** returns. The board does not add anything to transcript exports or the wall-screen feed.
 
+### Project Manager queue
+
+When the [Project Manager](project-manager.md) is on, **P · Project Manager** appears below the sections. Press **P** or click it to open the queue, in the order it is worked on. The selected request shows its owner, next step, holds, open questions and verified results. **↑/↓** picks a request, **←/→** picks an action, **Enter** runs it and **Esc** returns to Kiosk.
+
+You can move a request, hold or resume it, limit new starts to it, and answer its questions. An answer opens an input and then asks you to confirm it. The board cannot grant work; use `/pm grant` for that. As with the typed commands, resuming a request, changing the limit or answering a question can let work you already granted start.
+
+A move, hold, resume or limit is refused if the queue changed since the board was drawn; the board then shows the new queue. An answer is refused only if its own question changed, closed or was answered meanwhile. The board is hidden in shared sessions.
+
 ### Optional work sources
 
 The tab reads your **enabled** local `/kiosk` activity directory using the v2 scope and freshness rules below. It does not enable publishing. A feed file appears on a live board only when its opaque publisher ID matches the ID reported by that chat over the private workspace connection. Standalone board records must share explicit work references with a chat task to appear; matching a title or sharing a directory is not evidence of ownership. To include a separately configured work board, put `work-kiosk.json` in your agent directory, owned by you and not writable by others. Example (fictional account and origin):

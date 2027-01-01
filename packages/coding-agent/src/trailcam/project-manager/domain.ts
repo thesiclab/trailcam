@@ -922,3 +922,17 @@ export function publicRequest({ steps, targets, ...request }: StoredRequest): Pr
 		steps: steps.map(({ launch: _launch, observations: _observations, ...step }) => step),
 	};
 }
+
+/** Why new starts are stopped for this request, if they are. */
+export function heldReason(snapshot: Pick<ProjectSnapshot, "focus">, request: ProjectRequest): string | undefined {
+	return (
+		request.hold ?? (snapshot.focus && !snapshot.focus.includes(request.id) ? "outside current focus" : undefined)
+	);
+}
+
+/** A step's state, or whether a planned one may start. */
+export function stepAuthority(request: ProjectRequest, step: ProjectStep): string {
+	if (step.reportReady) return "report ready; awaiting receipt";
+	if (step.state !== "planned") return step.state;
+	return request.grants.some(grant => grant.stepId === step.id && !grant.revokedAt) ? "authorized" : "not authorized";
+}

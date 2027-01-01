@@ -229,7 +229,8 @@ is left as it was.
   With the scrollbar off, its last row reads `↓ N lines below` if room allows.
   Leading blank dock padding yields to transcript rows. An anchor whose rows from
   there on fit (scrolled to the end, a taller screen, the blocks below
-  removed) follows the tail again; an anchor row past a block that shrank is
+  removed) follows the tail again. When only the dock shrank (a long draft was
+  sent), the anchor stays, so new output stops at the reading point; an anchor row past a block that shrank is
   clamped; an anchor node that left `main` follows the tail.
 - `TermBackend.scroll(by)` (`Host.scroll`) moves it by a page (the window less
   one row), a row count, to `start`, or to `end` (following). It returns false

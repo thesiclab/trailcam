@@ -2369,7 +2369,7 @@ export async function runRootCommand(
 		if (productCliEntry && !parsedArgs.noExtensions && !parsedArgs.noTools && !parsedArgs.trustedExtensions?.length) {
 			const env = getLaunchShellEnv();
 			const essence = env && activateEssence(launchCwd, env, isInteractive, !parsedArgs.noSession);
-			enableHooks(getAgentDir());
+			enableHooks(getAgentDir(), isInteractive);
 			startupTopLevelExtensions = [
 				bridge,
 				doctor,
