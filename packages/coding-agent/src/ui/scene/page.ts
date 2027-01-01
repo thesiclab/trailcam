@@ -264,9 +264,9 @@ export class Places {
 								...action,
 								row: action.row - top + lead,
 								col: action.col + inset,
-								// A name clicked after scrolling opens at the start of its text, just like V.
+								// What a click opens or reports comes into view, also after scrolling.
 								run:
-									page === this.pages.memory
+									page === this.pages.memory || page === this.pages.kiosk
 										? () => {
 												this.#follow = true;
 												action.run();
