@@ -20,7 +20,10 @@ interface Action {
 }
 
 const REFRESH_MS = 3000;
+/** Fewer columns of a title say too little: its marks then stand below it. */
+const TITLE_MIN = 10;
 const UNREADABLE = "Could not read the Project Manager queue.";
+const BLOCKED = "This chat has an open question. Answer that one first.";
 const COVERED =
 	"Your answer is not saved yet. First answer the approval or question that is open in this chat, then confirm your answer.";
 const next = ({ event, checkAt }: ProjectTrigger): string => `${event}${checkAt ? ` (check ${checkAt})` : ""}`;
@@ -32,7 +35,10 @@ export class ProjectBoard {
 	readonly #pick = signal("");
 	readonly #action = signal("");
 	readonly #note = signal("");
-	readonly #busy = signal(false);
+	readonly #unreadable = signal(false);
+	/** An answer is typed or waits for its confirmation. */
+	readonly #answering = signal(false);
+	#busy = false;
 
 	constructor(
 		/** Undefined while the Project Manager is off or the chat is shared. */
@@ -45,8 +51,8 @@ export class ProjectBoard {
 	readonly #shown = (): ProjectSnapshot | undefined => (this.queue() ? this.#snapshot() : undefined);
 	readonly available = (): boolean => this.#shown() !== undefined;
 
-	/** Why Kiosk has no board to offer although the Project Manager is on. */
-	readonly problem = (): string => (this.queue() && !this.#snapshot() ? this.#note() : "");
+	/** Why the queue shown may be missing or old. */
+	readonly problem = (): string => (this.queue() && this.#unreadable() ? UNREADABLE : "");
 
 	/** What the link in Kiosk says about the queue. */
 	readonly summary = (): string => {
@@ -76,9 +82,9 @@ export class ProjectBoard {
 			const snapshot = await this.queue()?.snapshot();
 			if (snapshot?.revision !== this.#snapshot.peek()?.revision) this.#snapshot.set(snapshot);
 			this.#pin();
-			if (this.#note.peek() === UNREADABLE) this.#note.set("");
+			this.#unreadable.set(false);
 		} catch {
-			this.#note.set(UNREADABLE);
+			this.#unreadable.set(true);
 		}
 	}
 
@@ -153,17 +159,18 @@ export class ProjectBoard {
 		const queue = this.queue();
 		const revision = this.#snapshot.peek()?.revision;
 		if (!queue || revision === undefined) return;
-		if (this.#busy.peek()) {
+		if (this.#busy) {
 			this.#note.set("Your last action is not finished yet.");
 			return;
 		}
 		this.#pick.set(request.id);
 		this.#action.set(action.key);
 		if (action.command.type === "answer" && this.covered()) {
-			this.#note.set("This chat has an open question. Answer that one first.");
+			this.#note.set(BLOCKED);
 			return;
 		}
-		this.#busy.set(true);
+		this.#busy = true;
+		this.#answering.set(action.command.type === "answer");
 		this.#note.set("");
 		let note = "";
 		try {
@@ -174,9 +181,17 @@ export class ProjectBoard {
 		} catch (error) {
 			note = error instanceof Error ? error.message : "Could not change the queue.";
 		}
+		this.#answering.set(false);
 		this.#note.set(note);
 		await this.#read();
-		this.#busy.set(false);
+		this.#busy = false;
+	}
+
+	/** What to tell the operator now; nothing about a dialog that is gone. */
+	#messages(): string[] {
+		const note = this.#note();
+		const message = this.covered() ? (this.#answering() ? COVERED : note) : note === BLOCKED ? "" : note;
+		return [message, this.problem()].filter(Boolean);
 	}
 
 	readonly stamp = (): { left: string[]; right: string[] } => ({
@@ -245,8 +260,7 @@ export class ProjectBoard {
 			if (run) clicks.push({ row: rows.length, col: 0, width, run });
 			rows.push(truncate(text, width));
 		};
-		const note = this.#busy() && this.covered() ? COVERED : this.#note();
-		const notes = note ? wrap(label(note), Math.max(1, width - 4)) : [];
+		const notes = this.#messages().flatMap(message => wrap(label(message), Math.max(1, width - 4)));
 		const requests = this.#requests();
 		if (!requests.length)
 			for (const line of [...notes, "The queue is empty. Ask for work with @pm."]) add(quiet(line));
@@ -267,8 +281,14 @@ export class ProjectBoard {
 			const title = `${request.status === "open" ? `${i + 1}. ` : ""}${label(request.title)}`;
 			const tail = facts.length ? ` · ${facts.join(" · ")}` : "";
 			const room = width - 2 - visibleWidth(tail);
+			const addFacts = () => {
+				const line = facts.join(" · ");
+				for (const fact of visibleWidth(line) <= width - 4 ? [line] : facts) add(`    ${fact}`, select);
+			};
 			if (i !== at) {
-				add(`  ${truncate(title, room)}${tail}`, select);
+				const beside = !facts.length || room >= TITLE_MIN;
+				add(beside ? `  ${truncate(title, room)}${tail}` : `  ${title}`, select);
+				if (!beside) addFacts();
 				continue;
 			}
 			const lines = wrap(title, Math.max(1, width - 2));
@@ -278,7 +298,7 @@ export class ProjectBoard {
 					`${n ? "  " : theme.fg("accent", "› ")}${theme.style("strong", line)}${beside && n === lines.length - 1 ? tail : ""}`,
 					select,
 				);
-			if (!beside) add(`    ${facts.join(" · ")}`, select);
+			if (!beside) addFacts();
 			// What Enter did and does stays next to the title; long details scroll below.
 			let shown: [from: number, to: number] = [rows.length, rows.length + notes.length];
 			for (const line of notes) add(`    ${theme.fg("warning", line)}`);

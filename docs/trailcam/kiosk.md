@@ -13,7 +13,7 @@ Open **Kiosk** with the tab bar or **Shift+F4**. Each open chat has one named tr
 
 When the [Project Manager](project-manager.md) is on, **P · Project Manager** appears below the sections. Press **P** or click it to open the queue, in the order it is worked on. The selected request shows its owner, next step, holds, open questions and verified results. **↑/↓** picks a request, **←/→** picks an action, **Enter** runs it and **Esc** returns to Kiosk.
 
-You can move a request, hold or resume it, limit new starts to it, and answer its questions. An answer opens an input and then asks you to confirm it. The board cannot grant work; use `/pm grant` for that. As with the typed commands, resuming a request, changing the limit or answering a question can let work you already granted start.
+You can move a request, hold or resume it, limit new starts to it, and answer its questions. An answer opens an input and then asks you to confirm it. The board cannot grant work; use `/pm grant` for that. As with the typed commands, any change to the queue, including a move or a hold, can let work you already granted start.
 
 A move, hold, resume or limit is refused if the queue changed since the board was drawn; the board then shows the new queue. An answer is refused only if its own question changed, closed or was answered meanwhile. The board is hidden in shared sessions.
 

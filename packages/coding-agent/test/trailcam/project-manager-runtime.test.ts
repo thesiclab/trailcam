@@ -853,6 +853,14 @@ function kioskBoard(terminal: { ctx: ExtensionContext }, dialog = () => false) {
 			.map(row => Bun.stripANSI(row))
 			.join("\n");
 	};
+	/** Click the row in view that holds `name`, at the pane's own scroll position. */
+	const click = (name: string, width = 80, height = 22) => {
+		const { rows, actions } = places.pane(width)!.rows(width, height, () => ({ rows: [] }));
+		const at = rows.findIndex(row => Bun.stripANSI(row).includes(name));
+		const action = actions?.find(item => item.row === at);
+		expect(action).toBeDefined();
+		action!.run();
+	};
 	const see = async (pattern: RegExp) => {
 		// Longer than one refresh of the board.
 		for (let n = 0; n < 1000 && !pattern.test(text()); n++) await Bun.sleep(5);
@@ -865,7 +873,7 @@ function kioskBoard(terminal: { ctx: ExtensionContext }, dialog = () => false) {
 		expect(text()).toContain(`→ ${name}`);
 		press("enter");
 	};
-	return { page, text, screen, press, see, run, close: () => places.dispose() };
+	return { page, text, screen, press, click, scroll: places.scroll, see, run, close: () => places.dispose() };
 }
 
 async function boardFixture(options: Parameters<typeof runtime>[1] = {}) {
@@ -980,6 +988,7 @@ test("Kiosk board saves an answer only after its confirmation, and only while th
 		await board.see(/Answer that one first/);
 		expect(shown).toBe("");
 		dialog = false;
+		expect(board.text()).not.toContain("Answer that one first");
 		await board.run("Answer: Which color?");
 		await board.see(/Nothing changed\./);
 		expect(shown).toMatch(/Which color\?\s+Green/);
@@ -1088,6 +1097,11 @@ test("Kiosk board says when another dialog holds up an answer, and masks the que
 		confirmation.resolve(true);
 		await board.see(/Answer recorded/);
 		expect(board.text()).not.toMatch(/not saved yet|not finished/);
+		// Only an answer waits for a confirmation, so no other action may say that one is unsaved.
+		dialog.set(true);
+		await board.run("Hold");
+		expect(board.text()).not.toContain("not saved yet");
+		await board.see(/→ Resume/);
 	} finally {
 		confirmation.resolve(false);
 		board.close();
@@ -1100,6 +1114,8 @@ test("Kiosk says when the queue cannot be read, keeps facts beside long titles, 
 	terminal.emit("session_start");
 	await createRequest(queue, { id: "L", title: "Long ".repeat(40) });
 	await queue.operator({ type: "hold", requestId: "L", reason: "Later" });
+	await queue.operator({ type: "hold", requestId: "R", reason: "Later" });
+	await queue.apply({ type: "ask", requestId: "L", question: { id: "size", prompt: "Which size?", owner: "PM" } });
 	const read = vi.spyOn(ProjectStore.prototype, "snapshot").mockRejectedValue(new Error("broken"));
 	const board = kioskBoard(terminal);
 	try {
@@ -1107,11 +1123,22 @@ test("Kiosk says when the queue cannot be read, keeps facts beside long titles, 
 		read.mockRestore();
 		await board.see(/P · Project Manager/);
 		expect(board.text()).not.toContain("Could not read");
+		// The front page also reports a queue that breaks after it was read once.
+		const broken = vi.spyOn(ProjectStore.prototype, "snapshot").mockRejectedValue(new Error("broken"));
+		try {
+			await board.see(/Could not read the Project Manager queue/);
+		} finally {
+			broken.mockRestore();
+		}
+		for (let n = 0; n < 1000 && board.text().includes("Could not read"); n++) await Bun.sleep(5);
+		expect(board.text()).not.toContain("Could not read");
 		board.press("p");
 		for (const picked of [false, true]) {
 			if (picked) for (let n = 0; n < 2; n++) board.press("down");
 			for (const row of board.text().split("\n")) expect(row.length).toBeLessThanOrEqual(80);
 			expect(board.text()).toContain("on hold");
+			const narrow = board.text(20);
+			for (const fact of ["needs you", "on hold"]) expect(narrow.split(fact)).toHaveLength(3);
 		}
 		board.page.showDiff();
 		expect(board.text()).toContain("Changed files");
@@ -1126,3 +1153,24 @@ test("Kiosk says when the queue cannot be read, keeps facts beside long titles, 
 		await dispose();
 	}
 }, 10_000);
+
+test("Kiosk board brings the result of a click into view after the wheel scrolled away from it", async () => {
+	const { queue, terminal, order, dispose } = await boardFixture();
+	terminal.emit("session_start");
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		expect(await board.screen(80, 8)).toContain("› 1. Private candidate");
+		board.scroll(4);
+		expect(await board.screen(80, 8)).not.toContain("Private candidate");
+		await createRequest(queue, { id: "T", title: "Third candidate" });
+		board.click("Move down", 80, 8);
+		await board.see(/nothing was saved/);
+		expect(await board.screen(80, 8)).toContain("nothing was saved");
+		expect(await order()).toEqual(["R", "S", "T"]);
+	} finally {
+		board.close();
+		await dispose();
+	}
+});
