@@ -4,6 +4,7 @@
 
 ### Added
 
+- `/item17 install` sets up Item 17 in a panel above the input while the chat keeps working. The agent explains each step and never sees your password, your keys or where they are. It needs an Item 17 release that can show its steps in Trailcam. [#590](https://github.com/thesiclab/trailcam/issues/590)
 - Kiosk can show the Project Manager queue. Press **P** to reorder, hold or focus requests and answer their questions. The board appears only when the Project Manager is on. It cannot grant work, but a change to the queue can let work you already granted start. ([#380](https://github.com/thesiclab/trailcam/issues/380))
 - `foreman`, off by default, weighs whether an extra test or check is worth its time during a build, and stops a new test file it has not seen. Turn it on with `/hooks`. [#922](https://github.com/thesiclab/trailcam/issues/922)
 - An agent that builds for 30 minutes is paused, without losing its work, until the main agent told you what is done and what is left. Change the times or switch it off with the hook `builder-time-limit`. [#795](https://github.com/thesiclab/trailcam/issues/795)

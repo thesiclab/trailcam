@@ -14,11 +14,23 @@ You can decline setup and install later as your normal user:
 trailcam item17 install
 ```
 
+Or stay in the chat and type `/item17 install`. See [Set up in the chat](#set-up-in-the-chat).
+
 Use a trusted Trailcam executable and Bun installation from your normal login shell, not a project package runner or a project-controlled `PATH`. The shared [Item 17 installer](https://github.com/thesiclab/item17/blob/main/docs/install-contract.md) handles host changes and is the only part that may request sudo.
 
 If you leave keys unsecured, Trailcam warns on every start until the keys are secured. Run `item17 secure` (or `~/.local/bin/item17 secure` if it isn't on your `PATH`) to review and move them. Trailcam doesn't scan on startup or warn if you never connected Item 17.
 
 The receive-only status socket cannot grant privileges. Without a configured authority, the footer says **Status unavailable**. See [the credential indicator](https://github.com/thesiclab/item17#optional-credential-indicator-for-trailcam-or-omp) for existing authorities. The separate [operator extension](../../extensions/item17/README.md) is not required. No MCP servers are bundled.
+
+## Set up in the chat
+
+Type `/item17 install` to open setup above the input. It shows the same steps, plan, undo and test as Item 17's browser setup page, one step at a time, and the chat keeps working. Click a button, or press **Shift+F6** to go to the buttons, **Enter** to press one and **Esc** to go back to the chat. Only you can press them.
+
+The agent explains each step in the chat. It gets the name of the step, the buttons, which button you pressed, how many checks passed, how many keys were found and of what kind, whether Tailscale is on this computer, and whether the phone page is on. It does not get your password, a key, where keys were found, or the setup log. If a step fails, **Show the agent the log** sends it the end of the log.
+
+Your password goes to the system password window. Without one, such as over SSH, Trailcam steps aside for the `sudo` prompt and then comes back; **Ctrl+C** there stops setup, not the chat. A chat you opened with **Shift+F5** shares its terminal and can't ask safely, so the panel sends you to `trailcam item17 install` in a terminal. Moving keys stays a terminal step: `item17 secure`.
+
+**This needs an Item 17 release with `item17 install --no-browser` ([item17#367](https://github.com/thesiclab/item17/pull/367)). The release this Trailcam uses does not have it yet, so the panel says so and changes nothing.**
 
 ## See the state
 
