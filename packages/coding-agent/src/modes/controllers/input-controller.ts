@@ -3449,6 +3449,17 @@ export class InputController {
 		}
 	}
 
+	/**
+	 * Stop the main turn for a bridge client the way Esc does, without Esc's dialogs, focus and draft
+	 * handling: pause the loop and return queued input to the editor, so neither starts new work.
+	 */
+	stopTurn(): Promise<void> {
+		if (this.ctx.loopModeEnabled) this.ctx.pauseLoop();
+		this.ctx.cancelPendingSubmission();
+		const queued = this.#withdrawQueuedMessages({ forInterrupt: true });
+		return this.ctx.session.abort({ reason: USER_INTERRUPT_LABEL, detachTools: queued > 0 });
+	}
+
 	restoreQueuedMessagesToEditor(options?: { abort?: boolean; currentText?: string }): number {
 		const queued = this.#withdrawQueuedMessages({
 			forInterrupt: options?.abort,

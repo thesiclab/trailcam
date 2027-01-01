@@ -9275,6 +9275,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#inputController.handleDequeue();
 	}
 
+	stopTurn(): Promise<void> {
+		return this.#inputController.stopTurn();
+	}
+
 	restoreCompactionQueueToEditor(status?: string): void {
 		this.#inputController.restoreCompactionQueueToEditor(status);
 	}
