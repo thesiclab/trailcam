@@ -291,7 +291,7 @@ class ProjectManager implements ProjectQueueView {
 			if (!answer) return "declined";
 			const operator: OperatorCommand = { ...command, answer };
 			// Typing takes time, and other requests may move meanwhile. Only a change to this question refuses the answer.
-			const saved = await this.#applyOperator([operator], `${prompt}\n\n${answer}`, async () => {
+			const saved = await this.#applyOperator([operator], `${this.redact(prompt)}\n\n${answer}`, async () => {
 				const now = await pending();
 				if (now.prompt !== prompt) throw new ProjectQueueRevisionError();
 				return now.revision;

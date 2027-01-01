@@ -82,13 +82,10 @@ export class KioskPage implements ScenePage {
 	readonly holds = () => this.source.request?.();
 	showDiff = () => this.#diff.set(true);
 	back = () => {
-		if (this.#onProjects()) {
-			this.#projectsOpen.set(false);
-			return true;
-		}
-		if (!this.#diff.peek()) return false;
-		this.#diff.set(false);
-		return true;
+		// The diffs cover the board.
+		const open = this.#diff.peek() ? this.#diff : this.#onProjects() ? this.#projectsOpen : undefined;
+		open?.set(false);
+		return !!open;
 	};
 	readonly #rows = computed((): Row[] => {
 		const chat = this.#chat();
@@ -416,9 +413,12 @@ export class KioskPage implements ScenePage {
 		const at = this.#at();
 		const picked = list[at];
 		this.#titleWindow = { id: "", top: 0, lines: 0, max: 0 };
-		const notes = [this.#error(), this.#board().warning, this.#loading() && "Reading work sources…"].filter(
-			(s): s is string => !!s,
-		);
+		const notes = [
+			this.#error(),
+			this.#projects.problem(),
+			this.#board().warning,
+			this.#loading() && "Reading work sources…",
+		].filter((s): s is string => !!s);
 		const groups = this.#groups();
 		const grid = width >= 56;
 		const gap = 3;
