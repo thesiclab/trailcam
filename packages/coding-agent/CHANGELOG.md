@@ -7,12 +7,13 @@
 - `foreman`, off by default, weighs whether an extra test or check is worth its time during a build, and stops a new test file it has not seen. Turn it on with `/hooks`. [#922](https://github.com/thesiclab/trailcam/issues/922)
 - An agent that builds for 30 minutes is paused, without losing its work, until the main agent told you what is done and what is left. Change the times or switch it off with the hook `builder-time-limit`. [#795](https://github.com/thesiclab/trailcam/issues/795)
 
-### Fixed
-
-- Chats that the agent opens with `new_chat` start in the background and no longer take over the screen. The agent can open several in a row ([#921](https://github.com/thesiclab/trailcam/issues/921)).
 ### Changed
 
 - Sending a message no longer jumps the chat to the bottom. Scroll up, answer, press **Enter**, and keep reading from the same place. Click the **↓** or press **Ctrl+End** to return to the newest output. `!` commands still go to the bottom, because they can ask you something there. [#920](https://github.com/thesiclab/trailcam/issues/920)
+
+### Fixed
+
+- Chats that the agent opens with `new_chat` start in the background and no longer take over the screen. The agent can open several in a row ([#921](https://github.com/thesiclab/trailcam/issues/921)).
 
 ## [7.0.0] - 2026-12-30
 
