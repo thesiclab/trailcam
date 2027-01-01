@@ -40,6 +40,13 @@ hooks:
      starts: on
      settings: {}
 
+   - name: builder-time-limit
+     description: Pauses an agent that builds for 30 minutes, until you were told how it stands
+     starts: on
+     settings:
+        minutes: 30
+        extra-minutes: 5
+
    - name: second-review
      description: Blocks a second review of a pull request that is not merged yet
      starts: on
@@ -57,6 +64,11 @@ hooks:
 
    - name: build-rules
      description: Requires a real issue before a build and a separate review before it ships
+     starts: off
+     settings: {}
+
+   - name: foreman
+     description: Weighs whether an extra test or check is worth its time, and stops new test files it has not seen
      starts: off
      settings: {}
 

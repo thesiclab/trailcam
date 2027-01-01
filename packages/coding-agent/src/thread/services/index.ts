@@ -5,6 +5,7 @@
  */
 import { hookReviewThreadService } from "../../trailcam/hooks/approval";
 import { questionsThreadService } from "../../trailcam/hooks/ask";
+import { foremanThreadService } from "../../trailcam/hooks/foreman-cleared";
 import type { ThreadService } from "../services";
 import { agentsThreadService } from "./agents";
 import { asyncJobsThreadService } from "./async-jobs";
@@ -34,6 +35,7 @@ export const THREAD_SERVICES: readonly ThreadService[] = [
 	asyncJobsThreadService,
 	questionsThreadService,
 	hookReviewThreadService,
+	foremanThreadService,
 	// Last: its entry points run subagents against every service above.
 	executorThreadService,
 ];

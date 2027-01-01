@@ -15,6 +15,7 @@ The guards run in the main session and in every agent it starts. They work with 
   ```
 
 - **The same agent twice:** Trailcam blocks a `task` call that starts an agent with the name or the brief (a `.md` file the task names) of one that the same agent started and that is still running, or that uses one name or brief twice. Its switch is `spawn-guard`.
+- **Long builds:** Trailcam pauses a started agent that can edit files after 30 minutes of work, until the main agent told you how it stands. Its switch is `builder-time-limit`. See [Hooks](hooks.md#builder-time-limit).
 - **A second review before the merge:** the order for a pull request is one build, one review, one fix, merge, then the second review. Trailcam blocks a `task` call that starts a reviewer (an agent named `reviewer` or ending in `-reviewer`), and a message to a reviewer that has finished, when the pull request to review already had a finished review and is still open on GitHub. It looks that up with `gh`. First reviews, a new try after a review that failed or was stopped, and whatever Trailcam cannot read or GitHub does not answer within 8 seconds go through. It knows only the reviews of the current session. Its switch is `second-review`.
 - **Unfinished work:** a reply in the main session must name each background agent or job that the agent started and that failed or was cancelled since the last reply. Otherwise the reply goes back once to be corrected. What the reply says about the work is not judged. Until the same agent or command completes, or you leave the session, a hidden note with each message you type names that work and the open todo items. Its switch is `unfinished-work`.
 - **AI credit:** Trailcam blocks co-author lines that name an AI tool, and "Generated with" lines, in commit messages and in pull request titles and bodies. It reads text in the command, in a heredoc and in a file the command names. It starts off. Its switch is `ai-credit`.
@@ -24,7 +25,7 @@ The guards run in the main session and in every agent it starts. They work with 
 
 The credential and shell checks recognize specific shapes and commands. They are not a substitute for keeping secrets out of tool inputs and outputs or controlling access to files.
 
-[`build-rules`](hooks.md#build-rules) is a shipped hook that starts off. It asks for a real issue before a build and a separate review before it ships.
+[`build-rules`](hooks.md#build-rules) is a shipped hook that starts off. It asks for a real issue before a build and a separate review before it ships. [`foreman`](hooks.md#foreman) also starts off. It weighs whether an extra test or check is worth its time.
 
 ## Files you protect
 

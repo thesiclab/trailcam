@@ -5,6 +5,8 @@
 ### Added
 
 - A `/bridge` client can attach to one chat and stop its current turn. A message sent to an attached chat that is busy is refused instead of queued. [#738](https://github.com/thesiclab/trailcam/issues/738)
+- `foreman`, off by default, weighs whether an extra test or check is worth its time during a build, and stops a new test file it has not seen. Turn it on with `/hooks`. [#922](https://github.com/thesiclab/trailcam/issues/922)
+- An agent that builds for 30 minutes is paused, without losing its work, until the main agent told you what is done and what is left. Change the times or switch it off with the hook `builder-time-limit`. [#795](https://github.com/thesiclab/trailcam/issues/795)
 
 ## [7.0.0] - 2026-12-30
 
