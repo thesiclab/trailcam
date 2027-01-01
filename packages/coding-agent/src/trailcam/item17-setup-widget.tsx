@@ -4,19 +4,60 @@ import { type JSXNode, type KeyEvent, signal, type UiNode, untrack } from "@thes
 import { truncate, wrap } from "@thesiclab/trailcam-tui/text/width";
 import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
 import { withPrivateDialog } from "../modes/controllers/private-dialog";
+import { isWorkspaceMember } from "../modes/interactive/workspace-screen";
 import type { InteractiveModeContext } from "../modes/types";
 import { runItem17Steps } from "./item17-install";
 import { type SetupChoice, type SetupState, setupLogNotice, setupNotice, setupStep } from "./item17-setup-steps";
 
 const KEY = "item17";
 const POLL_MS = 1000;
+/** Enter has to rest this long before it counts for what came on screen meanwhile. */
+const QUIET_MS = 500;
 const MAX_WIDTH = 90;
 const ADDRESS = /^Item 17 setup steps: (http:\/\/127\.0\.0\.1:\d+)(\/s\/[\w-]+\/)$/;
 
 type SetupContext = Pick<
 	InteractiveModeContext,
-	"addGlobalKeyHandler" | "getToolUIContext" | "hud" | "session" | "shell" | "showWarning" | "suspend"
+	| "addGlobalKeyHandler"
+	| "getToolUIContext"
+	| "hud"
+	| "interceptInput"
+	| "session"
+	| "shell"
+	| "showWarning"
+	| "suspend"
 >;
+
+/** Setup's endings. Setup marks them final just after it shows them. */
+const ENDINGS = new Set(["done", "stopped", "unsupported", "error"]);
+
+/** Swallow a held or doubled Enter or Space: it would press a button, or send a draft, the user did not mean. */
+function quiet(ctx: SetupContext): void {
+	let until = Date.now() + QUIET_MS;
+	const off = ctx.interceptInput(event => {
+		if (Date.now() >= until) {
+			off();
+			return false;
+		}
+		if (event.type !== "key" || (event.key.id !== "enter" && event.key.id !== "space")) return false;
+		until = Date.now() + QUIET_MS;
+		return true;
+	});
+}
+
+/** Ctrl+C in the handed-over terminal is for the password prompt there. Here it would end the whole chat. */
+async function withoutInterrupt<T>(run: () => Promise<T>): Promise<T> {
+	const ignore = () => {};
+	const handlers = process.listeners("SIGINT") as NodeJS.SignalsListener[];
+	process.on("SIGINT", ignore);
+	for (const handler of handlers) process.off("SIGINT", handler);
+	try {
+		return await run();
+	} finally {
+		for (const handler of handlers) process.on("SIGINT", handler);
+		process.off("SIGINT", ignore);
+	}
+}
 
 const at = (screen: string, data: SetupState["data"] = {}): SetupState => ({
 	seq: -1,
@@ -36,6 +77,11 @@ class Item17Setup {
 	#buttons: UiNode | undefined;
 	#pressed: string | undefined;
 	#busy = false;
+	/** The step that was answered: its buttons stay, but press nothing. */
+	readonly #answered = signal<number | undefined>(undefined);
+	/** Setup's last step. It shows once the installer has ended: until then it still saves the item17 command. */
+	#last: SetupState | undefined;
+	#exited = false;
 
 	constructor(ctx: SetupContext) {
 		this.#ctx = ctx;
@@ -62,14 +108,21 @@ class Item17Setup {
 				this.#page = { origin: found[1]!, path: found[2]! };
 				polling = this.#poll();
 			}, this.#stop.signal);
-			if (this.#stop.signal.aborted || this.over) return;
+			this.#exited = true;
+			await polling;
+			if (this.#stop.signal.aborted) return;
+			const last = this.#last;
+			if (last && (last.screen !== "done" || code === 0)) return this.#show(last);
 			this.#show(
 				at("error", {
-					text: polling
-						? "Setup ended before it was finished."
-						: code === 2
-							? "This Item 17 release can't show its setup here. Run in a terminal: trailcam item17 install"
-							: "Item 17 setup could not start.",
+					unfinished: polling !== undefined && !last,
+					text: last
+						? "Item 17 is installed, but its item17 command could not be saved."
+						: polling
+							? "Setup ended before it was finished."
+							: code === 2
+								? "This Item 17 release can't show its setup here. Run in a terminal: trailcam item17 install"
+								: "Item 17 setup could not start.",
 				}),
 			);
 		} catch (error) {
@@ -98,28 +151,39 @@ class Item17Setup {
 	async #refresh(): Promise<void> {
 		try {
 			const response = await this.#request("state");
-			if (response.ok) this.#show((await response.json()) as SetupState);
+			if (!response.ok) return;
+			const next = (await response.json()) as SetupState;
+			if (next.final) this.#last = next;
+			else if (!ENDINGS.has(next.screen)) this.#show(next);
 		} catch {
 			// The end of the installer itself says that setup is over.
 		}
 	}
 
 	async #poll(): Promise<void> {
-		while (!this.#stop.signal.aborted && !this.over) {
+		while (!this.#stop.signal.aborted && !this.#exited && !this.#last) {
 			await this.#refresh();
 			await Bun.sleep(POLL_MS);
 		}
 	}
 
 	#show(next: SetupState): void {
+		// sudo asks on the terminal of the first chat, which also reads the keys for this one.
+		if (next.screen === "password" && isWorkspaceMember()) next = { ...next, screen: "password-elsewhere" };
 		const { seq, screen } = this.state.peek();
 		// Setup counts up once more when it closes; that is not a new step.
 		const opened = next.screen !== screen || (next.seq !== seq && !next.final);
 		if (!opened && next.seq === seq && next.log.length === this.state.peek().log.length) return;
 		this.state.set(next);
 		if (!opened) return;
+		this.#quiet();
 		this.#tell(setupNotice(next, this.#pressed));
 		this.#pressed = undefined;
+	}
+
+	/** Only while the buttons have the keys: typing in the chat loses nothing. */
+	#quiet(): void {
+		if (this.#buttons && untrack(this.#ctx.shell.focused) === this.#buttons) quiet(this.#ctx);
 	}
 
 	#tell(content: string): void {
@@ -132,8 +196,9 @@ class Item17Setup {
 	}
 
 	async press({ id, label }: SetupChoice): Promise<void> {
-		if (this.#busy) return;
 		const state = this.state.peek();
+		if (this.#busy || this.#answered.peek() === state.seq) return;
+		this.#quiet();
 		if (id === "close") return closeItem17Setup(this.#ctx);
 		if (id === "log") return this.#tell(setupLogNotice(state));
 		this.#busy = true;
@@ -142,15 +207,21 @@ class Item17Setup {
 			if (!fields) return;
 			const send = async () => {
 				const response = await this.#request("answer", { seq: state.seq, choice: id, fields });
-				if (response.ok) this.#pressed = label;
+				if (!response.ok) return;
+				this.#pressed = label;
+				this.#answered.set(state.seq);
 			};
 			if (state.screen === "password" && id === "yes") {
+				// What is typed after the prompt is meant for the chat, not for a button.
+				this.#ctx.shell.focus(null);
 				// sudo asks on the terminal, so Trailcam stops drawing before it answers.
-				await this.#ctx.suspend(async () => {
-					process.stdout.write("\nItem 17 setup asks for your password. Nothing shows while you type.\n\n");
-					await send();
-					await this.#passwordTyped(state.seq);
-				});
+				await withoutInterrupt(() =>
+					this.#ctx.suspend(async () => {
+						process.stdout.write("\nItem 17 setup asks for your password. Nothing shows while you type.\n\n");
+						await send();
+						await this.#passwordTyped(state.seq);
+					}),
+				);
 			} else await send();
 			await this.#refresh();
 		} catch {
@@ -162,7 +233,7 @@ class Item17Setup {
 
 	/** Root has started, or setup went on without it. */
 	async #passwordTyped(asked: number): Promise<void> {
-		while (!this.#stop.signal.aborted && !this.over) {
+		while (!this.#stop.signal.aborted && !this.#last && !this.over) {
 			const { seq, screen, log } = this.state.peek();
 			if (seq !== asked && (screen !== "working" || log.some(line => line.startsWith("==> ")))) return;
 			await Bun.sleep(200);
@@ -198,6 +269,7 @@ class Item17Setup {
 			// A new step gets new buttons, so a second Enter never presses one the user has not seen.
 			const state = this.state();
 			const { choices } = setupStep(state);
+			const answered = this.#answered() === state.seq;
 			const held = untrack(shell.focused) === this.#buttons && this.#buttons !== undefined;
 			this.#buttons = undefined;
 			if (!choices.length) {
@@ -221,7 +293,13 @@ class Item17Setup {
 					}}
 				>
 					{choices.map(({ id, label, primary }) => (
-						<button key={id} text={label} variant={primary ? "primary" : undefined} actions={{ click: id }} />
+						<button
+							key={id}
+							text={label}
+							variant={primary ? "primary" : undefined}
+							disabled={answered || undefined}
+							actions={{ click: id }}
+						/>
 					))}
 				</buttons>
 			);

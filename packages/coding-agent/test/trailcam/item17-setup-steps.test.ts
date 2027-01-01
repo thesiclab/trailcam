@@ -34,6 +34,7 @@ test("no step tells the agent a path, a name, an address or a log line", () => {
 		"plan",
 		"refresh",
 		"password",
+		"password-elsewhere",
 		"working",
 		"tested",
 		"connect",
@@ -92,4 +93,12 @@ test("the last step counts one key as one key, for the user and the agent", () =
 		expect(setupStep(done).text.join("\n")).toContain(words);
 		expect(setupNotice(done)).toContain(words);
 	}
+});
+
+test("when setup dies while root may still work, the panel does not say that nothing changed", () => {
+	const words = (data: Record<string, unknown>) =>
+		setupStep(at("error", { text: "Setup ended.", ...data })).text.join(" ");
+	expect(words({ unfinished: true })).not.toContain("Nothing more was changed");
+	expect(words({ unfinished: true })).toContain("may still be finishing");
+	expect(words({})).toContain("Nothing more was changed");
 });

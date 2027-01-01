@@ -140,29 +140,35 @@ export function findItem17Host(home: string, env: NodeJS.ProcessEnv): { cli: str
 	return undefined;
 }
 
-/**
- * What {@link findItem17Host} finds, without blocking: "unknown" when no `item17` there is answers, nothing when
- * there is none. An abort ends the command that runs.
- */
-export async function checkItem17Host(
+/** {@link findItem17Host} without blocking. An abort ends the command that runs. */
+async function findItem17HostAsync(
 	home: string,
 	env: NodeJS.ProcessEnv,
 	signal: AbortSignal,
-): Promise<HostState | "unknown" | undefined> {
-	const commands = hostCommands(home, env);
-	for (const cli of commands) {
+): Promise<{ cli: string; state: HostState } | undefined> {
+	for (const cli of hostCommands(home, env)) {
 		if (signal.aborted) break;
 		try {
 			const status = Bun.spawn([cli, "status", "--json"], { ...statusOptions, env, signal });
 			const json = status.stdout.text();
 			// Something the command started can hold its output open, so read that only after a good exit.
 			const state = (await status.exited) === 0 ? hostState(await json) : undefined;
-			if (state) return state;
+			if (state) return { cli, state };
 		} catch {
 			// As above: an older or broken command gives no state.
 		}
 	}
-	return commands.length ? "unknown" : undefined;
+	return undefined;
+}
+
+/** The state of the host services: "unknown" when no `item17` there is answers, nothing when there is none. */
+export async function checkItem17Host(
+	home: string,
+	env: NodeJS.ProcessEnv,
+	signal: AbortSignal,
+): Promise<HostState | "unknown" | undefined> {
+	const host = await findItem17HostAsync(home, env, signal);
+	return host?.state ?? (hostCommands(home, env).length ? "unknown" : undefined);
 }
 
 function inherited(argv: string[], env = process.env): number {
@@ -199,23 +205,23 @@ export async function runItem17Steps(
 ): Promise<number> {
 	if (!supported()) throw new Error("Item 17 requires x86-64 Linux with systemd running as PID 1.");
 	if (process.getuid?.() === 0) throw new Error("Run Trailcam as your normal user, not root, to set up Item 17.");
-	const dir = mkdtempSync(join(tmpdir(), "trailcam-item17-"));
-	try {
-		let command = findItem17Host(home, env)?.cli;
-		const args = ["install", "--client", "trailcam", "--no-browser"];
-		let argv = command ? [command, ...args] : [];
-		if (!command) {
-			command = join(dir, "install-item17.sh");
-			const quiet = { cwd: "/", env, signal, stdin: "ignore", stdout: "ignore", stderr: "ignore" } as const;
-			if ((await Bun.spawn(download(command), quiet).exited) !== 0)
-				throw new Error("Could not download the Item 17 installer. Check your connection and try again.");
-			if (!verified(command)) throw new Error("Bootstrap checksum mismatch; the download was not run.");
-			argv = ["/bin/bash", command, ...args.slice(1)];
-		}
+	const args = ["--client", "trailcam", "--no-browser"];
+	const run = async (argv: string[]): Promise<number> => {
 		const setup = Bun.spawn(argv, { cwd: "/", env, signal, stdin: "ignore", stdout: "pipe", stderr: "ignore" });
 		const decoder = new TextDecoder();
 		for await (const line of readLines(setup.stdout)) onLine(decoder.decode(line).trimEnd());
-		return await setup.exited;
+		return setup.exited;
+	};
+	const host = await findItem17HostAsync(home, env, signal);
+	if (host) return run([host.cli, "install", ...args]);
+	const dir = mkdtempSync(join(tmpdir(), "trailcam-item17-"));
+	try {
+		const script = join(dir, "install-item17.sh");
+		const quiet = { cwd: "/", env, signal, stdin: "ignore", stdout: "ignore", stderr: "ignore" } as const;
+		if ((await Bun.spawn(download(script), quiet).exited) !== 0)
+			throw new Error("Could not download the Item 17 installer. Check your connection and try again.");
+		if (!verified(script)) throw new Error("Bootstrap checksum mismatch; the download was not run.");
+		return await run(["/bin/bash", script, ...args]);
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

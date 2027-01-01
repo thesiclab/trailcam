@@ -127,6 +127,16 @@ export function setupStep({ screen, data, log, notice }: SetupState): SetupStep 
 				],
 				choices: [yes("Type my password"), no("Stop")],
 			};
+		case "password-elsewhere":
+			return {
+				step: what === "phone" ? 4 : 2,
+				title: "This chat can't ask for your password",
+				text: [
+					"It shares its terminal with your other chats, so your password could show on screen. Press Stop, then run in a terminal of its own:",
+					"  trailcam item17 install",
+				],
+				choices: [no("Stop")],
+			};
 		case "working":
 			return {
 				step: what === "phone" ? 4 : 2,
@@ -287,7 +297,12 @@ export function setupStep({ screen, data, log, notice }: SetupState): SetupStep 
 		case "error":
 			return {
 				title: "Setup stopped",
-				text: [text(data.text), "Nothing more was changed. To try again: /item17 install"],
+				text: [
+					text(data.text),
+					data.unfinished === true
+						? "An install that had started may still be finishing. Wait a minute, then type /item17 install to go on."
+						: "Nothing more was changed. To try again: /item17 install",
+				],
 				choices: log.length ? [close, showLog] : [close],
 			};
 		default:
