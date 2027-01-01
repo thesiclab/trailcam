@@ -82,3 +82,14 @@ test("a computer that is not ready cannot continue, and an unknown step offers n
 	expect(ids(at("check", { ready: true, items: [] }))).toEqual(["yes", "again", "no"]);
 	expect(ids(at("a-later-step"))).toEqual(["close"]);
 });
+
+test("the last step counts one key as one key, for the user and the agent", () => {
+	for (const [keys, words] of [
+		[1, "1 key is left in plain files."],
+		[2, "2 keys are left in plain files."],
+	] as const) {
+		const done = at("done", { keys });
+		expect(setupStep(done).text.join("\n")).toContain(words);
+		expect(setupNotice(done)).toContain(words);
+	}
+});

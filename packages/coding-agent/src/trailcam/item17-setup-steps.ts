@@ -52,6 +52,8 @@ const close: SetupChoice = { id: "close", label: "Close" };
 
 const records = (value: unknown): readonly Readonly<Record<string, unknown>>[] =>
 	Array.isArray(value) ? value.filter(item => item !== null && typeof item === "object") : [];
+const keysLeft = (count: number): string =>
+	count === 1 ? "1 key is left in plain files." : `${count} keys are left in plain files.`;
 const text = (value: unknown): string => (typeof value === "string" ? plain(value) : "");
 
 /** `the last thing setup reported`, for a step that runs. */
@@ -227,14 +229,14 @@ export function setupStep({ screen, data, log, notice }: SetupState): SetupStep 
 					keys === undefined
 						? "Keys have not been checked."
 						: keys
-							? `${keys} keys are left in plain files. Move them with: item17 secure`
+							? `${keysLeft(keys)} To move ${keys === 1 ? "it" : "them"}: item17 secure`
 							: "No keys were found in plain files.",
 					`Undo records: ${text(data.undo)}`,
 				],
 				choices: [{ ...close, primary: true }],
 				facts: [
 					`The phone page is ${data.phone === true ? "on" : "off"}.`,
-					keys === undefined ? "Keys have not been checked." : `${keys} keys are left in plain files.`,
+					keys === undefined ? "Keys have not been checked." : keysLeft(keys),
 				],
 			};
 		}
