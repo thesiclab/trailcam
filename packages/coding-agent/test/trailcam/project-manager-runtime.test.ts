@@ -858,8 +858,8 @@ function kioskBoard(terminal: { ctx: ExtensionContext }, dialog = () => false) {
 		const { rows, actions } = places.pane(width)!.rows(width, height, () => ({ rows: [] }));
 		const at = rows.findIndex(row => Bun.stripANSI(row).includes(name));
 		const action = actions?.find(item => item.row === at);
-		expect(action).toBeDefined();
-		action!.run();
+		action?.run();
+		return !!action;
 	};
 	const see = async (pattern: RegExp) => {
 		// Longer than one refresh of the board.
@@ -977,8 +977,8 @@ test("Kiosk board saves an answer only after its confirmation, and only while th
 		},
 	});
 	terminal.emit("session_start");
-	let dialog = true;
-	const board = kioskBoard(terminal, () => dialog);
+	const dialog = signal(true);
+	const board = kioskBoard(terminal, dialog);
 	const answer = async () =>
 		(await store.snapshot()).requests.find(request => request.id === "R")!.questions[0]!.answer;
 	try {
@@ -987,8 +987,11 @@ test("Kiosk board saves an answer only after its confirmation, and only while th
 		await board.run("Answer: Which color?");
 		await board.see(/Answer that one first/);
 		expect(shown).toBe("");
-		dialog = false;
+		dialog.set(false);
 		expect(board.text()).not.toContain("Answer that one first");
+		dialog.set(true); // Another dialog is not the one the message was about.
+		expect(board.text()).not.toContain("Answer that one first");
+		dialog.set(false);
 		await board.run("Answer: Which color?");
 		await board.see(/Nothing changed\./);
 		expect(shown).toMatch(/Which color\?\s+Green/);
@@ -1165,10 +1168,29 @@ test("Kiosk board brings the result of a click into view after the wheel scrolle
 		board.scroll(4);
 		expect(await board.screen(80, 8)).not.toContain("Private candidate");
 		await createRequest(queue, { id: "T", title: "Third candidate" });
-		board.click("Move down", 80, 8);
+		expect(board.click("Move down", 80, 8)).toBe(true);
 		await board.see(/nothing was saved/);
 		expect(await board.screen(80, 8)).toContain("nothing was saved");
 		expect(await order()).toEqual(["R", "S", "T"]);
+	} finally {
+		board.close();
+		await dispose();
+	}
+});
+
+test("Kiosk board keeps the place of a reader who clicks a detail of the picked request", async () => {
+	const { queue, terminal, dispose } = await boardFixture();
+	terminal.emit("session_start");
+	for (let n = 0; n < 9; n++) await plan(queue, { id: `step${n}`, kind: "verify", dedupeKey: `step${n}` });
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		for (let n = 0; n < 60 && !(await board.screen(80, 8)).includes("Step step6"); n++) board.scroll(1);
+		const before = await board.screen(80, 8);
+		expect(before).toContain("Step step6");
+		board.click("Step step6", 80, 8);
+		expect(await board.screen(80, 8)).toBe(before);
 	} finally {
 		board.close();
 		await dispose();

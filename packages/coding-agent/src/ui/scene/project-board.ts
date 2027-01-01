@@ -1,5 +1,5 @@
 /** The Project Manager's queue as a page inside Kiosk: its order, holds, focus and open questions. */
-import { type Accessor, signal } from "@thesiclab/trailcam-tui";
+import { type Accessor, createRoot, signal, structuralEffect } from "@thesiclab/trailcam-tui";
 import { truncate, visibleWidth, wrap } from "@thesiclab/trailcam-tui/text/width";
 import type { ProjectBoardCommand, ProjectQueueView } from "../../trailcam/project-manager";
 import {
@@ -71,9 +71,21 @@ export class ProjectBoard {
 			if (!closed) timer = setTimeout(follow, REFRESH_MS);
 		};
 		void follow();
+		// The message names one dialog: it goes when that dialog closes, or when the user leaves to answer it.
+		const unblock = () => {
+			if (this.#note.peek() === BLOCKED) this.#note.set("");
+		};
+		const stop = createRoot(dispose => {
+			structuralEffect(() => {
+				if (!this.covered()) unblock();
+			});
+			return dispose;
+		});
 		return () => {
 			closed = true;
 			clearTimeout(timer);
+			stop();
+			unblock();
 		};
 	}
 
@@ -187,11 +199,9 @@ export class ProjectBoard {
 		this.#busy = false;
 	}
 
-	/** What to tell the operator now; nothing about a dialog that is gone. */
+	/** What to tell the operator now. */
 	#messages(): string[] {
-		const note = this.#note();
-		const message = this.covered() ? (this.#answering() ? COVERED : note) : note === BLOCKED ? "" : note;
-		return [message, this.problem()].filter(Boolean);
+		return [this.#answering() && this.covered() ? COVERED : this.#note(), this.problem()].filter(Boolean);
 	}
 
 	readonly stamp = (): { left: string[]; right: string[] } => ({
@@ -313,7 +323,7 @@ export class ProjectBoard {
 			}
 			const end = rows.length;
 			for (const detail of this.#details(snapshot, request))
-				for (const line of wrap(label(detail), Math.max(1, width - 4))) add(`    ${quiet(line)}`, select);
+				for (const line of wrap(label(detail), Math.max(1, width - 4))) add(`    ${quiet(line)}`);
 			// The pane covers its last row while more rows follow, so each range keeps one spare.
 			const fitting = [rows.length, end, shown[1]].find(to => to - from < height);
 			reveal = fitting === undefined ? [shown[0], shown[1] + 1] : [from, fitting + 1];
