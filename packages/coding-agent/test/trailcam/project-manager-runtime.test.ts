@@ -24,6 +24,7 @@ import type { SingleResult } from "../../src/task/task-details";
 import {
 	formatProjectManagerStatus,
 	projectManagerExtension,
+	projectManagerQueue,
 	routeProjectManagerInput,
 } from "../../src/trailcam/project-manager";
 import {
@@ -36,6 +37,12 @@ import { type ProjectManagerHost, projectManagerHosts } from "../../src/trailcam
 import { parseProjectManagerOperator, projectManagerInput } from "../../src/trailcam/project-manager/routing";
 import { projectManagerProfile } from "../../src/trailcam/project-manager/settings";
 import { type ProjectSession, ProjectStore } from "../../src/trailcam/project-manager/store";
+import { ChangesPage } from "../../src/ui/scene/changes-page";
+import { KioskPage } from "../../src/ui/scene/kiosk-page";
+import { Places } from "../../src/ui/scene/page";
+import { signal } from "@thesiclab/trailcam-tui";
+import { currentTheme } from "@thesiclab/trailcam-tui/theme/runtime";
+import { initTheme } from "../../src/ui/theme/service";
 import { InflightWorkBoard, type WorkBoardRow } from "../../src/trailcam/project-manager/work-board";
 
 const resource = { resource: "https://github.com/example/repo/pull/2", revision: "a21" };
@@ -49,6 +56,8 @@ function runtime(
 		workBoard?: boolean;
 		command?: ProjectManagerHost["command"];
 		confirm?: ExtensionContext["ui"]["confirm"];
+		input?: ExtensionContext["ui"]["input"];
+		redact?: (text: string) => string;
 		helper?: ProjectManagerHost["helper"];
 		startHelper?: ProjectManagerHost["startHelper"];
 		sessionManager?: SessionManager;
@@ -67,6 +76,7 @@ function runtime(
 		mode: "tui",
 		hasUI: true,
 		modelRegistry: { getAll: () => [] },
+		redactJobLabel: options.redact,
 		sessionManager: options.sessionManager ?? { getSessionId: () => sessionId },
 		ui: {
 			notify: (message: string) => {
@@ -74,6 +84,7 @@ function runtime(
 			},
 			setStatus: () => {},
 			confirm: options.confirm ?? (async () => true),
+			input: options.input,
 		},
 	} as unknown as ExtensionContext;
 	const host = {
@@ -798,3 +809,320 @@ test("a launch that needs approval says why the agent picked it up, after a shor
 		await rm(dir, { force: true, recursive: true });
 	}
 });
+
+/** The Kiosk page over the real queue of `terminal`, driven by keys. */
+function kioskBoard(terminal: { ctx: ExtensionContext }, dialog = () => false) {
+	initTheme();
+	const changes = new ChangesPage(
+		() => [],
+		() => "/fixture",
+	);
+	const page = new KioskPage(
+		{
+			current: () => "chat",
+			changesOwner: () => "chat",
+			live: () => [
+				{ id: "chat", name: "Samples", questions: dialog() ? [{ id: "d", text: "Paint it?", dialog: true }] : [] },
+			],
+			projects: () => projectManagerQueue(terminal.ctx.sessionManager),
+			board: async () => ({ config: {}, facts: [] }),
+			saved: async () => [],
+			chat() {},
+			link() {},
+		},
+		changes,
+	);
+	const places = new Places(
+		{ kiosk: page, home: changes, item17: changes, memory: changes, helpers: changes },
+		() => true,
+		"kiosk",
+	);
+	places.begin();
+	const text = (width = 80) =>
+		page
+			.body({ width, height: 24, focused: true, theme: currentTheme(), paint: () => ({ rows: [] }) })
+			.rows.map(row => Bun.stripANSI(row))
+			.join("\n");
+	const press = (id: string) => places.key({ kind: "press", id, raw: "" });
+	/** Only the rows in view. The pane scrolls to what the page reveals after it drew once. */
+	const screen = async (width = 80, height = 22) => {
+		const draw = () => places.pane(width)!.rows(width, height, () => ({ rows: [] })).rows;
+		draw();
+		await Promise.resolve();
+		return draw()
+			.map(row => Bun.stripANSI(row))
+			.join("\n");
+	};
+	const see = async (pattern: RegExp) => {
+		// Longer than one refresh of the board.
+		for (let n = 0; n < 1000 && !pattern.test(text()); n++) await Bun.sleep(5);
+		expect(text()).toMatch(pattern);
+	};
+	/** Move the marker to a named action of the picked request and run it. */
+	const run = async (name: string) => {
+		for (let n = 0; n < 10; n++) press("left");
+		for (let n = 0; n < 10 && !text().includes(`→ ${name}`); n++) press("right");
+		expect(text()).toContain(`→ ${name}`);
+		press("enter");
+	};
+	return { page, text, screen, press, see, run, close: () => places.dispose() };
+}
+
+async function boardFixture(options: Parameters<typeof runtime>[1] = {}) {
+	const dir = await mkdtemp(join(tmpdir(), "trailcam-pm-board-"));
+	const store = new ProjectStore(dir);
+	const queue = store.openSession();
+	const terminal = runtime(dir, options);
+	await createRequest(queue);
+	await createRequest(queue, { id: "S", title: "Second candidate" });
+	await queue.apply({
+		type: "ask",
+		requestId: "R",
+		question: { id: "color", prompt: "Which color?", owner: "PM" },
+	});
+	return {
+		store,
+		queue,
+		terminal,
+		order: async () => (await store.snapshot()).requests.map(request => request.id),
+		async dispose() {
+			terminal.close();
+			queue.close();
+			await rm(dir, { force: true, recursive: true });
+		},
+	};
+}
+
+test("Kiosk board reorders, holds and focuses the same queue as /pm, and offers no way to start work", async () => {
+	const { store, queue, terminal, order, dispose } = await boardFixture();
+	await plan(queue, { id: "ship", kind: "verify" });
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/In flight/);
+		expect(board.text()).not.toContain("Project Manager");
+		board.press("p");
+		expect(board.text()).toContain("In flight");
+		terminal.emit("session_start");
+		board.close();
+		const live = kioskBoard(terminal);
+		try {
+			await live.see(/P · Project Manager \(2 open, 1 needs you\)/);
+			live.press("p");
+			expect(live.text()).toMatch(
+				/1\. Private candidate · needs you[\s\S]*ship \(verify, not authorized\)[\s\S]*2\. Second/,
+			);
+			expect(live.text()).not.toMatch(/grant|authorize |cancel|start/i);
+			await live.run("Move down");
+			await live.see(/1\. Second candidate[\s\S]*2\. Private candidate/);
+			expect(await order()).toEqual(["S", "R"]);
+			await live.run("Hold");
+			await live.see(/On hold: Held by operator/);
+			await live.run("Resume");
+			await live.see(/→ Hold/);
+			expect((await store.snapshot()).requests[1]!.hold).toBeUndefined();
+			await live.run("Only this request");
+			await live.see(/Second candidate · on hold/);
+			expect((await store.snapshot()).focus).toEqual(["R"]);
+			await live.run("All requests");
+			await live.see(/Second candidate\n/);
+			expect((await store.snapshot()).focus).toBeUndefined();
+			expect((await store.snapshot()).requests.flatMap(request => request.grants)).toEqual([]);
+			live.press("escape");
+			expect(live.text()).toContain("In flight");
+		} finally {
+			live.close();
+		}
+	} finally {
+		await dispose();
+	}
+});
+
+test("Kiosk board refuses a change made on an old copy of the queue, then shows the new one", async () => {
+	const { queue, terminal, order, dispose } = await boardFixture();
+	terminal.emit("session_start");
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		await createRequest(queue, { id: "T", title: "Third candidate" });
+		await board.run("Move down");
+		await board.see(/nothing was saved[\s\S]*3\. Third candidate/);
+		expect(await order()).toEqual(["R", "S", "T"]);
+	} finally {
+		board.close();
+		await dispose();
+	}
+});
+
+test("Kiosk board saves an answer only after its confirmation, and only while the question still stands", async () => {
+	let confirmed = false;
+	let shown = "";
+	let typing = async () => {};
+	const { store, queue, terminal, dispose } = await boardFixture({
+		input: async () => {
+			await typing();
+			return "Green";
+		},
+		confirm: async (_title, details) => {
+			shown = details;
+			return confirmed;
+		},
+	});
+	terminal.emit("session_start");
+	let dialog = true;
+	const board = kioskBoard(terminal, () => dialog);
+	const answer = async () =>
+		(await store.snapshot()).requests.find(request => request.id === "R")!.questions[0]!.answer;
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		await board.run("Answer: Which color?");
+		await board.see(/Answer that one first/);
+		expect(shown).toBe("");
+		dialog = false;
+		await board.run("Answer: Which color?");
+		await board.see(/Nothing changed\./);
+		expect(shown).toMatch(/Which color\?\s+Green/);
+		expect(await answer()).toBeUndefined();
+		confirmed = true;
+		// Another window answers first: the typed answer must not replace it.
+		typing = () => queue.operator({ type: "answer", requestId: "R", questionId: "color", answer: "Blue" });
+		await board.run("Answer: Which color?");
+		await board.see(/nothing was saved/);
+		expect(await answer()).toBe("Blue");
+		await queue.apply({ type: "ask", requestId: "R", question: { id: "size", prompt: "Which size?", owner: "PM" } });
+		await board.see(/Answer: Which size\?/);
+	} finally {
+		board.close();
+		await dispose();
+	}
+}, 10_000);
+
+test("Kiosk board keeps its marker on one request and action while the queue moves", async () => {
+	const { store, queue, terminal, order, dispose } = await boardFixture();
+	terminal.emit("session_start");
+	await createRequest(queue, { id: "T", title: "Third candidate" });
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		// Another window moves S to the top before this one picked anything.
+		await queue.operator({ type: "prioritize", requestId: "S" });
+		await board.see(/› 2\. Private candidate/);
+		await board.run("Hold");
+		await board.see(/→ Resume/);
+		expect((await store.snapshot()).requests.filter(request => request.hold).map(request => request.id)).toEqual([
+			"R",
+		]);
+		await board.run("Move down");
+		await board.see(/› 3\. Private candidate/);
+		// Move down is gone at the bottom; Enter again must not turn into Move up.
+		board.press("enter");
+		await board.see(/Pick an action/);
+		expect(await order()).toEqual(["S", "T", "R"]);
+	} finally {
+		board.close();
+		await dispose();
+	}
+}, 10_000);
+
+test("Kiosk board keeps the chosen action and a refusal in view on long requests and long queues", async () => {
+	const { queue, terminal, dispose } = await boardFixture();
+	terminal.emit("session_start");
+	for (let n = 0; n < 9; n++) await plan(queue, { id: `step${n}`, kind: "verify", dedupeKey: `step${n}` });
+	for (let n = 0; n < 24; n++) await createRequest(queue, { id: `N${n}`, title: `Later ${n}` });
+	const long = `Which color? ${"Consider the shade. ".repeat(120)}Decide now.`;
+	await queue.apply({ type: "ask", requestId: "N23", question: { id: "long", prompt: long, owner: "PM" } });
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		for (const width of [80, 48])
+			for (let n = 0; n < 5; n++) {
+				expect(await board.screen(width)).toMatch(/› 1\. Private candidate[\s\S]*→ /);
+				board.press(width === 80 ? "right" : "left");
+			}
+		for (let n = 0; n < 30; n++) board.press("down");
+		// A question is shown whole, and an action below it can still be seen.
+		expect(board.text()).toContain("Decide now.");
+		await board.run("Hold");
+		await board.see(/→ Resume/);
+		expect(await board.screen()).toContain("→ Resume");
+		await createRequest(queue, { id: "Z", title: "Last candidate" });
+		board.press("enter");
+		await board.see(/nothing was saved/);
+		expect(await board.screen()).toContain("nothing was saved");
+	} finally {
+		board.close();
+		await dispose();
+	}
+}, 10_000);
+
+test("Kiosk board says when another dialog holds up an answer, and masks the question in its confirmation", async () => {
+	const confirmation = Promise.withResolvers<boolean>();
+	let shown = "";
+	const { store, terminal, dispose } = await boardFixture({
+		redact: text => text.replaceAll("color", "#MASK#"),
+		input: async () => "Green",
+		confirm: (_title, details) => {
+			shown = details;
+			return confirmation.promise;
+		},
+	});
+	terminal.emit("session_start");
+	const dialog = signal(false);
+	const board = kioskBoard(terminal, dialog);
+	try {
+		await board.see(/P · Project Manager/);
+		board.press("p");
+		await board.run("Answer: Which #MASK#?");
+		await until(() => shown !== "");
+		expect(shown).toBe("Which #MASK#?\n\nGreen");
+		expect(board.text()).not.toContain("not saved yet");
+		dialog.set(true); // An approval came first; the confirmation waits behind it.
+		expect(await board.screen()).toContain("not saved yet");
+		await board.run("Hold");
+		expect(await board.screen()).toContain("not saved yet");
+		expect((await store.snapshot()).requests[0]!.hold).toBeUndefined();
+		dialog.set(false);
+		confirmation.resolve(true);
+		await board.see(/Answer recorded/);
+		expect(board.text()).not.toMatch(/not saved yet|not finished/);
+	} finally {
+		confirmation.resolve(false);
+		board.close();
+		await dispose();
+	}
+});
+
+test("Kiosk says when the queue cannot be read, keeps facts beside long titles, and Esc closes diffs before the board", async () => {
+	const { store, queue, terminal, dispose } = await boardFixture();
+	terminal.emit("session_start");
+	await createRequest(queue, { id: "L", title: "Long ".repeat(40) });
+	await queue.operator({ type: "hold", requestId: "L", reason: "Later" });
+	const read = vi.spyOn(ProjectStore.prototype, "snapshot").mockRejectedValue(new Error("broken"));
+	const board = kioskBoard(terminal);
+	try {
+		await board.see(/Could not read the Project Manager queue/);
+		read.mockRestore();
+		await board.see(/P · Project Manager/);
+		expect(board.text()).not.toContain("Could not read");
+		board.press("p");
+		for (const picked of [false, true]) {
+			if (picked) for (let n = 0; n < 2; n++) board.press("down");
+			for (const row of board.text().split("\n")) expect(row.length).toBeLessThanOrEqual(80);
+			expect(board.text()).toContain("on hold");
+		}
+		board.page.showDiff();
+		expect(board.text()).toContain("Changed files");
+		board.press("escape");
+		expect(board.text()).toContain("‹ Kiosk   ·   Project Manager");
+		board.press("escape");
+		expect(board.text()).toContain("In flight");
+		expect((await store.snapshot()).requests).toHaveLength(3);
+	} finally {
+		read.mockRestore();
+		board.close();
+		await dispose();
+	}
+}, 10_000);

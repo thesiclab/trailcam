@@ -349,6 +349,7 @@ import {
 	type SessionInfo as SavedSession,
 } from "../session/session-listing";
 import { kioskPublishers } from "../trailcam/kiosk";
+import { projectManagerQueue } from "../trailcam/project-manager";
 import { readBoard } from "../trailcam/work-kiosk-board";
 import {
 	cleanLabel,
@@ -2564,6 +2565,11 @@ export class InteractiveMode implements InteractiveModeContext {
 				historyScope: () => (this.collabGuest ? "" : this.sessionManager.getSessionDir()),
 				changesOwner: () => this.viewSession.sessionManager.getSessionId(),
 				request,
+				// Like typed `/pm` commands, the queue stays out of shared sessions.
+				projects: () =>
+					this.collabGuest || this.collabHost || this.statusLine.facts().collab
+						? undefined
+						: projectManagerQueue(this.sessionManager),
 				board: signal =>
 					this.collabGuest
 						? Promise.resolve({ config: {}, facts: [] })
