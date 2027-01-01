@@ -10,6 +10,9 @@
 ### Fixed
 
 - When a question from one of Trailcam's hooks pops up while you type, your keys stay with your draft. Enter at the end of your sentence no longer answers the question. [#795](https://github.com/thesiclab/trailcam/issues/795)
+### Changed
+
+- Sending a message no longer jumps the chat to the bottom. Scroll up, answer, press **Enter**, and keep reading from the same place. Click the **↓** or press **Ctrl+End** to return to the newest output. `!` commands still go to the bottom, because they can ask you something there. [#920](https://github.com/thesiclab/trailcam/issues/920)
 
 ## [7.0.0] - 2026-12-30
 

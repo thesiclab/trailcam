@@ -167,6 +167,29 @@ describe("fullscreen screen mode", () => {
 		expect(term.backend.following).toBe(true);
 	});
 
+	it("stays at the reading point when a shrinking dock brings the end into view", () => {
+		const items = signal<readonly Item[]>([block("a", 10)]);
+		const dock: Signal<readonly string[]> = signal(["> one", "two", "three", "four"]);
+		const t = open(
+			{ main: <For each={items}>{item => <rows lines={item.lines} />}</For>, dock: <rows lines={dock} /> },
+			{ rows: 8 },
+		);
+		t.backend.scroll(-2);
+		t.render();
+		expect(t.screen().slice(0, 4)).toEqual(["a4", "a5", "a6", "↓ 3 lines below"]);
+		dock.set(["> "]);
+		t.render();
+		expect(t.screen().slice(0, 7)).toEqual(["a3", "a4", "a5", "a6", "a7", "a8", "a9"]);
+		append(items, block("b", 5));
+		t.render();
+		expect(t.screen().slice(0, 7)).toEqual(["a4", "a5", "a6", "a7", "a8", "a9", "↓ 5 lines below"]);
+		t.backend.scroll("end");
+		t.render();
+		append(items, block("c", 1));
+		t.render();
+		expect(t.screen()[6]).toBe("c0");
+	});
+
 	it("keeps the reading position through width changes until the reader scrolls again", () => {
 		const t = open(
 			{ main: <text text={"...!?+=_[]ABCDEFGHIJklmnopqrstUVWXYZ".repeat(5)} /> },
