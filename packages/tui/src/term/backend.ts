@@ -160,6 +160,8 @@ interface SessionWindow {
 	/** Transcript rows on screen (the indicator row included). */
 	readonly rows: number;
 	readonly width: number;
+	/** Height of the whole screen it was drawn for. */
+	readonly height: number;
 	/** The wheel scrolls it: no modal sheet owns the pointer. */
 	readonly wheel: boolean;
 }
@@ -628,6 +630,8 @@ export class TermBackend {
 	#replay = false;
 	/** Fullscreen transcript window top; undefined while it follows the tail. */
 	#anchor: ScrollAnchor | undefined;
+	/** Screen height at which a shrinking dock brought the end into view: the reader did not go there, so the anchor stays. */
+	#heldAt: number | undefined;
 	/** Open the app-owned viewport temporarily when a jump targets terminal-owned scrollback. */
 	#readingInline = false;
 	#revealTarget: UiNode | undefined;
@@ -835,7 +839,7 @@ export class TermBackend {
 		const doc = this.#index!.read();
 		const maxTop = Math.max(0, doc.rows - view.rows);
 		const origin = this.#anchor && doc.entry(this.#anchor.node);
-		const from = origin ? origin.top + Math.min(this.#anchor!.row, origin.size - 1) : maxTop;
+		const from = origin ? Math.min(maxTop, origin.top + Math.min(this.#anchor!.row, origin.size - 1)) : maxTop;
 		this.#seek(by === "start" ? 0 : by === "end" ? maxTop : from + delta, doc);
 		return true;
 	}
@@ -1809,7 +1813,8 @@ export class TermBackend {
 	 * The fullscreen session frame (before layers): the head, the transcript window over the dock with
 	 * the side pane beside both, and the foot pinned to the bottom row.
 	 * The window follows the tail, or starts at {@link #anchor} (clamped to the
-	 * transcript; one that reaches the tail follows it again) with a row counting what is below it.
+	 * transcript; one that reaches the tail follows it again, unless only the dock shrank) with a
+	 * row counting what is below it.
 	 */
 	#composeSession(
 		screenWidth: number,
@@ -1891,12 +1896,18 @@ export class TermBackend {
 		const skip = first ? offset - first.top : 0;
 		const below = offset < maxTop ? maxTop - offset + 1 : 0; // The indicator replaces the last content row.
 		if (left || !pane?.preserveTranscriptAnchor) {
+			const last = this.#window;
+			const held =
+				!below && placed && (this.#heldAt === height || (last?.height === height && room > last.rows))
+					? placed
+					: undefined;
+			this.#heldAt = held && height;
 			this.#anchor =
 				below && first
 					? placed?.node === first.node && placed.row === skip
 						? placed
 						: placeReadingAnchor({ node: first.node, row: skip }, first, this.#paint(first.node, width), width)
-					: undefined;
+					: held;
 		}
 
 		// The window: entry rows from the top down, the indicator taking its last row while anchored.
@@ -1949,6 +1960,7 @@ export class TermBackend {
 			left: inset,
 			rows: room,
 			width,
+			height,
 			wheel,
 		};
 
