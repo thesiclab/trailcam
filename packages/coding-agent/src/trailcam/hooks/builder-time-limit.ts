@@ -5,7 +5,7 @@ import type { ExtensionAPI } from "../../extensibility/extensions/types";
 import { IrcBus } from "../../irc/bus";
 import { USER_AWAIT_ID } from "../../registry/agent-awaits";
 import { AgentRegistry } from "../../registry/agent-registry";
-import type { AskToolDetails } from "../../tools/details/ask";
+import { ASK_INTERRUPTED, type AskToolDetails } from "../../tools/details/ask";
 import { visibleText } from "../essence/transcript";
 import { askUser } from "./ask";
 import { prHelper } from "./pr-helper-guard";
@@ -23,34 +23,55 @@ function limits(agentDir: string): { limit: number; extra: number } {
 }
 
 interface Popup {
+	/** Shown because the main agent did not report, so a report closes it. */
+	silent: boolean;
+	close: AbortController;
 	answer?: string;
 	closed: boolean;
+	done: Promise<void>;
+}
+
+/** What the main chat showed so far. Kept outside the chat, because a compaction can drop the messages. */
+interface Report {
+	/** When the person could read it. */
+	at?: number;
+	/** They wrote or answered a form after that. */
+	answered: boolean;
+	/** A form of the main agent has no result yet. */
+	open: boolean;
 }
 
 const inWords = (minutes: number) => `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 
 /**
- * Whether the person was told about the agent `id`, in a reply or an `ask` form that names it, and whether they
- * wrote or answered a form after that. A form that ran out of time was shown, but not answered.
+ * Adds to `known` whether the person was told about the agent `id`, in a reply or an `ask` form that names it, and
+ * whether they wrote or answered a form after that. A form that ran out of time, or that a typed message closed, was
+ * shown but not answered.
  */
-function readReport(messages: readonly AgentMessage[], id: string): { reported: boolean; answered: boolean } {
+function readReport(messages: readonly AgentMessage[], id: string, known: Report): Report {
 	const named = new RegExp(`(?<![\\w.-])${RegExp.escape(id)}(?![\\w-])`, "i");
-	const forms = new Set<string>();
-	let reportedAt: number | undefined;
-	let answered = false;
+	/** The forms without a result yet, with the time of those that name the agent. */
+	const forms = new Map<string, number | undefined>();
+	let { at, answered } = known;
 	for (const message of messages) {
 		if (message.role === "assistant") {
-			if (visibleText(message.content).some(({ text }) => named.test(text))) reportedAt ??= message.timestamp;
+			// `timestamp` is when the reply began.
+			const written = message.completedAt ?? message.timestamp + (message.duration ?? 0);
+			if (visibleText(message.content).some(({ text }) => named.test(text))) at ??= written;
 			for (const part of message.content) {
-				if (part.type === "toolCall" && part.name === "ask" && named.test(String(part.arguments.html)))
-					forms.add(part.id);
+				if (part.type === "toolCall" && part.name === "ask")
+					forms.set(part.id, named.test(String(part.arguments.html)) ? written : undefined);
 			}
-		} else if (message.role === "toolResult" && message.toolName === "ask" && !message.isError) {
+		} else if (message.role === "toolResult" && message.toolName === "ask") {
+			const askedAt = forms.get(message.toolCallId);
+			forms.delete(message.toolCallId);
 			const { answers = [], timedOut = false } = (message.details ?? {}) as Partial<AskToolDetails>;
-			// Without either the form was refused and never shown.
-			if (!answers.length && !timedOut) continue;
-			if (forms.has(message.toolCallId)) reportedAt ??= message.timestamp;
-			if (reportedAt !== undefined && !timedOut) answered = true;
+			const submitted = !message.isError && !timedOut && answers.length > 0;
+			const interrupted =
+				message.isError && visibleText(message.content).some(({ text }) => text.startsWith(ASK_INTERRUPTED));
+			// Any other form was refused and never shown.
+			if (submitted || timedOut || interrupted) at ??= askedAt;
+			if (submitted && at !== undefined && message.timestamp >= at) answered = true;
 		} else if (
 			message.role === "user" &&
 			message.attribution === "user" &&
@@ -58,10 +79,10 @@ function readReport(messages: readonly AgentMessage[], id: string): { reported: 
 			!message.parentIrc
 		) {
 			// One typed before the report can arrive after it.
-			if (reportedAt !== undefined && message.timestamp >= reportedAt) answered = true;
+			if (at !== undefined && message.timestamp >= at) answered = true;
 		}
 	}
-	return { reported: reportedAt !== undefined, answered };
+	return { at, answered, open: forms.size > 0 };
 }
 
 /**
@@ -103,18 +124,22 @@ export function builderTimeLimit(
 		};
 		recordFired(agentDir, name);
 
-		const over = new AbortController();
 		let popup: Popup | undefined;
-		const askPerson = (why: string) => {
-			if (popup) return;
-			const shown: Popup = { closed: false };
-			popup = shown;
-			void askUser(`${id} has worked for ${worked} and is paused. ${why}`, [goOn, stop], over.signal)
+		const askPerson = (why: string, silent: boolean): Popup => {
+			const close = new AbortController();
+			const title = `${id} has worked for ${worked} and is paused. ${why}`;
+			const shown: Popup = { silent, close, closed: false, done: Promise.resolve() };
+			shown.done = askUser(title, [goOn, stop], close.signal)
 				.catch(() => undefined)
 				.then(answer => {
 					shown.answer = answer;
 					shown.closed = true;
 				});
+			return shown;
+		};
+		const decide = (answer: string | undefined) => {
+			stopped = answer === stop;
+			allow(answer === goOn ? limit : extra);
 		};
 
 		let told =
@@ -126,21 +151,37 @@ export function builderTimeLimit(
 3. If it is almost finished, write to agent://${id} after that. It goes on for ${inWords(extra)}, then it is paused again. If not, leave it paused and ask the user. Once they answered, a message to agent://${id} lets it go on for ${inWords(limit)}. If they want it stopped, cancel it.
 Do not wait for ${id}: it cannot finish while it is paused.`,
 			));
-		const report = () =>
-			readReport(
-				(registry.get(parentId)?.session?.messages ?? []).filter(message => message.timestamp >= pausedAt),
+		let report: Report = { answered: false, open: false };
+		const read = () => {
+			const messages = registry.get(parentId)?.session?.messages ?? [];
+			report = readReport(
+				messages.filter(message => message.timestamp >= pausedAt),
 				id,
+				report,
 			);
+		};
+		/** The chat can have changed since the last look. */
+		let changed = true;
 		try {
 			while (working()) {
-				if (popup?.closed) {
-					stopped = popup.answer === stop;
-					return allow(popup.answer === goOn ? limit : extra);
+				if (popup?.closed) return decide(popup.answer);
+				// The popup of this hook counts as a dialog of the main agent too.
+				const waiting = !popup && registry.awaits.blocksOn(parentId, USER_AWAIT_ID, Infinity);
+				const active = !waiting && registry.get(parentId)?.session?.runStartedAt !== undefined;
+				if ((active || changed) && !report.answered) read();
+				changed = active;
+				if (popup?.silent && (report.at !== undefined || report.open)) {
+					// Its place is for the report, or for the form that waits behind it.
+					popup.close.abort();
+					await popup.done;
+					if (popup.answer !== undefined) return decide(popup.answer);
+					popup = undefined;
 				}
-				if (!told || !canReport()) askPerson("The agent that started it cannot report to you now.");
+				if (!told || !canReport())
+					popup ??= askPerson("The agent that started it cannot report to you now.", false);
 				else if ((bus.lastMessageAt(parentId, id) ?? 0) > toldAt) {
-					const { reported, answered } = report();
-					if (reported) return allow(answered ? limit : extra);
+					read();
+					if (report.at !== undefined) return allow(report.answered ? limit : extra);
 					told = await tell(
 						`[Trailcam] ${id} is still paused: you wrote to it, but have not told the user how it stands. Tell them first, naming ${id}, then write to agent://${id} again.`,
 					);
@@ -148,15 +189,20 @@ Do not wait for ${id}: it cannot finish while it is paused.`,
 					!popup &&
 					Date.now() - pausedAt >= silentMs &&
 					// A form of the main agent that is open now can be the report.
-					!registry.awaits.blocksOn(parentId, USER_AWAIT_ID, Infinity) &&
-					!report().reported
-				)
-					askPerson("The agent that started it has not told you how it stands.");
+					!waiting &&
+					!report.open &&
+					report.at === undefined
+				) {
+					// A short reply can begin and end between two looks.
+					read();
+					if (!report.open && report.at === undefined)
+						popup = askPerson("The agent that started it has not told you how it stands.", true);
+				}
 				await Bun.sleep(pollMs);
 			}
 		} finally {
 			// Closes a popup that is no longer needed.
-			over.abort();
+			popup?.close.abort();
 		}
 	}
 

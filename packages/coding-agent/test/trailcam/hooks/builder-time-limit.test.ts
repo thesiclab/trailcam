@@ -108,12 +108,20 @@ function bind(id: string, over: object = {}, tools = ["bash", "edit"], silentMs?
 const says = (text: string) => ({ role: "assistant", timestamp: Date.now(), content: [{ type: "text", text }] });
 const types = (text: string) => ({ role: "user", attribution: "user", timestamp: Date.now(), content: text });
 let forms = 0;
-function form(html: string, details: object, isError = false) {
+function form(html: string, details: object, error?: string) {
 	const id = `form-${++forms}`;
 	const timestamp = Date.now();
 	return [
 		{ role: "assistant", timestamp, content: [{ type: "toolCall", id, name: "ask", arguments: { html } }] },
-		{ role: "toolResult", toolName: "ask", toolCallId: id, timestamp, isError, details, content: [] },
+		{
+			role: "toolResult",
+			toolName: "ask",
+			toolCallId: id,
+			timestamp,
+			isError: error !== undefined,
+			details,
+			content: [{ type: "text", text: error ?? "" }],
+		},
 	];
 }
 const chosen = { answers: [{ question: "Go on?", answer: "Yes" }] };
@@ -165,7 +173,7 @@ test.each([
 	[
 		"the extra minutes when the person wrote before it",
 		false,
-		() => [types("Weather?"), says("Builder is at the tests.")],
+		() => [types("Weather?"), { ...says("Builder is at the tests."), completedAt: Date.now() + 1 }],
 	],
 	["the full time after an answered form", true, () => form("<p>Builder is at the tests.</p>", chosen)],
 	[
@@ -179,6 +187,16 @@ test.each([
 		() => form("Builder?", { ...chosen, timedOut: true }),
 	],
 	["the extra minutes after a report marked as commentary", false, () => [commentary("Builder is at the tests.")]],
+	[
+		"the full time when the person wrote instead of filling in the form",
+		true,
+		() => [...form("Builder?", {}, "Ask interrupted by message"), types("Go on.")],
+	],
+	[
+		"the extra minutes when the person wrote while the report was being written",
+		false,
+		() => [{ ...says("Builder is at the tests."), completedAt: Date.now() + 1_000 }, types("Weather?")],
+	],
 ])("a released builder gets %s", async (_name, personAnswered, chat) => {
 	await settings("minutes: 10", "extra-minutes: 0.0001");
 	const main = agent("Main");
@@ -205,7 +223,7 @@ test("a form that was refused, or that is about something else, is no report", a
 	await until(() => main.received.length > 0);
 	main.session.messages.push(
 		...form("Builder?", { answers: [] }),
-		...form("Builder?", {}, true),
+		...form("Builder?", {}, "Ask input was cancelled"),
 		...form("Which color?", chosen),
 	);
 	await someRounds();
@@ -247,6 +265,37 @@ test("a report prevents the popup, and a release closes one that is open", async
 	expect(quiet.done).toBe(false);
 	await settings("switch: off");
 	await quiet.result;
+});
+
+test.each([
+	["a report", () => says("Builder is at the tests.")],
+	["a form that waits behind it", () => form("Which color?", {})[0]],
+])("%s closes the popup about a missing report", async (_name, message) => {
+	const main = agent("Main");
+	agent("Builder", "Main", 11);
+	unanswered = true;
+	const call = bind("Builder", {}, undefined, 1)();
+	await until(() => asked.length > 0);
+	main.session.messages.push(message());
+	await until(() => closed > 0);
+	await someRounds();
+	expect(asked).toHaveLength(1);
+	expect(call.done).toBe(false);
+	await settings("switch: off");
+	await call.result;
+});
+
+test("a report still counts after the chat was compacted", async () => {
+	const main = agent("Main");
+	agent("Builder", "Main", 11);
+	const { result } = bind("Builder")();
+	await until(() => main.received.length > 0);
+	main.session.messages.push(says("Builder is at the tests."));
+	await someRounds();
+	main.session.messages.length = 0;
+	await write("Builder");
+	expect(await result).toBeUndefined();
+	expect(main.received).toHaveLength(1);
 });
 
 test("the person is asked directly when the starter waits for the builder, or is no main agent", async () => {

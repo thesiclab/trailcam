@@ -92,11 +92,13 @@ The hook covers the write, edit, `ast_edit`, Essence and managed-skill tools, an
 When an agent that another agent started has worked for 30 minutes, its next step waits. Its session and its work stay as they are. The main agent is asked to look at the work and to tell you what is done, what is left and how long that takes. The builder goes on only after a reply or a question form that names it, followed by a message to it.
 
 - If you wrote in the chat or answered a form after that report, the builder gets the full time again. If the main agent decided alone, because the work is almost finished, the builder gets 5 minutes and is then paused again.
-- If the main agent cannot report, a popup asks you instead. That happens when it waits for that builder, or when another started agent started the builder. The popup also comes when the main agent has not reported 5 minutes after the pause. **Let it go on** gives the full time. **Stop it** makes the builder finish and report. Closing the popup gives 5 minutes.
+- If the main agent cannot report, a popup asks you instead. That happens when it waits for that builder, or when another started agent started the builder. The popup also comes when the main agent has not reported 5 minutes after the pause, and closes when the report arrives. **Let it go on** gives the full time. **Stop it** makes the builder finish and report. Closing the popup gives 5 minutes.
 - A builder is a started agent that has the edit tool. Reviewers and scouts are not paused. Neither are the `pr-opened` helper and your own `/tan` copies.
 - Answer in the main chat. A message you type to the builder itself does not let it go on.
 - The setting `task.maxRuntimeMs`, which is off by default, keeps counting during a pause and can end the builder's run.
-- The pause comes between two steps. A command that is already running is not cut off, and a builder can always hand over its result.
+- The pause comes between two steps, and a builder can always hand over its result. A shell command that is already running goes on, unless it calls a Trailcam tool such as `ast_grep`: then it waits at that call.
+- Time a builder spends waiting for its own helpers counts as work.
+- When the main agent waits for two or more paused builders at once, no popup comes. With `wait.idleTimeout: none` that wait lasts until a message arrives, so write in the chat to end it.
 - Without a person at the terminal, such as with `-p`, nothing is paused.
 
 ```yaml

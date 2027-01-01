@@ -31,7 +31,8 @@ export function bindMainScreen(pi: ExtensionAPI): void {
 	});
 }
 
-const askOnScreen: Ask = async (title, options, signal) => screen?.select(title, options, { hostOnly: true, signal });
+const askOnScreen: Ask = async (title, options, signal) =>
+	screen?.select(title, options, { hostOnly: true, unprompted: true, signal });
 const tellOnScreen: Tell = text => {
 	if (!screen || told.has(text)) return;
 	told.add(text);

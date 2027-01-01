@@ -42,7 +42,7 @@ import {
 import { shiftImageMarkers } from "../modes/view-model/prompt/composer-attachments";
 import { disambiguateDisplayLabels } from "../utils/render-utils";
 import { earlierCalls, everyCall, type FileTouchingTool } from "./earlier-calls";
-import type { AskToolDetails } from "./details/ask";
+import { ASK_INTERRUPTED, type AskToolDetails } from "./details/ask";
 import { ToolError } from "./tool-errors";
 import { isRecord, logger, prompt, untilAborted } from "@thesiclab/trailcam-utils";
 import type {
@@ -577,7 +577,7 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 		let given: ExtensionFormDialogResult | undefined;
 		const abortError = (): ToolAbortError => {
 			if (!userSteering.signal.aborted) return new ToolAbortError("Ask input was cancelled");
-			if (!given) return new ToolAbortError("Ask interrupted by message");
+			if (!given) return new ToolAbortError(ASK_INTERRUPTED);
 			const notes = given.notes?.map(({ images: _images, ...note }) => ({
 				...note,
 				text: note.text.replace(/\s+/g, " ").trim(),
