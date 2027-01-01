@@ -121,7 +121,7 @@ function essenceStore(cwd: string, home: string): string | undefined {
 }
 
 /** The deepest folder of `file` that exists. */
-function folderOf(file: string): string {
+export function folderOf(file: string): string {
 	let folder = path.dirname(file);
 	while (!fs.existsSync(folder) && folder !== path.dirname(folder)) folder = path.dirname(folder);
 	return folder;
