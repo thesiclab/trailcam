@@ -1,7 +1,9 @@
 # new_chat
 
-`new_chat({})` requests a fresh, empty chat in the same working directory using the live workspace’s **Shift+F5** action. The new chat gets focus; the original chat and its work stay open. The tool takes no name or first message. It does not start a helper.
+`new_chat({})` opens a fresh, empty chat in the same working directory, in the background. The chat on screen, its draft and its scroll position stay as they are. When the new chat is ready, it appears in the forest and on Home, and the user selects it like any other chat. The tool takes no name or first message. It does not start a helper.
 
-The tool is available to the top-level agent in a supported fullscreen live workspace, subject to the selected tools and normal `exec` approval policy (`tools.approval.new_chat`). It does not use `/new`’s single-chat replacement behavior. A parked chat or a chat already switching cannot request another handoff.
+The agent can call it several times in a row, also while the user looks at another chat. **Shift+F5** and `/new` still switch to the chat they open.
 
-“New live chat requested” acknowledges the handoff request, not a successful launch. The workspace shows the new chat when it arrives or reports a launch failure. See [Live chats](../trailcam/home.md#live-chats) for switching and launch limits.
+The tool is available to the top-level agent in a supported fullscreen live workspace, subject to the selected tools and normal `exec` approval policy (`tools.approval.new_chat`). It does not use `/new`’s single-chat replacement behavior.
+
+“New chat is starting in the background” does not confirm a successful launch. If the new chat closes before it is ready, the chat on screen shows why. A chat that is not ready within 60 seconds, for example because it asks a question at startup, is closed with a message. See [Live chats](../trailcam/home.md#live-chats) for switching and launch limits.
