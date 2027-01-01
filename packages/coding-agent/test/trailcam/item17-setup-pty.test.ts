@@ -27,6 +27,12 @@ const end = (screen, data = {}) => {
 };
 process.on("SIGINT", () => end("stopped"));
 async function answered(choice) {
+  if (state.screen === "failed" && choice === "no") {
+    // As the real one: the same step once more, now final.
+    state = { ...state, seq: state.seq + 1, final: true };
+    return setTimeout(() => process.exit(1), 1500);
+  }
+  if (state.screen === "welcome") await Bun.sleep(Number(process.env.ITEM17_TEST_DELAY));
   if (state.screen === "welcome") return show("keys", { findings: [{ path: "~/hidden-project/.env", line: 2, type: "environment" }] });
   if (state.screen === "password" && choice === "no") return end("stopped");
   if (state.screen !== "password") {
@@ -39,7 +45,7 @@ async function answered(choice) {
   const ok = (await Bun.spawn(["/bin/sh", "-c", ask]).exited) === 0;
   if (state.final) return;
   if (ok) end("done", { phone: false, keys: 1, undo: "/undo" });
-  else show("failed", { what: "install" });
+  else show("failed", { what: "install" }, { log: ["fixture log line"] });
 }
 const server = Bun.serve({
   hostname: "127.0.0.1",
@@ -59,7 +65,7 @@ console.log("Item 17 setup steps: http://127.0.0.1:" + server.port + "/s/" + tok
 `;
 
 /** The real Trailcam screen with the stand-in installer and a model that answers every notice. */
-async function open(stack: AsyncDisposableStack, flags = "--no-session") {
+async function open(stack: AsyncDisposableStack, flags = "--no-session", delay = 0) {
 	const tmp = stack.use(TempDir.createSync("trailcam-item17-setup-"));
 	const home = tmp.path();
 	const bin = join(home, ".local/bin");
@@ -146,6 +152,7 @@ async function open(stack: AsyncDisposableStack, flags = "--no-session") {
 				BUN_CONFIG_NO_INSTALL: "1",
 				AWS_EC2_METADATA_DISABLED: "true",
 				ITEM17_TEST_CALLS: calls,
+				ITEM17_TEST_DELAY: String(delay),
 			},
 		},
 	);
@@ -163,7 +170,7 @@ async function open(stack: AsyncDisposableStack, flags = "--no-session") {
 	const pressed = () => (existsSync(calls) ? readFileSync(calls, "utf8") : "");
 	/** Longer than the time in which a second Enter does not count. */
 	const enter = async () => {
-		await Bun.sleep(700);
+		await Bun.sleep(1000);
 		terminal.write("\r");
 	};
 	await see("Open Chats");
@@ -189,7 +196,10 @@ test.skipIf(!supported)(
 		expect(pressed()).toBe("");
 
 		// A held Enter presses the button once, not the ones of the steps that follow.
-		terminal.write(TO_BUTTONS);
+		await Bun.sleep(1000);
+		terminal.write(`${TO_BUTTONS}\r`);
+		// Keyboards wait before they repeat.
+		await Bun.sleep(650);
 		for (let i = 0; i < 20; i++) {
 			terminal.write("\r");
 			await Bun.sleep(100);
@@ -286,6 +296,83 @@ test.skipIf(!supported)(
 		await see("Setup stopped where you asked");
 		expect(pressed()).toBe("welcome yes\nkeys leave\npassword no\nexit\n");
 		expect(output()).not.toContain("Fixture password:");
+	},
+	45_000,
+);
+
+test.skipIf(!supported)(
+	"a button press costs the chat no keys, presses nothing on the next step, and Stop after a failure can be closed",
+	async () => {
+		await using stack = new AsyncDisposableStack();
+		const { asked, enter, output, pressed, see, terminal, until, vt } = await open(stack, "--no-session", 1500);
+		terminal.write("/item17 install\r");
+		await see("Set up Item 17 on this computer");
+		terminal.write(TO_BUTTONS);
+		await enter();
+		// The next step takes its time; an Enter that is held as it shows was not meant for it.
+		await see("Keys saved in plain files");
+		for (let i = 0; i < 15; i++) {
+			terminal.write("\r");
+			await Bun.sleep(100);
+		}
+		expect(pressed()).toBe("welcome yes\n");
+
+		await enter();
+		await see("Setting up Item 17");
+		for (const key of "i am on my way") {
+			terminal.write(key);
+			await Bun.sleep(60);
+		}
+		await see("i am on my way");
+
+		await see("Your password, in the terminal");
+		terminal.write(TO_BUTTONS);
+		await enter();
+		await until("password prompt", () => output().includes("Fixture password:"));
+		terminal.write("wrong\r");
+		await see("That step didn't work");
+		await see("[ Stop ]");
+		// The agent gets the log once, however often the button is pressed.
+		const logs = () => asked.at(-1)?.split("fixture log line").length ?? 0;
+		expect(logs()).toBe(1);
+		terminal.write(`${TO_BUTTONS}\x1b[C`);
+		await enter();
+		await until("the log at the agent", () => logs() > 1);
+		await enter();
+		await Bun.sleep(700);
+		expect(logs()).toBe(2);
+		terminal.write("\x1b[C");
+		await enter();
+		await see("[ Close ]");
+		expect(vt.text()).not.toContain("[ Try again ]");
+		await enter();
+		await until("the panel to close", () => !vt.text().includes("Item 17 setup ·"));
+		expect(pressed()).toBe("welcome yes\nkeys leave\npassword yes\nfailed no\n");
+	},
+	45_000,
+);
+
+test.skipIf(!supported)(
+	"a double click presses one button, not the one that takes its place",
+	async () => {
+		await using stack = new AsyncDisposableStack();
+		const { pressed, see, terminal, vt } = await open(stack);
+		terminal.write("/item17 install\r");
+		await see("[ Start ]");
+		await Bun.sleep(1000);
+		const lines = vt.text().split("\n");
+		const row = lines.findIndex(line => line.includes("[ Start ]"));
+		const at = `${lines[row]!.indexOf("[ Start ]") + 4};${row + 1}`;
+		const click = `\x1b[<0;${at}M\x1b[<0;${at}m`;
+		terminal.write(click);
+		await see("Keys saved in plain files");
+		terminal.write(click);
+		await Bun.sleep(1200);
+		expect(pressed()).toBe("welcome yes\n");
+		// A click of its own counts.
+		terminal.write(click);
+		await see("Your password, in the terminal");
+		expect(pressed()).toBe("welcome yes\nkeys leave\n");
 	},
 	45_000,
 );
