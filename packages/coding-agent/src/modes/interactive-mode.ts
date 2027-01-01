@@ -2717,6 +2717,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				showChat: jump => void this.#showChat(jump),
 				showHome: () => this.#places.go("home"),
 				error: message => this.showError(message),
+				warning: message => this.showWarning(message),
 				draft: (draft, send) => {
 					const c = this.composer;
 					if (!send) {
@@ -7795,12 +7796,18 @@ export class InteractiveMode implements InteractiveModeContext {
 		const owned: SessionWorktree[] = [];
 		const workspace = this.#workspace.peek();
 		const others = workspace?.member
-			? workspace.chats.peek().filter(chat => chat.id !== this.sessionManager.getSessionId())
+			? [
+					...workspace.chats
+						.peek()
+						.filter(chat => chat.id !== this.sessionManager.getSessionId())
+						.map(chat => chat.cwd),
+					...workspace.starting,
+				]
 			: [];
 		for (const worktree of this.#ownedWorktrees) {
 			if (this.#worktreesInHook.has(worktree)) {
 				this.showWarning(`Kept worktree ${shortenPath(worktree.path)}: its post-checkout hook is still running.`);
-			} else if (others.some(chat => pathIsWithin(worktree.path, chat.cwd))) {
+			} else if (others.some(cwd => pathIsWithin(worktree.path, cwd))) {
 				this.showWarning(`Kept worktree ${shortenPath(worktree.path)}: another open chat is using it.`);
 			} else {
 				owned.push(worktree);

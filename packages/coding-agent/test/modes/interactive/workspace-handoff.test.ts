@@ -348,6 +348,21 @@ it("routes /new, /resume and an already-open picker in place after the split is 
 	}
 });
 
+/** The relay needs a raw-capable stdin; the test runner's is not a terminal. */
+function rawStdin() {
+	const stdin = process.stdin;
+	const raw = Object.getOwnPropertyDescriptor(stdin, "setRawMode");
+	Object.defineProperty(stdin, "setRawMode", { configurable: true, value: () => stdin });
+	const resume = spyOn(stdin, "resume").mockReturnValue(stdin);
+	const pause = spyOn(stdin, "pause").mockReturnValue(stdin);
+	cleanups.push(() => {
+		resume.mockRestore();
+		pause.mockRestore();
+		if (raw) Object.defineProperty(stdin, "setRawMode", raw);
+		else Reflect.deleteProperty(stdin, "setRawMode");
+	});
+}
+
 /** An owned child with controllable IPC delivery and exit, independent of rendering and startup speed. */
 function start(outputBeforeExit?: string) {
 	const pending = Promise.withResolvers<number>();
@@ -356,11 +371,7 @@ function start(outputBeforeExit?: string) {
 	let inherited: RetainedScreen | undefined;
 	const restores: WorkspaceDraft[] = [];
 	const sends: { kind: string; draft?: WorkspaceDraft }[] = [];
-	const stdin = process.stdin;
-	const raw = Object.getOwnPropertyDescriptor(stdin, "setRawMode");
-	Object.defineProperty(stdin, "setRawMode", { configurable: true, value: () => stdin });
-	const resume = spyOn(stdin, "resume").mockReturnValue(stdin);
-	const pause = spyOn(stdin, "pause").mockReturnValue(stdin);
+	rawStdin();
 	const realSpawn = Bun.spawn;
 	const spawn = spyOn(Bun, "spawn").mockReturnValue({
 		exitCode: null,
@@ -395,13 +406,7 @@ function start(outputBeforeExit?: string) {
 			return child;
 		}) as typeof Bun.spawn);
 	}
-	cleanups.push(() => {
-		spawn.mockRestore();
-		resume.mockRestore();
-		pause.mockRestore();
-		if (raw) Object.defineProperty(stdin, "setRawMode", raw);
-		else Reflect.deleteProperty(stdin, "setRawMode");
-	});
+	cleanups.push(() => spawn.mockRestore());
 	const live = new LiveWorkspace(
 		{
 			woodsFolded: signal(false),
@@ -421,6 +426,7 @@ function start(outputBeforeExit?: string) {
 				restores.push(d);
 			},
 			error() {},
+			warning() {},
 		},
 		[],
 	);
@@ -434,6 +440,7 @@ function start(outputBeforeExit?: string) {
 	return {
 		live,
 		inherited: () => inherited,
+		env: options.env,
 		spawnScreen: JSON.parse(options.env.TRAILCAM_WORKSPACE_SCREEN!),
 		page: () => page,
 		ipc: options.ipc,
@@ -455,6 +462,7 @@ it.skipIf(process.platform === "win32")(
 		await h.woke;
 		expect(h.restores).toEqual([draft]);
 		expect(h.spawnScreen).toEqual(retained);
+		expect(h.env.TRAILCAM_WORKSPACE_BEHIND).toBe("0");
 		expect(h.inherited()).toEqual(retained);
 		expect(h.page()).toBe("home");
 	},
@@ -495,16 +503,35 @@ it.skipIf(process.platform === "win32")(
 	},
 );
 
-/** Two chats the agent opened, from a root that keeps the terminal. */
+/** Chats the agent opens, with each child's IPC, exit and start timer under the test's control. */
 function behind() {
-	const exits: ((code: number) => void)[] = [];
+	rawStdin();
+	const children: {
+		exit: (code: number) => void;
+		sends: { kind: string; [key: string]: unknown }[];
+		killed: number;
+	}[] = [];
 	const errors: string[] = [];
+	const warnings: string[] = [];
+	const printed: string[] = [];
 	let suspended = 0;
 	const spawn = spyOn(Bun, "spawn").mockImplementation((() => {
 		const exited = Promise.withResolvers<number>();
-		exits.push(exited.resolve);
-		return { exitCode: null, exited: exited.promise, send() {}, kill() {} };
+		const child: (typeof children)[number] = { exit: exited.resolve, sends: [], killed: 0 };
+		children.push(child);
+		return {
+			exitCode: null,
+			exited: exited.promise,
+			send: (msg: (typeof child.sends)[number]) => void child.sends.push(msg),
+			kill: () => void child.killed++,
+		};
 	}) as never);
+	const stdout = spyOn(process.stdout, "write").mockImplementation(text => {
+		printed.push(String(text));
+		return true;
+	});
+	const timeouts = spyOn(globalThis, "setTimeout");
+	const cleared = spyOn(globalThis, "clearTimeout");
 	const live = new LiveWorkspace(
 		{
 			woodsFolded: signal(false),
@@ -515,24 +542,69 @@ function behind() {
 			showHome() {},
 			draft() {},
 			error: message => void errors.push(message),
+			warning: message => void warnings.push(message),
 		},
 		[],
 	);
 	cleanups.push(() => {
 		live.dispose();
-		for (const exit of exits) exit(0);
-		spawn.mockRestore();
+		for (const child of children) child.exit(0);
+		for (const [i, call] of timeouts.mock.calls.entries())
+			if (call[1] === 60_000) clearTimeout(timeouts.mock.results[i]!.value);
+		for (const spy of [spawn, stdout, timeouts, cleared]) spy.mockRestore();
 	});
 	live.update({ ...chat, id: "root" });
-	const open = () => {
-		expect(live.openBehind(chat.cwd)).toBe(true);
+	const latest = () => {
 		const options = spawn.mock.calls.at(-1)![1] as unknown as {
 			ipc: (msg: unknown) => void;
 			env: Record<string, string>;
 		};
-		return { ipc: options.ipc, env: options.env, id: options.env.TRAILCAM_WORKSPACE_SESSION_ID! };
+		const id = options.env.TRAILCAM_WORKSPACE_SESSION_ID!;
+		const child = children.at(-1)!;
+		const at = timeouts.mock.calls.findLastIndex(call => call[1] === 60_000);
+		return {
+			id,
+			env: options.env,
+			ipc: options.ipc,
+			child,
+			focused: () => child.sends.filter(msg => msg.kind === "focus").length,
+			state: (cwd = chat.cwd) => options.ipc({ kind: "state", chat: { ...chat, id, cwd } }),
+			timer: { fire: () => (timeouts.mock.calls[at]![0] as () => void)(), handle: timeouts.mock.results[at]?.value },
+			async exit(code: number) {
+				child.exit(code);
+				await Bun.sleep(0);
+			},
+		};
 	};
-	return { live, open, exits, errors, suspended: () => suspended };
+	return {
+		live,
+		children,
+		errors,
+		warnings,
+		printed,
+		cleared,
+		suspended: () => suspended,
+		open(cwd = chat.cwd) {
+			expect(live.openBehind(cwd)).toBe(true);
+			return latest();
+		},
+		/** /fresh in the original chat: its replacement is a child, and the root only relays. */
+		async fresh() {
+			let ended = false;
+			void live.replaceHere(chat.cwd, async () => true).then(() => (ended = true));
+			await Bun.sleep(0);
+			const front = latest();
+			front.state();
+			return {
+				...front,
+				ended: () => ended,
+				open(cwd = chat.cwd) {
+					front.ipc({ kind: "open-behind", cwd });
+					return latest();
+				},
+			};
+		},
+	};
 }
 
 it.skipIf(process.platform === "win32")(
@@ -542,29 +614,105 @@ it.skipIf(process.platform === "win32")(
 		const first = h.open();
 		const second = h.open();
 		expect(first.env.TRAILCAM_WORKSPACE_BEHIND).toBe("1");
+		expect(first.env.PI_TUI_NATIVE).toBe("0");
 		const ids = () => h.live.chats.peek().map(c => c.id);
-		first.ipc({ kind: "state", chat: { ...chat, id: first.id } });
+		first.state();
 		expect(ids()).toEqual(["root"]);
 		first.ipc({ kind: "behind-ready" });
-		second.ipc({ kind: "state", chat: { ...chat, id: second.id } });
+		second.state();
 		second.ipc({ kind: "behind-ready" });
 		expect(ids()).toEqual(["root", first.id, second.id]);
 		// A chat in front of a parked root can ask too.
 		first.ipc({ kind: "open-behind", cwd: chat.cwd });
-		expect(h.exits).toHaveLength(3);
+		expect(h.children).toHaveLength(3);
 		expect(h.suspended()).toBe(0);
 	},
 );
 
-it.skipIf(process.platform === "win32")("reports a background chat that closes before it is ready", async () => {
+it.skipIf(process.platform === "win32")("warns about a background chat that closes before it is ready", async () => {
 	const h = behind();
 	const child = h.open();
 	child.ipc({ kind: "launch-error", reason: "no-broker" });
-	h.exits[0]!(1);
-	await Bun.sleep(0);
-	expect(h.errors).toEqual(["Could not confirm exclusive ownership. This chat was not opened."]);
+	await child.exit(1);
+	expect(h.warnings).toEqual(["Could not confirm exclusive ownership. This chat was not opened."]);
+	expect(h.errors).toEqual([]); // An error would clear the running turn's working indicator.
 	expect(h.live.otherCount).toBe(0);
 	expect(h.suspended()).toBe(0);
+});
+
+it.skipIf(process.platform === "win32")(
+	"stops a background chat that never gets ready, but not a ready one",
+	async () => {
+		const h = behind();
+		const ready = h.open();
+		ready.state();
+		ready.ipc({ kind: "behind-ready" });
+		expect(h.cleared.mock.calls.some(call => call[0] === ready.timer.handle)).toBe(true);
+		const stuck = h.open();
+		stuck.timer.fire();
+		expect(stuck.child.killed).toBe(1);
+		await stuck.exit(129);
+		expect(h.warnings).toEqual([expect.stringContaining("did not start in the background")]);
+	},
+);
+
+it.skipIf(process.platform === "win32")("tells the sibling in front about a failed background chat", async () => {
+	const h = behind();
+	const front = await h.fresh();
+	const child = front.open();
+	await child.exit(1);
+	expect(front.child.sends.filter(msg => msg.kind === "error")).toEqual([
+		{ kind: "error", message: "The new chat closed before it was ready (exit 1)." },
+	]);
+	expect(h.warnings).toEqual([]);
+});
+
+it.skipIf(process.platform === "win32")(
+	"tells siblings which folders starting chats use, until they are listed",
+	async () => {
+		const h = behind();
+		const front = await h.fresh();
+		const folders = () => front.child.sends.filter(msg => msg.kind === "list").at(-1)!.starting;
+		const child = front.open("/");
+		expect(folders()).toEqual(["/"]);
+		child.state("/");
+		expect(folders()).toEqual(["/"]);
+		child.ipc({ kind: "behind-ready" });
+		expect(folders()).toEqual([]);
+	},
+);
+
+it.skipIf(process.platform === "win32")("gives the terminal to a starting chat only once it can take it", async () => {
+	const h = behind();
+	const front = await h.fresh();
+	const child = front.open();
+	child.state();
+	await front.exit(0); // The only other chat quits first.
+	expect(child.focused()).toBe(0);
+	expect(front.ended()).toBe(false);
+	child.ipc({ kind: "behind-ready" });
+	expect(child.focused()).toBe(1);
+});
+
+it.skipIf(process.platform === "win32")("prefers a ready chat over one that is still starting", async () => {
+	const h = behind();
+	const front = await h.fresh();
+	const starting = front.open();
+	const ready = front.open();
+	ready.state();
+	ready.ipc({ kind: "behind-ready" });
+	await front.exit(0);
+	expect([starting.focused(), ready.focused()]).toEqual([0, 1]);
+});
+
+it.skipIf(process.platform === "win32")("ends the workspace when the last, still starting chat closes", async () => {
+	const h = behind();
+	const front = await h.fresh();
+	const child = front.open();
+	await front.exit(0);
+	await child.exit(1);
+	expect(front.ended()).toBe(true);
+	expect(h.printed.join("")).toContain("Chat closed before it was ready (exit 1).");
 });
 
 it("recovers the physical screen after an interrupted editor repaint, including split PTY reads", () => {
