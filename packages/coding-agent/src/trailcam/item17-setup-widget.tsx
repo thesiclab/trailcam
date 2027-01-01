@@ -11,7 +11,7 @@ import { type SetupChoice, type SetupState, setupLogNotice, setupNotice, setupSt
 
 const KEY = "item17";
 const POLL_MS = 1000;
-/** Enter has to rest this long before it counts for what came on screen meanwhile. */
+/** How long a held or doubled Enter or click does not count for what came on screen meanwhile. */
 const QUIET_MS = 500;
 const MAX_WIDTH = 90;
 const ADDRESS = /^Item 17 setup steps: (http:\/\/127\.0\.0\.1:\d+)(\/s\/[\w-]+\/)$/;
@@ -31,17 +31,22 @@ type SetupContext = Pick<
 /** Setup's endings. Setup marks them final just after it shows them. */
 const ENDINGS = new Set(["done", "stopped", "unsupported", "error"]);
 
-/** Swallow a held or doubled Enter or Space: it would press a button, or send a draft, the user did not mean. */
-function quiet(ctx: SetupContext): void {
+/**
+ * After a button press, swallow an Enter that is still held or doubled: it would press the next button or, once the
+ * keys are back in the chat, send the draft. Anything else typed in the chat ends this.
+ */
+function quiet(ctx: SetupContext, onButtons: () => boolean): void {
 	let until = Date.now() + QUIET_MS;
 	const off = ctx.interceptInput(event => {
-		if (Date.now() >= until) {
-			off();
-			return false;
+		if (event.type !== "paste" && (event.type !== "key" || event.key.kind === "release")) return false;
+		const id = event.type === "key" ? event.key.id : undefined;
+		const again = id === "enter" || (id === "space" && onButtons());
+		if (again && Date.now() < until) {
+			until = Date.now() + QUIET_MS;
+			return true;
 		}
-		if (event.type !== "key" || (event.key.id !== "enter" && event.key.id !== "space")) return false;
-		until = Date.now() + QUIET_MS;
-		return true;
+		if (again || !onButtons()) off();
+		return false;
 	});
 }
 
@@ -76,6 +81,8 @@ class Item17Setup {
 	#page: { origin: string; path: string } | undefined;
 	#buttons: UiNode | undefined;
 	#pressed: string | undefined;
+	/** When the buttons on screen came there. */
+	#shownAt = 0;
 	#busy = false;
 	/** The step that was answered: its buttons stay, but press nothing. */
 	readonly #answered = signal<number | undefined>(undefined);
@@ -174,17 +181,15 @@ class Item17Setup {
 		// Setup counts up once more when it closes; that is not a new step.
 		const opened = next.screen !== screen || (next.seq !== seq && !next.final);
 		if (!opened && next.seq === seq && next.log.length === this.state.peek().log.length) return;
+		if (next.seq !== seq) this.#shownAt = Date.now();
 		this.state.set(next);
 		if (!opened) return;
-		this.#quiet();
 		this.#tell(setupNotice(next, this.#pressed));
 		this.#pressed = undefined;
 	}
 
-	/** Only while the buttons have the keys: typing in the chat loses nothing. */
-	#quiet(): void {
-		if (this.#buttons && untrack(this.#ctx.shell.focused) === this.#buttons) quiet(this.#ctx);
-	}
+	readonly #onButtons = (): boolean =>
+		this.#buttons !== undefined && untrack(this.#ctx.shell.focused) === this.#buttons;
 
 	#tell(content: string): void {
 		void this.#ctx.session
@@ -197,8 +202,8 @@ class Item17Setup {
 
 	async press({ id, label }: SetupChoice): Promise<void> {
 		const state = this.state.peek();
-		if (this.#busy || this.#answered.peek() === state.seq) return;
-		this.#quiet();
+		if (this.#busy || this.#answered.peek() === state.seq || Date.now() - this.#shownAt < QUIET_MS) return;
+		if (this.#onButtons()) quiet(this.#ctx, this.#onButtons);
 		if (id === "close") return closeItem17Setup(this.#ctx);
 		if (id === "log") return this.#tell(setupLogNotice(state));
 		this.#busy = true;
@@ -259,7 +264,7 @@ class Item17Setup {
 	#key(key: KeyEvent): boolean {
 		if (key.kind === "release" || key.id !== "shift+f6" || !this.#buttons || this.#buttons.disposed) return false;
 		const { shell } = this.#ctx;
-		shell.focus(untrack(shell.focused) === this.#buttons ? null : this.#buttons);
+		shell.focus(this.#onButtons() ? null : this.#buttons);
 		return true;
 	}
 
@@ -270,7 +275,7 @@ class Item17Setup {
 			const state = this.state();
 			const { choices } = setupStep(state);
 			const answered = this.#answered() === state.seq;
-			const held = untrack(shell.focused) === this.#buttons && this.#buttons !== undefined;
+			const held = this.#onButtons();
 			this.#buttons = undefined;
 			if (!choices.length) {
 				if (held) queueMicrotask(() => shell.focus(null));

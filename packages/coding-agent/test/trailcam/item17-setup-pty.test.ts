@@ -27,6 +27,12 @@ const end = (screen, data = {}) => {
 };
 process.on("SIGINT", () => end("stopped"));
 async function answered(choice) {
+  if (state.screen === "failed" && choice === "no") {
+    // As the real one: the same step once more, now final.
+    state = { ...state, seq: state.seq + 1, final: true };
+    return setTimeout(() => process.exit(1), 1500);
+  }
+  if (state.screen === "welcome") await Bun.sleep(Number(process.env.ITEM17_TEST_DELAY));
   if (state.screen === "welcome") return show("keys", { findings: [{ path: "~/hidden-project/.env", line: 2, type: "environment" }] });
   if (state.screen === "password" && choice === "no") return end("stopped");
   if (state.screen !== "password") {
@@ -59,7 +65,7 @@ console.log("Item 17 setup steps: http://127.0.0.1:" + server.port + "/s/" + tok
 `;
 
 /** The real Trailcam screen with the stand-in installer and a model that answers every notice. */
-async function open(stack: AsyncDisposableStack, flags = "--no-session") {
+async function open(stack: AsyncDisposableStack, flags = "--no-session", delay = 0) {
 	const tmp = stack.use(TempDir.createSync("trailcam-item17-setup-"));
 	const home = tmp.path();
 	const bin = join(home, ".local/bin");
@@ -146,6 +152,7 @@ async function open(stack: AsyncDisposableStack, flags = "--no-session") {
 				BUN_CONFIG_NO_INSTALL: "1",
 				AWS_EC2_METADATA_DISABLED: "true",
 				ITEM17_TEST_CALLS: calls,
+				ITEM17_TEST_DELAY: String(delay),
 			},
 		},
 	);
@@ -286,6 +293,72 @@ test.skipIf(!supported)(
 		await see("Setup stopped where you asked");
 		expect(pressed()).toBe("welcome yes\nkeys leave\npassword no\nexit\n");
 		expect(output()).not.toContain("Fixture password:");
+	},
+	45_000,
+);
+
+test.skipIf(!supported)(
+	"a button press costs the chat no keys, presses nothing on the next step, and Stop after a failure can be closed",
+	async () => {
+		await using stack = new AsyncDisposableStack();
+		const { enter, output, pressed, see, terminal, until, vt } = await open(stack, "--no-session", 1500);
+		terminal.write("/item17 install\r");
+		await see("Set up Item 17 on this computer");
+		terminal.write(TO_BUTTONS);
+		await enter();
+		// The next step takes its time; an Enter just as it shows was not meant for it.
+		await see("Keys saved in plain files");
+		terminal.write("\r");
+		await Bun.sleep(900);
+		expect(pressed()).toBe("welcome yes\n");
+
+		await enter();
+		await see("Setting up Item 17");
+		for (const key of "i am on my way") {
+			terminal.write(key);
+			await Bun.sleep(60);
+		}
+		await see("i am on my way");
+
+		await see("Your password, in the terminal");
+		terminal.write(TO_BUTTONS);
+		await enter();
+		await until("password prompt", () => output().includes("Fixture password:"));
+		terminal.write("wrong\r");
+		await see("That step didn't work");
+		await see("[ Stop ]");
+		terminal.write(`${TO_BUTTONS}\x1b[C\x1b[C`);
+		await enter();
+		await see("[ Close ]");
+		expect(vt.text()).not.toContain("[ Try again ]");
+		await enter();
+		await until("the panel to close", () => !vt.text().includes("Item 17 setup ·"));
+		expect(pressed()).toBe("welcome yes\nkeys leave\npassword yes\nfailed no\n");
+	},
+	45_000,
+);
+
+test.skipIf(!supported)(
+	"a double click presses one button, not the one that takes its place",
+	async () => {
+		await using stack = new AsyncDisposableStack();
+		const { pressed, see, terminal, vt } = await open(stack);
+		terminal.write("/item17 install\r");
+		await see("[ Start ]");
+		await Bun.sleep(700);
+		const lines = vt.text().split("\n");
+		const row = lines.findIndex(line => line.includes("[ Start ]"));
+		const at = `${lines[row]!.indexOf("[ Start ]") + 4};${row + 1}`;
+		const click = `\x1b[<0;${at}M\x1b[<0;${at}m`;
+		terminal.write(click);
+		await see("Keys saved in plain files");
+		terminal.write(click);
+		await Bun.sleep(900);
+		expect(pressed()).toBe("welcome yes\n");
+		// A click of its own counts.
+		terminal.write(click);
+		await see("Your password, in the terminal");
+		expect(pressed()).toBe("welcome yes\nkeys leave\n");
 	},
 	45_000,
 );

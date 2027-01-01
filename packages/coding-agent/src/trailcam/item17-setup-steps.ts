@@ -62,7 +62,7 @@ const progress = (log: readonly string[]): string[] => {
 	return last ? [plain(last.slice(4))] : [];
 };
 
-export function setupStep({ screen, data, log, notice }: SetupState): SetupStep {
+export function setupStep({ screen, data, log, final, notice }: SetupState): SetupStep {
 	const what = text(data.what);
 	switch (screen) {
 		case "loading":
@@ -132,7 +132,7 @@ export function setupStep({ screen, data, log, notice }: SetupState): SetupStep 
 				step: what === "phone" ? 4 : 2,
 				title: "This chat can't ask for your password",
 				text: [
-					"It shares its terminal with your other chats, so your password could show on screen. Press Stop, then run in a terminal of its own:",
+					"It has no terminal of its own, so your password could show on screen. Press Stop, then run in a new terminal window:",
 					"  trailcam item17 install",
 				],
 				choices: [no("Stop")],
@@ -264,7 +264,8 @@ export function setupStep({ screen, data, log, notice }: SetupState): SetupStep 
 				step: 2,
 				title: "That step didn't work, so setup undid its changes",
 				text: ["Your computer is as it was before this step.", ...log.slice(-6).map(plain)],
-				choices: [again, showLog, no("Stop")],
+				// After Stop setup ends on this same step, and nobody is left to answer.
+				choices: final ? [{ ...close, primary: true }, showLog] : [again, showLog, no("Stop")],
 			};
 		case "half-done":
 			return {

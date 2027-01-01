@@ -28,7 +28,7 @@ Type `/item17 install` to open setup above the input. It shows the same steps, p
 
 The agent explains each step in the chat. It gets the name of the step, the buttons, which button you pressed, how many checks passed, how many keys were found and of what kind, whether Tailscale is on this computer, and whether the phone page is on. It does not get your password, a key, where keys were found, or the setup log. If a step fails, **Show the agent the log** sends it the end of the log.
 
-Your password goes to the system password window. Without one, such as over SSH, Trailcam steps aside for the `sudo` prompt and then comes back; **Ctrl+C** there stops setup, not the chat. A chat you opened with **Shift+F5** shares its terminal and can't ask safely, so the panel sends you to `trailcam item17 install` in a terminal. Moving keys stays a terminal step: `item17 secure`.
+Your password goes to the system password window. Without one, such as over SSH, Trailcam steps aside for the `sudo` prompt and then comes back; **Ctrl+C** there stops setup, not the chat. A chat you opened with **Shift+F5** or restarted with `/fresh` has no terminal of its own and can't ask safely, so the panel sends you to `trailcam item17 install` in a terminal. Moving keys stays a terminal step: `item17 secure`.
 
 **This needs an Item 17 release with `item17 install --no-browser` ([item17#367](https://github.com/thesiclab/item17/pull/367)). The release this Trailcam uses does not have it yet, so the panel says so and changes nothing.**
 
