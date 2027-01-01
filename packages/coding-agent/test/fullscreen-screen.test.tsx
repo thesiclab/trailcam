@@ -123,7 +123,7 @@ describe("fullscreen screen mode", () => {
 		resetSettingsForTest();
 	});
 
-	it("scrolls the transcript above a pinned, editable composer and follows again on Enter", async () => {
+	it("scrolls the transcript above a pinned, editable composer, stays there on Enter and follows again on Ctrl+End", async () => {
 		expect(term.engine.isMainScreen).toBe(false);
 		const bottom = term.screen().at(-1);
 		term.press("pageup");
@@ -132,7 +132,12 @@ describe("fullscreen screen mode", () => {
 		term.type("draft");
 		await term.waitFor(() => term.frame.composer.text() === "draft");
 		expect(!term.screen().some(row => row.includes("line 39"))).toBe(true);
+		const top = term.screen()[0];
 		term.press("enter");
+		await term.waitFor(() => term.frame.composer.text() === "");
+		await term.settle();
+		expect(term.screen()[0]).toBe(top);
+		term.press("ctrl+end");
 		await term.waitFor(rows => rows.some(row => row.includes("line 39")));
 		expect(term.screen().some(row => row.includes("lines below"))).toBe(false);
 	});

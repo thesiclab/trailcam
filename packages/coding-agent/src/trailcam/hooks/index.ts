@@ -16,7 +16,9 @@ import { aiCredit } from "./ai-credit";
 import { approvalGuard, hookApproved, hookIsOn, hookModule, reviewHooks } from "./approval";
 import { bindMainScreen } from "./ask";
 import { buildRules } from "./build-rules";
+import { builderTimeLimit } from "./builder-time-limit";
 import type { HookWhen } from "./file";
+import { foreman } from "./foreman";
 import { hookReasons } from "./hook-reasons";
 import { registerHooksMenu } from "./menu";
 import { notesGuard } from "./notes-guard";
@@ -39,10 +41,15 @@ import { ticketGuard } from "./ticket-guard";
 import { unfinishedWork } from "./unfinished-work";
 
 const agentDirKey = "trailcam-hooks-agent-dir";
+const attendedKey = "trailcam-hooks-attended";
 
-/** Turn hooks on for every session of this process and of the worker threads it starts later; undefined is off. */
-export function enableHooks(agentDir: string | undefined): void {
+/**
+ * Turn hooks on for every session of this process and of the worker threads it starts later; undefined is off.
+ * `attended` says that a person is at the terminal.
+ */
+export function enableHooks(agentDir: string | undefined, attended = false): void {
 	setEnvironmentData(agentDirKey, agentDir);
+	setEnvironmentData(attendedKey, attended);
 }
 
 const events: Record<HookWhen, HookEvent> = {
@@ -171,8 +178,11 @@ export async function bindToolHooks(
 			aiCredit(pi, agentDir);
 			prHelperGuard(pi, agentDir);
 			prOpened(pi, agentDir, treeBus);
+			// Without a person nobody could be told, and the builder would stay paused.
+			if (getEnvironmentData(attendedKey) === true) builderTimeLimit(pi, agentDir);
 		}, "<trailcam-guards>"),
 		await bind(pi => buildRules(pi, agentDir), "<trailcam-build-rules>"),
+		await bind(pi => foreman(pi, agentDir), "<trailcam-foreman>"),
 	];
 	// Without the launch environment a project's dotenv file could choose what a hook runs.
 	const env = getLaunchShellEnv();

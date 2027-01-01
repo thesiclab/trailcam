@@ -337,18 +337,14 @@ export class AppFrame {
 			return true;
 		});
 		// The fullscreen transcript's scroll keys go ahead of the editor's page keys (the completion
-		// popup keeps its paging; inline no transcript window takes them), and a submitted prompt
-		// brings the transcript back to its live end.
+		// popup keeps its paging; inline no transcript window takes them). Sending a prompt is not one
+		// of them: the reader stays where they are.
 		this.composer.addKeyHandler(key => {
 			if (key.kind === "release" || this.composer.completing()) return false;
 			if (!this.shell.host || this.shell.host.native) return false;
 			// A page in the chat's place has the chat's keys.
 			if (untrack(this.#scenic) && this.places.peek()?.key(key)) return true;
 			const bindings = getKeybindings();
-			if (bindings.matches(key, "tui.input.submit")) {
-				this.shell.scrollTranscript("end");
-				return false;
-			}
 			if (bindings.matches(key, "app.transcript.search")) return this.shell.host?.openSearch() ?? false;
 			if (bindings.matches(key, "app.transcript.copySelection")) return this.shell.host?.copySelection() ?? false;
 			const by = TRANSCRIPT_SCROLL_KEYS.find(([action]) => bindings.matches(key, action))?.[1];

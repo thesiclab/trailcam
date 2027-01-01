@@ -48,10 +48,12 @@ Under `trailcam`, a hook is `on`, `off`, or a list of its settings. Settings can
 | `ai-credit`           | Blocks AI credit lines in commits and pull requests                        | Off                    |
 | `repo-delete-guard`   | Blocks deleting GitHub repositories, except in the accounts you allow      | On                     |
 | `spawn-guard`         | Blocks starting the same agent twice                                       | On                     |
+| `builder-time-limit`  | Pauses an agent that builds for 30 minutes, until you were told about it   | On                     |
 | `second-review`       | Blocks a second review of a pull request that is not merged yet            | On                     |
 | `unfinished-work`     | Sends back a reply that does not name work that failed or was cancelled    | On                     |
 | `ticket-guard`        | Requires a ticket on pull requests, for the repos you chose                | On                     |
 | `build-rules`         | Requires a real issue before a build and a separate review before it ships | Off                    |
+| `foreman`             | Weighs whether an extra test or check is worth its time                    | Off                    |
 | `pr-opened`           | Starts an agent that gets a new pull request ready to merge                | Off                    |
 | `essence-brush-rules` | Checks edits to Essence's landscape and brush pages                        | On, when Essence is on |
 
@@ -85,6 +87,25 @@ A file that you also list in `protected-files` asks once per change, not twice.
 
 The hook covers the write, edit, `ast_edit`, Essence and managed-skill tools, and the shell commands that [`protected-files`](guards.md#files-you-protect) reads, such as redirections, heredocs, `tee`, `cp`, `mv` and `sed -i`. It fills in shell variables that the command sets or the environment holds; a path it still cannot read is not judged. Trailcam's session files, `local://` files, saved tool output and what you type yourself are not notes. It judges by file type and place, so a script can still write elsewhere.
 
+### builder-time-limit
+
+When an agent that another agent started has worked for 30 minutes, its next step waits. Its session and its work stay as they are. The main agent is asked to look at the work and to tell you what is done, what is left and how long that takes. The builder goes on only after a reply or a question form that names it, followed by a message to it.
+
+- If you wrote in the chat or answered a form after that report, the builder gets the full time again. If the main agent decided alone, because the work is almost finished, the builder gets 5 minutes and is then paused again.
+- If the main agent cannot report, a popup asks you instead. That happens when it waits for that builder, or when another started agent started the builder. The popup also comes when the main agent has not reported 5 minutes after the pause. **Let it go on** gives the full time. **Stop it** makes the builder finish and report. Closing the popup gives 5 minutes.
+- A builder is a started agent that has the edit tool. Reviewers and scouts are not paused. Neither are the `pr-opened` helper and your own `/tan` copies.
+- Answer in the main chat. A message you type to the builder itself does not let it go on.
+- The setting `task.maxRuntimeMs`, which is off by default, keeps counting during a pause and can end the builder's run.
+- The pause comes between two steps. A command that is already running is not cut off, and a builder can always hand over its result.
+- Without a person at the terminal, such as with `-p`, nothing is paused.
+
+```yaml
+trailcam:
+  builder-time-limit:
+    minutes: 30
+    extra-minutes: 5
+```
+
 ### build-rules
 
 Turn it on with `/hooks`, or with `build-rules: on` under `trailcam`, which you then [approve](#approval). It checks two things.
@@ -105,6 +126,22 @@ Without a real id the edit or commit is stopped, and the agent is told what to d
 Fixes made after the review need no second one. A branch that changes only documentation needs none. The hook knows that a review was finished, not what it found.
 
 Who edited and who reviewed each branch is kept in `build-rules.json` in the agent folder, for 90 days after the last change. Work done while the hook was off is not in it. Undo, backup and monitoring are not checked.
+
+### foreman
+
+Turn it on with `/hooks`, or with `foreman: on` under `trailcam`, which you then [approve](#approval). It starts with your next session. The agent then has a `foreman` tool, and asks it during a build before it adds a test or an extra check that nobody asked for.
+
+A model weighs what the check is, what it is applied to and how important that is, how much time it adds, how bad the failure would really be, and whether another check already catches it. It answers within two minutes, and the chat of the agent that asked shows one line: do it, smaller or skip it, with the reason.
+
+- **After a yes** the agent goes ahead with a small test of what it just changed. It is told to ask you first about anything bigger, such as another round of testing or a security check.
+- **You decide.** When you ask for a test or overrule the foreman, the agent passes on your words and nothing is weighed. The line shows those words. Trailcam does not check them.
+- **A new test file** in a git repository is stopped until the foreman has cleared it, when the agent writes it with a file tool or a shell command that [`protected-files`](guards.md#files-you-protect) reads. Trailcam knows a test file by its name, such as `a.test.ts`, `a_test.go`, `test_a.py` or `ATest.java`. Changing a test file that exists is not stopped. A shell command whose path has a wildcard character or an unknown variable is not judged.
+- **Agents that a chat starts** share what was cleared: a file cleared for the chat or for one of its agents is cleared for all of them.
+- **Checks run as commands** are not recognized. There it depends on the agent asking.
+- **Without an answer** in time, or without a usable model, the build goes on under the normal rules.
+- **The model** is `modelRoles.foreman` in your own settings, or `smol`, then `default`, then the chat model if no role is set, always at your chat provider and address. It reads the request and your last message, with known secrets and secret-shaped values hidden.
+
+The foreman stays out of `/tan` chats. An agent whose tools are limited to a list without `foreman`, and the pull request helper, are not stopped.
 
 ### ticket-guard settings
 

@@ -78,6 +78,10 @@ app.history.search: []
 | `app.tree.nextBranch`                                                                                                            | Unbound                                                               | Jump to the next visible branch in `/tree` ([details](./tree.md))                                                                                                                              |
 | `app.tree.graph`                                                                                                                 | `Alt+B`                                                               | Swap `/tree` between its Branches graph and its entry list ([details](./tree.md))                                                                                                              |
 
+## Answer a long reply while you read it
+
+In fullscreen mode, sending a message does not move the transcript. Scroll up, answer, press `Enter`, and keep reading from the same place. To return to the newest output, click the `↓` at the bottom of the scrollbar or press `Ctrl+End`. If you are already at the end, the transcript keeps following new output. A `!` command does go to the end, because it can ask you something there.
+
 ## Copy a wrapped transcript command
 
 In fullscreen mode with `tui.fullscreenMouse` on, drag over the command without holding Shift. Release to copy, or press `Alt+C` if automatic copying is off. Inside tmux, mouse reporting must reach the app. Trailcam copies the selected text across visual wraps without adding newlines, and keeps real newlines inside code blocks. The tool pane and speaker frame are not part of the command. If the pane width changes, make a new selection at the new width.
