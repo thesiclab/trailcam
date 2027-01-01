@@ -408,7 +408,7 @@ export class InputController {
 	#submissionHookOrder: Promise<void> = Promise.resolve();
 	/** Submissions (Enter or the follow-up key) the session has not admitted yet and that still dispatch locally. */
 	readonly #submissionDispatches = new Set<Promise<void>>();
-	/** Main-chat input that {@link stopTurn} took out of the queue while a subagent was viewed. */
+	/** Main-chat input handed back while a subagent was viewed, oldest first. */
 	readonly #heldForMain: RestoredQueuedMessage[] = [];
 
 	/** Return the last full editor snapshot delivered by its change contract. */
@@ -3462,16 +3462,26 @@ export class InputController {
 		if (this.ctx.loopModeEnabled) this.ctx.pauseLoop();
 		this.ctx.cancelPendingSubmission();
 		const queued = this.#takeQueuedMessages({ forInterrupt: true });
-		if (!this.ctx.focusedAgentId) this.#restoreEntriesToEditor(queued);
-		else if (queued.length > 0) {
-			this.#heldForMain.push(...queued);
-			this.ctx.updatePendingMessagesDisplay();
-			this.ctx.showStatus("Main chat stopped: its queued input returns to the editor in the main view");
-		}
+		if (this.ctx.focusedAgentId) this.holdForMain(queued);
+		else this.#restoreEntriesToEditor(queued);
 		return this.ctx.session.abort({ reason: USER_INTERRUPT_LABEL, detachTools: queued.length > 0 });
 	}
 
-	/** The main view is back: return the input a stop took out of the queue while a subagent was viewed. */
+	/** Keep main-chat input out of a viewed subagent's editor; `first` puts it ahead of what is already held. */
+	holdForMain(entries: readonly RestoredQueuedMessage[], options?: { first?: boolean }): void {
+		if (entries.length === 0) return;
+		if (options?.first) this.#heldForMain.unshift(...entries);
+		else this.#heldForMain.push(...entries);
+		this.ctx.updatePendingMessagesDisplay();
+		this.ctx.showStatus("Unsent main-chat input returns to the editor in the main view");
+	}
+
+	/** The held input, for the draft saved on exit. */
+	heldDrafts(): RichText[] {
+		return this.#heldForMain.map(entry => entry.richText ?? legacyTextToRichText(entry.text));
+	}
+
+	/** The main view is back: return the input held while a subagent was viewed. */
 	restoreHeldInput(): void {
 		if (this.#heldForMain.length > 0) this.#restoreEntriesToEditor(this.#heldForMain.splice(0));
 	}

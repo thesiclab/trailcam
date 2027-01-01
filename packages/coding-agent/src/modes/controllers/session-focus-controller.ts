@@ -325,7 +325,7 @@ export class SessionFocusController {
 							"Focus attachment and main-session recovery both failed",
 						);
 					}
-				}
+				} else this.ctx.restoreHeldInput(); // the editor writes to main again, whatever the replay shows
 			}
 			throw error;
 		}

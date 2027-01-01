@@ -155,8 +155,8 @@ export class BridgeServer {
 	#binding = crypto.randomUUID();
 	#target?: string;
 	#turn?: { key?: string; id: string };
-	/** The current turn has its first message; the next user message starts another turn. */
-	#opened = false;
+	/** Key of the turn that has its first message; the next user message in it starts another turn. */
+	#openedKey?: string;
 	#unsubscribe?: () => void;
 	#closed = false;
 
@@ -204,7 +204,7 @@ export class BridgeServer {
 	rebind(): void {
 		this.#binding = crypto.randomUUID();
 		this.#target = this.#options.host?.sessionId();
-		this.#closeTurn();
+		this.#turn = undefined; // a switch can be cancelled, so the turn may go on: keep what it has opened
 		if (this.#current?.binding) {
 			this.#current.reply.end(true);
 			this.#current = undefined;
@@ -235,19 +235,20 @@ export class BridgeServer {
 
 	#closeTurn(): void {
 		this.#turn = undefined;
-		this.#opened = false;
+		this.#openedKey = undefined;
 	}
 
 	/** A user message opens the turn that was being prepared, or starts a new one inside the same model loop. */
 	#userTurn(): void {
-		if (this.#opened) this.#turn = undefined;
-		this.#opened = true;
+		const key = this.#options.host?.activeTurn()?.key;
+		if (this.#openedKey === key) this.#turn = undefined;
+		this.#openedKey = key;
 	}
 
 	/** A message started in the session. A real user message ends the reply in progress. */
 	messageStart(message: AgentMessage): void {
 		if (message.role === "assistant") {
-			this.#opened = true;
+			this.#openedKey = this.#options.host?.activeTurn()?.key;
 			if (this.#current?.text) this.#current.paragraph = true;
 			return;
 		}

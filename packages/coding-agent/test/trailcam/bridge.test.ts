@@ -630,6 +630,73 @@ test("a turn first seen during setup after a chat switch can still be stopped", 
 	await second;
 });
 
+test("after a cancelled chat switch, an old stop leaves a message steered into the turn alone", async () => {
+	const started = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: async () => {
+				started.resolve();
+				await release.promise;
+				return { content: ["done"] };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const opened = Promise.withResolvers<void>();
+	session.subscribe(event => {
+		if (event.type === "message_start" && event.message.role === "user") opened.resolve();
+	});
+	const work = session.prompt("work");
+	await Promise.all([started.promise, opened.promise]); // the bridge has seen the turn's first message
+	s.rebind(); // the switch was announced, and the same turn goes on
+	const old = await snapshot(s);
+	session.agent.emitExternalEvent({ type: "message_start", message: user("steered in") });
+	expect(await (await stopTurn(s, old)).json()).toEqual({ outcome: "stale_turn" });
+	release.resolve();
+	await work;
+});
+
+test.each(["custom message", "follow-up"])(
+	"a turn that a command starts with a %s keeps its ID when the command returns",
+	async kind => {
+		const started = Promise.withResolvers<void>();
+		const manager = SessionManager.inMemory(sessions.dir.path());
+		let turn: Promise<unknown> | undefined;
+		let seen: Snapshot | undefined;
+		const extensionRunner = await sessions.extensions(api => {
+			api.registerCommand("deploy", {
+				handler: async () => {
+					turn =
+						kind === "follow-up"
+							? session.sendUserMessage("deploy it", { deliverAs: "followUp" })
+							: session.sendCustomMessage(
+									{ customType: "deploy", content: "deploy it", display: false },
+									{ triggerTurn: true },
+								);
+					await started.promise;
+					seen = await snapshot(s);
+				},
+			});
+		}, manager);
+		const { session } = sessions.create({
+			sessionManager: manager,
+			extensionRunner,
+			mock: {
+				handler: () => {
+					started.resolve();
+					return { content: ["deploying"], delayMs: 60_000 };
+				},
+			},
+		});
+		const s = (server = nativeBridge(session));
+		await session.prompt("/deploy");
+		expect(seen?.activity).toBe("working");
+		expect(await (await stopTurn(s, seen)).json()).toEqual({ outcome: "interrupt_requested" });
+		await turn;
+	},
+);
+
 test("stop between loop rounds pauses the loop", async () => {
 	const { session } = sessions.create();
 	let waiting = true;

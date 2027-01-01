@@ -1796,8 +1796,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	#admittedSubmissionsSettled: PromiseWithResolvers<void> | undefined;
 	/** Tells one turn from the next for {@link interruptibleTurn}: changes when a turn begins, or ends before its model run. */
 	#turnSequence = 0;
-	/** Prompts handed to the agent so far. */
-	#promptDispatches = 0;
 	/** Steers accepted but still being prepared (mentions, images) before they reach the agent queue. */
 	readonly #preparingSteers = new Set<Promise<void>>();
 	#promptGeneration = 0;
@@ -4774,16 +4772,12 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	async #admitSubmission<T>(work: () => Promise<T>): Promise<T> {
 		while (this.#projectMoveInput) await this.#projectMoveInput.promise;
-		const beginsTurn = !this.interruptibleTurn;
-		if (beginsTurn) this.#turnSequence++;
-		const dispatches = this.#promptDispatches;
+		if (!this.interruptibleTurn) this.#turnSequence++;
 		this.#admittedSubmissionCount++;
 		try {
 			if (this.hasPendingDeferredExtensions) await this.loadDeferredExtensions();
 			return await this.#inLogContext(work);
 		} finally {
-			// It began a turn and ran nothing (a local command): whatever works now is another turn.
-			if (beginsTurn && dispatches === this.#promptDispatches) this.#turnSequence++;
 			if (--this.#admittedSubmissionCount === 0) this.#scheduleRunCheck();
 			this.#projectMoveWake?.();
 			if (this.#admittedSubmissionCount === 0 && this.#admittedSubmissionsSettled) {
@@ -12382,7 +12376,6 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 				}
 			}
 			dispatched = true;
-			this.#promptDispatches++;
 			try {
 				if (options?.bound) {
 					options.bound.onDispatch(message);
