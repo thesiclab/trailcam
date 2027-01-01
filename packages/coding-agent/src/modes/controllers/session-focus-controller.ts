@@ -309,6 +309,7 @@ export class SessionFocusController {
 			if (generation !== this.#attachGeneration) return;
 			this.ctx.updatePendingMessagesDisplay();
 			this.ctx.updateEditorBorderColor();
+			if (target === this.ctx.session) this.ctx.restoreHeldInput();
 			this.#reportViewChange(target);
 		} catch (error) {
 			if (generation === this.#attachGeneration) {

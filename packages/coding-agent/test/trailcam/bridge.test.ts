@@ -138,8 +138,9 @@ const sessions = useSessionHarness();
 function nativeBridge(
 	session: AgentSession,
 	interrupt: () => Promise<void> = () => session.abort({ reason: USER_INTERRUPT_LABEL }),
+	pauseLoop: () => boolean = () => false,
 ) {
-	const host = bindBridgeSession(session, () => true, interrupt);
+	const host = bindBridgeSession(session, () => true, interrupt, pauseLoop);
 	return new BridgeServer({
 		hostname: "127.0.0.1",
 		port: 0,
@@ -501,14 +502,15 @@ test("a bound message refused late leaves the plan and hidden context for the ne
 	const planUrl = "local://approved-plan.md";
 	writeLocalUrl(session.sessionManager, planUrl, "# Approved Plan\n\nPLAN-MARKER\n");
 	session.setPlanReferencePath(planUrl);
-	await session.sendCustomMessage(
-		{ customType: "fixture", content: "HIDDEN-CONTEXT", display: false },
-		{ deliverAs: "nextTurn" },
-	);
 	const s = (server = nativeBridge(session));
 	const { binding_id } = await snapshot(s);
 	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
 		key.mockRestore();
+		// Sent while a prompt is in flight, it waits for the next turn instead of joining the transcript.
+		await session.sendCustomMessage(
+			{ customType: "fixture", content: "HIDDEN-CONTEXT", display: false },
+			{ deliverAs: "nextTurn" },
+		);
 		session.agent.followUp({ role: "user", content: "typed meanwhile", timestamp: Date.now() });
 		return "test-key";
 	});
@@ -560,6 +562,126 @@ test("stop returns queued input to the editor and pauses the loop, so nothing st
 	expect(mock.calls).toHaveLength(1);
 	expect(composer.expandedText()).toBe("and then this");
 	expect(pauseLoop).toHaveBeenCalledTimes(1);
+});
+
+test("a stop meant for a message that failed in setup leaves the next turn alone", async () => {
+	const started = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				started.resolve();
+				return { content: ["done"], delayMs: 60_000 };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const preparing = Promise.withResolvers<void>();
+	const fail = Promise.withResolvers<void>();
+	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
+		preparing.resolve();
+		await fail.promise;
+		throw new Error("no key");
+	});
+	const failing = session.prompt("never starts");
+	await preparing.promise;
+	const old = await snapshot(s);
+	expect(old.activity).toBe("working");
+	fail.resolve();
+	await expect(failing).rejects.toThrow("no key");
+	key.mockRestore();
+	const next = session.prompt("next"); // no status read while idle in between
+	await started.promise;
+	expect(await (await stopTurn(s, old)).json()).toEqual({ outcome: "stale_turn" });
+	expect(await (await stopTurn(s, await snapshot(s))).json()).toEqual({ outcome: "interrupt_requested" });
+	await next;
+});
+
+test("a turn first seen during setup after a chat switch can still be stopped", async () => {
+	const running = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+	let calls = 0;
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				running[calls++]?.resolve();
+				return { content: ["done"], delayMs: 60_000 };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const first = session.prompt("before the switch");
+	await running[0]!.promise;
+	expect(await session.newSession()).toBe(true);
+	s.rebind();
+	await first;
+	const preparing = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
+		preparing.resolve();
+		await release.promise;
+		return "test-key";
+	});
+	const second = session.prompt("after the switch");
+	await preparing.promise;
+	const live = await snapshot(s);
+	release.resolve();
+	await running[1]!.promise;
+	key.mockRestore();
+	expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "interrupt_requested" });
+	await second;
+});
+
+test("stop between loop rounds pauses the loop", async () => {
+	const { session } = sessions.create();
+	let waiting = true;
+	const pauseLoop = vi.fn(() => {
+		const paused = waiting;
+		waiting = false;
+		return paused;
+	});
+	const s = (server = nativeBridge(session, undefined, pauseLoop));
+	const idle = await snapshot(s);
+	expect(idle.activity).toBe("idle");
+	expect(await (await stopTurn(s, idle)).json()).toEqual({ outcome: "interrupt_requested" });
+	expect(await (await stopTurn(s, idle)).json()).toEqual({ outcome: "no_active_turn" });
+});
+
+test("stop keeps the main chat's queued input out of a viewed subagent's editor", async () => {
+	const started = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				started.resolve();
+				return { content: ["working"], delayMs: 60_000 };
+			},
+		},
+	});
+	const composer = new Composer({ text: "for the subagent" });
+	const ctx = {
+		composer,
+		session,
+		focusedAgentId: "Worker" as string | undefined,
+		compactionQueuedMessages: [],
+		loopModeEnabled: false,
+		cancelPendingSubmission: () => false,
+		updatePendingMessagesDisplay: vi.fn(),
+		showStatus: vi.fn(),
+		locallySubmittedUserSignatures: new Set<string>(),
+	};
+	const controller = new InputController(ctx as unknown as InteractiveModeContext);
+	const s = (server = nativeBridge(session, () => controller.stopTurn()));
+	const work = session.prompt("work");
+	await started.promise;
+	await session.sendUserMessage("for the main chat", { deliverAs: "steer" });
+	expect(await (await stopTurn(s, await snapshot(s))).json()).toEqual({ outcome: "interrupt_requested" });
+	await work;
+	expect(composer.expandedText()).toBe("for the subagent");
+
+	composer.setText("");
+	ctx.focusedAgentId = undefined;
+	controller.restoreHeldInput();
+	expect(composer.expandedText()).toBe("for the main chat");
+	controller.restoreHeldInput(); // handed back once
+	expect(composer.expandedText()).toBe("for the main chat");
 });
 
 // Waits out the real settle limit once: the answer crosses a real HTTP request, which fake timers cannot drive.

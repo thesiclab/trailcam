@@ -9279,6 +9279,10 @@ export class InteractiveMode implements InteractiveModeContext {
 		return this.#inputController.stopTurn();
 	}
 
+	restoreHeldInput(): void {
+		this.#inputController.restoreHeldInput();
+	}
+
 	restoreCompactionQueueToEditor(status?: string): void {
 		this.#inputController.restoreCompactionQueueToEditor(status);
 	}

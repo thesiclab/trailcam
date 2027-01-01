@@ -109,6 +109,7 @@ function makeHarness(
 		reloadTodos: async (source?: AgentSession) => log.reloadTodos.push(source ?? main.session),
 		updatePendingMessagesDisplay: () => log.pending.push([...ctx.viewSession.getQueuedMessages().steering]),
 		updateEditorBorderColor() {},
+		restoreHeldInput() {},
 		syncIdleMaintenanceView() {},
 		showStatus() {},
 		collabGuest: undefined,

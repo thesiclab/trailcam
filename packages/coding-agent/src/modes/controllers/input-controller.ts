@@ -408,6 +408,8 @@ export class InputController {
 	#submissionHookOrder: Promise<void> = Promise.resolve();
 	/** Submissions (Enter or the follow-up key) the session has not admitted yet and that still dispatch locally. */
 	readonly #submissionDispatches = new Set<Promise<void>>();
+	/** Main-chat input that {@link stopTurn} took out of the queue while a subagent was viewed. */
+	readonly #heldForMain: RestoredQueuedMessage[] = [];
 
 	/** Return the last full editor snapshot delivered by its change contract. */
 	getDraftText(): string {
@@ -3452,12 +3454,24 @@ export class InputController {
 	/**
 	 * Stop the main turn for a bridge client the way Esc does, without Esc's dialogs, focus and draft
 	 * handling: pause the loop and return queued input to the editor, so neither starts new work.
+	 * While a subagent is viewed, the editor writes to it: the input waits for the main view.
 	 */
 	stopTurn(): Promise<void> {
 		if (this.ctx.loopModeEnabled) this.ctx.pauseLoop();
 		this.ctx.cancelPendingSubmission();
-		const queued = this.#withdrawQueuedMessages({ forInterrupt: true });
-		return this.ctx.session.abort({ reason: USER_INTERRUPT_LABEL, detachTools: queued > 0 });
+		const queued = this.#takeQueuedMessages({ forInterrupt: true });
+		if (!this.ctx.focusedAgentId) this.#restoreEntriesToEditor(queued);
+		else if (queued.length > 0) {
+			this.#heldForMain.push(...queued);
+			this.ctx.updatePendingMessagesDisplay();
+			this.ctx.showStatus("Main chat stopped: its queued input returns to the editor in the main view");
+		}
+		return this.ctx.session.abort({ reason: USER_INTERRUPT_LABEL, detachTools: queued.length > 0 });
+	}
+
+	/** The main view is back: return the input a stop took out of the queue while a subagent was viewed. */
+	restoreHeldInput(): void {
+		if (this.#heldForMain.length > 0) this.#restoreEntriesToEditor(this.#heldForMain.splice(0));
 	}
 
 	restoreQueuedMessagesToEditor(options?: { abort?: boolean; currentText?: string }): number {
@@ -3477,6 +3491,13 @@ export class InputController {
 	 * post-abort drain cannot auto-resume on them. Returns the number of restored entries.
 	 */
 	#withdrawQueuedMessages(options?: { forInterrupt?: boolean; currentText?: string }): number {
+		const queued = this.#takeQueuedMessages(options);
+		this.#restoreEntriesToEditor(queued, { currentText: options?.currentText });
+		return queued.length;
+	}
+
+	/** Take every queued message out of the main session's queues, oldest first. */
+	#takeQueuedMessages(options?: { forInterrupt?: boolean }): RestoredQueuedMessage[] {
 		this.ctx.locallySubmittedUserSignatures.clear();
 		const { steering, followUp } = this.ctx.session.clearQueue({ forInterrupt: options?.forInterrupt });
 		// Messages typed while compacting live in `compactionQueuedMessages`, not the
@@ -3488,15 +3509,13 @@ export class InputController {
 		this.ctx.compactionQueuedMessages = [];
 		const yieldCompaction = this.ctx.yieldCompaction;
 		this.ctx.yieldCompaction = undefined;
-		const allQueued = [
+		return [
 			...steering,
 			...compactionQueued.filter(e => e.mode === "steer"),
 			...followUp,
 			...(yieldCompaction ? [yieldCompaction] : []),
 			...compactionQueued.filter(e => e.mode === "followUp"),
 		];
-		this.#restoreEntriesToEditor(allQueued, { currentText: options?.currentText });
-		return allQueued.length;
 	}
 
 	/**
