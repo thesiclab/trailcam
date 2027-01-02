@@ -169,7 +169,8 @@ Do not wait for ${id}: it cannot finish while it is paused.`,
 				const waiting = !popup && registry.awaits.blocksOn(parentId, USER_AWAIT_ID, Infinity);
 				const active = !waiting && registry.get(parentId)?.session?.runStartedAt !== undefined;
 				if ((active || changed) && !report.answered) read();
-				changed = active;
+				// Esc on a form ends the run at once, so the chat needs one more look after a form too.
+				changed = active || waiting;
 				if (popup?.silent && (report.at !== undefined || report.open)) {
 					// Its place is for the report, or for the form that waits behind it.
 					popup.close.abort();

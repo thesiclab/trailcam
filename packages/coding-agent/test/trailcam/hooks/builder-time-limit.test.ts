@@ -285,6 +285,24 @@ test.each([
 	await call.result;
 });
 
+test("the popup still comes after the person closed a form with Esc, which ends the run", async () => {
+	const main = agent("Main");
+	agent("Builder", "Main", 11);
+	answer = "Let it go on";
+	const call = bind("Builder", {}, undefined, 20 * pollMs)();
+	await until(() => main.received.length > 0);
+	const [question, cancelled] = form("Which color?", {}, "Ask tool was cancelled by the user");
+	main.session.messages.push(question);
+	const close = AgentRegistry.global().awaits.hold("Main", [USER_AWAIT_ID], { interruptible: false });
+	await someRounds();
+	main.session.messages.push(cancelled);
+	Object.assign(main.session, { runStartedAt: undefined });
+	close();
+	expect(await call.result).toBeUndefined();
+	expect(asked).toHaveLength(1);
+	expect(asked[0]).toContain("has not told you how it stands");
+});
+
 test("a report still counts after the chat was compacted", async () => {
 	const main = agent("Main");
 	agent("Builder", "Main", 11);

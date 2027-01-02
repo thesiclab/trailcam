@@ -98,7 +98,7 @@ When an agent that another agent started has worked for 30 minutes, its next ste
 - The setting `task.maxRuntimeMs`, which is off by default, keeps counting during a pause and can end the builder's run.
 - The pause comes between two steps, and a builder can always hand over its result. A shell command that is already running goes on, unless it calls a Trailcam tool such as `ast_grep`: then it waits at that call.
 - Time a builder spends waiting for its own helpers counts as work.
-- When the main agent waits for two or more paused builders at once, no popup comes. With `wait.idleTimeout: none` that wait lasts until a message arrives, so write in the chat to end it.
+- When the main agent waits for two or more paused builders at once, the popup comes after 5 minutes. If it reported before that wait, no popup comes. With `wait.idleTimeout: none` the wait then lasts until a message arrives, so write in the chat to end it.
 - Without a person at the terminal, such as with `-p`, nothing is paused.
 
 ```yaml

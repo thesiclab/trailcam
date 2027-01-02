@@ -297,6 +297,16 @@ describe("AskTool form dialog", () => {
 		expect((await irc.outcome).details?.answers[0]).toMatchObject({ name: "store", answer: "SQLite" });
 	});
 
+	it("says that the form was not shown when a message was queued before it opened", async () => {
+		const steering = new AbortController();
+		steering.abort("user");
+		const formDialog = vi.fn<FormDialog>(async () => undefined);
+		const abort = vi.fn();
+		await expect(ask({ formDialog, abort, steeringSignal: steering.signal })).rejects.toThrow("Ask was not shown");
+		expect(formDialog).not.toHaveBeenCalled();
+		expect(abort).not.toHaveBeenCalled();
+	});
+
 	it("tells the model what the user answered before a message closed the form", async () => {
 		const steering = new AbortController();
 		const formDialog: FormDialog = async (_html, options) => {

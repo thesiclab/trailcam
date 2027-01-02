@@ -596,6 +596,9 @@ export class AskTool implements AgentTool<typeof askSchema, AskToolDetails>, Fil
 			throw new ToolAbortError("Ask tool was cancelled by the user");
 		};
 
+		// Not ASK_INTERRUPTED, which means that the user saw the form.
+		if (userSteering.signal.aborted) throw new ToolAbortError("Ask was not shown: a message arrived first");
+
 		// Send notification if waiting and not suppressed
 		this.#sendAskNotification();
 
