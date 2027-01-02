@@ -5,6 +5,11 @@
 ### Added
 
 - `/voice` lets you talk to the chat you are in and hear the answer. Type it again to turn it off. It needs the optional `trailcam-voice` add-on. [#738](https://github.com/thesiclab/trailcam/issues/738)
+## [7.1.1] - 2027-01-01
+
+### Fixed
+
+- `/bridge off` and `/bridge token` now apply to the bridge in every open chat. After updating, restart chats that are still open. [#956](https://github.com/thesiclab/trailcam/pull/956)
 
 ## [7.1.0] - 2027-01-01
 
