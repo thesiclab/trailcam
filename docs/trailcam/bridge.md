@@ -20,6 +20,7 @@ An unbound message goes into the same session as the terminal. It is queued like
 | `/bridge name <name>`    | Set the model name (default `trailcam`)                                                                    |
 
 Settings live in `bridge.json` in the agent directory (`~/.trailcam/agent/bridge.json`), mode 0600. Read the token with `jq -r .token ~/.trailcam/agent/bridge.json`. Every request needs `Authorization: Bearer <token>`.
+All chats share these settings. A new name reaches a bridge that is already open in another chat only when it starts again. `/bridge off` in one chat closes the bridge in every open chat; each stays closed until you run `/bridge on` there. A new token applies to every open bridge at once: messages sent with the old token are refused, but a reply already in progress in another chat still finishes.
 
 ## Pin a client to one chat
 
