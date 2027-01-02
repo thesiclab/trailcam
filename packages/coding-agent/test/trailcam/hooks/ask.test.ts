@@ -60,7 +60,7 @@ test("only the main session's terminal shows a question; otherwise the answer is
 	start();
 	const answer = askUser("Sure?", ["Yes", "No"]);
 	const { title, options, answer: give } = await question();
-	expect([title, options.hostOnly]).toEqual(["Sure?", true]);
+	expect([title, options.hostOnly, options.unprompted]).toEqual(["Sure?", true, true]);
 	give("No");
 	expect(await answer).toBe("No");
 	handlers.get("session_shutdown")!({}, {});
