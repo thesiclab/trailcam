@@ -482,6 +482,8 @@ export function createInteractiveModeContext(overrides: ContextOverrides = {}): 
 		parkView: vi.fn(),
 		updatePendingMessagesDisplay: vi.fn(),
 		updateEditorBorderColor: vi.fn(),
+		stopTurn: vi.fn(async () => {}),
+		restoreHeldInput: vi.fn(),
 		syncIdleMaintenanceView: vi.fn(),
 		setWorkingMessage: vi.fn(),
 		syncRetryHintRow: vi.fn(),

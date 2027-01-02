@@ -177,6 +177,7 @@ function focusHarness(): FocusHarness {
 		},
 		updatePendingMessagesDisplay() {},
 		updateEditorBorderColor() {},
+		restoreHeldInput() {},
 		syncIdleMaintenanceView() {},
 		showStatus() {},
 		collabGuest: undefined,

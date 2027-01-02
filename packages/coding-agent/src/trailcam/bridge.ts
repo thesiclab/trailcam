@@ -96,6 +96,8 @@ interface BridgeHost {
 	activeTurn(): AgentSession["interruptibleTurn"];
 	send(text: string, current: () => boolean, onDispatch: (message: AgentMessage) => void): Promise<void>;
 	interrupt(): Promise<void>;
+	/** Pause loop mode while it waits to start its next round; false when nothing waits. */
+	pauseLoop(): boolean;
 	subscribe(listener: AgentSessionEventListener): () => void;
 }
 
@@ -106,6 +108,7 @@ export function bindBridgeSession(
 	session: AgentSession,
 	isOwner: () => boolean,
 	interrupt: () => Promise<void>,
+	pauseLoop: () => boolean,
 ): BridgeHost {
 	const host: BridgeHost = {
 		sessionId: () => session.sessionManager.getSessionId(),
@@ -125,6 +128,7 @@ export function bindBridgeSession(
 			return claimed.promise;
 		},
 		interrupt,
+		pauseLoop,
 		subscribe: listener => session.subscribe(listener),
 	};
 	hosts.set(session.sessionManager, host);
@@ -150,9 +154,9 @@ export class BridgeServer {
 	#current: Pending | undefined;
 	#binding = crypto.randomUUID();
 	#target?: string;
-	#turn?: { generation?: number; id: string };
-	/** The current turn has its first message; the next user message starts another turn. */
-	#opened = false;
+	#turn?: { key?: string; id: string };
+	/** Key of the turn that has its first message; the next user message in it starts another turn. */
+	#openedKey?: string;
 	#unsubscribe?: () => void;
 	#closed = false;
 
@@ -200,7 +204,7 @@ export class BridgeServer {
 	rebind(): void {
 		this.#binding = crypto.randomUUID();
 		this.#target = this.#options.host?.sessionId();
-		this.#turn = undefined;
+		this.#turn = undefined; // a switch can be cancelled, so the turn may go on: keep what it has opened
 		if (this.#current?.binding) {
 			this.#current.reply.end(true);
 			this.#current = undefined;
@@ -223,28 +227,28 @@ export class BridgeServer {
 			this.#closeTurn();
 			return null;
 		}
-		// An interrupt changes the generation at once; the turn keeps its ID until it has stopped.
-		const generation = active.stopping ? undefined : active.generation;
-		if (!this.#turn || (!active.stopping && this.#turn.generation !== generation))
-			this.#turn = { generation, id: crypto.randomUUID() };
+		// An interrupt changes the key at once; the turn keeps its ID until it has stopped.
+		const key = active.stopping ? undefined : active.key;
+		if (!this.#turn || (!active.stopping && this.#turn.key !== key)) this.#turn = { key, id: crypto.randomUUID() };
 		return this.#turn.id;
 	}
 
 	#closeTurn(): void {
 		this.#turn = undefined;
-		this.#opened = false;
+		this.#openedKey = undefined;
 	}
 
 	/** A user message opens the turn that was being prepared, or starts a new one inside the same model loop. */
 	#userTurn(): void {
-		if (this.#opened) this.#turn = undefined;
-		this.#opened = true;
+		const key = this.#options.host?.activeTurn()?.key;
+		if (this.#openedKey === key) this.#turn = undefined;
+		this.#openedKey = key;
 	}
 
 	/** A message started in the session. A real user message ends the reply in progress. */
 	messageStart(message: AgentMessage): void {
 		if (message.role === "assistant") {
-			this.#opened = true;
+			this.#openedKey = this.#options.host?.activeTurn()?.key;
 			if (this.#current?.text) this.#current.paragraph = true;
 			return;
 		}
@@ -335,7 +339,10 @@ export class BridgeServer {
 			if (body.turn_id !== null && (typeof body.turn_id !== "string" || !body.turn_id))
 				return error(400, "Expected turn_id or null");
 			const turn = this.#activeTurn();
-			if (!turn) return Response.json({ outcome: "no_active_turn" });
+			if (!turn) {
+				const paused = this.#options.host!.pauseLoop();
+				return Response.json({ outcome: paused ? "interrupt_requested" : "no_active_turn" });
+			}
 			if (body.turn_id !== turn) return Response.json({ outcome: "stale_turn" });
 			for (const pending of this.#waiting) if (pending.binding) pending.stopped = true;
 			// No await between reading the live target and initiating the terminal interrupt.
