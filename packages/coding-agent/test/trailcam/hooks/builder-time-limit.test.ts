@@ -20,6 +20,9 @@ const someRounds = () => Bun.sleep(10 * pollMs);
 
 let dir: TempDir;
 let asked: string[];
+/** The choices of the last popup. */
+let offered: string[];
+/** The choice the person makes. "Enter" takes the one that is selected when the popup opens. */
 let answer: string | undefined;
 /** Whether the popup stays open until the hook closes it. */
 let unanswered: boolean;
@@ -41,15 +44,21 @@ beforeEach(async () => {
 	dir = TempDir.createSync("trailcam-builder-time-limit-");
 	resetAgents();
 	asked = [];
+	offered = [];
 	answer = undefined;
 	unanswered = false;
 	closed = 0;
 	screen = new Map();
 	bindMainScreen({ on: (name: string, handler: Handler) => screen.set(name, handler) } as unknown as ExtensionAPI);
 	const ui = {
-		select: async (title: string, _options: string[], { signal }: { signal?: AbortSignal }) => {
+		select: async (
+			title: string,
+			options: string[],
+			{ signal, initialIndex = 0 }: { signal?: AbortSignal; initialIndex?: number },
+		) => {
 			asked.push(title);
-			if (!unanswered) return answer;
+			offered = options;
+			if (!unanswered) return answer === "Enter" ? options[initialIndex] : answer;
 			const { promise, resolve } = Promise.withResolvers<undefined>();
 			signal?.addEventListener("abort", () => {
 				closed++;
@@ -334,6 +343,34 @@ test("the person is asked directly when the starter waits for the builder, or is
 	expect(await nested("yield").result).toBeUndefined();
 	expect(asked).toHaveLength(2);
 	expect(main.received).toEqual([]);
+});
+
+test.each([
+	["Enter alone", "Enter", 2],
+	["Let it go on", "Let it go on", 1],
+])("%s in the popup decides how long the builder goes on", async (_name, choice, popups) => {
+	await settings("minutes: 10", "extra-minutes: 0.0001");
+	agent("Main");
+	agent("Builder", "Main", 11);
+	AgentRegistry.global().awaits.hold("Main", ["Builder"], { interruptible: false });
+	answer = choice;
+	const call = bind("Builder");
+	expect(await call().result).toBeUndefined();
+	await someRounds();
+	expect(await call().result).toBeUndefined();
+	expect(asked).toHaveLength(popups);
+});
+
+test.each([
+	[5, "5 more minutes"],
+	[1, "1 more minute"],
+])("with %d extra minutes the popup offers %s first", async (extra, first) => {
+	await settings("minutes: 10", `extra-minutes: ${extra}`);
+	agent("Main");
+	agent("Builder", "Main", 11);
+	AgentRegistry.global().awaits.hold("Main", ["Builder"], { interruptible: false });
+	await bind("Builder")().result;
+	expect(offered).toEqual([first, "Let it go on", "Stop it"]);
 });
 
 test("a new run of a stopped builder starts a new clock", async () => {
