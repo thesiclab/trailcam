@@ -32,6 +32,8 @@ The microphone stays open until you turn voice off. Voice stays with its chat wh
 
 `/voice` works in the main chat of the terminal only, not in helper chats, for collab guests or in `trailcam -p`.
 
+While an approval waits for your answer, Trailcam refuses `/voice off` too. The microphone stays open until you answer the approval and type `/voice off` again.
+
 ## What the status line says
 
 | Status                  | Means                                                              |

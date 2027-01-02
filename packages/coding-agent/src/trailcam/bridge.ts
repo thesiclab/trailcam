@@ -151,6 +151,8 @@ export interface BridgeServerOptions {
 	host?: BridgeHost;
 	/** Queue a user message into the running session; rejects when the session drops it. */
 	send: (text: string) => Promise<void>;
+	/** The binding was replaced: whoever holds the old one is refused from now on. */
+	onRebind?: () => void;
 }
 
 /** The OpenAI-compatible server plus the session events that feed its replies. */
@@ -226,6 +228,7 @@ export class BridgeServer {
 			pending.reply.end(true);
 			return false;
 		});
+		this.#options.onRebind?.();
 	}
 
 	#ready(): boolean {

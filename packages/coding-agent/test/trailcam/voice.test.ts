@@ -31,7 +31,7 @@ control.onmessage = ({ data }) => {
 report({ type: "run", argv: process.argv.slice(2), env: process.env });
 if (process.argv[2] === "forget") {
 	control.onclose = () => process.exit(0);
-	control.close();
+	if (!(await Bun.file(import.meta.dir + "/hold-forget").exists())) control.close();
 } else {
 	for await (const line of console) if (line) report({ type: "stdin", line: JSON.parse(line) });
 	report({ type: "eof" });
@@ -84,8 +84,18 @@ function journal<T>() {
 
 const sessions = useSessionHarness();
 
-async function setup(options: { installed?: boolean; graceMs?: number; reply?: () => string } = {}) {
-	const { reply = () => "Spoken reply." } = options;
+interface SetupOptions {
+	installed?: boolean;
+	graceMs?: number;
+	reply?: () => string | Promise<string>;
+	/** `forget` runs until the test orders it to exit. */
+	holdForget?: boolean;
+	/** Another extension's answer to an announced chat switch. */
+	beforeSwitch?: () => Promise<{ cancel: boolean }>;
+}
+
+async function setup(options: SetupOptions = {}) {
+	const { reply = () => "Spoken reply.", beforeSwitch } = options;
 	const bin = sessions.dir.join("bin");
 	const reports = journal<Report>();
 	const shown = journal<Shown>();
@@ -105,6 +115,7 @@ async function setup(options: { installed?: boolean; graceMs?: number; reply?: (
 		await Bun.write(path.join(bin, "control"), `ws://127.0.0.1:${control.port}`);
 		await Bun.write(path.join(bin, "trailcam-voice"), addon);
 		await fs.chmod(path.join(bin, "trailcam-voice"), 0o755);
+		if (options.holdForget) await Bun.write(path.join(bin, "hold-forget"), "");
 	}
 
 	const picks: PromiseWithResolvers<string | undefined>[] = [];
@@ -123,26 +134,25 @@ async function setup(options: { installed?: boolean; graceMs?: number; reply?: (
 		},
 	);
 	const sessionManager = SessionManager.create(sessions.dir.path(), sessions.dir.join("sessions"));
-	const runner = await sessions.extensions(
-		pi =>
-			voice(pi, {
-				graceMs: options.graceMs,
-				env: () => ({
-					HOME: sessions.dir.path(),
-					PATH: bin,
-					LC_ALL: "C.UTF-8",
-					XDG_RUNTIME_DIR: sessions.dir.path(),
-					PULSE_SERVER: "unix:/nowhere",
-					ANTHROPIC_API_KEY: "provider-key",
-					ELEVENLABS_API_KEY: "speech-key",
-				}),
+	const runner = await sessions.extensions(pi => {
+		if (beforeSwitch) pi.on("session_before_switch", beforeSwitch);
+		voice(pi, {
+			graceMs: options.graceMs,
+			env: () => ({
+				HOME: sessions.dir.path(),
+				PATH: bin,
+				LC_ALL: "C.UTF-8",
+				XDG_RUNTIME_DIR: sessions.dir.path(),
+				PULSE_SERVER: "unix:/nowhere",
+				ANTHROPIC_API_KEY: "provider-key",
+				ELEVENLABS_API_KEY: "speech-key",
 			}),
-		sessionManager,
-	);
+		});
+	}, sessionManager);
 	const { session } = sessions.create({
 		sessionManager,
 		extensionRunner: runner,
-		mock: { handler: () => ({ content: [reply()] }) },
+		mock: { handler: async () => ({ content: [await reply()] }) },
 	});
 	runner.initialize(
 		{
@@ -201,6 +211,8 @@ async function setup(options: { installed?: boolean; graceMs?: number; reply?: (
 			return line as { bridge: string; token: string; binding_id: string };
 		},
 		runs: (command: string) => reports.seen.filter(entry => entry.argv?.[0] === command),
+		forgetting: () => reports.next(entry => entry.argv?.[0] === "forget", "the forget command"),
+		lastStatus: () => shown.seen.findLast(entry => entry.status !== undefined)?.status,
 	};
 }
 
@@ -345,6 +357,95 @@ test("typing /voice quickly never runs two add-ons", async () => {
 	const pids = new Set(v.runs("run").map(entry => entry.pid));
 	expect([...pids].filter(alive)).toHaveLength(1);
 });
+
+test("/voice on while the headset is being forgotten: a failure leaves voice off, as the notice says", async () => {
+	const v = await setup({ holdForget: true });
+	await v.type();
+	await v.started();
+	const device = v.type("device");
+	await v.forgetting();
+	const on = v.type("on");
+	v.order({ exit: 1 });
+	await Promise.all([device, on]);
+	await v.notice("could not clear the saved headset");
+	expect(v.lastStatus()).toBeNull();
+	expect(v.runs("run").filter(entry => alive(entry.pid))).toEqual([]);
+});
+
+test("/voice on while the headset is being forgotten: nothing starts with the old headset", async () => {
+	const v = await setup({ holdForget: true });
+	await v.type();
+	await v.started();
+	const device = v.type("device");
+	await v.forgetting();
+	const on = v.type("on");
+	expect(v.lastStatus()).toBeNull();
+	v.order({ exit: 0 });
+	await Promise.all([device, on]);
+	await v.started();
+	expect(v.runs("run").filter(entry => alive(entry.pid))).toHaveLength(1);
+	expect(v.runs("run")).toHaveLength(2);
+});
+
+test("/voice off, or a changed chat, while the headset is being forgotten: says off and starts nothing", async () => {
+	const v = await setup({ holdForget: true });
+	let device = v.type("device");
+	await v.forgetting();
+	await v.type("off"); // answers while the headset is still being forgotten
+	expect(v.shown.seen.at(-1)).toMatchObject({ notice: "Voice off." });
+	v.order({ exit: 0 });
+	await device;
+
+	device = v.type("device");
+	await v.forgetting();
+	await v.session.newSession();
+	await v.notice("the chat changed");
+	v.order({ exit: 0 });
+	await device;
+	expect(v.shown.seen.filter(entry => entry.status)).toEqual([]);
+});
+
+for (const interruption of ["a project move", "a cancelled chat switch"]) {
+	test(`${interruption} during a reply turns voice off and says so`, async () => {
+		const thinking = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const answered = Promise.withResolvers<void>();
+		const speakThrough = () => {
+			release.resolve();
+			return answered.promise;
+		};
+		const v = await setup({
+			reply: async () => {
+				thinking.resolve();
+				await release.promise;
+				return "Spoken reply.";
+			},
+			beforeSwitch: async () => {
+				await speakThrough();
+				return { cancel: true };
+			},
+		});
+		await v.type();
+		const start = await v.started();
+		void say(start, "before").then(
+			() => answered.resolve(),
+			() => answered.resolve(),
+		);
+		await thinking.promise;
+		if (interruption === "a project move") {
+			v.session.holdProjectMoveInput();
+			await speakThrough();
+			v.session.releaseProjectMoveInput();
+		} else expect(await v.session.newSession()).toBe(false);
+		await v.notice("Voice off");
+		expect(v.lastStatus()).toBeNull();
+		expect(v.runs("run").filter(entry => alive(entry.pid))).toEqual([]);
+
+		await v.session.waitForIdle();
+		await v.type();
+		expect(await answer(await say(await v.started(), "again"))).toBe("Spoken reply.");
+	});
+}
 
 for (const [name, change] of [
 	["a new chat", s => s.newSession()],

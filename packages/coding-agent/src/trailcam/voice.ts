@@ -93,9 +93,11 @@ async function quit(child: Child, graceMs: number, termMs = TERM_MS): Promise<vo
 /** `/voice`: talk to this chat through the optional `trailcam-voice` add-on. */
 export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 	const { env: launchEnv = launchCommandEnv, graceMs = 5_000 } = options;
-	/** What the person last asked for; a start that had to wait checks it again. */
-	let wanted = false;
+	/** Where the person asked for voice; unset once it is off. A start that had to wait checks it again. */
+	let asked: ExtensionContext | undefined;
 	let running: Running | undefined;
+	/** Starts run one at a time; turning voice off never waits for them. */
+	let starts: Promise<void> = Promise.resolve();
 
 	const stop = (target: Running): Promise<void> => {
 		target.closing ??= quit(target.child, graceMs).then(() => {
@@ -108,11 +110,11 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 	};
 
 	const turnOff = async (text: string, level: "info" | "warning" | "error" = "info"): Promise<void> => {
-		wanted = false;
-		const target = running;
-		if (!target) return;
-		await stop(target);
-		target.ctx.ui.notify(text, level);
+		const ctx = asked;
+		if (!ctx) return;
+		asked = undefined;
+		if (running) await stop(running);
+		ctx.ui.notify(text, level);
 	};
 
 	const choose = async (target: Running, offered: unknown): Promise<void> => {
@@ -170,12 +172,9 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 		if (!target.closing) await turnOff(ENDED, "warning");
 	};
 
-	const start = (ctx: ExtensionContext, program: string, env: Record<string, string>): void => {
+	const start = async (ctx: ExtensionContext, program: string, env: Record<string, string>): Promise<void> => {
 		const host = bridgeHost(ctx.sessionManager);
-		if (!host?.ready()) {
-			wanted = false;
-			return ctx.ui.notify("Voice cannot attach to this chat right now. Try /voice again.", "warning");
-		}
+		if (!host?.ready()) return turnOff("Voice cannot attach to this chat right now. Try /voice again.", "warning");
 		const token = newBridgeToken();
 		let server: BridgeServer | undefined;
 		try {
@@ -186,6 +185,8 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 				name: "trailcam",
 				host,
 				send: () => Promise.reject(new Error("Voice messages need a binding")),
+				onRebind: () =>
+					void turnOff("Voice off: this chat was about to move or change. Type /voice to start again.", "warning"),
 			});
 			const child = Bun.spawn([program, "run"], { env, stdin: "pipe", stdout: "pipe", stderr: "ignore" });
 			running = { ctx, child, server, dialog: new AbortController() };
@@ -193,11 +194,36 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 			send(child, { type: "start", bridge: `${server.url}v1`, token, binding_id: server.binding });
 			void follow(running);
 		} catch {
-			wanted = false;
-			if (running) void stop(running);
-			else server?.stop();
-			ctx.ui.notify("Voice could not start. Run `trailcam-voice devices` in a terminal to see why.", "error");
+			if (!running) server?.stop();
+			await turnOff("Voice could not start. Run `trailcam-voice devices` in a terminal to see why.", "error");
 		}
+	};
+
+	const turnOn = async (ctx: ExtensionContext, newDevice: boolean): Promise<void> => {
+		if (!asked) return;
+		if (!newDevice && running && !running.closing) return ctx.ui.notify("Voice is already on.", "info");
+		const env = Object.fromEntries(Object.entries(launchEnv()).filter(([name]) => ENV.test(name)));
+		const program = $which(PROGRAM, {
+			PATH: env.PATH ?? "",
+			cache: WhichCachePolicy.Bypass,
+			requireAbsolutePaths: true,
+		});
+		if (!program) return turnOff(MISSING, "warning");
+		if (running) await stop(running);
+		if (newDevice && asked) {
+			const forgotten = await Promise.try(
+				() =>
+					Bun.spawn([program, "forget"], {
+						env,
+						stdin: "ignore",
+						stdout: "ignore",
+						stderr: "ignore",
+						timeout: FORGET_TIMEOUT_MS,
+					}).exited,
+			).catch(() => undefined);
+			if (forgotten !== 0) return turnOff("Voice off: the add-on could not clear the saved headset.", "error");
+		}
+		if (asked) await start(ctx, program, env);
 	};
 
 	// The bridge refuses bound requests while the chat changes, so nothing spoken reaches the next one.
@@ -207,7 +233,7 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 	pi.on("session_tree", changed);
 	pi.on("session_clear", changed);
 	pi.on("session_shutdown", async () => {
-		wanted = false;
+		asked = undefined;
 		if (!running) return;
 		void stop(running);
 		// Trailcam leaves after two seconds; the microphone must not outlive it.
@@ -223,38 +249,15 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 			if (ctx.agent.kind !== "main" || ctx.mode !== "tui" || !ctx.hasUI) return;
 			const word = args.trim();
 			if (!["", "on", "off", "device"].includes(word)) return ctx.ui.notify(usage, "warning");
-			if (word === "off" || (word === "" && wanted)) {
-				wanted = false;
-				return running ? turnOff("Voice off.") : ctx.ui.notify("Voice off.", "info");
+			if (word === "off" || (word === "" && asked)) {
+				asked = undefined;
+				if (running) await stop(running);
+				return ctx.ui.notify("Voice off.", "info");
 			}
-			if (word !== "device" && running && !running.closing) return ctx.ui.notify("Voice is already on.", "info");
-
-			const env = Object.fromEntries(Object.entries(launchEnv()).filter(([name]) => ENV.test(name)));
-			const program = $which(PROGRAM, {
-				PATH: env.PATH ?? "",
-				cache: WhichCachePolicy.Bypass,
-				requireAbsolutePaths: true,
-			});
-			if (!program) return ctx.ui.notify(MISSING, "warning");
-			wanted = true;
-			if (running) await stop(running);
-			if (word === "device" && wanted) {
-				const forgotten = await Promise.try(
-					() =>
-						Bun.spawn([program, "forget"], {
-							env,
-							stdin: "ignore",
-							stdout: "ignore",
-							stderr: "ignore",
-							timeout: FORGET_TIMEOUT_MS,
-						}).exited,
-				).catch(() => undefined);
-				if (forgotten !== 0) {
-					wanted = false;
-					return ctx.ui.notify("Voice off: the add-on could not clear the saved headset.", "error");
-				}
-			}
-			if (wanted && !running) start(ctx, program, env);
+			asked = ctx;
+			const turn = starts.then(() => turnOn(ctx, word === "device"));
+			starts = turn.catch(() => undefined);
+			return turn;
 		},
 	});
 }
