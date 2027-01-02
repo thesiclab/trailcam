@@ -55,17 +55,27 @@ export interface ImprovePlan {
 	minutes: number;
 }
 
+/** `./bench/` and `bench` mean the same folder. */
+function cleanPattern(pattern: string): string {
+	return pattern
+		.trim()
+		.replace(/^(?:\.\/)+/, "")
+		.replace(/\/+$/, "");
+}
+
 /** Validates the planning agent's answer. */
 export function parsePlan(goal: string, data: unknown): ImprovePlan {
 	// Models fill optional fields they don't need with empty text.
 	const given = isRecord(data) ? Object.fromEntries(Object.entries(data).filter(([, value]) => value !== "")) : data;
 	const plan = Plan(given);
 	if (plan instanceof type.errors) throw new Error(`The plan was not usable: ${plan.summary}`);
-	if (plan.files.every(pattern => plan.frozen.includes(pattern))) {
+	const files = plan.files.map(cleanPattern);
+	const frozen = plan.frozen.map(cleanPattern);
+	if (files.every(pattern => frozen.includes(pattern))) {
 		throw new Error("The plan was not usable: it freezes every file it may change.");
 	}
 	// The time a command takes only gets better by going down.
-	return { ...plan, goal, better: plan.score === "seconds" ? "lower" : plan.better };
+	return { ...plan, files, frozen, goal, better: plan.score === "seconds" ? "lower" : plan.better };
 }
 
 /** The plan as the user reads it before the one yes. */
@@ -84,7 +94,8 @@ export function formatPlan(plan: ImprovePlan, uncommitted: boolean): string {
 		...(plan.frozen.length > 0 ? [`Stays as it is: ${plan.frozen.join(", ")}`] : []),
 		`Counts as a win: at least ${plan.minGainPercent}% better`,
 		`Stops after: ${plan.tries} ${plan.tries === 1 ? "try" : "tries"} or ${plan.minutes} ${plan.minutes === 1 ? "minute" : "minutes"}`,
-		"It works in a separate copy and puts wins on a new branch. It never merges or pushes.",
+		`First it runs ${plan.setup ? "the setup, " : ""}the check once and the measurement 4 times. That counts toward the time.`,
+		"It works in separate copies and puts wins on a new branch. It never merges or pushes.",
 		...(uncommitted ? ["Your uncommitted changes are not included: it starts from your last commit."] : []),
 	].join("\n");
 }
@@ -93,6 +104,11 @@ function matches(patterns: readonly string[], file: string): boolean {
 	return patterns.some(
 		pattern => pattern === file || new Bun.Glob(pattern).match(file) || new Bun.Glob(`${pattern}/**`).match(file),
 	);
+}
+
+/** Frozen patterns that match none of `files`: they look like protection and give none. */
+export function emptyFrozen(plan: Pick<ImprovePlan, "frozen">, files: readonly string[]): string[] {
+	return plan.frozen.filter(pattern => !files.some(file => matches([pattern], file)));
 }
 
 /** Changed files the plan does not allow. */

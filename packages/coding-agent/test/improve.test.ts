@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { Settings } from "@thesiclab/trailcam-coding-agent/config/settings";
-import { runImprove } from "@thesiclab/trailcam-coding-agent/improve/index";
+import { runCommand, runImprove } from "@thesiclab/trailcam-coding-agent/improve/index";
 import { type CommandRun, type ImproveDeps, runImproveLoop } from "@thesiclab/trailcam-coding-agent/improve/loop";
 import { type ImprovePlan, outsidePlan, parsePlan } from "@thesiclab/trailcam-coding-agent/improve/plan";
 import * as subagent from "@thesiclab/trailcam-coding-agent/task/structured-subagent";
@@ -136,8 +136,8 @@ describe("/improve in a repository", () => {
 	});
 
 	/** Stands in for the agents: the first answers with the plan, each later one edits its folder. */
-	function agents(edits: ((folder: string) => Promise<unknown>)[]) {
-		const { goal: _goal, ...plan } = PLAN;
+	function agents(edits: ((folder: string) => Promise<unknown>)[], changes: Partial<ImprovePlan> = {}) {
+		const { goal: _goal, ...plan } = { ...PLAN, tries: Math.max(1, edits.length), ...changes };
 		const folders: string[] = [];
 		vi.spyOn(subagent, "runStructuredSubagent").mockImplementation(async ({ session }) => {
 			folders.push(session.cwd);
@@ -182,10 +182,10 @@ describe("/improve in a repository", () => {
 			"Try 3: idea 3, it changed bench/data.txt, which the plan does not allow, discarded",
 			"Try 4: idea 4, 50% better, kept",
 		]);
-		expect(report).toContain("100 bytes before, 50 bytes after: 50% better.");
-		expect(report).toContain("Branch: improve/make-it-smaller at ");
-		expect(await $`git show improve/make-it-smaller:app.txt`.cwd(repo).text()).toBe(`keep${"x".repeat(46)}`);
-		expect(await $`git log --format=%s main..improve/make-it-smaller`.cwd(repo).text()).toBe("idea 4\n");
+		expect(report?.text).toContain("100 bytes before, 50 bytes after: 50% better.");
+		expect(report?.text).toContain("Branch: improve-make-it-smaller at ");
+		expect(await $`git show improve-make-it-smaller:app.txt`.cwd(repo).text()).toBe(`keep${"x".repeat(46)}`);
+		expect(await $`git log --format=%s main..improve-make-it-smaller`.cwd(repo).text()).toBe("idea 4\n");
 
 		expect(await Bun.file(path.join(repo, "app.txt")).text()).toBe("my unsaved work");
 		expect(await $`git status --short`.cwd(repo).text()).toBe(" M app.txt\n");
@@ -193,12 +193,120 @@ describe("/improve in a repository", () => {
 		expect((await $`git worktree list`.cwd(repo).text()).trim().split("\n")).toHaveLength(1);
 	});
 
+	/** Runs to the end with a yes; returns the try lines and the report. */
+	async function improve() {
+		const lines: string[] = [];
+		const ui = { approve: async () => true, onTry: (line: string) => lines.push(line) };
+		const report = await runImprove(session(), PLAN.goal, ui, new AbortController().signal);
+		return { lines, report };
+	}
+
+	it("protects a frozen folder written as bench/ and refuses a frozen pattern that matches nothing", async () => {
+		agents([folder => Bun.write(path.join(folder, "bench/data.txt"), "")], { files: ["**"], frozen: ["./bench/"] });
+		expect((await improve()).lines).toEqual([
+			"Try 1: idea 1, it changed bench/data.txt, which the plan does not allow, discarded",
+		]);
+		agents([], { frozen: ["*.test.ts"], tries: 1 });
+		await expect(improve()).rejects.toThrow("it freezes *.test.ts, which matches no file");
+	});
+
+	it("sets up every measured commit again, so an old install cannot hide a broken one", async () => {
+		await Bun.write(path.join(repo, ".gitignore"), "installed\n");
+		await Bun.write(path.join(repo, "dep.txt"), "works");
+		await $`git add -A && git commit -qm two`.cwd(repo);
+		agents([folder => Bun.write(path.join(folder, "dep.txt"), "broken").then(() => write("keep")(folder))], {
+			setup: "cp dep.txt installed",
+			check: "grep -q works installed",
+			files: ["app.txt", "dep.txt"],
+		});
+		expect((await improve()).lines).toEqual(["Try 1: idea 1, the check failed, discarded"]);
+	});
+
+	it("keeps an agent's own Git commands out of the user's repository", async () => {
+		await Bun.write(path.join(repo, "app.txt"), "my stash");
+		await $`git stash -q`.cwd(repo);
+		const refs = () => $`git for-each-ref refs/heads/main refs/stash refs/tags refs/heads/mine`.cwd(repo).text();
+		const before = await refs();
+		agents([
+			async folder => {
+				await write("half an idea")(folder);
+				await $`git stash -q`.cwd(folder);
+				await write("keep")(folder);
+				await $`git checkout -q -b mine && git -c tag.gpgSign=false tag mine-1 && git commit -qam own && git branch -f main mine`.cwd(
+					folder,
+				);
+			},
+		]);
+		expect((await improve()).lines).toEqual(["Try 1: idea 1, 96% better, kept"]);
+		expect(await refs()).toBe(before);
+		expect(await $`git log --format=%s main..improve-make-it-smaller`.cwd(repo).text()).toBe("idea 1\n");
+	});
+
+	it("keeps a later win on a new branch when the user moved the first one", async () => {
+		agents([
+			write(`keep${"x".repeat(46)}`),
+			async folder => {
+				await $`git branch -f improve-make-it-smaller main`.cwd(repo).quiet();
+				await write("keep")(folder);
+			},
+		]);
+		const { report } = await improve();
+		expect(report?.branch).toBe("improve-make-it-smaller-2");
+		expect(await $`git show improve-make-it-smaller-2:app.txt`.cwd(repo).text()).toBe("keep");
+		expect(await $`git rev-parse improve-make-it-smaller`.cwd(repo).text()).toBe(
+			await $`git rev-parse main`.cwd(repo).text(),
+		);
+	});
+
+	it("goes on after a failed agent and a link, and still reports when a copy cannot be removed", async () => {
+		await Bun.write(path.join(repo, ".gitignore"), "locked\n");
+		await $`git add -A && git commit -qm two`.cwd(repo);
+		let locked = "";
+		agents([
+			async () => {
+				throw new Error("provider is down");
+			},
+			async folder => {
+				await fs.rm(path.join(folder, "app.txt"));
+				await fs.symlink("/etc/hostname", path.join(folder, "app.txt"));
+			},
+			async folder => {
+				locked = path.join(folder, "locked");
+				await Bun.write(path.join(locked, "file"), "x");
+				await fs.chmod(locked, 0o555);
+				await write("keep")(folder);
+			},
+		]);
+		try {
+			const { lines, report } = await improve();
+			expect(lines).toEqual([
+				"Try 1: no change, the agent failed (provider is down), discarded",
+				"Try 2: idea 2, it turned app.txt into a link or a folder, discarded",
+				"Try 3: idea 3, 96% better, kept",
+			]);
+			expect(report?.text).toContain("Could not remove a copy");
+			expect(report?.branch).toBe("improve-make-it-smaller");
+		} finally {
+			await fs.chmod(locked, 0o755);
+		}
+	});
+
+	it("never counts a command that outlives its time as passed, and ends what it left running", async () => {
+		const run = (command: string, timeout?: number) =>
+			runCommand(Settings.isolated({}), repo, command, new AbortController().signal, timeout);
+		expect(await run("sleep 30 & exit 0", 500)).toMatchObject({ ok: false, timedOut: true });
+		const { ok, stdout } = await run("sleep 30 > /dev/null 2>&1 & echo $!");
+		expect(ok).toBe(true);
+		await Bun.sleep(50);
+		expect(() => process.kill(Number(stdout.trim()), 0)).toThrow();
+	});
+
 	it("leaves nothing behind when the user says no", async () => {
 		const folders = agents([]);
 		const ui = { approve: async () => false, onTry: () => {} };
 		expect(await runImprove(session(), PLAN.goal, ui, new AbortController().signal)).toBeUndefined();
 		expect(folders).toHaveLength(1);
-		expect(await $`git branch --list "improve/*"`.cwd(repo).text()).toBe("");
+		expect(await $`git branch --list "improve*"`.cwd(repo).text()).toBe("");
 		expect((await $`git worktree list`.cwd(repo).text()).trim().split("\n")).toHaveLength(1);
 	});
 });

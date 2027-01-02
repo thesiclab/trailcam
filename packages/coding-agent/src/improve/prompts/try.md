@@ -8,6 +8,9 @@
 
 Goal: **{{goal}}**
 
+{% if setup %}
+- Your copy is fresh. Prepare it first: `{{setup}}`
+{% endif %}
 - Measured with: `{{measure}}` ({{better}} is better)
 - Must still pass: `{{check}}`
 - May change: {{files}}

@@ -16,24 +16,18 @@ export class ImproveCommandController {
 		const manager = session.asyncJobManager;
 		if (!goal) return this.ctx.showStatus(USAGE);
 		if (goal === "stop") {
-			const stopped = this.#jobId !== undefined && manager?.cancel(this.#jobId);
+			if (!this.#jobId) return this.ctx.showStatus("No /improve is running.");
+			const stopped = manager?.cancel(this.#jobId);
 			return this.ctx.showStatus(
-				stopped ? "Stopping /improve. Kept wins stay on its branch." : "No /improve is running.",
+				stopped ? "Stopping /improve. Kept wins stay on its branch." : "/improve is still stopping.",
 			);
 		}
-		if (this.#jobId) return this.ctx.showStatus("An /improve run is already going. /improve stop ends it.");
+		if (this.#jobId) return this.ctx.showStatus("An /improve run is still going. /improve stop ends it.");
 		if (this.ctx.planModeEnabled) return this.ctx.showWarning("/improve changes code. Leave plan mode first.");
 		const tools = session.toolSession;
 		if (!manager || !tools) return this.ctx.showError("/improve needs background jobs, and they are off.");
 
-		const show = (text: string) =>
-			session.sendCustomMessage({
-				customType: "improve",
-				content: text,
-				display: true,
-				excludeFromContext: true,
-				attribution: "agent",
-			});
+		const chat = session.sessionManager.getSessionId();
 		try {
 			this.#jobId = manager.register(
 				"task",
@@ -53,13 +47,24 @@ export class ImproveCommandController {
 							signal,
 						);
 						if (!report) return "Not started.";
-						await show(report);
+						if (session.sessionManager.getSessionId() !== chat) {
+							const wins = report.branch ? `Its wins are on ${report.branch}.` : "Nothing was kept.";
+							this.ctx.showStatus(`/improve ended with the chat it ran in. ${wins}`, { collapse: false });
+							return report.text;
+						}
+						await session.sendCustomMessage({
+							customType: "improve",
+							content: report.text,
+							display: true,
+							excludeFromContext: true,
+							attribution: "agent",
+						});
 						// The agent gets the report too, without a turn of its own.
 						await session.sendCustomMessage(
-							{ customType: "improve-report", content: report, display: false, attribution: "agent" },
+							{ customType: "improve-report", content: report.text, display: false, attribution: "agent" },
 							{ deliverAs: "nextTurn" },
 						);
-						return report;
+						return report.text;
 					} catch (error) {
 						if (!signal.aborted) {
 							this.ctx.showError(`/improve ended: ${error instanceof Error ? error.message : String(error)}`);
