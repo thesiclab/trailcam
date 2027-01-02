@@ -11,7 +11,7 @@ pipx install git+https://github.com/thesiclab/trailcam-voice
 trailcam-voice setup
 ```
 
-`setup` downloads the speech models. The repository is private for now, so you need access to it.
+`setup` downloads the speech models.
 
 ## First use
 
