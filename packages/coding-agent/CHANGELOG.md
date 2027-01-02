@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- When a question from one of Trailcam's hooks pops up while you type, your keys stay with your draft until you pause for half a second. Enter at the end of a sentence you are still typing no longer answers the question. [#795](https://github.com/thesiclab/trailcam/issues/795)
 - Chats that the agent opens with `new_chat` start in the background and no longer take over the screen. The agent can open several in a row ([#921](https://github.com/thesiclab/trailcam/issues/921)).
 
 ## [7.0.0] - 2026-12-30
