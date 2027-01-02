@@ -3321,7 +3321,11 @@ export class InteractiveMode implements InteractiveModeContext {
 		// Signals and uncaught exceptions share Ctrl+C's promise-memoized teardown: save the draft, dispose the
 		// session (session_shutdown, async jobs, kernels) instead of orphaning processes (#4080).
 		this.#signalTeardown = createSessionTeardown({
-			getDraftText: () => richTextToPlainCopy(obfuscateRichText(this.composer.richText(), this.session.obfuscator)),
+			getDraftText: () =>
+				[...this.#inputController.heldDrafts(), this.composer.richText()]
+					.map(draft => richTextToPlainCopy(obfuscateRichText(draft, this.session.obfuscator)))
+					.filter(text => text.length > 0)
+					.join("\n\n"),
 			beginDispose: () => {
 				this.#closeAttempt?.abort();
 				this.session.beginDispose();
@@ -4565,13 +4569,19 @@ export class InteractiveMode implements InteractiveModeContext {
 			const images = [...restored.images, ...composer.pendingImages];
 			const links = [...restored.images.map((_, i) => restored.links?.[i]), ...composer.pendingImageLinks];
 			this.rebuildChatFromMessages();
-			composer.setRichText(
-				later.length
-					? [restored.richText, "\n", shiftImageAtoms(later, restored.images.length)]
-					: restored.richText,
-				images,
-				links,
-			);
+			if (this.focusedAgentId) {
+				this.#inputController.holdForMain([
+					{ text: submission.text, richText: restored.richText, images: [...restored.images] },
+				]);
+			} else {
+				composer.setRichText(
+					later.length
+						? [restored.richText, "\n", shiftImageAtoms(later, restored.images.length)]
+						: restored.richText,
+					images,
+					links,
+				);
+			}
 		}
 		this.updateEditorBorderColor();
 		return true;
@@ -4627,6 +4637,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		if (this.#btwController.reclaimDroppedPrompt(prompt)) return;
 		// The rebuild drops transient notices, including the one that refused this prompt.
 		if (prompt.reason) this.showError(prompt.reason);
+		if (this.focusedAgentId) {
+			const { richText, images } = recoveredPrompt(prompt);
+			const { text, replyTo, audios } = prompt;
+			this.#inputController.holdForMain([{ text, richText, images: [...images], replyTo, audios }], { first: true });
+			return;
+		}
 		// The drop arrives asynchronously: never clobber a draft typed meanwhile.
 		if (!this.composer.text().trim() && !this.composer.pendingImages.length && !this.composer.pendingAudios.length) {
 			const restored = recoveredPrompt(prompt);
@@ -9280,6 +9296,10 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	stopTurn(): Promise<void> {
 		return this.#inputController.stopTurn();
+	}
+
+	restoreHeldInput(): void {
+		this.#inputController.restoreHeldInput();
 	}
 
 	restoreCompactionQueueToEditor(status?: string): void {

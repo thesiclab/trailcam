@@ -309,6 +309,7 @@ export class SessionFocusController {
 			if (generation !== this.#attachGeneration) return;
 			this.ctx.updatePendingMessagesDisplay();
 			this.ctx.updateEditorBorderColor();
+			if (target === this.ctx.session) this.ctx.restoreHeldInput();
 			this.#reportViewChange(target);
 		} catch (error) {
 			if (generation === this.#attachGeneration) {
@@ -324,7 +325,7 @@ export class SessionFocusController {
 							"Focus attachment and main-session recovery both failed",
 						);
 					}
-				}
+				} else this.ctx.restoreHeldInput(); // the editor writes to main again, whatever the replay shows
 			}
 			throw error;
 		}

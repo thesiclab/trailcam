@@ -432,6 +432,12 @@ export class ExtensionUiController {
 			session,
 			() => this.ctx.session === session && !this.ctx.collabGuest,
 			() => this.ctx.stopTurn(),
+			() => {
+				if (!this.ctx.loopModeEnabled || !this.ctx.loopPrompt) return false;
+				this.ctx.pauseLoop();
+				this.ctx.cancelPendingSubmission();
+				return true;
+			},
 		);
 		const actions: ExtensionActions = {
 			sendMessage: this.#sendExtensionMessage,

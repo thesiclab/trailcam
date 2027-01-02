@@ -324,6 +324,7 @@ async function createShutdownHost() {
 			syncComposerShape() {},
 			syncExtensionLinks() {},
 			session: {
+				sessionManager: SessionManager.inMemory(),
 				extensionRunner: runner,
 				get isStreaming() {
 					return state.streaming;

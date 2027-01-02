@@ -892,6 +892,8 @@ export interface InteractiveModeContext {
 	restoreCompactionQueueToEditor(status?: string): void;
 	/** Stop the main turn as Esc does, for a bridge client; resolves once the turn has settled. */
 	stopTurn(): Promise<void>;
+	/** The main view is back: return the main-chat input held while a subagent was viewed. */
+	restoreHeldInput(): void;
 	/** Resolves once submissions reached the session (admission or pending-submission hand-off) or finished locally. */
 	waitForSubmissionDispatches(): Promise<void>;
 	/** True while a foreground submission is accepted but not yet handed to the session. */

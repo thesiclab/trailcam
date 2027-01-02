@@ -1794,6 +1794,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	 *  incremented, so `isStreaming` alone cannot tell a host that a submission is admitted. */
 	#admittedSubmissionCount = 0;
 	#admittedSubmissionsSettled: PromiseWithResolvers<void> | undefined;
+	/** Tells one turn from the next for {@link interruptibleTurn}: changes when a turn begins, or ends before its model run. */
+	#turnSequence = 0;
 	/** Steers accepted but still being prepared (mentions, images) before they reach the agent queue. */
 	readonly #preparingSteers = new Set<Promise<void>>();
 	#promptGeneration = 0;
@@ -1928,6 +1930,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 	}
 
 	#beginInFlight(): number {
+		if (!this.interruptibleTurn) this.#turnSequence++;
 		this.#promptInFlightCount++;
 		if (this.#promptInFlightCount === 1) {
 			this.#acquirePowerAssertion();
@@ -4774,6 +4777,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	async #admitSubmission<T>(work: () => Promise<T>): Promise<T> {
 		while (this.#projectMoveInput) await this.#projectMoveInput.promise;
+		if (!this.interruptibleTurn) this.#turnSequence++;
 		this.#admittedSubmissionCount++;
 		try {
 			if (this.hasPendingDeferredExtensions) await this.loadDeferredExtensions();
@@ -10910,16 +10914,19 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 
 	/**
 	 * The turn an interrupt would stop now: from a prompt's admission through its setup, model loops and
-	 * retry waits. A run that only waits for background work has none. Every interrupt changes `generation`.
+	 * retry waits. A run that only waits for background work has none. `key` differs for every turn, and
+	 * changes with every interrupt.
 	 */
-	get interruptibleTurn(): { generation: number; stopping: boolean } | undefined {
+	get interruptibleTurn(): { key: string; stopping: boolean } | undefined {
 		const working =
 			this.isStreaming ||
 			this.hasAdmittedSubmission ||
 			this.isCompacting ||
 			this.isRetrying ||
 			(this.#runActive && this.#postPromptTasks.size > 0);
-		return working ? { generation: this.#promptGeneration, stopping: this.#abortInProgress } : undefined;
+		return working
+			? { key: `${this.#promptGeneration}:${this.#turnSequence}`, stopping: this.#abortInProgress }
+			: undefined;
 	}
 
 	/** Like a typed prompt but fail instead of queueing, waiting for another turn, or restoring it to the editor. */
@@ -12056,6 +12063,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		// deliberately do not claim it.
 		const generation = this.#promptGeneration;
 		this.#promptSequence++;
+		let dispatched = false;
 		const setupAbort = new AbortController();
 		this.#promptSetupAbortController = setupAbort;
 		try {
@@ -12372,6 +12380,7 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 					this.#promptPreludes.set(prelude, true);
 				}
 			}
+			dispatched = true;
 			try {
 				if (options?.bound) {
 					options.bound.onDispatch(message);
@@ -12398,6 +12407,8 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 			}
 			return true;
 		} finally {
+			// Input queued behind this setup starts a turn of its own.
+			if (!dispatched && !this.agent.state.isStreaming) this.#turnSequence++;
 			// The per-turn before_agent_start override lives only for this turn.
 			this.#tools.clearTurnSystemPromptOverride();
 			this.#usagePreflightReadyForNextModelCall = false;

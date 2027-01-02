@@ -56,7 +56,7 @@ function makeHarness(
 		pending: [] as string[][],
 		extension: [] as unknown[],
 	};
-	const counts = { clearUi: 0, resetAnchors: 0, render: 0, unsubscribe: 0, asyncWait: 0 };
+	const counts = { clearUi: 0, resetAnchors: 0, render: 0, unsubscribe: 0, asyncWait: 0, restoreHeld: 0 };
 	let extensionListener: (() => void) | undefined;
 	Object.assign(main.session, {
 		extensionRunner: {
@@ -109,6 +109,7 @@ function makeHarness(
 		reloadTodos: async (source?: AgentSession) => log.reloadTodos.push(source ?? main.session),
 		updatePendingMessagesDisplay: () => log.pending.push([...ctx.viewSession.getQueuedMessages().steering]),
 		updateEditorBorderColor() {},
+		restoreHeldInput: () => void counts.restoreHeld++,
 		syncIdleMaintenanceView() {},
 		showStatus() {},
 		collabGuest: undefined,
@@ -178,6 +179,19 @@ describe("SessionFocusController", () => {
 		expect(h.log.setSession.at(-1)).toEqual([h.main.session, undefined]);
 		expect(h.log.reloadTodos).toEqual([worker.session, h.main.session]);
 		expect(h.log.pending.at(-1)).toEqual(["main steer alpha"]);
+	});
+
+	it("returns held main-chat input even when the main view fails to redraw", async () => {
+		const h = makeHarness({
+			render: n => {
+				if (n === 2) throw new Error("main replay failed");
+			},
+		});
+		h.sub("Worker");
+		await h.controller.focusAgent("Worker");
+		expect(h.counts.restoreHeld).toBe(0);
+		await expect(h.controller.unfocus()).rejects.toThrow("main replay failed");
+		expect(h.counts.restoreHeld).toBe(1);
 	});
 
 	it("returning to a main session whose run awaits outside work keeps it running, not idle", async () => {
