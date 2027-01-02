@@ -291,6 +291,7 @@ import { OmfgController } from "./controllers/omfg-controller";
 import { SelectorController } from "./controllers/selector-controller";
 import { SessionFocusController } from "./controllers/session-focus-controller";
 import { SSHCommandController } from "./controllers/ssh-command-controller";
+import { ImproveCommandController } from "./controllers/improve-command-controller";
 import { TanCommandController } from "./controllers/tan-command-controller";
 import { TodoCommandController } from "./controllers/todo-command-controller";
 import { evaluateLoopCondition, type LoopConditionVerdict } from "./loop-condition";
@@ -369,7 +370,7 @@ import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { closedSources, changeSource } from "../session/source-closure";
 import { workingMemory } from "../session/working-memory";
 import { MemoryPage } from "../ui/scene/memory-page";
-import { Places, type Stand } from "../ui/scene/page";
+import { ARROW_STEPS, CHAT_STEPS, Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { isFreshWorkspaceMember, isWorkspaceMember } from "./interactive/workspace-screen";
@@ -1685,6 +1686,7 @@ export class InteractiveMode implements InteractiveModeContext {
 	readonly #btwController: BtwController;
 	readonly #tanCommandController: TanCommandController;
 	readonly #omfgController: OmfgController;
+	readonly #improveController: ImproveCommandController;
 	readonly #cleanseController: CleanseCommandController;
 	readonly #commandController: CommandController;
 	readonly #todoCommandController: TodoCommandController;
@@ -2086,6 +2088,9 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.places.set(this.#places);
 		this.#frame.onPageKey = key => {
 			if (key.kind === "release" || this.#tutorial.peek()) return;
+			// An arrow that Item 17 uses as a shortcut stays its own on its page.
+			if (ARROW_STEPS[key.id] && this.#places.place() === "item17" && this.#inputController.runItem17Shortcut(key))
+				return;
 			if (this.#workspaceKey(key) || this.#places.navigate(key) || this.#places.key(key) || this.#foldWoods(key))
 				return;
 			if (this.#places.place() === "item17" && this.#inputController.runItem17Shortcut(key)) return;
@@ -2121,7 +2126,7 @@ export class InteractiveMode implements InteractiveModeContext {
 					this.splitToolDetails &&
 					!this.shell.overlays.ownsKeyboard() &&
 					(this.#workspaceKey(key) ||
-						this.#places.navigate(key) ||
+						this.#navigate(key) ||
 						(untrack(this.#places.place) === "chat"
 							? this.#details.key(key, this.shell.size().columns)
 							: this.#places.key(key)) ||
@@ -2313,6 +2318,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#btwController = new BtwController(this);
 		this.#tanCommandController = new TanCommandController(this);
 		this.#omfgController = new OmfgController(this);
+		this.#improveController = new ImproveCommandController(this);
 		this.#cleanseController = new CleanseCommandController(this);
 		this.#extensionUiController = new ExtensionUiController(this);
 		this.#extensionUiController.changes = {
@@ -2779,7 +2785,14 @@ export class InteractiveMode implements InteractiveModeContext {
 				)
 					return false;
 				if (this.#workspaceKey(event.key)) return true;
-				return (event.key.id === "shift+f7" || event.key.id === "shift+f8") && this.#places.navigate(event.key);
+				// An open picker uses the arrows itself, and the input has its own handler for them.
+				if (ARROW_STEPS[event.key.id])
+					return (
+						!this.shell.overlays.ownsKeyboard() &&
+						this.shell.focused() !== this.composer.field &&
+						this.#navigate(event.key)
+					);
+				return CHAT_STEPS[event.key.id] !== undefined && this.#places.navigate(event.key);
 			}),
 		);
 		const updateRun = () => this.#liveRun.set(this.session.hasPendingWake);
@@ -3373,6 +3386,16 @@ export class InteractiveMode implements InteractiveModeContext {
 
 		this.#inputController.setupKeyHandlers();
 		this.#inputController.setupEditorSubmitHandler();
+		// The input would move by word with these; on the split screen they switch chats and tabs instead.
+		// Added after the app's and extensions' shortcuts, so a key the user bound to one of those keeps it.
+		this.composer.addKeyHandler(
+			key =>
+				ARROW_STEPS[key.id] === true &&
+				!this.#tutorial.peek() &&
+				this.splitToolDetails &&
+				!this.shell.overlays.ownsKeyboard() &&
+				this.#navigate(key),
+		);
 		this.#frame.releaseStartupInput({ replay: true });
 		if (this.#eventBus) {
 			this.#observerRegistry.subscribeToEventBus(this.#eventBus, this.#subagentEventBus ?? this.#eventBus);
@@ -8179,6 +8202,25 @@ export class InteractiveMode implements InteractiveModeContext {
 		);
 	}
 
+	/** Switch chat or tab, unless the user gave this arrow to an app action or an extension. */
+	#navigate(key: KeyEvent): boolean {
+		if (ARROW_STEPS[key.id] && this.#inputController.claimsKey(key)) return false;
+		return this.#places.navigate(key);
+	}
+
+	stepAway(key: KeyEvent): boolean {
+		if (
+			!ARROW_STEPS[key.id] ||
+			this.#tutorial.peek() ||
+			!this.splitToolDetails ||
+			this.shell.overlays.ownsKeyboard() ||
+			this.#inputController.claimsKey(key)
+		)
+			return false;
+		this.#places.navigate(key);
+		return true;
+	}
+
 	interceptInput(handler: InputInterceptor): () => void {
 		return this.shell.interceptInput(handler);
 	}
@@ -9443,6 +9485,10 @@ export class InteractiveMode implements InteractiveModeContext {
 
 	handleOmfgEscape(): boolean {
 		return this.#omfgController.handleEscape();
+	}
+
+	handleImproveCommand(args: string): Promise<void> {
+		return this.#improveController.start(args);
 	}
 
 	handleCleanseCommand(args: string): Promise<void> {

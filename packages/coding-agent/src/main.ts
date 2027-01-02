@@ -173,6 +173,7 @@ import { untrusted } from "./trailcam/trust-banner";
 import { isFreshTutorialLaunch } from "./trailcam/tutorial-launch";
 import { upgradeFrom2 } from "./trailcam/upgrade";
 import { startTrailcamUpdateChecks } from "./trailcam/update-notice";
+import { voice } from "./trailcam/voice";
 import { formatTrailcamVersion, TRAILCAM_VERSION } from "./trailcam/version";
 import type { LspStartupServerInfo } from "./tools";
 import { getChangelogPath, readLastChangelogVersion, resolveStartupChangelogForDisplay } from "./utils/changelog";
@@ -2372,6 +2373,7 @@ export async function runRootCommand(
 			enableHooks(getAgentDir(), isInteractive);
 			startupTopLevelExtensions = [
 				bridge,
+				voice,
 				doctor,
 				inbox,
 				kiosk,

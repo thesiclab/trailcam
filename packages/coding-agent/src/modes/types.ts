@@ -499,6 +499,8 @@ export interface InteractiveModeContext {
 	 * double-tap detection, enhanced paste). `shell.input(event)` routes an event the same way.
 	 */
 	interceptInput(handler: InputInterceptor): () => void;
+	/** On the split screen, switch chat or tab with an arrow key; true when the key was taken. */
+	stepAway?(key: KeyEvent): boolean;
 	/** A covered dialog and its guarded draft must not consume the board's input. */
 	readonly pageCoversDialog?: boolean;
 	/** A workspace tab has replaced Chat and its conversation editor. */
@@ -1213,6 +1215,7 @@ export interface InteractiveModeContext {
 	handleOmfgCommand(complaint: string): Promise<void>;
 	hasActiveOmfg(): boolean;
 	handleOmfgEscape(): boolean;
+	handleImproveCommand(args: string): Promise<void>;
 	handleCleanseCommand(args: string): Promise<void>;
 	hasActiveCleanse(): boolean;
 	handleCleanseEscape(): boolean;

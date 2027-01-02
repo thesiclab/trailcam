@@ -28,6 +28,29 @@ export function hasTabOnlyFooter(place: Place): boolean {
 	return place === "kiosk" || place === "item17";
 }
 
+/** Keys that step through the chats in the forest. */
+export const CHAT_STEPS: Readonly<Record<string, -1 | 1>> = {
+	"alt+left": -1,
+	"alt+right": 1,
+	"shift+f7": -1,
+	"shift+f8": 1,
+};
+/** Keys that step through the tabs. */
+export const TAB_STEPS: Readonly<Record<string, -1 | 1>> = {
+	"ctrl+left": -1,
+	"ctrl+right": 1,
+	"shift+f2": -1,
+	f2: 1,
+};
+
+/** The steps that are also editing keys: a text field or a picker may want them. */
+export const ARROW_STEPS: Readonly<Record<string, true>> = {
+	"alt+left": true,
+	"alt+right": true,
+	"ctrl+left": true,
+	"ctrl+right": true,
+};
+
 /** Widest line of text: longer ones are hard to read. */
 const MEASURE = 100;
 /** From this many columns the chat and the tool calls stand side by side; below, one takes the other's place. */
@@ -157,16 +180,18 @@ export class Places {
 	/** The keys that move between places, from anywhere. */
 	navigate(key: KeyEvent): boolean {
 		if (key.kind === "release") return false;
-		if (["chat", "memory"].includes(this.#place.peek()) && (key.id === "shift+f7" || key.id === "shift+f8")) {
+		const chatStep = CHAT_STEPS[key.id];
+		const tabStep = TAB_STEPS[key.id];
+		if (chatStep && ["chat", "memory"].includes(this.#place.peek())) {
 			const stand = this.conversations;
 			if (!stand) return false;
-			const next = stand.picked() + (key.id === "shift+f7" ? -1 : 1);
+			const next = stand.picked() + chatStep;
 			if (next >= 0 && next < stand.count()) stand.pick(next);
 			return true;
 		}
 		if (key.id === "f4") this.go(this.#place.peek() === "home" ? "chat" : "home");
-		else if (key.id === "f2" || key.id === "shift+f2") {
-			const at = PLACES.indexOf(this.#place.peek()) + (key.id === "f2" ? 1 : PLACES.length - 1);
+		else if (tabStep) {
+			const at = PLACES.indexOf(this.#place.peek()) + tabStep + PLACES.length;
 			this.go(PLACES[at % PLACES.length]!);
 		} else return false;
 		return true;
@@ -186,9 +211,11 @@ export class Places {
 			case "f7":
 			case "f8":
 			case "shift+f7":
-			case "shift+f8": {
+			case "shift+f8":
+			case "alt+left":
+			case "alt+right": {
 				if (page === this.pages.memory) return false;
-				const by = id.endsWith("f7") ? -1 : 1;
+				const by = CHAT_STEPS[id] ?? (id === "f7" ? -1 : 1);
 				const count = stand.count();
 				const next = stand.picked() + by;
 				if (count > 0) stand.pick(Math.max(0, Math.min(count - 1, next)));

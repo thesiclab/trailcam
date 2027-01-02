@@ -112,6 +112,13 @@ interface BridgeHost {
 }
 
 const hosts = new WeakMap<ExtensionContext["sessionManager"], BridgeHost>();
+/** Messages sent with a binding. Another server on the same chat must not take one for its own queued text. */
+const boundMessages = new WeakSet<AgentMessage>();
+
+/** The chat that {@link bindBridgeSession} registered for this session manager. */
+export function bridgeHost(sessionManager: ExtensionContext["sessionManager"]): BridgeHost | undefined {
+	return hosts.get(sessionManager);
+}
 
 /** Install the native owner, not a lookup of whichever chat is focused when HTTP arrives. */
 export function bindBridgeSession(
@@ -130,6 +137,7 @@ export function bindBridgeSession(
 				.sendBoundPrompt(text, {
 					current,
 					onDispatch: message => {
+						boundMessages.add(message);
 						onDispatch(message);
 						claimed.resolve();
 					},
@@ -154,6 +162,8 @@ export interface BridgeServerOptions {
 	host?: BridgeHost;
 	/** Queue a user message into the running session; rejects when the session drops it. */
 	send: (text: string) => Promise<void>;
+	/** The binding was replaced: whoever holds the old one is refused from now on. */
+	onRebind?: () => void;
 }
 
 /** The OpenAI-compatible server plus the session events that feed its replies. */
@@ -197,6 +207,10 @@ export class BridgeServer {
 		return this.#options.name;
 	}
 
+	get binding(): string {
+		return this.#binding;
+	}
+
 	get shortBinding(): string {
 		return this.#binding.slice(0, 8);
 	}
@@ -225,6 +239,7 @@ export class BridgeServer {
 			pending.reply.end(true);
 			return false;
 		});
+		this.#options.onRebind?.();
 	}
 
 	#ready(): boolean {
@@ -275,7 +290,7 @@ export class BridgeServer {
 		const index =
 			bound >= 0
 				? bound
-				: messageText(message.content).startsWith(BRIDGE_PREFIX)
+				: !boundMessages.has(message) && messageText(message.content).startsWith(BRIDGE_PREFIX)
 					? this.#waiting.findIndex(p => !p.binding)
 					: -1;
 		if (index >= 0) [this.#current] = this.#waiting.splice(index, 1);

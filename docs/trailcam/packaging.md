@@ -12,14 +12,16 @@ Trailcam needs Bun on `PATH`. See [trailcam.sh](https://trailcam.sh) for other i
 
 ## Highlights
 
-- [**Live chats**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#live-chats): In the default fullscreen view, press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another session. Click a tree or use **Shift+F7** and **Shift+F8** to switch. Each chat keeps its own draft, history, tool activity and pending questions.
+- [**Live chats**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#live-chats): In the default fullscreen view, press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another session. Click a tree or use **Alt+←/→** to switch. Each chat keeps its own draft, history, tool activity and pending questions.
 - [**Split screen**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#default-look): Chat on one side, live tool details on the other.
 - [**In-app approvals**](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window.
 - [**Item 17**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.
+- [**Improve**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/improve.md): Give `/improve` a goal you can measure, such as faster tests. It tries changes in a separate copy and keeps only measured wins on a new branch.
 - [**Built-in guards**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/guards.md): Secret guard, output redaction, the [classic GitHub token block](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md#github-tokens), and the [access map](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#the-access-map). The agent says what it can and cannot do now.
 - [**Hooks**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/hooks.md): Switch the shipped guards on or off and run your own commands and modules at seven moments of a session. `/hooks` lists them all.
 - [**Essence**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/essence.md): Memory carries across sessions. Trailcam looks up relevant notes as it works, before actions and when tools fail. On by default when the Essence companion is installed.
 - **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/bridge.md). Use [`/inbox`](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
+- [**Voice**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/voice.md): Type `/voice` in a chat, talk, and hear the answer. An optional add-on for a Linux desktop, with local speech by default.
 - [**Hermes room**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/room.md): Pair your personal Hermes agent with the terminal, address either agent or both, and see the shared replies in Trailcam.
 
 ## Build the tarball

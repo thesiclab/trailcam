@@ -141,6 +141,18 @@ test.skipIf(process.platform === "win32")(
 					await see(isAt, label);
 					expect(photoRows(text())).toBe(expected);
 				};
+				key("kept words");
+				await see(s => s.includes("kept words"), "draft");
+				await step("\x1b[1;3D", s => chat("Cedar", s) && !s.includes("kept words"), "Alt+Left previous chat");
+				await step("\x1b[1;3C", s => chat("Birch", s) && s.includes("kept words"), "Alt+Right next chat");
+				await step(
+					"\x1b[1;5C",
+					s => s.includes("Waiting on you") && s.includes("In flight"),
+					"Ctrl+Right next tab",
+				);
+				await step("\x1b[1;5D", s => chat("Birch", s) && s.includes("kept words"), "Ctrl+Left previous tab");
+				key("\x15"); // Ctrl+U
+				await see(s => !s.includes("kept words"), "cleared draft");
 				await step("\x1b[18;2~", s => chat("Cedar", s), "Shift+F7 previous chat");
 				await step("\x1b[19;2~", s => chat("Birch", s), "Shift+F8 next chat");
 				await step("\x1bOQ", s => s.includes("Waiting on you") && s.includes("In flight"), "F2 next place");

@@ -386,7 +386,7 @@ describe("the keys at the bottom", () => {
 		typing.set("draft");
 		term.render();
 		expect(text()).toContain("Enter send");
-		expect(text()).toContain("Shift+F7/F8 switch chats");
+		expect(text()).toContain("Alt+←/→ switch chats");
 		expect(text()).toContain("Shift+F5 new chat");
 		place.set("helpers");
 		typing.set("page");
@@ -394,8 +394,8 @@ describe("the keys at the bottom", () => {
 		expect(text()).toContain("F7/F8 previous or next");
 		expect(text()).toContain("Enter show its chat");
 		expect(height).toBeGreaterThan(0);
-		const row = term.screen().findIndex(line => line.includes("F2 next tab"));
-		term.mouse({ row, col: term.screen()[row]!.indexOf("F2"), button: "left", action: "press", mods: [] });
+		const row = term.screen().findIndex(line => line.includes("Ctrl+←/→ switch tabs"));
+		term.mouse({ row, col: term.screen()[row]!.indexOf("Ctrl+←/→"), button: "left", action: "press", mods: [] });
 		expect(pressed).toEqual(["shift+f5", "f2"]);
 	});
 });
