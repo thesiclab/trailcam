@@ -4,6 +4,7 @@
 
 ### Added
 
+- `/improve <goal>` tries one change at a time toward something you can measure, such as faster tests, and keeps only real gains on a new branch. You approve one plan, then it works in the background in a separate copy until a limit. `/improve stop` ends it early. [#730](https://github.com/thesiclab/trailcam/issues/730)
 - A `/bridge` client can attach to one chat and stop its current turn. A message sent to an attached chat that is busy is refused instead of queued. [#738](https://github.com/thesiclab/trailcam/issues/738)
 - `/item17 install` sets up Item 17 in a panel above the input while the chat keeps working. The agent explains each step and never sees your password, your keys or where they are. It needs an Item 17 release that can show its steps in Trailcam. [#590](https://github.com/thesiclab/trailcam/issues/590)
 - Kiosk can show the Project Manager queue. Press **P** to reorder, hold or focus requests and answer their questions. The board appears only when the Project Manager is on. It cannot grant work, but a change to the queue can let work you already granted start. ([#380](https://github.com/thesiclab/trailcam/issues/380))

@@ -4176,6 +4176,11 @@ export class AgentSession implements SettingsScope, AgentViewSession {
 		return this.#evalToolSession?.agentOutputManager;
 	}
 
+	/** The tools' view of this session, for host code that starts subagents itself (`/improve`). */
+	get toolSession(): ToolSession | undefined {
+		return this.#evalToolSession;
+	}
+
 	getAgentId(): string | undefined {
 		return this.#agentId;
 	}

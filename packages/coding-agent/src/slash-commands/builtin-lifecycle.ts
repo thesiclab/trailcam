@@ -700,6 +700,14 @@ export const BUILTIN_LIFECYCLE_SLASH_COMMANDS: ReadonlyArray<SlashCommandSpec> =
 		handleTui: textOnlyHandler((ctx, complaint) => ctx.handleOmfgCommand(complaint)),
 	},
 	{
+		name: "improve",
+		icon: "loop",
+		description: "Try changes toward a goal in a separate copy and keep only measured wins",
+		inlineHint: "<goal>|stop",
+		allowArgs: true,
+		handleTui: textOnlyHandler((ctx, args) => ctx.handleImproveCommand(args)),
+	},
+	{
 		name: "cleanse",
 		icon: "stethoscope",
 		description: "Detect and fix project diagnostics with weighted parallel subagents",
