@@ -126,14 +126,14 @@ function heading(home: Item17Home): { word: string; symbol: string; color: strin
 				word: "partly installed",
 				symbol: "status.warning",
 				color: "warning",
-				note: "To finish, type /item17 install",
+				note: "To finish, run in a terminal: trailcam item17 install",
 			};
 		default:
 			return {
 				word: home.host === "absent" ? "not installed" : "not found",
 				symbol: "status.shadowed",
 				color: "muted",
-				note: "To install it, type /item17 install",
+				note: "To install it, run in a terminal: trailcam item17 install",
 			};
 	}
 }

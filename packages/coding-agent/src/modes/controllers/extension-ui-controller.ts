@@ -1658,6 +1658,7 @@ export class ExtensionUiController {
 				kind: dialogOptions?.hostOnly ? "user" : (extra?.kind ?? "question"),
 				msg: title,
 				hostOnly: dialogOptions?.hostOnly,
+				unprompted: dialogOptions?.unprompted,
 			},
 			dialogOptions?.signal,
 			settle => {
@@ -2129,6 +2130,8 @@ export class ExtensionUiController {
 			readonly kind: DialogKind;
 			readonly msg?: string;
 			readonly hostOnly?: boolean;
+			/** A `user` dialog that opened by itself. */
+			readonly unprompted?: boolean;
 			readonly callIds?: readonly string[];
 		},
 		signal: AbortSignal | undefined,
@@ -2179,8 +2182,8 @@ export class ExtensionUiController {
 					msg,
 					...(prompt.callIds?.length ? { callIds: prompt.callIds } : {}),
 				});
-				this.#guardDraft();
 			}
+			if (kind !== "user" || prompt.unprompted) this.#guardDraft();
 			try {
 				hide = present(settle);
 			} catch (error) {
