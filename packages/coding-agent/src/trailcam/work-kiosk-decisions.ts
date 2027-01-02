@@ -4,11 +4,11 @@ import { lexMarkdown, type Token } from "@thesiclab/trailcam-tui/text/markdown/l
 import { sanitizeText } from "@thesiclab/trailcam-utils";
 import { redactCredentialPatterns } from "../secrets/patterns";
 
-export const cleanLabel = (text: string) =>
+export const cleanLabel = (text: string, max = 500) =>
 	redactCredentialPatterns(sanitizeText(text))
 		.replace(/[\s\u202a-\u202e\u2066-\u2069]+/gu, " ")
 		.trim()
-		.slice(0, 500);
+		.slice(0, max);
 const heading =
 	/^(?:still waiting on you|waiting on you|questions?(?: for you)?|decisions? needed|input needed)[:.]?$/i;
 const direct =

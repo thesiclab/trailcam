@@ -2130,6 +2130,8 @@ export class InputController {
 				const isExcluded = text.startsWith("!!");
 				const command = isExcluded ? text.slice(2).trim() : text.slice(1).trim();
 				if (command) {
+					// It may ask something and then takes the keys, or be refused: the answer has to be in view.
+					this.ctx.shell.scrollTranscript("end");
 					if (this.ctx.session.isBashRunning) {
 						this.ctx.showWarning(
 							`A bash command is already running. Press ${actionKey("app.interrupt", this.ctx.keybindings)} to cancel it first.`,
@@ -3447,6 +3449,17 @@ export class InputController {
 		} catch (error) {
 			restoreOnError(error);
 		}
+	}
+
+	/**
+	 * Stop the main turn for a bridge client the way Esc does, without Esc's dialogs, focus and draft
+	 * handling: pause the loop and return queued input to the editor, so neither starts new work.
+	 */
+	stopTurn(): Promise<void> {
+		if (this.ctx.loopModeEnabled) this.ctx.pauseLoop();
+		this.ctx.cancelPendingSubmission();
+		const queued = this.#withdrawQueuedMessages({ forInterrupt: true });
+		return this.ctx.session.abort({ reason: USER_INTERRUPT_LABEL, detachTools: queued > 0 });
 	}
 
 	restoreQueuedMessagesToEditor(options?: { abort?: boolean; currentText?: string }): number {

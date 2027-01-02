@@ -60,6 +60,7 @@ import type { SessionUiTeardown } from "../../session/agent-session";
 import { computeSessionContextBreakdownWithSavings } from "../../session/context-usage-runtime";
 import { normalizeCustomMessagePayload, USER_INTERRUPT_LABEL } from "../../session/messages";
 import { launchTerminal } from "../../subprocess/terminal-launch";
+import { bindBridgeSession } from "../../trailcam/bridge";
 import { approvalAnswerForChoice, approvalChoiceLabels, approvalOnceLabel } from "../../tools/approval";
 import {
 	choiceValue,
@@ -427,6 +428,11 @@ export class ExtensionUiController {
 
 		const session = this.ctx.session;
 		const sessionManager = this.ctx.sessionManager;
+		bindBridgeSession(
+			session,
+			() => this.ctx.session === session && !this.ctx.collabGuest,
+			() => this.ctx.stopTurn(),
+		);
 		const actions: ExtensionActions = {
 			sendMessage: this.#sendExtensionMessage,
 			sendUserMessage: this.#sendExtensionUserMessage,

@@ -38,14 +38,12 @@ function provider() {
 						delta: call
 							? {
 									role: "assistant",
-									tool_calls: [
-										{
-											index: 0,
-											id: "open-sibling",
-											type: "function",
-											function: { name: "new_chat", arguments: "{}" },
-										},
-									],
+									tool_calls: ["open-sibling", "open-another"].map((id, index) => ({
+										index,
+										id,
+										type: "function",
+										function: { name: "new_chat", arguments: "{}" },
+									})),
 								}
 							: { content: second ? "Birch reply." : result ? "Cedar got a receipt." : "Tool not offered." },
 						finish_reason: call ? "tool_calls" : "stop",
@@ -121,6 +119,15 @@ for (const scenario of ["open", "denied", "no-session", "tool-list"] as const) {
 				await see(cedar, "the original chat");
 				key("Cedar marker 169\r");
 				if (scenario === "open") {
+					key("half-typed answer");
+					await see(
+						s => cedar(s) && s.includes("Cedar got a receipt.") && s.includes("half-typed answer"),
+						"the caller still on screen with its draft",
+					);
+					const idle = (s: string) => s.split("✓ idle").length - 1;
+					await see(s => cedar(s) && idle(s) === 3, "both new chats in the forest, Cedar still in front");
+					expect(text()).toContain("half-typed answer");
+					key("\x1b[19;2~"); // Shift+F8: the user selects the first new chat.
 					await see(
 						s => s.includes("switch chats") && s.includes("Cedar") && !cedar(s),
 						"the fresh sibling beside Cedar",
@@ -134,7 +141,8 @@ for (const scenario of ["open", "denied", "no-session", "tool-list"] as const) {
 						s => cedar(s) && s.includes("Cedar got a receipt."),
 						"the original conversation and its result",
 					);
-					expect(p.receipt()).toContain("New live chat requested.");
+					expect(text()).toContain("half-typed answer");
+					expect(p.receipt()).toContain("New chat is starting in the background.");
 					expect(text()).not.toContain("Birch marker 482");
 				} else if (scenario === "denied") {
 					await see(
