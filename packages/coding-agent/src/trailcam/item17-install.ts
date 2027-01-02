@@ -6,6 +6,7 @@ import {
 	openSync,
 	readFileSync,
 	readSync,
+	realpathSync,
 	rmSync,
 	writeFileSync,
 	writeSync,
@@ -14,7 +15,8 @@ import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { readLines } from "@thesiclab/trailcam-utils";
 
-const bootstrapUrl = "https://github.com/thesiclab/item17/releases/download/v0.4.0/install-item17.sh";
+const pinnedVersion = "0.4.0";
+const bootstrapUrl = `https://github.com/thesiclab/item17/releases/download/v${pinnedVersion}/install-item17.sh`;
 const bootstrapSha256 = "488bc06903f6aeff66da9dc6af3df1e19430ef31a9a8210759d17127222a0093";
 const blurb =
 	"Item 17 keeps keys out of the agent's hands. It limits jobs to the access you grant and requires approval for restricted actions. It runs on x86-64 Linux with systemd only.";
@@ -131,6 +133,12 @@ function hostCommands(home: string, env: NodeJS.ProcessEnv): string[] {
 	return [...new Set(found)].filter(cli => cli !== null);
 }
 
+/** Whether `cli` comes from a numbered release before the pinned one. The pinned installer then replaces it. */
+function outdated(cli: string): boolean {
+	const version = /\/item17\/v(\d+\.\d+\.\d+)\/framework\/tools\/item17$/.exec(realpathSync(cli))?.[1];
+	return version !== undefined && Bun.semver.order(version, pinnedVersion) < 0;
+}
+
 /** The first `item17` that answers, on PATH or in ~/.local/bin, and the state of the host services it reports. */
 export function findItem17Host(home: string, env: NodeJS.ProcessEnv): { cli: string; state: HostState } | undefined {
 	for (const cli of hostCommands(home, env)) {
@@ -213,7 +221,7 @@ export async function runItem17Steps(
 		return setup.exited;
 	};
 	const host = await findItem17HostAsync(home, env, signal);
-	if (host) return run([host.cli, "install", ...args]);
+	if (host && !outdated(host.cli)) return run([host.cli, "install", ...args]);
 	const dir = mkdtempSync(join(tmpdir(), "trailcam-item17-"));
 	try {
 		const script = join(dir, "install-item17.sh");
@@ -289,7 +297,8 @@ export function runItem17Install({
 			if (!accepted) return decline();
 		}
 		// Bootstrap runs setup itself before keeping the CLI. Do not run setup a second time.
-		const code = host ? inherited([host.cli, "install", "--client", "trailcam"], env) : installCli();
+		const code =
+			host && !outdated(host.cli) ? inherited([host.cli, "install", "--client", "trailcam"], env) : installCli();
 		if (code === 3) return decline();
 		return code;
 	} catch {
