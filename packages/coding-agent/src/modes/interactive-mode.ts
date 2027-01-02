@@ -2086,6 +2086,9 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.places.set(this.#places);
 		this.#frame.onPageKey = key => {
 			if (key.kind === "release" || this.#tutorial.peek()) return;
+			// An arrow that Item 17 uses as a shortcut stays its own on its page.
+			if (ARROW_STEPS[key.id] && this.#places.place() === "item17" && this.#inputController.runItem17Shortcut(key))
+				return;
 			if (this.#workspaceKey(key) || this.#places.navigate(key) || this.#places.key(key) || this.#foldWoods(key))
 				return;
 			if (this.#places.place() === "item17" && this.#inputController.runItem17Shortcut(key)) return;
@@ -2121,7 +2124,7 @@ export class InteractiveMode implements InteractiveModeContext {
 					this.splitToolDetails &&
 					!this.shell.overlays.ownsKeyboard() &&
 					(this.#workspaceKey(key) ||
-						this.#places.navigate(key) ||
+						this.#navigate(key) ||
 						(untrack(this.#places.place) === "chat"
 							? this.#details.key(key, this.shell.size().columns)
 							: this.#places.key(key)) ||
@@ -2784,7 +2787,7 @@ export class InteractiveMode implements InteractiveModeContext {
 					return (
 						!this.shell.overlays.ownsKeyboard() &&
 						this.shell.focused() !== this.composer.field &&
-						this.#places.navigate(event.key)
+						this.#navigate(event.key)
 					);
 				return CHAT_STEPS[event.key.id] !== undefined && this.#places.navigate(event.key);
 			}),
@@ -3388,7 +3391,7 @@ export class InteractiveMode implements InteractiveModeContext {
 				!this.#tutorial.peek() &&
 				this.splitToolDetails &&
 				!this.shell.overlays.ownsKeyboard() &&
-				this.#places.navigate(key),
+				this.#navigate(key),
 		);
 		this.#frame.releaseStartupInput({ replay: true });
 		if (this.#eventBus) {
@@ -8194,6 +8197,25 @@ export class InteractiveMode implements InteractiveModeContext {
 			((this.#places.place() === "kiosk" && !!this.#dialogQuestion()) ||
 				(this.#places.place() === "memory" && (!!this.#dialogQuestion() || !!this.#places.pages.memory.holds?.())))
 		);
+	}
+
+	/** Switch chat or tab, unless the user gave this arrow to an app action or an extension. */
+	#navigate(key: KeyEvent): boolean {
+		if (ARROW_STEPS[key.id] && this.#inputController.claimsKey(key)) return false;
+		return this.#places.navigate(key);
+	}
+
+	stepAway(key: KeyEvent): boolean {
+		if (
+			!ARROW_STEPS[key.id] ||
+			this.#tutorial.peek() ||
+			!this.splitToolDetails ||
+			this.shell.overlays.ownsKeyboard() ||
+			this.#inputController.claimsKey(key)
+		)
+			return false;
+		this.#places.navigate(key);
+		return true;
 	}
 
 	interceptInput(handler: InputInterceptor): () => void {

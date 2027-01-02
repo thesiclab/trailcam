@@ -28,7 +28,7 @@ import type { AutocompleteProvider, SlashCommand } from "../../autocomplete/auto
 import { expandEmoticons } from "../../autocomplete/emoji";
 import { createModelMentionSource } from "../../autocomplete/model-mention";
 import { createPromptActionAutocompleteProvider } from "../../autocomplete/prompt-actions";
-import type { Keybinding } from "../../config/keybindings/app-keybindings";
+import { KEYBINDINGS, type Keybinding } from "../../config/keybindings/app-keybindings";
 import { canonicalKeyId } from "../../config/keybindings/key-id";
 import { resolveModelRoleValue } from "../../config/model-resolver";
 import { formatModelRoleAlias, roleCandidatePool } from "../../config/model-roles";
@@ -364,6 +364,11 @@ interface ClipboardReads {
 	/** False when the readable clipboard is not the terminal's (SSH); omitted means local. */
 	isTerminalLocal?: typeof isClipboardTerminalLocal;
 }
+
+/** The app's actions, without those that only work inside the session and tree pickers. */
+const APP_ACTIONS = (Object.keys(KEYBINDINGS) as Keybinding[]).filter(
+	id => id.startsWith("app.") && !/^app\.(?:tree\.|session\.(?!(?:new|tree|fork|resume|observe)$))/.test(id),
+);
 
 export class InputController {
 	constructor(
@@ -4797,6 +4802,13 @@ export class InputController {
 	/** Alt+G: the `/local` picker. `openLocalFileInEditor` refuses collab guests itself. */
 	openLocalFilePicker(): Promise<void> {
 		return openLocalFileInEditor(this.ctx);
+	}
+
+	/** Whether the user or an extension gave `key` to an action that works outside the pickers. */
+	claimsKey(key: KeyEvent): boolean {
+		return (
+			this.#extensionShortcuts.has(key.id) || APP_ACTIONS.some(action => this.ctx.keybindings.matches(key, action))
+		);
 	}
 
 	runItem17Shortcut(key: KeyEvent): boolean {

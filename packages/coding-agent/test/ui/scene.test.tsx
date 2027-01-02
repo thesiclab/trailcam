@@ -396,6 +396,6 @@ describe("the keys at the bottom", () => {
 		expect(height).toBeGreaterThan(0);
 		const row = term.screen().findIndex(line => line.includes("Ctrl+←/→ switch tabs"));
 		term.mouse({ row, col: term.screen()[row]!.indexOf("Ctrl+←/→"), button: "left", action: "press", mods: [] });
-		expect(pressed).toEqual(["shift+f5", "ctrl+right"]);
+		expect(pressed).toEqual(["shift+f5", "f2"]);
 	});
 });

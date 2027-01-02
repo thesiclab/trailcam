@@ -443,7 +443,8 @@ export interface KeysModel {
 /** A key as it is shown, what it does, and the key a click presses. */
 type KeyWord = readonly [shown: string, does: string, press?: string];
 
-const SWITCH_TABS: KeyWord = ["Ctrl+←/→", "switch tabs", "ctrl+right"];
+// A click presses F2: the user may have bound Ctrl+Right to something else.
+const SWITCH_TABS: KeyWord = ["Ctrl+←/→", "switch tabs", "f2"];
 const SWITCH_CHATS: KeyWord = ["Alt+←/→", "switch chats"];
 
 function keyWords(
