@@ -12,6 +12,10 @@
 - **Alt+←/→** switches chats and **Ctrl+←/→** switches tabs, even while you type. Use **Alt+B** and **Alt+F** to move the cursor by word. **F2**, **Shift+F2** and **Shift+F7/F8** still work. [#963](https://github.com/thesiclab/trailcam/issues/963)
 - The popup about a paused builder now opens with **5 more minutes** selected. Pressing **Enter** by accident no longer lets the builder go on for the full time. [#961](https://github.com/thesiclab/trailcam/issues/961)
 
+### Fixed
+
+- `trailcam item17 install` updates an installed Item 17 that is older than the release Trailcam uses. Before, it ran the old release again and changed nothing. [#951](https://github.com/thesiclab/trailcam/issues/951)
+
 ## [7.1.1] - 2027-01-01
 
 ### Fixed

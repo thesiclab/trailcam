@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	appendFileSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	renameSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { checkItem17Host, item17StartupWarning, runItem17Install } from "../../src/trailcam/item17-install";
@@ -104,6 +113,51 @@ test("a preinstalled host only sets up the client", () => {
 	expect(output[0]).toContain("x86-64 Linux with systemd only");
 	// The client is now set up; a second launch does not rerun setup.
 	expect(run(false)).toBe(0);
+	expect(calls()).toEqual(["status", "client-only"]);
+});
+
+/** The fake CLI the way a release installs it: ~/.local/bin/item17 links into the folder of its version. */
+function fakeRelease(version: string) {
+	fakeCore(true);
+	const released = join(home, `.local/lib/item17/v${version}/framework/tools/item17`);
+	mkdirSync(dirname(released), { recursive: true });
+	renameSync(cli, released);
+	symlinkSync(released, cli);
+}
+
+test("an installed release older than the pinned one is updated by the pinned installer", () => {
+	fakeRelease("0.0.1");
+	const result = runItem17Install({
+		automatic: false,
+		interactive: true,
+		home,
+		env,
+		supportsItem17: () => true,
+		report: text => output.push(text),
+		ask: () => {
+			throw new Error("an installed host is not asked again");
+		},
+		installCli: () => {
+			bootstraps++;
+			return 0;
+		},
+	});
+	expect(result).toBe(0);
+	expect(bootstraps).toBe(1);
+	expect(calls()).toEqual(["status"]);
+});
+
+test("the first-launch offer only connects the client of an older release", () => {
+	fakeRelease("0.0.1");
+	expect(run(false)).toBe(0);
+	expect(bootstraps).toBe(0);
+	expect(calls()).toEqual(["status", "client-only"]);
+});
+
+test("an installed release newer than the pinned one is never replaced", () => {
+	fakeRelease("999.0.0");
+	expect(run(false, false)).toBe(0);
+	expect(bootstraps).toBe(0);
 	expect(calls()).toEqual(["status", "client-only"]);
 });
 
