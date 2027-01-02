@@ -843,6 +843,37 @@ it.skipIf(process.platform === "win32")("gives the terminal to a starting chat o
 	expect(child.focused()).toBe(1);
 });
 
+it.skipIf(process.platform === "win32")(
+	"a closing chat hands its screen to the next chat before it quits",
+	async () => {
+		const h = behind();
+		const front = await h.fresh();
+		const next = front.open();
+		next.state();
+		next.ipc({ kind: "behind-ready" });
+		front.ipc({ kind: "closing", screen: retained });
+		expect(next.child.sends.filter(msg => msg.kind === "focus")).toEqual([
+			expect.objectContaining({ screen: retained }),
+		]);
+		expect(front.child.sends.at(-1)).toEqual({ kind: "slot-released" });
+		expect(h.live.chats.peek().map(c => c.id)).toEqual([next.id]);
+		await front.exit(1); // Its late exit takes nothing from the chat now in front.
+		expect(next.focused()).toBe(1);
+		expect(h.printed.join("")).toBe("");
+	},
+);
+
+it.skipIf(process.platform === "win32")("the last chat keeps the terminal while it closes", async () => {
+	const h = behind();
+	const front = await h.fresh();
+	front.ipc({ kind: "closing", screen: retained });
+	expect(front.child.sends.at(-1)).toEqual({ kind: "slot-released" });
+	expect(h.live.chats.peek().map(c => c.id)).toEqual([front.id]);
+	expect(front.ended()).toBe(false);
+	await front.exit(0);
+	expect(front.ended()).toBe(true);
+});
+
 it.skipIf(process.platform === "win32")("prefers a ready chat over one that is still starting", async () => {
 	const h = behind();
 	const front = await h.fresh();

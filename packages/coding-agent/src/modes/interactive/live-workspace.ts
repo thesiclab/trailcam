@@ -59,6 +59,7 @@ type ToHost =
 	| { kind: "restart"; previous: string; target: WorkspaceRestart }
 	| { kind: "woods"; folded: boolean }
 	| { kind: "parked"; to: ChatDestination; screen: RetainedScreen }
+	| { kind: "closing"; screen: RetainedScreen }
 	| { kind: "open-behind"; cwd: string }
 	| { kind: "behind-ready" }
 	| { kind: "draft-accepted" }
@@ -264,6 +265,19 @@ export class LiveWorkspace {
 		if (!startsBehind()) return;
 		this.#awaitingFocus = false;
 		this.#park(() => process.send!({ kind: "behind-ready" } satisfies ToHost), this.#disconnect);
+	}
+
+	/** Before a closing chat quits: the next chat takes the screen as it stands, and the rest happens out of sight. */
+	async leave(): Promise<void> {
+		if (!this.member || this.#disposed || this.#switching) return;
+		const ack = Promise.withResolvers<void>();
+		this.#releaseAck = ack.resolve;
+		// Without a fullscreen frame to hand over it quits on the terminal, as a single chat does.
+		this.#park(
+			screen => process.send!({ kind: "closing", screen } satisfies ToHost),
+			() => ack.resolve(),
+		);
+		await ack.promise;
 	}
 
 	#park(notify: (screen: RetainedScreen) => void, onError: (err: unknown) => void): void {
@@ -575,6 +589,18 @@ export class LiveWorkspace {
 					else if (msg?.kind === "parked" && child.job && !child.opening && key === this.#active) {
 						this.#retainedScreen = msg.screen;
 						this.#route(key, msg.to);
+					} else if (msg?.kind === "closing") {
+						const next =
+							!this.#relayDone || Array.from(this.#children).some(([other, c]) => other !== key && !c.behind);
+						// The last chat keeps the terminal, so its goodbye stays readable. Always answer: it waits to quit.
+						if (next && child.job && !child.opening && key === this.#active) {
+							this.#retainedScreen = msg.screen;
+							this.#children.delete(key);
+							this.#slots.delete(key);
+							this.#broadcast();
+							this.#returnToChat();
+						}
+						child.send({ kind: "slot-released" });
 					} else if (
 						msg?.kind === "launch-error" &&
 						(child.opening || child.behind) &&
