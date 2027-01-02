@@ -5,6 +5,7 @@
 ### Fixed
 
 - `trailcam item17 install` updates an installed Item 17 that is older than the release Trailcam uses. Before, it ran the old release again and changed nothing. [#951](https://github.com/thesiclab/trailcam/issues/951)
+
 ## [7.1.1] - 2027-01-01
 
 ### Fixed
