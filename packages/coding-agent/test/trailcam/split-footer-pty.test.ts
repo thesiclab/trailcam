@@ -166,7 +166,7 @@ test.skipIf(process.platform !== "linux")(
 			await until(() => chatArrow() >= 0 && rowOf("Chat 34") < 0);
 			const reading = left();
 			const expectTabOnlyFooter = () => {
-				expect(screen().at(-1)?.trim()).toBe("F2 next tab");
+				expect(screen().at(-1)?.trim()).toBe("Ctrl+←/→ switch tabs");
 				expect(rowOf("Work ·")).toBe(-1);
 				expect(rowOf("Credentials locked")).toBe(-1);
 				expect(rowOf("Hook status")).toBe(-1);
@@ -174,7 +174,7 @@ test.skipIf(process.platform !== "linux")(
 			terminal.write("\x1bOQ"); // Chat → Kiosk, with work still active.
 			await until(() => rowOf("Waiting on you") >= 0);
 			expectTabOnlyFooter();
-			click(screen().at(-1)!.indexOf("F2"), vt.rows - 1);
+			click(screen().at(-1)!.indexOf("Ctrl+←/→"), vt.rows - 1);
 			await until(() => rowOf("/window") >= 0); // The approval window still belongs in the Item 17 page body.
 			expectTabOnlyFooter();
 			terminal.write("\x1b[1;2Q"); // The unadvertised Shift+F2 still takes the previous tab.

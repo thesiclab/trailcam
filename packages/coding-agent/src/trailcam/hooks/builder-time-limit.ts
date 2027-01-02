@@ -129,7 +129,9 @@ export function builderTimeLimit(
 			const close = new AbortController();
 			const title = `${id} has worked for ${worked} and is paused. ${why}`;
 			const shown: Popup = { silent, close, closed: false, done: Promise.resolve() };
-			shown.done = askUser(title, [goOn, stop], close.signal)
+			// The first choice is selected when the popup opens, so a stray Enter gives only the extra minutes.
+			const more = `${extra} more ${extra === 1 ? "minute" : "minutes"}`;
+			shown.done = askUser(title, [more, goOn, stop], close.signal)
 				.catch(() => undefined)
 				.then(answer => {
 					shown.answer = answer;

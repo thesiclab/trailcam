@@ -322,7 +322,12 @@ test.skipIf(process.platform === "win32")(
 			);
 			await capture("multi-question-form");
 			expect(submitted).toBeUndefined(); // A preselected radio is not a submitted answer.
-			terminal.write("\x1b[18;2~");
+			terminal.write("\x1b[1;5C"); // Ctrl+Right leaves the waiting form for the next tab.
+			await until(() => kiosk(), "Kiosk while the form waits");
+			terminal.write("\x1b[1;5D"); // Ctrl+Left
+			await until(() => !kiosk() && has("Birch label?") && has("1 of 2 answered"), "the form, still unanswered");
+			expect(submitted).toBeUndefined();
+			terminal.write("\x1b[1;3D"); // Alt+Left
 			await until(() => has("Cedar answered.") && !has("Birch label?"), "the other chat");
 			terminal.write(back);
 			await until(() => kiosk() && has("Field Notes"), "the live picker");

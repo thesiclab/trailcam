@@ -2244,7 +2244,8 @@ export class ExtensionUiController {
 			)
 				return true;
 			if (this.#composerFocused()) return false;
-			return this.#keyToDraft(key);
+			// Taken here, not passed on: the question could use an arrow to move its cursor or selection.
+			return this.ctx.stepAway?.(key) || this.#keyToDraft(key);
 		});
 		const release = (): void => {
 			stop();

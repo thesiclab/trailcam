@@ -553,11 +553,16 @@ describe("startup prepaint frame", () => {
 		expect(exit).toHaveBeenCalledWith(0);
 	});
 
-	it("starts the woods screen on Home and answers an F2 pressed before its pages exist", async () => {
+	it.each([
+		["F2", "\x1bOQ"],
+		["Ctrl+Right", "\x1b[1;5C"],
+	])("starts the woods screen on Home and answers %s pressed before its pages exist", async (_, bytes) => {
 		const lease = await prepaint({ columns: 160, rows: 46, preferences: { split: true, screen: "fullscreen" } });
 		expect(screen()).toContain("Home");
+		// A late reply of the test terminal reads as F3, and behind a queued key every later one is queued too.
+		term.press("ctrl+c");
 		term.type("ignored before tab");
-		term.feed("\x1bOQ");
+		term.feed(bytes);
 		term.type("a draft");
 		const { mode } = await adopt(lease, {}, "test", true);
 		await mode.init({ suppressWelcomeIntro: true });

@@ -60,7 +60,7 @@ export function hotkeyGroups(keybindings: KeybindingsManager, extensions: readon
 					keys: [keys("up", "down", "left", "right")],
 					action: `Move cursor / browse history (${formatKeyHint("up")} when empty)`,
 				},
-				{ keys: [keys("alt+left", "alt+right")], action: "Move by word" },
+				{ keys: [keys("alt+b", "alt+f")], action: "Move by word" },
 				{
 					keys: [isMac ? keys("ctrl+a", "home", "super+left") : keys("ctrl+a", "home")],
 					action: "Start of line",
@@ -103,8 +103,12 @@ export function hotkeyGroups(keybindings: KeybindingsManager, extensions: readon
 				{ keys: [keys("shift+f5")], action: "Open a new chat (split screen)" },
 				{ keys: [keys("f3")], action: "Woods on or off (split screen)" },
 				{
-					keys: [keys("shift+f7"), { text: " / " }, keys("shift+f8")],
+					keys: [keys("alt+left"), { text: " / " }, keys("alt+right")],
 					action: "Switch to the previous / next open chat (split screen)",
+				},
+				{
+					keys: [keys("ctrl+left"), { text: " / " }, keys("ctrl+right")],
+					action: "Switch to the previous / next tab (split screen)",
 				},
 				{ keys: [act("app.thinking.cycle")], action: "Cycle thinking level" },
 				{ keys: [act("app.model.cycleForward")], action: "Cycle role models (slow/default/smol)" },
