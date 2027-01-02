@@ -489,7 +489,7 @@ test("a running /bridge keeps its own messages and outlives voice", async () => 
 	const bridge = new BridgeServer({
 		hostname: "127.0.0.1",
 		port: 0,
-		token: "open-webui",
+		token: async () => "open-webui",
 		name: "fixture",
 		host: v.host,
 		send: async text => {

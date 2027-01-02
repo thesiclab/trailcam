@@ -2,11 +2,13 @@
 
 ## [Unreleased]
 
+## [7.1.0] - 2027-01-01
+
 ### Added
 
 - `/voice` lets you talk to the chat you are in and hear the answer. Type it again to turn it off. It needs the optional `trailcam-voice` add-on. [#738](https://github.com/thesiclab/trailcam/issues/738)
 - A `/bridge` client can attach to one chat and stop its current turn. A message sent to an attached chat that is busy is refused instead of queued. [#738](https://github.com/thesiclab/trailcam/issues/738)
-- `/item17 install` sets up Item 17 in a panel above the input while the chat keeps working. The agent explains each step and never sees your password, your keys or where they are. It needs an Item 17 release that can show its steps in Trailcam. [#590](https://github.com/thesiclab/trailcam/issues/590)
+- `/item17 install` sets up Item 17 in a panel above the input while the chat keeps working. The agent explains each step and never sees your password, your keys or where they are. It does not work with the current Item 17 release (v0.4.0) yet; until the next one, run `trailcam item17 install` in a terminal. [#590](https://github.com/thesiclab/trailcam/issues/590)
 - Kiosk can show the Project Manager queue. Press **P** to reorder, hold or focus requests and answer their questions. The board appears only when the Project Manager is on. It cannot grant work, but a change to the queue can let work you already granted start. ([#380](https://github.com/thesiclab/trailcam/issues/380))
 - `foreman`, off by default, weighs whether an extra test or check is worth its time during a build, and stops a new test file it has not seen. Turn it on with `/hooks`. [#922](https://github.com/thesiclab/trailcam/issues/922)
 - An agent that builds for 30 minutes is paused, without losing its work, until the main agent told you what is done and what is left. Change the times or switch it off with the hook `builder-time-limit`. [#795](https://github.com/thesiclab/trailcam/issues/795)
@@ -17,6 +19,7 @@
 
 ### Fixed
 
+- When a question from one of Trailcam's hooks pops up while you type, your keys stay with your draft until you pause for half a second. Enter at the end of a sentence you are still typing no longer answers the question. [#795](https://github.com/thesiclab/trailcam/issues/795)
 - Chats that the agent opens with `new_chat` start in the background and no longer take over the screen. The agent can open several in a row ([#921](https://github.com/thesiclab/trailcam/issues/921)).
 
 ## [7.0.0] - 2026-12-30

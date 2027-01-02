@@ -505,6 +505,25 @@ describe("ExtensionUiController editor UI", () => {
 		expect(seen).toEqual([]);
 	});
 
+	it("leaves the keys with what the person is typing when a prompt they did not open lands", async () => {
+		const h = makeHarness();
+		const ui = await h.init();
+		h.composer.setText("do not let it go on, ");
+		const abort = new AbortController();
+		const answered = vi.fn();
+		const answer = ui
+			.select("Paused", ["Let it go on", "Stop it"], { hostOnly: true, unprompted: true, signal: abort.signal })
+			.then(answered);
+		h.term.type("cancel that build");
+		h.term.press("enter");
+		await flushMicrotasks();
+		expect(answered).not.toHaveBeenCalled();
+		expect(h.composer.text()).toBe("do not let it go on, cancel that build");
+		abort.abort();
+		await answer;
+		expect(answered).toHaveBeenCalledWith(undefined);
+	});
+
 	it("feeds a listener's rewritten input to older listeners and the focused composer", async () => {
 		const h = makeHarness();
 		const ui = await h.init();

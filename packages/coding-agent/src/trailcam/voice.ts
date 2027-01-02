@@ -181,7 +181,7 @@ export function voice(pi: ExtensionAPI, options: VoiceOptions = {}): void {
 			server = new BridgeServer({
 				hostname: "127.0.0.1",
 				port: 0,
-				token,
+				token: async () => token,
 				name: "trailcam",
 				host,
 				send: () => Promise.reject(new Error("Voice messages need a binding")),
