@@ -1,6 +1,18 @@
 import { afterEach, expect, spyOn, test, vi } from "bun:test";
+import * as nodeFs from "node:fs";
 import type { AgentMessage } from "@thesiclab/trailcam-agent-core";
-import { bindBridgeSession, BRIDGE_PREFIX, BridgeServer, parseListen } from "../../src/trailcam/bridge";
+import type { ExtensionAPI } from "@thesiclab/trailcam-coding-agent";
+import { getAgentDir, setAgentDir, TempDir } from "@thesiclab/trailcam-utils";
+import {
+	bindBridgeSession,
+	BRIDGE_PREFIX,
+	bridge,
+	bridgeConfigPath,
+	BridgeServer,
+	loadBridgeConfig,
+	parseListen,
+	saveBridgeConfig,
+} from "../../src/trailcam/bridge";
 import type { AgentSession } from "../../src/session/agent-session";
 import { SessionManager } from "../../src/session/session-manager";
 import { USER_INTERRUPT_LABEL } from "../../src/session/messages";
@@ -23,7 +35,7 @@ afterEach(() => {
 });
 
 function open(send: (text: string) => Promise<void> = async text => void sent.push(text)): BridgeServer {
-	server = new BridgeServer({ hostname: "127.0.0.1", port: 0, token, name: "Mabus", send });
+	server = new BridgeServer({ hostname: "127.0.0.1", port: 0, token: async () => token, name: "Mabus", send });
 	return server;
 }
 
@@ -133,17 +145,274 @@ test("a message the session drops is an error, and the queue stays aligned", asy
 	expect((await chat(s, { messages: [{ role: "assistant", content: "x" }] })).status).toBe(400);
 });
 
+test.each(["chat/completions", "session/stop"])(
+	"a %s request begun before a token change does nothing after it",
+	async route => {
+		let valid = token;
+		const checked = Promise.withResolvers<void>();
+		const s = (server = new BridgeServer({
+			hostname: "127.0.0.1",
+			port: 0,
+			token: async () => {
+				checked.resolve();
+				return valid;
+			},
+			name: "Mabus",
+			send: async text => void sent.push(text),
+		}));
+		const payload = JSON.stringify({ messages: [{ role: "user", content: "held back" }] });
+		const rest = Promise.withResolvers<void>();
+		const response = fetch(`${s.url}v1/${route}`, {
+			method: "POST",
+			headers: { ...auth, "content-type": "application/json" },
+			body: new ReadableStream({
+				async start(controller) {
+					controller.enqueue(new TextEncoder().encode(payload.slice(0, 5)));
+					await rest.promise;
+					controller.enqueue(new TextEncoder().encode(payload.slice(5)));
+					controller.close();
+				},
+			}),
+		});
+		await checked.promise; // the headers passed with the old token
+		valid = "new-token";
+		rest.resolve();
+		expect((await response).status).toBe(401);
+		expect(sent).toEqual([]);
+	},
+);
+
+interface TerminalChat {
+	notices: string[];
+	/** Settles once this chat says another chat turned its bridge off. */
+	closedElsewhere: Promise<void>;
+	command(args: string): Promise<void>;
+	close(): void;
+}
+
+/** One chat's `/bridge` command, as the terminal registers it. */
+function terminalChat(): TerminalChat {
+	const notices: string[] = [];
+	const closedElsewhere = Promise.withResolvers<void>();
+	const events = new Map<string, () => unknown>();
+	let run: (args: string, ctx: unknown) => Promise<void> = async () => {};
+	bridge({
+		on: (name: string, handler: () => unknown) => void events.set(name, handler),
+		registerCommand: (_name: string, command: { handler: typeof run }) => void (run = command.handler),
+		sendUserMessage: async () => {},
+	} as unknown as ExtensionAPI);
+	const ctx = {
+		agent: { kind: "main" },
+		mode: "tui",
+		hasUI: true,
+		ui: {
+			notify: (text: string) => {
+				notices.push(text);
+				if (text.includes("turned off outside this chat")) closedElsewhere.resolve();
+			},
+		},
+	};
+	return {
+		notices,
+		closedElsewhere: closedElsewhere.promise,
+		command: args => run(args, ctx),
+		close: () => void events.get("session_shutdown")?.(),
+	};
+}
+
+/** A loopback address nothing listens on. */
+function freeAddress(): string {
+	const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+	const { port } = probe;
+	probe.stop(true);
+	return `127.0.0.1:${port}`;
+}
+
+/** Two chats that share one settings file in a temporary agent directory. */
+async function withTwoChats(run: (first: TerminalChat, second: TerminalChat) => Promise<void>): Promise<void> {
+	const previousDir = getAgentDir();
+	const previousEnv = process.env.PI_CODING_AGENT_DIR;
+	const dir = TempDir.createSync("bridge-shared-");
+	setAgentDir(dir.path());
+	const first = terminalChat();
+	const second = terminalChat();
+	try {
+		await run(first, second);
+	} finally {
+		first.close();
+		second.close();
+		setAgentDir(previousDir);
+		if (previousEnv === undefined) delete process.env.PI_CODING_AGENT_DIR;
+		else process.env.PI_CODING_AGENT_DIR = previousEnv;
+		dir.removeSync();
+	}
+}
+
+/** What `/v1/models` answers at `address`; undefined when nothing listens there. */
+async function models(address: string, bearer: string): Promise<number | undefined> {
+	try {
+		const headers = { authorization: `Bearer ${bearer}`, connection: "close" };
+		return (await fetch(`http://${address}/v1/models`, { headers })).status;
+	} catch {
+		return undefined;
+	}
+}
+
+test("a new token in one chat applies to the bridge another chat runs", () =>
+	withTwoChats(async (first, second) => {
+		const address = freeAddress();
+		await first.command(`on ${address}`);
+		const old = (await loadBridgeConfig()).token;
+		expect(await models(address, old)).toBe(200);
+		await second.command("token");
+		const fresh = (await loadBridgeConfig()).token;
+		expect(fresh).not.toBe(old);
+		expect(await models(address, old)).toBe(401);
+		expect(await models(address, fresh)).toBe(200);
+	}));
+
+test("off in one chat closes the bridge in another until it is turned on there again", () =>
+	withTwoChats(async (first, second) => {
+		const [address, other] = [freeAddress(), freeAddress()];
+		await first.command(`on ${address}`);
+		await second.command("off");
+		await second.command(`on ${other}`); // at once: the first chat must not take this for its own on
+		await first.closedElsewhere;
+		const { token: valid } = await loadBridgeConfig();
+		expect(await models(address, valid)).toBeUndefined();
+		expect(await models(other, valid)).toBe(200);
+		await first.command("");
+		expect(first.notices.at(-1)).toStartWith("Bridge off");
+
+		await first.command(`on ${address}`);
+		expect(await models(address, valid)).toBe(200);
+		expect(await models(other, valid)).toBe(200);
+	}));
+
+test("without a watcher, off in one chat still makes another chat's bridge refuse, also after a new on", () =>
+	withTwoChats(async (first, second) => {
+		const watch = spyOn(nodeFs, "watch").mockImplementation(() => {
+			throw new Error("no watcher");
+		});
+		try {
+			const [address, other] = [freeAddress(), freeAddress()];
+			await first.command(`on ${address}`);
+			const { token: valid } = await loadBridgeConfig();
+			expect(await models(address, valid)).toBe(200);
+			await second.command("off");
+			expect(await models(address, valid)).toBe(401);
+			await second.command(`on ${other}`);
+			expect(await models(address, valid)).toBe(401);
+			expect(await models(other, valid)).toBe(200);
+		} finally {
+			watch.mockRestore();
+		}
+	}));
+
+test("an off that lands while another chat starts its bridge still closes it", () =>
+	withTwoChats(async first => {
+		const address = freeAddress();
+		const original = nodeFs.watch;
+		const watch = spyOn(nodeFs, "watch").mockImplementation(((...args: Parameters<typeof original>) => {
+			// The last moment before the watcher can see a change.
+			const config = JSON.parse(nodeFs.readFileSync(bridgeConfigPath(), "utf8"));
+			nodeFs.writeFileSync(bridgeConfigPath(), JSON.stringify({ ...config, enabled: false, stopped: "elsewhere" }));
+			void args;
+			throw new Error("no watcher");
+		}) as unknown as typeof original);
+		try {
+			await first.command(`on ${address}`);
+			await first.closedElsewhere;
+			expect(await models(address, (await loadBridgeConfig()).token)).toBeUndefined();
+		} finally {
+			watch.mockRestore();
+		}
+	}));
+
+test("a settings file that another program replaces still closes the bridge on off", () =>
+	withTwoChats(async (first, second) => {
+		const address = freeAddress();
+		await first.command(`on ${address}`);
+		const file = bridgeConfigPath();
+		await saveBridgeConfig(await loadBridgeConfig(), `${file}.new`);
+		nodeFs.renameSync(`${file}.new`, file);
+		await second.command("off");
+		await first.closedElsewhere;
+		expect(await models(address, (await loadBridgeConfig()).token)).toBeUndefined();
+	}));
+
+test("off also closes a bridge in another chat when the settings file is a symlink", () =>
+	withTwoChats(async (first, second) => {
+		const elsewhere = TempDir.createSync("bridge-linked-");
+		try {
+			const target = `${elsewhere.path()}/shared-bridge.json`;
+			await saveBridgeConfig(await loadBridgeConfig(), target);
+			nodeFs.symlinkSync(target, bridgeConfigPath());
+			const address = freeAddress();
+			await first.command(`on ${address}`);
+			await second.command("off");
+			await first.closedElsewhere;
+			expect(await models(address, (await loadBridgeConfig()).token)).toBeUndefined();
+		} finally {
+			elsewhere.removeSync();
+		}
+	}));
+
+test("without a watcher, the next command in a chat frees the port after an off elsewhere", () =>
+	withTwoChats(async (first, second) => {
+		const watch = spyOn(nodeFs, "watch").mockImplementation(() => {
+			throw new Error("no watcher");
+		});
+		try {
+			const address = freeAddress();
+			await first.command(`on ${address}`);
+			await second.command("off");
+			await first.command("");
+			expect(first.notices.at(-1)).toStartWith("Bridge off");
+			expect(await models(address, (await loadBridgeConfig()).token)).toBeUndefined();
+		} finally {
+			watch.mockRestore();
+		}
+	}));
+
+test("closing a chat stops watching the settings", () =>
+	withTwoChats(async first => {
+		const close = vi.fn();
+		const watch = spyOn(nodeFs, "watch").mockReturnValue({ close, on: vi.fn() } as unknown as nodeFs.FSWatcher);
+		try {
+			await first.command(`on ${freeAddress()}`);
+			expect(close).not.toHaveBeenCalled();
+			first.close();
+			expect(close).toHaveBeenCalledTimes(1);
+		} finally {
+			watch.mockRestore();
+		}
+	}));
+
+test("a new name or token does not reopen or announce a bridge another chat turned off", () =>
+	withTwoChats(async (first, second) => {
+		const address = freeAddress();
+		await first.command(`on ${address}`);
+		const before = first.notices.length;
+		await second.command("off");
+		await first.command("name Foo");
+		await first.command("token");
+		expect(first.notices.slice(before).filter(text => text.startsWith("Bridge on"))).toEqual([]);
+		expect(await models(address, (await loadBridgeConfig()).token)).toBeUndefined();
+	}));
+
 // In-memory sessions, scripted model streams, ephemeral loopback ports. No real bridge config, audio or provider.
 const sessions = useSessionHarness();
 function nativeBridge(
 	session: AgentSession,
 	interrupt: () => Promise<void> = () => session.abort({ reason: USER_INTERRUPT_LABEL }),
+	pauseLoop: () => boolean = () => false,
 ) {
-	const host = bindBridgeSession(session, () => true, interrupt);
+	const host = bindBridgeSession(session, () => true, interrupt, pauseLoop);
 	return new BridgeServer({
 		hostname: "127.0.0.1",
 		port: 0,
-		token,
+		token: async () => token,
 		name: "fixture",
 		host,
 		send: text => session.sendUserMessage(text, { deliverAs: "followUp" }),
@@ -501,14 +770,15 @@ test("a bound message refused late leaves the plan and hidden context for the ne
 	const planUrl = "local://approved-plan.md";
 	writeLocalUrl(session.sessionManager, planUrl, "# Approved Plan\n\nPLAN-MARKER\n");
 	session.setPlanReferencePath(planUrl);
-	await session.sendCustomMessage(
-		{ customType: "fixture", content: "HIDDEN-CONTEXT", display: false },
-		{ deliverAs: "nextTurn" },
-	);
 	const s = (server = nativeBridge(session));
 	const { binding_id } = await snapshot(s);
 	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
 		key.mockRestore();
+		// Sent while a prompt is in flight, it waits for the next turn instead of joining the transcript.
+		await session.sendCustomMessage(
+			{ customType: "fixture", content: "HIDDEN-CONTEXT", display: false },
+			{ deliverAs: "nextTurn" },
+		);
 		session.agent.followUp({ role: "user", content: "typed meanwhile", timestamp: Date.now() });
 		return "test-key";
 	});
@@ -560,6 +830,193 @@ test("stop returns queued input to the editor and pauses the loop, so nothing st
 	expect(mock.calls).toHaveLength(1);
 	expect(composer.expandedText()).toBe("and then this");
 	expect(pauseLoop).toHaveBeenCalledTimes(1);
+});
+
+test("a stop meant for a message that failed in setup leaves the next turn alone", async () => {
+	const started = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				started.resolve();
+				return { content: ["done"], delayMs: 60_000 };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const preparing = Promise.withResolvers<void>();
+	const fail = Promise.withResolvers<void>();
+	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
+		preparing.resolve();
+		await fail.promise;
+		throw new Error("no key");
+	});
+	const failing = session.prompt("never starts");
+	await preparing.promise;
+	const old = await snapshot(s);
+	expect(old.activity).toBe("working");
+	fail.resolve();
+	await expect(failing).rejects.toThrow("no key");
+	key.mockRestore();
+	const next = session.prompt("next"); // no status read while idle in between
+	await started.promise;
+	expect(await (await stopTurn(s, old)).json()).toEqual({ outcome: "stale_turn" });
+	expect(await (await stopTurn(s, await snapshot(s))).json()).toEqual({ outcome: "interrupt_requested" });
+	await next;
+});
+
+test("a turn first seen during setup after a chat switch can still be stopped", async () => {
+	const running = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+	let calls = 0;
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				running[calls++]?.resolve();
+				return { content: ["done"], delayMs: 60_000 };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const first = session.prompt("before the switch");
+	await running[0]!.promise;
+	expect(await session.newSession()).toBe(true);
+	s.rebind();
+	await first;
+	const preparing = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const key = spyOn(sessions.registry, "getApiKey").mockImplementation(async () => {
+		preparing.resolve();
+		await release.promise;
+		return "test-key";
+	});
+	const second = session.prompt("after the switch");
+	await preparing.promise;
+	const live = await snapshot(s);
+	release.resolve();
+	await running[1]!.promise;
+	key.mockRestore();
+	expect(await (await stopTurn(s, live)).json()).toEqual({ outcome: "interrupt_requested" });
+	await second;
+});
+
+test("after a cancelled chat switch, an old stop leaves a message steered into the turn alone", async () => {
+	const started = Promise.withResolvers<void>();
+	const release = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: async () => {
+				started.resolve();
+				await release.promise;
+				return { content: ["done"] };
+			},
+		},
+	});
+	const s = (server = nativeBridge(session));
+	const opened = Promise.withResolvers<void>();
+	session.subscribe(event => {
+		if (event.type === "message_start" && event.message.role === "user") opened.resolve();
+	});
+	const work = session.prompt("work");
+	await Promise.all([started.promise, opened.promise]); // the bridge has seen the turn's first message
+	s.rebind(); // the switch was announced, and the same turn goes on
+	const old = await snapshot(s);
+	session.agent.emitExternalEvent({ type: "message_start", message: user("steered in") });
+	expect(await (await stopTurn(s, old)).json()).toEqual({ outcome: "stale_turn" });
+	release.resolve();
+	await work;
+});
+
+test.each(["custom message", "follow-up"])(
+	"a turn that a command starts with a %s keeps its ID when the command returns",
+	async kind => {
+		const started = Promise.withResolvers<void>();
+		const manager = SessionManager.inMemory(sessions.dir.path());
+		let turn: Promise<unknown> | undefined;
+		let seen: Snapshot | undefined;
+		const extensionRunner = await sessions.extensions(api => {
+			api.registerCommand("deploy", {
+				handler: async () => {
+					turn =
+						kind === "follow-up"
+							? session.sendUserMessage("deploy it", { deliverAs: "followUp" })
+							: session.sendCustomMessage(
+									{ customType: "deploy", content: "deploy it", display: false },
+									{ triggerTurn: true },
+								);
+					await started.promise;
+					seen = await snapshot(s);
+				},
+			});
+		}, manager);
+		const { session } = sessions.create({
+			sessionManager: manager,
+			extensionRunner,
+			mock: {
+				handler: () => {
+					started.resolve();
+					return { content: ["deploying"], delayMs: 60_000 };
+				},
+			},
+		});
+		const s = (server = nativeBridge(session));
+		await session.prompt("/deploy");
+		expect(seen?.activity).toBe("working");
+		expect(await (await stopTurn(s, seen)).json()).toEqual({ outcome: "interrupt_requested" });
+		await turn;
+	},
+);
+
+test("stop between loop rounds pauses the loop", async () => {
+	const { session } = sessions.create();
+	let waiting = true;
+	const pauseLoop = vi.fn(() => {
+		const paused = waiting;
+		waiting = false;
+		return paused;
+	});
+	const s = (server = nativeBridge(session, undefined, pauseLoop));
+	const idle = await snapshot(s);
+	expect(idle.activity).toBe("idle");
+	expect(await (await stopTurn(s, idle)).json()).toEqual({ outcome: "interrupt_requested" });
+	expect(await (await stopTurn(s, idle)).json()).toEqual({ outcome: "no_active_turn" });
+});
+
+test("stop keeps the main chat's queued input out of a viewed subagent's editor", async () => {
+	const started = Promise.withResolvers<void>();
+	const { session } = sessions.create({
+		mock: {
+			handler: () => {
+				started.resolve();
+				return { content: ["working"], delayMs: 60_000 };
+			},
+		},
+	});
+	const composer = new Composer({ text: "for the subagent" });
+	const ctx = {
+		composer,
+		session,
+		focusedAgentId: "Worker" as string | undefined,
+		compactionQueuedMessages: [],
+		loopModeEnabled: false,
+		cancelPendingSubmission: () => false,
+		updatePendingMessagesDisplay: vi.fn(),
+		showStatus: vi.fn(),
+		locallySubmittedUserSignatures: new Set<string>(),
+	};
+	const controller = new InputController(ctx as unknown as InteractiveModeContext);
+	const s = (server = nativeBridge(session, () => controller.stopTurn()));
+	const work = session.prompt("work");
+	await started.promise;
+	await session.sendUserMessage("for the main chat", { deliverAs: "steer" });
+	expect(await (await stopTurn(s, await snapshot(s))).json()).toEqual({ outcome: "interrupt_requested" });
+	await work;
+	expect(composer.expandedText()).toBe("for the subagent");
+
+	composer.setText("");
+	ctx.focusedAgentId = undefined;
+	controller.restoreHeldInput();
+	expect(composer.expandedText()).toBe("for the main chat");
+	controller.restoreHeldInput(); // handed back once
+	expect(composer.expandedText()).toBe("for the main chat");
 });
 
 // Waits out the real settle limit once: the answer crosses a real HTTP request, which fake timers cannot drive.
