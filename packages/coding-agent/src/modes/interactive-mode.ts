@@ -369,7 +369,7 @@ import { item17ScenePage } from "../trailcam/item17-scene-page";
 import { closedSources, changeSource } from "../session/source-closure";
 import { workingMemory } from "../session/working-memory";
 import { MemoryPage } from "../ui/scene/memory-page";
-import { CHAT_STEPS, Places, type Stand } from "../ui/scene/page";
+import { ARROW_STEPS, CHAT_STEPS, Places, type Stand } from "../ui/scene/page";
 import { queueChipText } from "../session/queued-messages";
 import type { RetainedScreen } from "@thesiclab/trailcam-tui/driver/contract";
 import { isFreshWorkspaceMember, isWorkspaceMember } from "./interactive/workspace-screen";
@@ -2163,15 +2163,6 @@ export class InteractiveMode implements InteractiveModeContext {
 				untrack(this.#places.place) === "chat" &&
 				this.#details.key(key, this.shell.size().columns),
 		);
-		// The input would move by word with these; on the split screen they switch chats and tabs instead.
-		this.composer.addKeyHandler(
-			key =>
-				["alt+left", "alt+right", "ctrl+left", "ctrl+right"].includes(key.id) &&
-				!this.#tutorial.peek() &&
-				this.splitToolDetails &&
-				!this.shell.overlays.ownsKeyboard() &&
-				this.#places.navigate(key),
-		);
 		const morganLine = new MorganLineCards(this.shell, this.settings);
 		this.#eventBusUnsubscribers.push(() => morganLine.dispose());
 		this.#presenter = new TranscriptPresenter({
@@ -2788,6 +2779,13 @@ export class InteractiveMode implements InteractiveModeContext {
 				)
 					return false;
 				if (this.#workspaceKey(event.key)) return true;
+				// An open picker uses the arrows itself, and the input has its own handler for them.
+				if (ARROW_STEPS[event.key.id])
+					return (
+						!this.shell.overlays.ownsKeyboard() &&
+						this.shell.focused() !== this.composer.field &&
+						this.#places.navigate(event.key)
+					);
 				return CHAT_STEPS[event.key.id] !== undefined && this.#places.navigate(event.key);
 			}),
 		);
@@ -3382,6 +3380,16 @@ export class InteractiveMode implements InteractiveModeContext {
 
 		this.#inputController.setupKeyHandlers();
 		this.#inputController.setupEditorSubmitHandler();
+		// The input would move by word with these; on the split screen they switch chats and tabs instead.
+		// Added after the app's and extensions' shortcuts, so a key the user bound to one of those keeps it.
+		this.composer.addKeyHandler(
+			key =>
+				ARROW_STEPS[key.id] === true &&
+				!this.#tutorial.peek() &&
+				this.splitToolDetails &&
+				!this.shell.overlays.ownsKeyboard() &&
+				this.#places.navigate(key),
+		);
 		this.#frame.releaseStartupInput({ replay: true });
 		if (this.#eventBus) {
 			this.#observerRegistry.subscribeToEventBus(this.#eventBus, this.#subagentEventBus ?? this.#eventBus);

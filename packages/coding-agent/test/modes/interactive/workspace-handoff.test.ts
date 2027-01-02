@@ -4,6 +4,7 @@ import { signal } from "@thesiclab/trailcam-tui";
 import { ExtensionRuntime, loadExtensionFromFactory } from "../../../src/extensibility/extensions/loader";
 import { ExtensionRunner } from "../../../src/extensibility/extensions/runner";
 import type { Extension } from "../../../src/extensibility/extensions/types";
+import { KeybindingsManager } from "../../../src/config/keybindings/keybindings";
 import { EventBus } from "../../../src/utils/event-bus";
 import * as windows from "../../../src/modes/interactive/other-windows";
 import * as listing from "../../../src/session/session-listing";
@@ -261,6 +262,59 @@ it("Item 17 dispatches its registered shortcuts, but not Chat-only bindings", as
 		expect(used).toEqual(["ctrl+alt+w", "ctrl+alt+x"]);
 		expect(h.mode.composer.text()).toBe("kept");
 	} finally {
+		await h.dispose();
+	}
+});
+
+it("an arrow key the user bound to an app action keeps that action; the others switch tabs", async () => {
+	spyOn(KeybindingsManager, "create").mockReturnValue(
+		KeybindingsManager.inMemory({ "app.plan.toggle": "ctrl+right" }),
+	);
+	const h = await createModeHarness({ startTerminal: true });
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		const plan = spyOn(h.mode, "handlePlanModeCommand").mockResolvedValue(true);
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		h.mode.shell.focus(h.mode.composer.field);
+		h.mode.composer.setText("two words");
+		pressKey(h.mode.shell, "ctrl+right");
+		expect(plan).toHaveBeenCalledTimes(1);
+		expect(places.place()).toBe("chat");
+		pressKey(h.mode.shell, "ctrl+left");
+		expect(places.place()).toBe("home");
+		expect(h.mode.composer.text()).toBe("two words");
+	} finally {
+		await h.dispose();
+	}
+});
+
+it("an open model picker keeps the arrow keys while a question waits", async () => {
+	const h = await createModeHarness({ startTerminal: true });
+	const cancel = new AbortController();
+	try {
+		cfgDisplaySplitToolDetails.set(h.mode.settings, true);
+		await h.mode.init({ suppressWelcomeIntro: true });
+		expect(h.mode.enableLiveWorkspace([])).toBe(true);
+		const places = h.term.frame.places.peek()!;
+		places.go("chat");
+		const answer = h.mode.getToolUIContext()!.approve!(
+			{ compact: "Allow test action?", full: "Allow test action?" },
+			{ signal: cancel.signal },
+		);
+		await h.term.waitFor(() => h.mode.shell.dock.slot("approval").occupied());
+		h.mode.showModelSelector();
+		await h.term.waitFor(() => h.mode.shell.overlays.ownsKeyboard());
+		const navigate = spyOn(places, "navigate");
+		for (const key of ["alt+right", "alt+left", "ctrl+right", "ctrl+left"]) pressKey(h.mode.shell, key);
+		expect(navigate).not.toHaveBeenCalled();
+		expect(places.place()).toBe("chat");
+		expect(h.mode.shell.overlays.ownsKeyboard()).toBe(true);
+		cancel.abort();
+		await Promise.allSettled([answer]);
+	} finally {
+		cancel.abort();
 		await h.dispose();
 	}
 });

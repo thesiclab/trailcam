@@ -85,7 +85,7 @@ On pages other than Memory, **F7** and **F8** pick the previous or next thing in
 
 In the default fullscreen view, you can run multiple sessions in one terminal. Each is a chat you steer directly; helpers work on tasks within a chat. The chats share your profile and Mabus identity, but each keeps its own draft, history, tool activity and pending questions. Opening or switching chats keeps the current screen visible until the next chat draws at the current terminal size.
 
-Press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another chat. Click a landmark in Chat or use **Alt+←** (previous) and **Alt+→** (next) to switch, even while you type. **Shift+F7** and **Shift+F8** do the same. To move the cursor by word, press **Alt+B** and **Alt+F**. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a chat does not approve anything.
+Press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another chat. Click a landmark in Chat or use **Alt+←** (previous) and **Alt+→** (next) to switch, even while you type. **Shift+F7** and **Shift+F8** do the same; use them if **Option+←/→** moves the cursor by word in your Mac terminal. To move the cursor by word, press **Alt+B** and **Alt+F**. For example, start a test run in one chat, then switch to another to trace a function. The tests keep running, and you can return to the first chat to see the results or answer a question. Selecting a chat does not approve anything.
 
 A new chat gets a random first name, like Margie, Tom or Bob, before you type. The name stays as you talk and when you reopen the chat. Use `/rename <name>` to change it.
 

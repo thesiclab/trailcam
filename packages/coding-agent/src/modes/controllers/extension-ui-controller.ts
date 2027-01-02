@@ -109,6 +109,7 @@ import {
 	type AskDialogPromptValue,
 	normalizeDialogQuestions,
 } from "../view-model/overlays/ask-dialog";
+import { ARROW_STEPS } from "../../ui/scene/page";
 import { APPROVE_ARM_MS } from "../view-model/overlays/approval-dialog";
 import { boundPromptTitle, type HookEditorOptions } from "../view-model/overlays/hook-editor";
 import type { HookSelectorSlider } from "../view-model/overlays/hook-selector";
@@ -2244,6 +2245,8 @@ export class ExtensionUiController {
 			)
 				return true;
 			if (this.#composerFocused()) return false;
+			// On the split screen these leave for another chat or tab; they answer nothing and keep the draft.
+			if (this.ctx.splitToolDetails && ARROW_STEPS[key.id]) return false;
 			return this.#keyToDraft(key);
 		});
 		const release = (): void => {

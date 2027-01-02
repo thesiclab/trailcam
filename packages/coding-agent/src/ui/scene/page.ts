@@ -43,6 +43,14 @@ export const TAB_STEPS: Readonly<Record<string, -1 | 1>> = {
 	f2: 1,
 };
 
+/** The steps that are also editing keys: a text field or a picker may want them. */
+export const ARROW_STEPS: Readonly<Record<string, true>> = {
+	"alt+left": true,
+	"alt+right": true,
+	"ctrl+left": true,
+	"ctrl+right": true,
+};
+
 /** Widest line of text: longer ones are hard to read. */
 const MEASURE = 100;
 /** From this many columns the chat and the tool calls stand side by side; below, one takes the other's place. */
