@@ -296,9 +296,10 @@ export function runItem17Install({
 			if (accepted === undefined) return automatic ? 0 : 3;
 			if (!accepted) return decline();
 		}
+		// The first-launch offer only connects the client; an update needs the explicit command.
+		const installed = host && (automatic || !outdated(host.cli));
 		// Bootstrap runs setup itself before keeping the CLI. Do not run setup a second time.
-		const code =
-			host && !outdated(host.cli) ? inherited([host.cli, "install", "--client", "trailcam"], env) : installCli();
+		const code = installed ? inherited([host.cli, "install", "--client", "trailcam"], env) : installCli();
 		if (code === 3) return decline();
 		return code;
 	} catch {

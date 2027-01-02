@@ -147,9 +147,16 @@ test("an installed release older than the pinned one is updated by the pinned in
 	expect(calls()).toEqual(["status"]);
 });
 
+test("the first-launch offer only connects the client of an older release", () => {
+	fakeRelease("0.0.1");
+	expect(run(false)).toBe(0);
+	expect(bootstraps).toBe(0);
+	expect(calls()).toEqual(["status", "client-only"]);
+});
+
 test("an installed release newer than the pinned one is never replaced", () => {
 	fakeRelease("999.0.0");
-	expect(run(false)).toBe(0);
+	expect(run(false, false)).toBe(0);
 	expect(bootstraps).toBe(0);
 	expect(calls()).toEqual(["status", "client-only"]);
 });
