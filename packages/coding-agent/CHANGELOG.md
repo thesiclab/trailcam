@@ -5,6 +5,11 @@
 ### Changed
 
 - The popup about a paused builder now opens with **5 more minutes** selected. Pressing **Enter** by accident no longer lets the builder go on for the full time. [#961](https://github.com/thesiclab/trailcam/issues/961)
+## [7.1.1] - 2027-01-01
+
+### Fixed
+
+- `/bridge off` and `/bridge token` now apply to the bridge in every open chat. After updating, restart chats that are still open. [#956](https://github.com/thesiclab/trailcam/pull/956)
 
 ## [7.1.0] - 2027-01-01
 
