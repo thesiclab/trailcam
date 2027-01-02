@@ -5,6 +5,7 @@
 ### Added
 
 - `/voice` lets you talk to the chat you are in and hear the answer. Type it again to turn it off. It needs the optional `trailcam-voice` add-on. [#738](https://github.com/thesiclab/trailcam/issues/738)
+
 ## [7.1.1] - 2027-01-01
 
 ### Fixed
