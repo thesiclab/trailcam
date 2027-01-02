@@ -11,6 +11,7 @@ import { getProjectDir } from "@thesiclab/trailcam-utils/dirs";
 import { exitProcess } from "@thesiclab/trailcam-utils/postmortem";
 import { isRecord } from "@thesiclab/trailcam-utils/type-guards";
 import { configOverlayPaths, readConfigOverlay } from "../config/config-overlays";
+import { ARROW_STEPS } from "../ui/scene/page";
 import { initTheme } from "../ui/theme/service";
 import { composerBorderColor } from "./interactive/border-color";
 import { AppFrame } from "./interactive/frame";
@@ -161,7 +162,11 @@ function startFrame(options: PrepaintComposerOptions) {
 		if (deferred.length === 0) {
 			if (!page) return false;
 			// The directory has no draft. Only queue keys that operate on the page or leave it.
-			if (!/^(?:(?:shift\+)?f[24578]|f3|enter|up|down|pageUp|pageDown)$/.test(event.key.id)) return true;
+			if (
+				!ARROW_STEPS[event.key.id] &&
+				!/^(?:(?:shift\+)?f[24578]|f3|enter|up|down|pageUp|pageDown)$/.test(event.key.id)
+			)
+				return true;
 		}
 		deferred.push(event);
 		return true;

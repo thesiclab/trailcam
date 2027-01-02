@@ -103,7 +103,7 @@ A verified read may show a reviewed guide or an optional Essence page. A summary
 
 **Next request** shows which sources are closed and who closed them, not a prediction of everything the next request will contain. Click **Close** or **Reopen**, or use `n`/`p` to select a control and Enter to apply it. One control covers all occurrences of the same source. Closing a source does not change **Last sent** or delete its stored page. Reopening makes it eligible again; it does not guarantee it will be sent. Use PgUp/PgDn to scroll.
 
-Click a chat’s landmark or use **Shift+F7/F8** to inspect the previous or next live chat while staying on Memory. Each chat keeps its own draft, work, questions, receipt and pending controls. If you quit the workspace from Memory with other chats open, the confirmation appears above any waiting question. Cancel returns to Memory without answering the question or clearing either draft. To manage stored pages, use `/essence browse` from Chat. Browsing does not add a page to the request.
+Click a chat’s landmark or use **Alt+←/→** to inspect the previous or next live chat while staying on Memory. Each chat keeps its own draft, work, questions, receipt and pending controls. If you quit the workspace from Memory with other chats open, the confirmation appears above any waiting question. Cancel returns to Memory without answering the question or clearing either draft. To manage stored pages, use `/essence browse` from Chat. Browsing does not add a page to the request.
 
 ## Browse memory
 

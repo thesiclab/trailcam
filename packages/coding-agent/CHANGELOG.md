@@ -5,6 +5,16 @@
 ### Added
 
 - `/improve <goal>` tries one change at a time toward something you can measure, such as faster tests, and keeps only real gains on a new branch. You approve one plan, then it works in the background in a separate copy until a limit. `/improve stop` ends it early. [#730](https://github.com/thesiclab/trailcam/issues/730)
+### Changed
+
+- **Alt+←/→** switches chats and **Ctrl+←/→** switches tabs, even while you type. Use **Alt+B** and **Alt+F** to move the cursor by word. **F2**, **Shift+F2** and **Shift+F7/F8** still work. [#963](https://github.com/thesiclab/trailcam/issues/963)
+- The popup about a paused builder now opens with **5 more minutes** selected. Pressing **Enter** by accident no longer lets the builder go on for the full time. [#961](https://github.com/thesiclab/trailcam/issues/961)
+
+## [7.1.1] - 2027-01-01
+
+### Fixed
+
+- `/bridge off` and `/bridge token` now apply to the bridge in every open chat. After updating, restart chats that are still open. [#956](https://github.com/thesiclab/trailcam/pull/956)
 
 ## [7.1.0] - 2027-01-01
 
