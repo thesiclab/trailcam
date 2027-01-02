@@ -4,6 +4,7 @@
 
 ### Added
 
+- `/voice` lets you talk to the chat you are in and hear the answer. Type it again to turn it off. It needs the optional `trailcam-voice` add-on. [#738](https://github.com/thesiclab/trailcam/issues/738)
 - A `/bridge` client can attach to one chat and stop its current turn. A message sent to an attached chat that is busy is refused instead of queued. [#738](https://github.com/thesiclab/trailcam/issues/738)
 - `/item17 install` sets up Item 17 in a panel above the input while the chat keeps working. The agent explains each step and never sees your password, your keys or where they are. It needs an Item 17 release that can show its steps in Trailcam. [#590](https://github.com/thesiclab/trailcam/issues/590)
 - Kiosk can show the Project Manager queue. Press **P** to reorder, hold or focus requests and answer their questions. The board appears only when the Project Manager is on. It cannot grant work, but a change to the queue can let work you already granted start. ([#380](https://github.com/thesiclab/trailcam/issues/380))

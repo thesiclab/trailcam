@@ -35,6 +35,7 @@ Trailcam needs Bun on `PATH`, even when installed with npm. The installer shows 
 - [**Hooks**](docs/trailcam/hooks.md): Switch the shipped guards on or off and run your own commands and modules at seven moments of a session. `/hooks` lists them all.
 - [**Essence**](docs/trailcam/essence.md): Memory carries across sessions. Trailcam looks up relevant notes as it works, before actions and when tools fail. On by default when the Essence companion is installed. [Working memory](docs/trailcam/essence.md#working-memory-and-stored-pages) lists what the selected live chat actually sent. Click a source name to read it. Switch chats from its forest; use `/essence browse` to manage stored pages.
 - **Bridge and inbox**: Talk to the running session from Open WebUI on your phone with [`/bridge`](docs/trailcam/bridge.md). Use [`/inbox`](docs/trailcam/inbox.md) to bring screenshots and files from a Telegram inbox into the session.
+- [**Voice**](docs/trailcam/voice.md): Type `/voice` in a chat, talk, and hear the answer. An optional add-on for a Linux desktop, with local speech by default.
 - [**Hermes room**](docs/trailcam/room.md): Pair your personal Hermes agent with the terminal, address either agent or both, and see the shared replies in Trailcam.
 
 ## Run from a checkout

@@ -102,6 +102,13 @@ interface BridgeHost {
 }
 
 const hosts = new WeakMap<ExtensionContext["sessionManager"], BridgeHost>();
+/** Messages sent with a binding. Another server on the same chat must not take one for its own queued text. */
+const boundMessages = new WeakSet<AgentMessage>();
+
+/** The chat that {@link bindBridgeSession} registered for this session manager. */
+export function bridgeHost(sessionManager: ExtensionContext["sessionManager"]): BridgeHost | undefined {
+	return hosts.get(sessionManager);
+}
 
 /** Install the native owner, not a lookup of whichever chat is focused when HTTP arrives. */
 export function bindBridgeSession(
@@ -120,6 +127,7 @@ export function bindBridgeSession(
 				.sendBoundPrompt(text, {
 					current,
 					onDispatch: message => {
+						boundMessages.add(message);
 						onDispatch(message);
 						claimed.resolve();
 					},
@@ -184,6 +192,10 @@ export class BridgeServer {
 
 	get name(): string {
 		return this.#options.name;
+	}
+
+	get binding(): string {
+		return this.#binding;
 	}
 
 	get shortBinding(): string {
@@ -263,7 +275,7 @@ export class BridgeServer {
 		const index =
 			bound >= 0
 				? bound
-				: messageText(message.content).startsWith(BRIDGE_PREFIX)
+				: !boundMessages.has(message) && messageText(message.content).startsWith(BRIDGE_PREFIX)
 					? this.#waiting.findIndex(p => !p.binding)
 					: -1;
 		if (index >= 0) [this.#current] = this.#waiting.splice(index, 1);
