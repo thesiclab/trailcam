@@ -12,7 +12,7 @@ Trailcam needs Bun on `PATH`. See [trailcam.sh](https://trailcam.sh) for other i
 
 ## Highlights
 
-- [**Live chats**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#live-chats): In the default fullscreen view, press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another session. Click a tree or use **Shift+F7** and **Shift+F8** to switch. Each chat keeps its own draft, history, tool activity and pending questions.
+- [**Live chats**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#live-chats): In the default fullscreen view, press **Shift+F5** in Home or Chat, or type `/new` in Chat, to open another session. Click a tree or use **Alt+←/→** to switch. Each chat keeps its own draft, history, tool activity and pending questions.
 - [**Split screen**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/home.md#default-look): Chat on one side, live tool details on the other.
 - [**In-app approvals**](https://github.com/thesiclab/trailcam/blob/main/extensions/item17/README.md#answer-a-request): With Item 17 set up, approval requests show up in Trailcam. A risky action waits for a YubiKey touch, a phone approval, or an open approval window.
 - [**Item 17**](https://github.com/thesiclab/trailcam/blob/main/docs/trailcam/item17.md): The agent never holds the service key. A mint issues short-lived passes. A gate checks every request against the site's grants, and agentgateway attaches the real credential.

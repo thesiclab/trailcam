@@ -443,7 +443,8 @@ export interface KeysModel {
 /** A key as it is shown, what it does, and the key a click presses. */
 type KeyWord = readonly [shown: string, does: string, press?: string];
 
-const NEXT_TAB: KeyWord = ["F2", "next tab", "f2"];
+const SWITCH_TABS: KeyWord = ["Ctrl+←/→", "switch tabs", "ctrl+right"];
+const SWITCH_CHATS: KeyWord = ["Alt+←/→", "switch chats"];
 
 function keyWords(
 	model: KeysModel,
@@ -452,7 +453,7 @@ function keyWords(
 	reserveTrail = false,
 ): KeyWord[] {
 	const place = model.place();
-	if (hasTabOnlyFooter(place)) return [NEXT_TAB];
+	if (hasTabOnlyFooter(place)) return [SWITCH_TABS];
 	const pane = model.pane();
 	const chat = place === "chat";
 	const keys: KeyWord[] = [];
@@ -464,7 +465,7 @@ function keyWords(
 		const trail = model.trail();
 		const pinned = trail?.pinned() === true;
 		if (typing) keys.push(["PgUp/PgDn", "scroll chat"]);
-		keys.push(["Shift+F4", "Kiosk", "shift+f4"], ["Shift+F7/F8", "switch chats"]);
+		keys.push(["Shift+F4", "Kiosk", "shift+f4"], SWITCH_CHATS);
 		if (trail && (reserveTrail || trail.steps().length)) keys.push(["F7/F8", "one call"]);
 		if (pinned) keys.push(["F9", "live", "f9"]);
 		if (pinned && pane) {
@@ -472,13 +473,13 @@ function keyWords(
 			if (trail?.reference()) keys.push(["F10", "reference", "f10"]);
 		}
 	} else {
-		if (place === "memory") keys.push(["Shift+F7/F8", "switch chats"]);
+		if (place === "memory") keys.push(SWITCH_CHATS);
 		else if (place !== "home") keys.push(["F7/F8", "previous or next"]);
 		if (typing) keys.push([place === "home" ? "PgUp/PgDn" : "↑↓ PgUp/PgDn", "scroll"]);
 	}
 	const interrupt = model.interrupt();
 	if (working && interrupt) keys.push([formatKeyHint(interrupt), "stop", interrupt]);
-	keys.push(NEXT_TAB, ["F4", place === "home" ? "back to the chat" : "home", "f4"]);
+	keys.push(SWITCH_TABS, ["F4", place === "home" ? "back to the chat" : "home", "f4"]);
 	keys.push(["F3", "woods on/off", "f3"]);
 	if (chat) keys.push(["F6", pane === "over" ? "chat" : "tool calls on/off", "f6"]);
 	const clear = model.clear();

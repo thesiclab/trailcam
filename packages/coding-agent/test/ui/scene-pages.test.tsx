@@ -653,6 +653,19 @@ describe("the panel", () => {
 		expect(closed).toEqual(["kiosk", "home"]);
 	});
 
+	it("walks the tabs with Ctrl+Left/Right and wraps at both ends", () => {
+		const { places } = setup(1);
+		places.navigate(press("ctrl+right"));
+		expect(places.place()).toBe("kiosk");
+		places.navigate(press("ctrl+left"));
+		places.navigate(press("ctrl+left"));
+		expect(places.place()).toBe("home");
+		places.navigate(press("ctrl+left"));
+		expect(places.place()).toBe("helpers");
+		places.navigate(press("ctrl+right"));
+		expect(places.place()).toBe("home");
+	});
+
 	it("scrolls a long page and says how much is out of view", () => {
 		const { places, focused, screen } = setup(30);
 		places.go("kiosk");
