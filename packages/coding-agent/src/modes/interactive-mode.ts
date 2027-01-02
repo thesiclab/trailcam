@@ -7643,6 +7643,17 @@ export class InteractiveMode implements InteractiveModeContext {
 		return "deny";
 	}
 
+	/** Hand the title and program status back, once, while this chat's output still reaches the terminal. */
+	#releaseTerminalChrome(): void {
+		if (!this.#ownsTerminalChrome) return;
+		this.#ownsTerminalChrome = false;
+		disposeProgramResume();
+		// Stop the title spinner and latch writes off before handing the title back so no tick re-emits it.
+		disposeTerminalTitleState();
+		disposeProgramStatus();
+		popTerminalTitle();
+	}
+
 	stop(): void {
 		this.#tutorial.peek()?.close();
 		this.#cancelStartupBackground?.();
@@ -7654,14 +7665,7 @@ export class InteractiveMode implements InteractiveModeContext {
 		this.#frame.releaseStartupInput();
 		// Latch the title and program status first: the cleanup below (dialogs releasing their blocked-status
 		// hold, working rows clearing) would otherwise publish run states into a terminal being handed back.
-		if (this.#ownsTerminalChrome) {
-			this.#ownsTerminalChrome = false;
-			disposeProgramResume();
-			// Stop the title spinner and latch writes off before handing the title back so no tick re-emits it.
-			disposeTerminalTitleState();
-			disposeProgramStatus();
-			popTerminalTitle();
-		}
+		this.#releaseTerminalChrome();
 		this.#closeAttempt?.abort();
 		this.syncIdleMaintenanceView(null);
 		this.#hidePlanReview();
@@ -8039,6 +8043,12 @@ export class InteractiveMode implements InteractiveModeContext {
 		else {
 			reportProgramResume();
 			disposeProgramResume();
+		}
+		// A quit only: /fresh and /restart hand their slot over themselves.
+		const workspace = options?.clearResume && !this.#handoffOnStop ? this.#workspace.peek() : undefined;
+		if (workspace?.member) {
+			this.#releaseTerminalChrome();
+			await workspace.leave();
 		}
 		this.stop();
 		// Also waits out a hand-back an earlier stop() left in flight.

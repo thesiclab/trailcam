@@ -11,6 +11,10 @@
 - **Alt+←/→** switches chats and **Ctrl+←/→** switches tabs, even while you type. Use **Alt+B** and **Alt+F** to move the cursor by word. **F2**, **Shift+F2** and **Shift+F7/F8** still work. [#963](https://github.com/thesiclab/trailcam/issues/963)
 - The popup about a paused builder now opens with **5 more minutes** selected. Pressing **Enter** by accident no longer lets the builder go on for the full time. [#961](https://github.com/thesiclab/trailcam/issues/961)
 
+### Fixed
+
+- Closing a chat on the split screen goes straight to the next chat. The screen no longer breaks up in between. [#968](https://github.com/thesiclab/trailcam/issues/968)
+
 ## [7.1.1] - 2027-01-01
 
 ### Fixed

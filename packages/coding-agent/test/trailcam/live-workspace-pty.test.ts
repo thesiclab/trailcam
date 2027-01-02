@@ -176,7 +176,9 @@ test.skipIf(process.platform === "win32")(
 			expect(transition.bytes).not.toMatch(/\x1b\[\?1049[hl]|\x1b\[[23]J/);
 			expect(transition.lostFrame).toBe(false);
 			expect(vt.mode(2004)).toBe(1);
+			const { bytes } = transition;
 			transition = undefined;
+			return bytes;
 		}
 		try {
 			await until(() => has("Open Chats") && has("current chat"), "Home");
@@ -223,8 +225,13 @@ test.skipIf(process.platform === "win32")(
 			// Quit only the sibling. Reopening it from History restores the transcript, not its draft.
 			terminal.write("\x03");
 			await until(() => !has("birch draft"), "an empty composer");
-			terminal.write("/quit\r");
-			await until(() => has("cedar draft"), "the original chat after its sibling closes");
+			const closing = await switchChat(
+				"/quit\r",
+				() => has("cedar draft"),
+				"the original chat after its sibling closes",
+			);
+			expect(closing).toContain("\x1b[23;2t"); // The title it saved at its start.
+			expect(closing).not.toContain("Resume this session with");
 			terminal.write("\x03");
 			await until(() => !has("cedar draft"), "an empty composer for Home navigation");
 			terminal.write("\x1bOS"); // F4
